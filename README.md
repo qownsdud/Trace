@@ -1,2 +1,68 @@
 # Trace
 두산 로보틱스 로키 부트캠프 지능-1 프로젝트 진행을 위한 깃허브입니다.
+
+## 프로젝트 개요
+
+**TRACE (`Terminal Robot-Assisted Cooperative Exploration`)**는 **인천국제공항 여객터미널 일반구역 중 대기·휴게 공간**에서 분실 위치를 모르는 이용객의 현장 탐색을 보조하는 다중 로봇 협력 시스템입니다. 부트캠프에서는 실내 미로와 허가된 모형 물품으로 축소해 검증하며, 실제 공항에 도입된 시스템이 아닙니다.
+
+- **운용 구성:** TurtleBot 4 **2대 확정 운용** (`/robot1`, `/robot2` 네임스페이스 분리, 공통 `map` 프레임)
+- **핵심 흐름:** 한국어 특징 입력 → 구역 분할 탐색 → 후보 사진 원격 확인(`맞아요`/`아니요`) → **발견 로봇 현장 관찰 / 타 로봇 이용객 안내** 대칭 역할 전환
+- **객체 탐지 기준 (1안 확정):** `Grounding DINO (Swin-T / IDEA-Research/grounding-dino-tiny)` + 한→영 프롬프트 정규화 (제로샷 불안정 시 `MM-Grounding-DINO` / `Open-GroundingDINO` 기반 오픈 보캐뷸러리 유지형 부분 파인튜닝 적용)
+- **보조(Assisted) 원칙:** 로봇 탐지·사진 확인만으로 소유권·안전성·도난 여부를 단정하지 않습니다. 실제 공항 적용 시 보안 확인·본인 확인·최종 인계는 공항 직원과 시설 절차를 우선합니다.
+
+---
+
+## V-모델 설계 문서
+
+| 단계 | 문서 | 주요 내용 | 대응 검증 |
+| --- | --- | --- | --- |
+| BR | [docs/01_business_requirements.md](./docs/01_business_requirements.md) | 적용 범위, 이해관계자·보안 경계, `BR-01`~`BR-07`, 운용 시나리오, 배경 근거·가설 | `AT-01` ~ `AT-07` |
+| SR | [docs/02_system_requirements.md](./docs/02_system_requirements.md) | `SR-01`~`SR-09`, `SR-NFR-01`~`SR-NFR-05`, `Grounding DINO` 및 부분 파인튜닝 전략, RTM | `ST-01` ~ `ST-09`, `ST-NFR-01` ~ `ST-NFR-05` |
+| HLD | [docs/03_high_level_design.md](./docs/03_high_level_design.md) | `ADR-01`~`ADR-05`, 중앙 5노드 구조, **SSOT 7대 원칙**, 시퀀스도, 통신 인터페이스(`IF-01`~`IF-08`)·REST/WS API | `IT-01` ~ `IT-08` |
+| DD | [docs/04_detailed_design.md](./docs/04_detailed_design.md) | 전체 폴더구조, `trace_interfaces` IDL 10종, 코드·데이터 흐름(`Phase 0`~`4`), FSM, 의사코드, `trace_params.yaml` | `UT-01` ~ `UT-10` |
+
+---
+
+## 파트별 업무 분배 및 수정 권한 (`3 : 3 : 3`)
+
+공통 계약(폴더·노드 경계·IDL·SSOT·REST/WS JSON 스키마)을 기준으로 병렬 개발하며, 각 노드·화면 내부 구현 기술은 담당 파트 자율로 선택합니다.
+
+| 파트 | 인원 | 쓰기 권한 패키지 / 디렉터리 | 담당 노드 / 모듈 |
+| --- | :---: | --- | --- |
+| **파트 1. 플랫폼·맵핑·주행** | 3명 | `trace_navigation/`, `trace_bringup/maps/`, `trace_bringup/config/zones.yaml`, `robots_bringup.launch.py` | `/trace_navigation_node` (`MOD-04`) |
+| **파트 2. 비전·필터링·파인튜닝** | 3명 | `trace_perception/` | `/trace_perception_node` (`MOD-03`) |
+| **파트 3. 코디네이터·안전 감시·UI·통합** | 3명 | `trace_coordinator/`, `trace_monitor/`, `trace_ui/`, `trace_interfaces/`, `central_system.launch.py`, `trace_params.yaml` | `/trace_coordinator_node` (`MOD-02`), `/trace_health_monitor_node` (`MOD-05`), `/trace_gateway_node`·`UserView`·`StaffView` (`MOD-01`) |
+
+---
+
+## 핵심 SSOT (Single Source of Truth) 원칙
+
+1. **지도·구역:** `trace_bringup/maps/map.yaml` + `trace_bringup/config/zones.yaml` (좌표 하드코딩 금지, UI는 `GET /api/zones` 조회만)
+2. **파라미터:** `trace_bringup/config/trace_params.yaml` (launch 일괄 주입, 코드 상수 중복 금지)
+3. **미션·로봇 상태:** `/trace_coordinator_node` 단독 갱신 → `/trace/mission_status` (`TransientLocal`)
+4. **거절 좌표(`rejected_poses`):** `/trace_coordinator_node` 단독 보유 → `SetDetectionMode.srv` 호출 시마다 전달
+5. **후보 이미지 / 승인 상태:** 이미지는 `/trace_perception_node`가 `runtime/snapshots/{mission_id}/{candidate_id}.jpg`에 Write-once 저장; 승인 상태는 Coordinator 단독 전이
+6. **실시간 위치:** `/robot{1,2}/amcl_pose` (`frame_id: map` 통일)
+7. **건전성 상태:** `/trace_health_monitor_node` → `/trace/system_health`
+
+---
+
+## 저장소 폴더구조
+
+```text
+Trace/
+├── docs/                                # V-모델 기준 설계 문서 (01~04)
+├── runtime/                             # 런타임 생성물 (Git ignore)
+│   ├── snapshots/                       # 후보 BBox JPEG 이미지
+│   └── logs/                            # 시연·실험·오류 로그
+└── ros2_ws/src/
+    ├── trace_interfaces/                # msg / srv / action 공통 계약 (10종)
+    ├── trace_bringup/                   # maps, config(SSOT YAML), launch
+    ├── trace_navigation/                # Nav2 래핑 액션 서버 (파트 1)
+    ├── trace_perception/                # Grounding DINO·필터·가림 감시 (파트 2)
+    ├── trace_coordinator/               # 미션/로봇 FSM 단일 SSOT (파트 3)
+    ├── trace_monitor/                   # 건전성·타임아웃 감시 (파트 3)
+    └── trace_ui/                        # backend · frontend (파트 3)
+```
+
+> **현재 상태:** 설계 기준선 및 폴더구조·설정 템플릿만 등록되어 있습니다. 각 파트 기술 조사 확정 후 소스코드 구현을 진행합니다.
