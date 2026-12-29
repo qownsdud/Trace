@@ -1,0 +1,29 @@
+# 중앙 관제 노드가 각 로봇 주행 노드에 순찰·분할 탐색·현장 이동·GUIDE 길안내를 지시하고 실제 확인 구역을 반환받는 액션
+uint8 TASK_PATROL = 0                        # 1시간 주기 정기 순찰 주행 (FC-02)
+uint8 TASK_SEARCH = 1                        # 사용자 요청 R1/R2 비겹침 구역 분할 탐색 주행 (FC-04, FC-05)
+uint8 TASK_SPOT_VERIFY = 2                   # 과거 DB 후보 위치 현장 존재 재확인 이동 (FC-03, FC-08)
+uint8 TASK_GUIDE_PICKUP = 3                  # GUIDE 로봇: 사용자 대기 지점으로 이동 (FC-07)
+uint8 TASK_GUIDE_ESCORT = 4                  # GUIDE 로봇: 물건 기준점 1~1.5m 앞 안전 도착 지점까지 안내 (FC-07)
+
+uint8 STATUS_COMPLETED = 0                   # 할당된 모든 웨이포인트 주행 정상 완료
+uint8 STATUS_CANCELED = 1                    # 상위 관제 명령(신고 전환, 수락 등)에 의해 안전 취소
+uint8 STATUS_BLOCKED = 2                     # 장애물 등으로 경로가 차단되어 일부 구간 미확인
+uint8 STATUS_FAILED = 3                      # Nav2 주행 오류로 실행 실패
+
+# Goal (목표)
+string mission_id                            # 현재 미션 ID (정기 순찰 시 "")
+uint8 task_type                              # 수행할 주행 임무 유형 (TASK_* 상수 사용)
+geometry_msgs/PoseStamped[] waypoints        # 로봇이 순차 이동할 공항 지도(map) 기준 웨이포인트 목록
+string[] zone_ids                            # 각 웨이포인트에 대응하는 공항 구역 ID 목록
+---
+# Result (결과)
+uint8 status                                 # 최종 주행 결과 코드 (STATUS_* 상수 사용)
+string[] verified_zones                      # 실제로 주행·확인을 완료한 구역 ID 목록
+string[] unverified_zones                    # 주행 실패·장애로 확인하지 못한 구역 목록 (FC-05 확대 탐색 대상)
+string message                               # 결과 요약 메시지
+---
+# Feedback (진행 피드백)
+uint32 current_waypoint_index                # 현재 이동 중인 웨이포인트 인덱스 (0부터 시작)
+uint32 total_waypoints                       # 전체 할당된 웨이포인트 개수
+string current_zone_id                       # 현재 주행 중인 구역 ID
+float32 progress                             # 전체 경로 진행률 (0.0 ~ 1.0)

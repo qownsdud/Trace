@@ -1,0 +1,9 @@
+# 사용자가 UI 지도에서 선택한 좌표를 Costmap 기준 주행 가능한 유효 웨이포인트로 검증·보정하는 서비스 (FC-04)
+
+# Request (요청)
+geometry_msgs/Point[] raw_points             # 사용자가 공항 지도 UI에서 선택한 원본 좌표 목록
+---
+# Response (응답)
+bool valid                                   # 유효한 주행 경로 생성 가능 여부
+geometry_msgs/PoseStamped[] valid_waypoints  # 주행 가능 영역(Costmap)으로 검증·보정된 웨이포인트 목록
+string message                               # 검증 결과 또는 실패 사유 안내 문구

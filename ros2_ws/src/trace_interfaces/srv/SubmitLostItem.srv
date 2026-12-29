@@ -1,0 +1,14 @@
+# 사용자 UI에서 단일 분실물(1개)의 외형 설명과 지도 선택 장소/경로를 중앙 관제 노드에 제출하는 서비스 (FC-03, FC-04)
+
+# Request (요청)
+string item_type                             # 분실물 종류 (예: "가방", "지갑")
+string color                                 # 분실물 색상 (예: "검정", "빨강")
+string features                              # 추가 외형 특징 (예: "검은 스트랩, 키링")
+string[] selected_zones                      # 사용자가 UI 지도에서 선택한 장소·구역 ID 목록 (R1/R2 비겹침 분할용)
+geometry_msgs/Point[] selected_points        # 사용자가 지도 위에 직접 찍은 이동 경로 좌표 목록 (선택 입력)
+geometry_msgs/PoseStamped user_wait_pose     # GUIDE 로봇이 사용자를 픽업하러 갈 대기 지점 좌표
+---
+# Response (응답)
+bool accepted                                # 요청 접수 성공 여부 (이미 활성 미션이 있으면 false)
+string mission_id                            # 새로 발급된 단일 분실물 미션 ID
+string message                               # 접수 결과 또는 거절 사유 안내 문구
