@@ -6,8 +6,8 @@
 **TRACE (`Terminal Robot-Assisted Cooperative Exploration`)**는 **인천국제공항 여객터미널 일반구역 중 대기·휴게 공간**에서 분실 위치를 모르는 이용객의 현장 탐색을 보조하는 다중 로봇 협력 시스템입니다. 부트캠프에서는 실내 미로와 허가된 모형 물품으로 축소해 검증하며, 실제 공항에 도입된 시스템이 아닙니다.
 
 - **운용 구성:** TurtleBot 4 **2대 확정 운용** (`/robot1`, `/robot2` 네임스페이스 분리, 공통 `map` 프레임)
-- **핵심 흐름:** 한국어 특징 입력 → 구역 분할 탐색 → 후보 사진 원격 확인(`맞아요`/`아니요`) → **발견 로봇 현장 관찰 / 타 로봇 이용객 안내** 대칭 역할 전환
-- **객체 탐지 기준 (1안 확정):** `Grounding DINO (Swin-T / IDEA-Research/grounding-dino-tiny)` + 한→영 프롬프트 정규화 (제로샷 불안정 시 `MM-Grounding-DINO` / `Open-GroundingDINO` 기반 오픈 보캐뷸러리 유지형 부분 파인튜닝 적용)
+- **핵심 흐름:** 1시간 주기 정기 순찰·DB 축적(`FC-02`) 및 단일 분실물(1개) 신고 → DB 우선 조회(`FC-03`) → UI 장소 선택 비겹침 분할 탐색(`FC-04~05`) → 후보 사진 원격 확인(`맞아요`/`아니요`, `FC-06`) → **발견 로봇 현장 관찰(`GUARD`) / 타 로봇 이용객 안내(`GUIDE`)** 대칭 역할 전환(`FC-07`)
+- **객체 탐지 기준 (확정):** **`YOLOE-26n / 26s`** + **OPUS-MT 한→영 검색어 변환**(단어표 병용) + 6중 후보 검증(5장 중 3장, 0.7~3.0m, 50cm 일치, 폭 10~80cm, 벽 너머·타 로봇·거절 위치 제외). 2m 탐지 목표(80%) 미달 시 도메인 파인튜닝 적용.
 - **보조(Assisted) 원칙:** 로봇 탐지·사진 확인만으로 소유권·안전성·도난 여부를 단정하지 않습니다. 실제 공항 적용 시 보안 확인·본인 확인·최종 인계는 공항 직원과 시설 절차를 우선합니다.
 
 ---
@@ -17,9 +17,9 @@
 | 단계 | 문서 | 주요 내용 | 대응 검증 |
 | --- | --- | --- | --- |
 | BR | [docs/01_business_requirements.md](./docs/01_business_requirements.md) | 적용 범위, 이해관계자·보안 경계, `BR-01`~`BR-07`, 운용 시나리오, 배경 근거·가설 | `AT-01` ~ `AT-07` |
-| SR | [docs/02_system_requirements.md](./docs/02_system_requirements.md) | `SR-01`~`SR-09`, `SR-NFR-01`~`SR-NFR-05`, `Grounding DINO` 및 부분 파인튜닝 전략, RTM | `ST-01` ~ `ST-09`, `ST-NFR-01` ~ `ST-NFR-05` |
-| HLD | [docs/03_high_level_design.md](./docs/03_high_level_design.md) | `ADR-01`~`ADR-05`, 중앙 5노드 구조, **SSOT 7대 원칙**, 시퀀스도, 통신 인터페이스(`IF-01`~`IF-08`)·REST/WS API | `IT-01` ~ `IT-08` |
-| DD | [docs/04_detailed_design.md](./docs/04_detailed_design.md) | 전체 폴더구조, `trace_interfaces` IDL 10종, 코드·데이터 흐름(`Phase 0`~`4`), FSM, 의사코드, `trace_params.yaml` | `UT-01` ~ `UT-10` |
+| SR | [docs/02_system_requirements.md](./docs/02_system_requirements.md) | `SR-01`~`SR-09`, `SR-NFR-01`~`SR-NFR-05`, `YOLOE-26n/26s` 탐지 및 파인튜닝 전략, RTM | `ST-01` ~ `ST-09`, `ST-NFR-01` ~ `ST-NFR-05` |
+| HLD | [docs/03_high_level_design.md](./docs/03_high_level_design.md) | `ADR-01`~`ADR-05`, 중앙 노드 구조, **SSOT 7대 원칙**, 시퀀스도, 통신 인터페이스(`trace_interfaces` 15종)·REST/WS API | `IT-01` ~ `IT-08` |
+| DD | [docs/04_detailed_design.md](./docs/04_detailed_design.md) | 전체 폴더구조, `trace_interfaces` IDL 15종, 코드·데이터 흐름(`Phase 0`~`4`), FSM, 의사코드, `trace_params.yaml` | `UT-01` ~ `UT-10` |
 
 ---
 
@@ -39,11 +39,11 @@
 
 1. **지도·구역:** `trace_bringup/maps/map.yaml` + `trace_bringup/config/zones.yaml` (좌표 하드코딩 금지, UI는 `GET /api/zones` 조회만)
 2. **파라미터:** `trace_bringup/config/trace_params.yaml` (launch 일괄 주입, 코드 상수 중복 금지)
-3. **미션·로봇 상태:** `/trace_coordinator_node` 단독 갱신 → `/trace/mission_status` (`TransientLocal`)
-4. **거절 좌표(`rejected_poses`):** `/trace_coordinator_node` 단독 보유 → `SetDetectionMode.srv` 호출 시마다 전달
-5. **후보 이미지 / 승인 상태:** 이미지는 `/trace_perception_node`가 `runtime/snapshots/{mission_id}/{candidate_id}.jpg`에 Write-once 저장; 승인 상태는 Coordinator 단독 전이
-6. **실시간 위치:** `/robot{1,2}/amcl_pose` (`frame_id: map` 통일)
-7. **건전성 상태:** `/trace_health_monitor_node` → `/trace/system_health`
+3. **미션·로봇 상태:** `/trace_coordinator_node` 단독 갱신 → `/mission/ui_state` (`MissionUiState.msg`, `TransientLocal`)
+4. **거절 좌표(`rejected_points`):** `/trace_coordinator_node` 단독 보유 → `SetPerceptionMode.srv` 호출 시마다 전달
+5. **후보 이미지 / 승인 상태:** 비전 노드가 6중 검증 통과 후보의 가장 선명한 JPEG 1장을 `DetectionEvent.msg` (`CompressedImage`)로 전송; 승인 상태는 Coordinator 단독 전이
+6. **실시간 위치:** `TF(map -> base_link)`(AMCL 보정 + 실시간 Odom 결합) 기반 `/robot{1,2}/robot_pose` (`RobotPose.msg`, 10~20Hz)
+7. **건전성·비전 상태:** `/trace_health_monitor_node` → `/system/health_status` (`SystemHealth.msg`), 비전 생존 감시 `/robot{1,2}/perception/status` (`PerceptionStatus.msg`, 1Hz)
 
 ---
 
@@ -56,10 +56,10 @@ Trace/
 │   ├── snapshots/                       # 후보 BBox JPEG 이미지
 │   └── logs/                            # 시연·실험·오류 로그
 └── ros2_ws/src/
-    ├── trace_interfaces/                # msg / srv / action 공통 계약 (10종)
+    ├── trace_interfaces/                # msg / srv / action 공통 계약 (15종)
     ├── trace_bringup/                   # maps, config(SSOT YAML), launch
-    ├── trace_navigation/                # Nav2 래핑 액션 서버 (파트 1)
-    ├── trace_perception/                # Grounding DINO·필터·가림 감시 (파트 2)
+    ├── trace_navigation/                # Nav2·Costmap 래핑 액션 서버 (파트 1)
+    ├── trace_perception/                # YOLOE-26n/26s·6중 검증·가림 감시 (파트 2)
     ├── trace_coordinator/               # 미션/로봇 FSM 단일 SSOT (파트 3)
     ├── trace_monitor/                   # 건전성·타임아웃 감시 (파트 3)
     └── trace_ui/                        # backend · frontend (파트 3)

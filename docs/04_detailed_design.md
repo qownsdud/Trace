@@ -16,20 +16,25 @@ Trace/
 │   └── logs/                            # 시연·실험·오류 로그
 └── ros2_ws/
     └── src/
-        ├── trace_interfaces/            # [공통 계약] msg / srv / action (Day 1 동결)
+        ├── trace_interfaces/            # [공통 계약] msg / srv / action (15종)
         │   ├── msg/
-        │   │   ├── CandidateEvent.msg
-        │   │   ├── RobotStatus.msg
-        │   │   ├── MissionStatus.msg
-        │   │   └── SystemHealth.msg
+        │   │   ├── RobotPose.msg
+        │   │   ├── DetectionEvent.msg
+        │   │   ├── GuardAlert.msg
+        │   │   ├── PerceptionStatus.msg
+        │   │   ├── SystemHealth.msg
+        │   │   └── MissionUiState.msg
         │   ├── srv/
-        │   │   ├── NormalizePrompt.srv
-        │   │   ├── SetDetectionMode.srv
-        │   │   ├── StartMission.srv
-        │   │   ├── SubmitDecision.srv
-        │   │   └── ControlMission.srv
+        │   │   ├── SubmitLostItem.srv
+        │   │   ├── ConfirmCandidate.srv
+        │   │   ├── ConfirmDeparture.srv
+        │   │   ├── ControlMission.srv
+        │   │   ├── SetPerceptionMode.srv
+        │   │   ├── NavControl.srv
+        │   │   └── ValidatePath.srv
         │   └── action/
-        │       └── NavigateRobot.action
+        │       ├── ExecuteRoute.action
+        │       └── SearchDb.action
         ├── trace_bringup/               # [SSOT 설정 & 런치]
         │   ├── maps/                    # 공통 SLAM 맵 (map.yaml, map.pgm)
         │   ├── config/
@@ -83,174 +88,39 @@ Trace/
 
 | 파트 (인원) | 쓰기 권한 패키지 | 공통 변경 협의 대상 | 담당자 기술 자율 영역 |
 | --- | --- | --- | --- |
-| 파트 1 (3명) | `trace_navigation/`, `trace_bringup/maps/`, `trace_bringup/config/zones.yaml`, `robots_bringup.launch.py` | `NavigateRobot.action`, `trace_params.yaml` | DDS 설정(Discovery Server 등), SLAM/AMCL/Nav2 파라미터, 코스트맵 복구 플러그인 |
-| 파트 2 (3명) | `trace_perception/` | `CandidateEvent.msg`, `SetDetectionMode.srv`, `NormalizePrompt.srv`, `trace_params.yaml` | 한→영 변환기 방식, `Grounding DINO` 추론 라이브러리(`Transformers`/`MMDetection`), 파인튜닝/LoRA 세부 파이프라인, Depth 3D 역투영 방식 |
+| 파트 1 (3명) | `trace_navigation/`, `trace_bringup/maps/`, `trace_bringup/config/zones.yaml`, `robots_bringup.launch.py` | `ExecuteRoute.action`, `NavControl.srv`, `ValidatePath.srv`, `RobotPose.msg`, `trace_params.yaml` | DDS 설정(Discovery Server 등), SLAM/AMCL/Nav2 파라미터, `local_costmap` 복구 플러그인 |
+| 파트 2 (3명) | `trace_perception/` | `DetectionEvent.msg`, `GuardAlert.msg`, `PerceptionStatus.msg`, `SetPerceptionMode.srv`, `SearchDb.action`, `trace_params.yaml` | OPUS-MT 한→영 변환, `YOLOE-26n/26s` 추론 및 조건부 파인튜닝, 6중 후보 검증, Depth 3D 역투영 방식 |
 | 파트 3 (3명) | `trace_coordinator/`, `trace_monitor/`, `trace_ui/`, `trace_interfaces/`, `trace_bringup/launch/central_system.launch.py`, `trace_bringup/config/trace_params.yaml` | 전체 IDL 변경 PR 리뷰·머지 관리 | 웹 백엔드·프론트엔드 프레임워크(FastAPI/React 등), FSM 내부 구조, UI 디자인 시스템, 로그 저장 포맷 |
 
 ---
 
-## 2. ROS 2 커스텀 인터페이스 상세 스키마 (`trace_interfaces`)
+## 2. ROS 2 커스텀 인터페이스 상세 스키마 (`trace_interfaces` — 15종)
 
-표준 ROS 2 IDL 유효 타입만 사용한다. 오류 코드 문자열은 7-2절 오류 코드 표를 따른다.
+표준 ROS 2 IDL 유효 타입만 사용하며, 실제 원본 파일은 `ros2_ws/src/trace_interfaces/{msg,srv,action}/` 및 [trace_interfaces/README.md](../ros2_ws/src/trace_interfaces/README.md) 와 1:1 일치한다.
 
-### 2-1. Messages (`msg/`)
+### 2-1. Messages (`msg/` — 6종)
 
-#### `CandidateEvent.msg`
-```text
-uint8 EVENT_CANDIDATE_FOUND=0
-uint8 EVENT_VISIBILITY_LOST=1
-uint8 EVENT_VISIBILITY_RESTORED=2
+- **`RobotPose.msg`** (`/robot{1,2}/robot_pose`, 10~20Hz): `TF(map -> base_link)`(AMCL 보정 + 실시간 Odom 결합) 기반 실시간 공통 지도 좌표(`robot_id`, `map_pose`, `zone_id`, `is_localized`, `position_covariance`)
+- **`DetectionEvent.msg`** (`/robot{1,2}/perception/detections`): 6중 검증 통과 후보(`robot_id`, `mission_id`, `candidate_id`, `mode`, `label`, `confidence`, `object_pose`, `zone_id`, `CompressedImage snapshot_jpeg`)
+- **`GuardAlert.msg`** (`/robot{1,2}/perception/guard_alert`): GUARD 5초 초과 미확인 경보(`robot_id`, `mission_id`, `is_missing`, `missing_duration_sec`, `reason`)
+- **`PerceptionStatus.msg`** (`/robot{1,2}/perception/status`, 1Hz): 비전 생존·추론 감시(`robot_id`, `mode`, `last_frame_stamp`, `last_infer_stamp`, `error_code`)
+- **`SystemHealth.msg`** (`/system/health_status`): 로봇별 및 전체(`robot_id=""`) 건전성 상태(`SEVERITY_OK/WARN/CRITICAL/UNKNOWN`, `robot_id`, `is_ready`, `fault_module`, `error_code`, `fault_since`, `last_seen_sec`, `recoverable`, `message`)
+- **`MissionUiState.msg`** (`/mission/ui_state`, `TRANSIENT_LOCAL`): UI 실시간 상태(`mission_id`, `fc_stage`, `robot1_role`, `robot2_role`, `robot1_pose`, `robot2_pose`, `has_pending_candidate`, `pending_candidate`, `waiting_departure_confirm`, `status_message`)
 
-builtin_interfaces/Time stamp
-uint8 event_type
-string mission_id
-string candidate_id
-string robot_ns
-string zone_id
-geometry_msgs/Pose2D map_pose
-int32[4] bbox            # [x1, y1, x2, y2] 원본 프레임 픽셀 좌표
-float32 score            # 모델 출력 후보 점수 (단독 정답/소유권/확률 비교 금지)
-string image_uri         # 예: /snapshots/{mission_id}/{candidate_id}.jpg
-string error_code        # 예: ERR_GUARD_VISIBILITY_LOST (정상 시 빈 문자열)
-string message           # 도난 단정 표현 배제
-```
+### 2-2. Services (`srv/` — 7종)
 
-#### `RobotStatus.msg`
-```text
-string robot_ns
-string robot_state       # R_IDLE | R_SEARCHING | R_HOLD_CANDIDATE | R_GUARDING | R_MOVING_TO_USER | R_GUIDING_USER | R_BLOCKED | R_COMM_LOST | R_STOPPED
-string current_zone_id
-geometry_msgs/Pose2D map_pose
-uint32 progress_idx      # 완료한 웨이포인트 수
-uint32 progress_total    # 배정된 총 웨이포인트 수
-string error_code
-```
+- **`SubmitLostItem.srv`** (`/ui/submit_request`): 단일 분실물(1개) 외형(`item_type`, `color`, `features`), `selected_zones`, `selected_points`, `user_wait_pose` 제출 → `accepted`, `mission_id`
+- **`ConfirmCandidate.srv`** (`/ui/confirm_candidate`): `mission_id`, `candidate_id`, `accept` (`true`=맞아요 / `false`=아니요) → `processed`
+- **`ConfirmDeparture.srv`** (`/ui/confirm_departure`): `mission_id`, `confirmed` → `started`
+- **`ControlMission.srv`** (`/ui/control_mission`): 직원 UI → 관제 미션 제어(`CMD_RESUME=0`, `CMD_ABORT=1`, `CMD_FINISH=2`)
+- **`SetPerceptionMode.srv`** (`/robot{1,2}/set_perception_mode`): 6모드(`IDLE`, `PATROL`, `PATROL_PLUS_RESEARCH`, `ACTIVE_SEARCH`, `SPOT_VERIFY`, `GUARD`), `raw_query_ko`, `text_prompts`, `active_zones`, `rejected_points`, `target_point`
+- **`NavControl.srv`** (`/robot{1,2}/nav_control`): 관제 → 주행 정지 제어 일원화(`CMD_PAUSE=0`, `CMD_RESUME=1`, `CMD_STOP=2`)
+- **`ValidatePath.srv`** (`/navigation/validate_path`): 사용자 선택 좌표 `raw_points` → Costmap 유효 `valid_waypoints` 변환
 
-#### `MissionStatus.msg`
-```text
-builtin_interfaces/Time stamp
-string mission_id
-string mission_state     # IDLE | SEARCHING | WAITING_USER_CONFIRM | ROLE_SWITCHING | GUIDING_AND_GUARDING | ARRIVED_HANDOFF | NOT_FOUND | PAUSED_FAULT | ABORTED
-string query_text
-string search_prompt
-string guard_robot       # "" | "robot1" | "robot2"
-string guide_robot       # "" | "robot1" | "robot2"
-bool awaiting_staff_approval
-bool awaiting_departure_confirm
-string candidate_decision_status   # "" | "PENDING" | "ACCEPTED" | "REJECTED"
-CandidateEvent active_candidate
-RobotStatus[] robot_statuses
-string active_error_code
-string active_message
-```
+### 2-3. Actions (`action/` — 2종)
 
-#### `SystemHealth.msg`
-```text
-builtin_interfaces/Time stamp
-string robot_ns
-bool comm_ok
-bool loc_ok
-bool camera_ok
-string error_code        # "" | ERR_COMM_LOST | ERR_LOCALIZATION_LOST | ERR_DETECTOR_FAILURE
-float32 last_seen_sec    # 마지막 정상 pose 수신 경과 시간(초)
-```
-
-### 2-2. Services (`srv/`)
-
-#### `NormalizePrompt.srv`
-```text
-string query_text
----
-bool accepted
-string normalized_prompt
-string message
-```
-
-#### `SetDetectionMode.srv`
-```text
-uint8 MODE_OFF=0
-uint8 MODE_SEARCH=1
-uint8 MODE_GUARD=2
-
-string robot_ns
-uint8 mode
-string mission_id
-string prompt_en
-int32[4] guard_bbox_ref
-geometry_msgs/Pose2D[] rejected_poses   # SSOT 동기화용 최신 거절 좌표 목록
----
-bool accepted
-string message
-```
-
-#### `StartMission.srv`
-```text
-string query_text
-string search_prompt     # 비어 있으면 Coordinator가 NormalizePrompt 호출
-string user_wait_zone_id
----
-bool accepted
-string mission_id
-string message
-```
-
-#### `SubmitDecision.srv`
-```text
-uint8 DECISION_ACCEPT=0
-uint8 DECISION_REJECT=1
-
-string mission_id
-string candidate_id
-uint8 decision
-bool staff_approved      # require_staff_approval=true 시 검증용
----
-bool accepted
-string message
-```
-
-#### `ControlMission.srv`
-```text
-uint8 CMD_CONFIRM_DEPARTURE=0
-uint8 CMD_STAFF_APPROVE=1
-uint8 CMD_RESUME=2
-uint8 CMD_ABORT=3
-uint8 CMD_CLOSE=4
-
-string mission_id
-uint8 command
----
-bool accepted
-string message
-```
-
-### 2-3. Actions (`action/`)
-
-#### `NavigateRobot.action`
-```text
-uint8 TASK_SEARCH_WAYPOINT=0
-uint8 TASK_MOVE_TO_USER=1
-uint8 TASK_GUIDE_TO_SAFE_POSE=2
-
-# Goal
-string robot_ns
-uint8 task_type
-string zone_id
-geometry_msgs/PoseStamped target_pose   # frame_id는 반드시 "map"
----
-uint8 STATUS_SUCCEEDED=0
-uint8 STATUS_CANCELED=1
-uint8 STATUS_BLOCKED=2
-uint8 STATUS_FAILED=3
-
-# Result
-uint8 status
-string error_code        # 예: ERR_PATH_BLOCKED
-string message
----
-# Feedback
-float32 distance_remaining
-uint32 retry_count
-```
+- **`ExecuteRoute.action`** (`/robot{1,2}/execute_route`): Goal(`TASK_PATROL/SEARCH/SPOT_VERIFY/GUIDE_PICKUP/GUIDE_ESCORT`, `waypoints`, `zone_ids`) → Result(`STATUS_COMPLETED/CANCELED/BLOCKED/FAILED`, `verified_zones`, `unverified_zones`) + Feedback(`progress`)
+- **`SearchDb.action`** (`/perception/search_db`): Goal(`mission_id`, `item_type`, `color`, `features`) → Result(`found`, `DetectionEvent[] candidates`) + Feedback(`checked_count`, `total_count`)
 
 ---
 
@@ -300,7 +170,7 @@ uint32 retry_count
 
 | ID | 패키지 / 클래스 | 주요 메서드 시그니처 | 역할 |
 | --- | --- | --- | --- |
-| `DD-CLS-01` | `trace_perception` / `PromptNormalizer`, `DetectorBase` (`GroundingDinoDetector`) | `normalize(query_ko) -> str`, `load(weights_cfg) -> None`, `detect(image_bgr, prompt_en) -> list[Detection]` | 한→영 검색 프롬프트 정규화 및 `Grounding DINO` 제로샷/파인튜닝 가중치를 동일 반환형(`bbox`, `label`, `score`)으로 추상화 |
+| `DD-CLS-01` | `trace_perception` / `PromptNormalizer`, `DetectorBase` (`YoloeDetector`) | `normalize(query_ko) -> str`, `load(weights_cfg) -> None`, `detect(image_bgr, prompt_en) -> list[Detection]` | OPUS-MT 한→영 검색어 변환 및 `YOLOE-26n/26s` 제로샷/조건부 파인튜닝 가중치를 동일 반환형(`bbox`, `label`, `score`)으로 추상화 |
 | `DD-CLS-02` | `trace_perception` / `CandidateFilter` | `update(robot_ns, detections, robot_pose, rejected_poses) -> Detection \| None`, `reset(robot_ns) -> None` | 슬라이딩 윈도우 기반 연속 검출 안정화(BBox 흔들림 억제) 및 거절 좌표 반경 억제 |
 | `DD-CLS-03` | `trace_coordinator` / `ZoneAllocator` | `allocate(zones, robot_poses) -> dict[str, list[Waypoint]]` | 터틀봇 2대(`/robot1`, `/robot2`)에 중복 없이 구역/웨이포인트를 분배 |
 | `DD-CLS-04` | `trace_coordinator` / `MissionStateMachine`, `RoleSwitcher` | `handle_event(event) -> list[Command]`, `assign_roles(finder_ns) -> tuple[str, str]` | 미션·로봇 FSM 전이 관리, 동시 팝업 방지, 발견 로봇 무관 2대 대칭 역할 배정 |
