@@ -5,11 +5,6 @@ uint8 TASK_SPOT_VERIFY = 2                   # 과거 DB 후보 위치 현장 �
 uint8 TASK_GUIDE_PICKUP = 3                  # GUIDE 로봇: 사용자 대기 지점으로 이동 (FC-07)
 uint8 TASK_GUIDE_ESCORT = 4                  # GUIDE 로봇: 물건 기준점 1~1.5m 앞 안전 도착 지점까지 안내 (FC-07)
 
-uint8 STATUS_COMPLETED = 0                   # 할당된 모든 웨이포인트 주행 정상 완료
-uint8 STATUS_CANCELED = 1                    # 상위 관제 명령(신고 전환, 수락 등)에 의해 안전 취소
-uint8 STATUS_BLOCKED = 2                     # 장애물 등으로 경로가 차단되어 일부 구간 미확인
-uint8 STATUS_FAILED = 3                      # Nav2 주행 오류로 실행 실패
-
 # Goal (목표)
 string mission_id                            # 현재 미션 ID (정기 순찰 시 "")
 uint8 task_type                              # 수행할 주행 임무 유형 (TASK_* 상수 사용)
@@ -17,6 +12,11 @@ geometry_msgs/PoseStamped[] waypoints        # 로봇이 순차 이동할 공항
 string[] zone_ids                            # 각 웨이포인트에 대응하는 공항 구역 ID 목록
 ---
 # Result (결과)
+uint8 STATUS_COMPLETED = 0                   # 할당된 모든 웨이포인트 주행 정상 완료
+uint8 STATUS_CANCELED = 1                    # 상위 관제 명령(신고 전환, 수락 등)에 의해 안전 취소
+uint8 STATUS_BLOCKED = 2                     # 장애물 등으로 경로가 차단되어 일부 구간 미확인
+uint8 STATUS_FAILED = 3                      # Nav2 주행 오류로 실행 실패
+
 uint8 status                                 # 최종 주행 결과 코드 (STATUS_* 상수 사용)
 string[] verified_zones                      # 실제로 주행·확인을 완료한 구역 ID 목록
 string[] unverified_zones                    # 주행 실패·장애로 확인하지 못한 구역 목록 (FC-05 확대 탐색 대상)
