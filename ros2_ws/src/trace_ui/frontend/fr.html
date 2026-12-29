@@ -1,0 +1,45 @@
+<!doctype html><html lang=fr><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>TRACE | Objets trouvés à l’aéroport</title>
+<link rel=stylesheet href="/static/style.css">
+<header><svg width="36" height="36" viewBox="0 0 36 36"><rect width="36" height="36" rx="11" fill="#205af3"/><path fill="white" d="M5 17 30 6 19 31l-3-10 8-9-10 7z"/></svg><strong>TRACE</strong><span>Objets trouvés à l’aéroport</span>
+<nav class=end><button id=guest aria-pressed=true onclick="switchMode(false)">Passager</button><button id=worker aria-pressed=false onclick="switchMode(true)">Staff (EN)</button></nav><select id=language aria-label="Langue" onchange="location.href=this.value"><option value="index.html">한국어</option><option value="en.html">English</option><option value="zh.html">简体中文</option><option value="ja.html">日本語</option><option value="fr.html" selected>Français</option><option value="es.html">Español</option></select>
+<select id=staffLocale hidden aria-label="Language" onchange="location.href=this.value+'#staff'"><option value="index.html">한국어</option><option value="en.html">English</option></select></header>
+<main><section id=customer>
+<form id=req autocomplete=off>
+<h1>Retrouver mon objet</h1><p>Décrivez votre objet et indiquez où vous l’avez vu pour la dernière fois.</p>
+<div class="description-label">
+<label for=q>Qu’avez-vous perdu ?</label>
+<button type=button id=helpButton aria-label="Conseils de rédaction" aria-describedby=descriptionHelp>?</button>
+<div id=descriptionHelp role=tooltip hidden>
+<b>Objet + couleur + détails</b><br>
+Décrivez un seul objet. Précisez la marque ou le motif si possible. Indiquez le lieu et l’heure ci-dessous.<br>
+<span id=exampleText></span>
+</div></div>
+<div class=description-field>
+<textarea required maxlength=50 id=q aria-describedby="descriptionHelp charCount"></textarea>
+<span id=charCount>0 / 50 caractères</span></div>
+<label for=lostAt>Dernier lieu connu</label><input id=lostAt list=locations required maxlength=90 placeholder="Saisissez ou choisissez un lieu">
+<div id=quickPlaces role=group aria-label="Choisir un lieu"></div>
+<div class=pair><div><label for=day>Date de perte</label><input id=day type=date required></div><div><label for=hour>Heure de perte <small>environ</small></label><input id=hour type=time required></div></div>
+<label for=phone>Téléphone <small>(facultatif)</small></label>
+<div class=contactRow><select id=dial aria-label="Indicatif"><option value="82">Corée du Sud +82</option><option value="1">États-Unis / Canada +1</option><option value="81">Japon +81</option><option value="86">Chine +86</option><option value="886">Taïwan +886</option><option value="852">Hong Kong +852</option><option value="65">Singapour +65</option><option value="84">Vietnam +84</option><option value="66">Thaïlande +66</option><option value="63">Philippines +63</option><option value="62">Indonésie +62</option><option value="60">Malaisie +60</option><option value="91">Inde +91</option><option value="44">Royaume-Uni +44</option><option value="33">France +33</option><option value="49">Allemagne +49</option><option value="39">Italie +39</option><option value="34">Espagne +34</option><option value="61">Australie +61</option><option value="64">Nouvelle-Zélande +64</option><option value="7">Russie +7</option><option value="971">Émirats arabes unis +971</option><option value="">Autre (saisie libre)</option></select>
+<input type=tel id=phone inputmode=tel placeholder="010-1234-5678" pattern="010-[0-9]{4}-[0-9]{4}|(?:02|0[3-6][0-9]|070|01[16789])-[0-9]{3,4}-[0-9]{4}|[+][1-9][0-9]{7,14}" title="Saisissez un numéro coréen ou un numéro international commençant par +."></div>
+<label id=waitLabel for=wait></label><select id=wait required></select>
+<details><summary id=supported></summary><p id=words></p></details>
+<button class=primary><i data-i="search"></i>Retrouver mon objet</button>
+</form><div id=result hidden aria-live=polite></div></section>
+<div id=staff lang=en hidden><div class=langRow><label for=dbLanguage>Database language</label><select id=dbLanguage aria-label="Database language"><option value="ko">한국어</option><option value="en" selected>English</option><option value="zh">简体中文</option><option value="ja">日本語</option><option value="fr">Français</option><option value="es">Español</option></select></div><article><section><form id=add autocomplete=off><div class=row><i data-i="db"></i><h2>Register a found item</h2></div>
+<label for=objectName>Item and details</label><input id=objectName required maxlength=100 placeholder="e.g. Red umbrella">
+<label for=locationText>Found at</label><input id=locationText required placeholder="e.g. Near Café B" maxlength=80>
+<label for=when>Date and time found</label><input id=when type=datetime-local required>
+<label for=team>Registered by</label><input id=team required placeholder="Shop, airline or department" maxlength=60>
+<label for=desk>Pickup location</label><input id=desk list=staffPlaces required placeholder="e.g. Information desk" maxlength=80>
+<label for=photo>Item photo <small>(optional) · JPEG, PNG, WebP ≤ 10 MB</small></label>
+<input type=file id=photo accept="image/jpeg,image/png,image/webp">
+<div id=photoTools class=row hidden><img alt="" id=photoPreview><button id=clearPhoto type=button>Remove photo</button></div>
+<button id=registerItem class=primary>Register item</button><div id=msg role=status></div></form></section>
+<section class=panel><h2 id=monitor></h2><div id=status></div><div id=robots></div><div id=map></div></section></article>
+<section class=panel><h2 id=dbTitle></h2><div id=items></div></section></div>
+<datalist id=locations></datalist><datalist id=staffPlaces></datalist>
+</main><footer><a href="/dev">MOCK</a> · <span id=connection>…</span></footer>
+<dialog id=candidate><div id=offer></div></dialog>
+<script src="/static/phone.js"></script><script src="/static/ui.js"></script>

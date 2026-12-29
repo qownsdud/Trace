@@ -1,0 +1,45 @@
+<!doctype html><html lang=ko><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>TRACE | 공항 유실물 탐색</title>
+<link rel=stylesheet href="/static/style.css">
+<header><svg width="36" height="36" viewBox="0 0 36 36"><rect width="36" height="36" rx="11" fill="#205af3"/><path fill="white" d="M5 17 30 6 19 31l-3-10 8-9-10 7z"/></svg><strong>TRACE</strong><span>공항 유실물 탐색</span>
+<nav class=end><button id=guest aria-pressed=true onclick="switchMode(false)">고객용</button><button id=worker aria-pressed=false onclick="switchMode(true)">직원용</button></nav><select id=language aria-label="화면 언어" onchange="location.href=this.value"><option value="index.html" selected>한국어</option><option value="en.html">English</option><option value="zh.html">简体中文</option><option value="ja.html">日本語</option><option value="fr.html">Français</option><option value="es.html">Español</option></select>
+<select id=staffLocale hidden aria-label="화면 언어" onchange="location.href=this.value+'#staff'"><option value="index.html">한국어</option><option value="en.html">English</option></select></header>
+<main><section id=customer>
+<form id=req autocomplete=off>
+<h1>분실물 찾기</h1><p>물건의 특징과 마지막으로 본 장소를 알려주세요.</p>
+<div class="description-label">
+<label for=q>어떤 물건을 잃어버리셨나요?</label>
+<button type=button id=helpButton aria-label="분실물 설명 작성 방법" aria-describedby=descriptionHelp>?</button>
+<div id=descriptionHelp role=tooltip hidden>
+<b>색상 + 특징 + 물건 이름</b><br>
+물건 한 개만 짧게 적어 주세요. 브랜드나 무늬는 기억날 때만 넣고, 장소와 시간은 아래 칸에 적어 주세요.<br>
+<span id=exampleText></span>
+</div></div>
+<div class=description-field>
+<textarea required maxlength=50 id=q aria-describedby="descriptionHelp charCount"></textarea>
+<span id=charCount>0 / 50자</span></div>
+<label for=lostAt>분실 장소</label><input id=lostAt list=locations required maxlength=90 placeholder="장소를 직접 입력하거나 아래에서 선택하세요">
+<div id=quickPlaces role=group aria-label="분실 장소 빠른 선택"></div>
+<div class=pair><div><label for=day>분실 날짜</label><input id=day type=date required></div><div><label for=hour>분실 시간 <small>대략</small></label><input id=hour type=time required></div></div>
+<label for=phone>연락처 <small>(선택)</small></label>
+<div class=contactRow><select id=dial aria-label="국가번호"><option value="82">대한민국 +82</option><option value="1">미국·캐나다 +1</option><option value="81">일본 +81</option><option value="86">중국 +86</option><option value="886">대만 +886</option><option value="852">홍콩 +852</option><option value="65">싱가포르 +65</option><option value="84">베트남 +84</option><option value="66">태국 +66</option><option value="63">필리핀 +63</option><option value="62">인도네시아 +62</option><option value="60">말레이시아 +60</option><option value="91">인도 +91</option><option value="44">영국 +44</option><option value="33">프랑스 +33</option><option value="49">독일 +49</option><option value="39">이탈리아 +39</option><option value="34">스페인 +34</option><option value="61">호주 +61</option><option value="64">뉴질랜드 +64</option><option value="7">러시아 +7</option><option value="971">아랍에미리트 +971</option><option value="">기타 (직접 입력)</option></select>
+<input type=tel id=phone inputmode=tel placeholder="010-1234-5678" pattern="010-[0-9]{4}-[0-9]{4}|(?:02|0[3-6][0-9]|070|01[16789])-[0-9]{3,4}-[0-9]{4}|[+][1-9][0-9]{7,14}" title="국내 전화번호 또는 +국가번호로 시작하는 국제번호를 입력하세요."></div>
+<label id=waitLabel for=wait></label><select id=wait required></select>
+<details><summary id=supported></summary><p id=words></p></details>
+<button class=primary><i data-i="search"></i>분실물 찾기</button>
+</form><div id=result hidden aria-live=polite></div></section>
+<div id=staff hidden><div class=langRow><label for=dbLanguage>DB 언어</label><select id=dbLanguage aria-label="DB 언어"><option value="ko" selected>한국어</option><option value="en">English</option><option value="zh">简体中文</option><option value="ja">日本語</option><option value="fr">Français</option><option value="es">Español</option></select></div><article><section><form id=add autocomplete=off><div class=row><i data-i="db"></i><h2>습득물 수동 등록</h2></div>
+<label for=objectName>물품명 및 특징</label><input id=objectName required maxlength=100 placeholder="예) 빨간색 우산">
+<label for=locationText>습득 장소</label><input id=locationText required placeholder="예) B구역 카페 앞" maxlength=80>
+<label for=when>습득 일시</label><input id=when type=datetime-local required>
+<label for=team>등록자 소속</label><input id=team required placeholder="매장명, 항공사 또는 근무 부서" maxlength=60>
+<label for=desk>보관 및 수령 장소</label><input id=desk list=locations required placeholder="예) 1층 안내 데스크" maxlength=80>
+<label for=photo>습득물 사진 <small>(선택) · JPEG, PNG, WebP ≤ 10 MB</small></label>
+<input type=file id=photo accept="image/jpeg,image/png,image/webp">
+<div id=photoTools class=row hidden><img alt="" id=photoPreview><button id=clearPhoto type=button>사진 삭제</button></div>
+<button id=registerItem class=primary>습득물 등록</button><div id=msg role=status></div></form></section>
+<section class=panel><h2 id=monitor></h2><div id=status></div><div id=robots></div><div id=map></div></section></article>
+<section class=panel><h2 id=dbTitle></h2><div id=items></div></section></div>
+<datalist id=locations></datalist><datalist id=staffPlaces></datalist>
+</main><footer><a href="/dev">MOCK</a> · <span id=connection>…</span></footer>
+<dialog id=candidate><div id=offer></div></dialog>
+<script src="/static/phone.js"></script><script src="/static/ui.js"></script>
