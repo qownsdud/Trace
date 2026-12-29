@@ -14,8 +14,9 @@ find_package(geometry_msgs REQUIRED)
 find_package(sensor_msgs REQUIRED)
 find_package(action_msgs REQUIRED)
 
-# TRACE 시스템 커스텀 ROS 2 인터페이스 12종 등록 (msg 4, srv 6, action 2)
+# TRACE 시스템 커스텀 ROS 2 인터페이스 13종 등록 (msg 5, srv 6, action 2)
 rosidl_generate_interfaces(${PROJECT_NAME}
+  "msg/RobotPose.msg"
   "msg/DetectionEvent.msg"
   "msg/GuardAlert.msg"
   "msg/SystemHealth.msg"
