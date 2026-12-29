@@ -1,0 +1,16 @@
+# 중앙 관제 노드가 과거 정기 순찰 관측 DB 저장 영상을 YOLOE로 비동기 재추론하여 일치 후보를 조회하는 액션 (FC-03)
+
+# Goal (목표)
+string mission_id                            # 활성 분실물 미션 ID
+string item_type                             # 분실물 종류 (예: "가방")
+string color                                 # 분실물 색상 (예: "검정")
+string features                              # 추가 외형 특징 설명
+---
+# Result (결과)
+bool found                                   # 일치 가능한 후보가 1개 이상 발견되었는지 여부
+trace_interfaces/DetectionEvent[] candidates # 유사도 점수 내림차순으로 정렬된 DB 후보 목록
+string message                               # 조회 결과 요약 문구
+---
+# Feedback (진행 피드백)
+uint32 checked_count                         # 현재까지 재추론 완료한 저장 관측 기록 수
+uint32 total_count                           # 전체 조회 대상 저장 관측 기록 수
