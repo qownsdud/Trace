@@ -25,6 +25,14 @@ BLACKLIST.update({
     "door", "sofa", "bench", "shelf"
 })
 
+BLACKLIST.update({
+    "tape", "floor tape", "marking tape",
+    "adhesive tape", "masking tape", "duct tape",
+    "electrical tape", "chair wheel", "caster",
+    "caster wheel", "castor", "castor wheel",
+    "chair caster", "office chair wheel", "wheel"
+})
+
 EDGE = {
     "carpet", "office desk", "doormat",
     "heliport", "catwalk", "yoga mat"

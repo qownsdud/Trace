@@ -1,4 +1,5 @@
 import argparse
+import struct
 import time
 
 import cv2
@@ -18,6 +19,37 @@ from ultralytics import YOLOE
 from patrol_v51 import detect
 
 
+def decode_depth(msg):
+    data = bytes(msg.data)
+    offset = data.find(bytes.fromhex("89504e470d0a1a0a"))
+
+    if offset not in (0, 12):
+        raise ValueError("PNG compressedDepth required")
+
+    image = cv2.imdecode(
+        np.frombuffer(data[offset:], dtype=np.uint8),
+        cv2.IMREAD_UNCHANGED
+    )
+
+    if image is None or image.dtype != np.uint16 or image.ndim != 2:
+        raise ValueError("Invalid depth image")
+
+    depth = image.astype(np.float32)
+    encoding = msg.format.split(";")[0].strip().upper()
+
+    if encoding == "16UC1":
+        return depth * 0.001
+
+    if encoding == "32FC1" and offset == 12:
+        _, a, b = struct.unpack_from("<iff", data)
+        valid = (depth > 0) & (depth > b)
+        output = np.full(depth.shape, np.nan, dtype=np.float32)
+        output[valid] = a / (depth[valid] - b)
+        return output
+
+    raise ValueError("Unsupported depth encoding")
+
+
 def transform_matrix(tf):
     t = tf.transform.translation
     q = tf.transform.rotation
@@ -33,7 +65,14 @@ def transform_matrix(tf):
 
 class PatrolLive(Node):
     def __init__(self, args):
-        super().__init__("patrol_v52_test")
+        super().__init__(
+            "patrol_v51_" + args.robot,
+            cli_args=[
+                "--ros-args",
+                "-r", f"/tf:=/{args.robot}/tf",
+                "-r", f"/tf_static:=/{args.robot}/tf_static"
+            ]
+        )
 
         self.args = args
         self.model = YOLOE(args.model)
@@ -54,7 +93,7 @@ class PatrolLive(Node):
         )
 
         self.depth_sub = message_filters.Subscriber(
-            self, Image, args.depth,
+            self, CompressedImage, args.depth,
             qos_profile=qos_profile_sensor_data
         )
 
@@ -84,22 +123,15 @@ class PatrolLive(Node):
                 rgb_msg, "bgr8"
             )
 
-            depth = self.bridge.imgmsg_to_cv2(
-                depth_msg, "passthrough"
-            ).astype(np.float32)
 
-            if depth_msg.encoding == "16UC1":
-                depth *= 0.001
+            depth = decode_depth(depth_msg)
 
-            elif depth_msg.encoding != "32FC1":
-                raise ValueError("Invalid depth encoding")
+            if rgb.shape[:2] != depth.shape:
+                raise ValueError("RGB-Depth size mismatch")
 
-            if (rgb.shape[:2] != depth.shape
-                    or rgb.shape[:2] != (
-                        self.info.height, self.info.width)):
-                raise ValueError("Image size mismatch")
-
-            K = np.array(self.info.p).reshape(3, 4)[:, :3]
+            K = np.array(self.info.p).reshape(3, 4)[:, :3].copy()
+            K[0, 0] *= self.args.focal_scale
+            K[1, 1] *= self.args.focal_scale
 
             if K[0, 0] <= 0 or K[1, 1] <= 0:
                 raise ValueError("Invalid CameraInfo")
@@ -111,6 +143,14 @@ class PatrolLive(Node):
             )
 
             T = transform_matrix(tf)
+            pitch = self.args.pitch
+
+            if pitch is None:
+                pitch = 4.0 if self.args.robot == "robot1" else 0.0
+
+            T[:3, :3] = T[:3, :3] @ Rotation.from_euler(
+                "x", -pitch, degrees=True
+            ).as_matrix()
 
             objects = detect(
                 self.model, rgb, depth,
@@ -166,6 +206,10 @@ if __name__ == "__main__":
         parser.add_argument("--" + name, required=True)
 
     parser.add_argument("--device", default="cpu")
+    parser.add_argument("--robot", required=True,
+                        choices=["robot1", "robot2"])
+    parser.add_argument("--focal-scale", type=float, default=1280/704)
+    parser.add_argument("--pitch", type=float, default=None)
 
     args = parser.parse_args()
 
