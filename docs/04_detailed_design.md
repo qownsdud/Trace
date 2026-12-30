@@ -128,8 +128,8 @@ Trace/
 ## 3. 엔드투엔드 코드 및 데이터 실행 흐름 (`Phase 0` ~ `Phase 4`)
 
 ### Phase 0: `Boot → IDLE / PATROL`
-1. `central_system.launch.py`가 `trace_params.yaml`, `zones.yaml`을 중앙 PC 5개 노드에 주입한다.
-2. `/trace_health_monitor_node`가 `/system/health_status` (`SystemHealth.msg`, `robot_id=""` 및 로봇별)로 준비 상태(`is_ready`)와 건전성을 발행한다.
+1. `central_system.launch.py`가 `trace_params.yaml`, `zones.yaml`을 중앙 PC 노드에 주입한다.
+2. **준비 상태(`READY`) 확인 (모니터링 노드 옵션화):** 기본 구성(`use_health_monitor: false`)에서는 `/trace_coordinator_node`가 두 로봇의 `/robot{1,2}/robot_pose`(`is_localized=true`)와 `/robot{1,2}/perception/status` 수신 여부를 직접 확인해 자체적으로 `READY`를 판정한다. 선택 모듈인 `/trace_health_monitor_node`가 함께 구동될 때(`use_health_monitor: true`)는 `/system/health_status` (`SystemHealth.msg`, `robot_id=""`의 `is_ready`)도 함께 반영한다.
 3. `/trace_coordinator_node`가 초기 `MissionUiState.msg`를 `/mission/ui_state`(`TRANSIENT_LOCAL`)로 발행하며, 대기 중에는 1시간 주기 정기 순찰(`FC-02`: `SetPerceptionMode(MODE_PATROL)` + `ExecuteRoute(TASK_PATROL)`)을 수행해 관측 DB를 축적한다.
 4. 브라우저 UI는 기동 시 `GET /api/zones`로 구역 정보를 로드하고 `WS /ws/status`로 초기 상태 스냅샷을 수신한다.
 
@@ -161,9 +161,10 @@ Trace/
 5. 대기 지점 도착 시 `MissionUiState(waiting_departure_confirm=true, fc_stage="FC-07")`를 발행하고, `/ui/confirm_departure` (`ConfirmDeparture.srv`, `confirmed=true`) 수신 후 `ExecuteRoute(TASK_GUIDE_ESCORT)`(발견 구역 `safe_arrival_pose`)를 전송한다.
 6. 도착 시 `ARRIVED_HANDOFF`로 전이하고 실제 공항 기준 직원 확인·인계 연계 문구를 표시한다.
 
-### Phase 4: `Fault → PAUSED_FAULT → RESUME / ABORT / FINISH`
-1. `/trace_navigation_node`가 재시도 한도 초과 후 `ExecuteRoute` Result로 `STATUS_BLOCKED`/`STATUS_FAILED`를 반환하거나, `/trace_health_monitor_node`가 `/system/health_status` (`SystemHealth.msg`, `severity=SEVERITY_CRITICAL`)를 발행하면 양쪽 `/robot{1,2}/nav_control` (`CMD_STOP`) 및 활성 Goal Cancel을 수행하고 `PAUSED_FAULT`로 전이한다.
-2. 담당자 조치 후 `/ui/control_mission` (`ControlMission.srv`)에서 `CMD_RESUME` 수신 시 복귀하고, `CMD_ABORT` 수신 시 전체 탐지 `MODE_IDLE` 및 정지 후 `ABORTED`로, `CMD_FINISH` 수신 시 현재 미션을 정상 종료하고 `IDLE`로 복귀한다.
+### Phase 4: `Path Blocked (도크 복귀 후 실패) & Fault → PAUSED_FAULT → RESUME / ABORT / FINISH`
+1. **길 막힘(`STATUS_BLOCKED` / `STATUS_FAILED`) → 도크 복귀 후 실패 처리:** `/trace_navigation_node`가 재시도 한도 초과 후 `ExecuteRoute` Result로 `STATUS_BLOCKED` 또는 `STATUS_FAILED`를 반환하면, 코디네이터는 전체 탐지를 `SetPerceptionMode(MODE_IDLE)`로 해제하고 두 로봇을 `zones.yaml`의 도킹 전 위치(`dock_approach_poses`)로 복귀 주행시킨 뒤 실패(`ABORTED`, `ERR_PATH_BLOCKED`)로 전환해 화면에 실패 안내를 표시한다. *(단, 도크 복귀 경로 자체도 막혀 이동이 불가능한 경우 현 위치에서 즉시 정지하고 아래 2번 `PAUSED_FAULT`로 전이한다.)*
+2. **중대 장애(`PAUSED_FAULT`) 진입:** `RobotPose`·`PerceptionStatus` 수신 타임아웃(또는 `use_health_monitor=true` 시 `SystemHealth.severity == SEVERITY_CRITICAL`)이나 도크 복귀 불가가 감지되면, 코디네이터는 장애 직전 활성 상태(`prev_state`)를 저장한 뒤 양쪽 `/robot{1,2}/nav_control` (`CMD_STOP`) 및 활성 Goal Cancel을 수행하고 `PAUSED_FAULT`로 전이한다.
+3. **담당자 제어(`ControlMission.srv`):** 현장 조치 후 `/ui/control_mission`에서 `CMD_RESUME` 수신 시 고정된 `SEARCHING`이 아니라 **저장해 둔 장애 직전 상태(`prev_state`: `SEARCHING` / `ROLE_SWITCHING` / `GUIDING_AND_GUARDING`)로 복귀**하며 해당 단계의 비전 모드와 `ExecuteRoute` Goal을 재전송한다. `CMD_ABORT` 수신 시 전체 탐지 `MODE_IDLE` 및 정지 후 `ABORTED`로, `CMD_FINISH` 수신 시 미션을 정리하고 `IDLE`로 복귀한다.
 
 ---
 
@@ -196,11 +197,16 @@ stateDiagram-v2
     GUIDING_AND_GUARDING --> ARRIVED_HANDOFF: guide_arrived_safe_pose
     ARRIVED_HANDOFF --> IDLE: ControlMission(CMD_FINISH)
     NOT_FOUND --> IDLE: ControlMission(CMD_FINISH)
-    SEARCHING --> PAUSED_FAULT: fault_detected
-    WAITING_USER_CONFIRM --> PAUSED_FAULT: fault_detected
-    ROLE_SWITCHING --> PAUSED_FAULT: fault_detected
-    GUIDING_AND_GUARDING --> PAUSED_FAULT: fault_detected
-    PAUSED_FAULT --> SEARCHING: ControlMission(CMD_RESUME)
+    SEARCHING --> ABORTED: path_blocked (도크 복귀 후 실패)
+    ROLE_SWITCHING --> ABORTED: path_blocked (도크 복귀 후 실패)
+    GUIDING_AND_GUARDING --> ABORTED: path_blocked (도크 복귀 후 실패)
+    SEARCHING --> PAUSED_FAULT: fault_detected (prev_state 저장)
+    WAITING_USER_CONFIRM --> PAUSED_FAULT: fault_detected (prev_state 저장)
+    ROLE_SWITCHING --> PAUSED_FAULT: fault_detected (prev_state 저장)
+    GUIDING_AND_GUARDING --> PAUSED_FAULT: fault_detected (prev_state 저장)
+    PAUSED_FAULT --> SEARCHING: CMD_RESUME (prev=SEARCHING)
+    PAUSED_FAULT --> ROLE_SWITCHING: CMD_RESUME (prev=ROLE_SWITCHING)
+    PAUSED_FAULT --> GUIDING_AND_GUARDING: CMD_RESUME (prev=GUIDING)
     PAUSED_FAULT --> ABORTED: ControlMission(CMD_ABORT)
     ABORTED --> IDLE: ControlMission(CMD_FINISH)
 ```
@@ -220,8 +226,9 @@ stateDiagram-v2
 | `ROLE_SWITCHING` | `reached_user` & `ConfirmDeparture(confirmed=true)` | 안내 로봇 `ExecuteRoute(TASK_GUIDE_ESCORT)` 전송 | `GUIDING_AND_GUARDING` | `UT-05` |
 | `GUIDING_AND_GUARDING` | `guide_arrived_safe_pose` | 안내 완료 알림(직원 확인·인계 연계 문구 병기) | `ARRIVED_HANDOFF` | `UT-05` |
 | `GUIDING_AND_GUARDING` | `GuardAlert(is_missing=true)` | 상태 유지(안내 중단 안 함), `ERR_GUARD_VISIBILITY_LOST` 알림 발행 | `GUIDING_AND_GUARDING` | `UT-06`, `UT-07` |
-| 임의 활성 상태 | `fault_detected` (`ExecuteRoute.STATUS_BLOCKED`/`FAILED` 또는 `SystemHealth.SEVERITY_CRITICAL`) | `NavControl(CMD_STOP)` / 활성 Goal Cancel, 담당자 화면에 `error_code` 발행 | `PAUSED_FAULT` | `UT-08`, `UT-09` |
-| `PAUSED_FAULT` | `ControlMission(CMD_RESUME)` / `CMD_ABORT` | 재개 시 `SEARCHING` 복귀, 중단 시 전체 탐지 `MODE_IDLE` 및 정지 | `SEARCHING` / `ABORTED` | `UT-09` |
+| `SEARCHING` / `ROLE_SWITCHING` / `GUIDING_AND_GUARDING` | `ExecuteRoute.STATUS_BLOCKED` / `FAILED` (재시도 초과) | 전체 탐지 `MODE_IDLE` 해제, 두 로봇 `dock_approach_poses`로 도크 복귀 주행 후 `ERR_PATH_BLOCKED` 실패 표시 *(도크 복귀도 막히면 현 위치 정지 후 `PAUSED_FAULT`)* | `ABORTED` *(복귀 불가 시 `PAUSED_FAULT`)* | `UT-08` |
+| 임의 활성 상태 | `fault_detected` (`RobotPose`/`PerceptionStatus` 타임아웃, `SystemHealth.SEVERITY_CRITICAL`, 또는 도크 복귀 불가) | 현재 활성 상태를 `prev_state`에 저장, 양쪽 `NavControl(CMD_STOP)` / 활성 Goal Cancel, 담당자 화면에 `error_code` 발행 | `PAUSED_FAULT` | `UT-08`, `UT-09` |
+| `PAUSED_FAULT` | `ControlMission(CMD_RESUME)` / `CMD_ABORT` | `CMD_RESUME`: 저장된 **`prev_state`(`SEARCHING` / `ROLE_SWITCHING` / `GUIDING_AND_GUARDING`)로 복귀** 및 해당 비전 모드·`ExecuteRoute` Goal 재전송 / `CMD_ABORT`: 전체 탐지 `MODE_IDLE` 및 정지 | `prev_state` / `ABORTED` | `UT-09` |
 | `ARRIVED_HANDOFF` / `NOT_FOUND` / `ABORTED` | `ControlMission(CMD_FINISH)` | 미션 정리 및 `MissionUiState` 초기화 | `IDLE` | `UT-09` |
 
 ### 5-3. 개별 로봇 FSM 상태 전이표
@@ -238,7 +245,7 @@ stateDiagram-v2
 | `R_STOPPED` | `ConfirmCandidate(accept=false)` | `NavControl(CMD_RESUME)` 또는 중단된 웨이포인트 큐 재개 | `R_SEARCHING` | `UT-04` |
 | `R_MOVING_TO_USER` | `reached_user` & `ConfirmDeparture(confirmed=true)` | `ExecuteRoute(TASK_GUIDE_ESCORT)` 전송 | `R_GUIDING_USER` | `UT-05` |
 | `R_GUIDING_USER` | `reached_safe_pose` | 정지, 도착 완료 보고 (`verified_zones` 반영) | `R_IDLE` | `UT-05` |
-| `R_SEARCHING` / `R_MOVING_TO_USER` / `R_GUIDING_USER` | `STATUS_BLOCKED` (재시도 초과) | 정지, `unverified_zones` 및 `ERR_PATH_BLOCKED` 반환 | `R_BLOCKED` | `UT-08` |
+| `R_SEARCHING` / `R_MOVING_TO_USER` / `R_GUIDING_USER` | `STATUS_BLOCKED` (재시도 초과) | `unverified_zones` 및 `ERR_PATH_BLOCKED` 보고 후 코디네이터 지시에 따라 `dock_approach_poses`(도킹 전 위치)로 복귀(복귀도 차단 시 현 위치 정지 `R_BLOCKED`) | `R_IDLE` *(복귀 불가 시 `R_BLOCKED`)* | `UT-08` |
 | 임의 상태 | `heartbeat_timeout` (`SystemHealth.SEVERITY_CRITICAL`) | 즉시 `NavControl(CMD_STOP)` 발행(가능 시), `ERR_COMM_LOST` 기록 | `R_COMM_LOST` | `UT-09` |
 
 ---
@@ -354,6 +361,7 @@ trace_common:
 
 trace_coordinator_node:
   ros__parameters:
+    use_health_monitor: false         # false: RobotPose+PerceptionStatus로 자체 READY/이상 판정, true: SystemHealth 병행
     require_staff_approval: false     # 교육장 시연 false, 실공항 확장 true
     require_departure_confirm: true   # 이용객 출발 버튼 확인 여부
 
