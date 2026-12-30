@@ -4,6 +4,7 @@ uint8 TASK_SEARCH = 1                        # 사용자 요청 R1/R2 비겹침 
 uint8 TASK_SPOT_VERIFY = 2                   # 과거 DB 후보 위치 현장 존재 재확인 이동 (FC-03, FC-08)
 uint8 TASK_GUIDE_PICKUP = 3                  # GUIDE 로봇: 사용자 대기 지점으로 이동 (FC-07)
 uint8 TASK_GUIDE_ESCORT = 4                  # GUIDE 로봇: 물건 기준점 1~1.5m 앞 안전 도착 지점까지 안내 (FC-07)
+uint8 TASK_RETURN_DOCK = 5                   # 경로 차단 시 충전기 앞 대기 위치(dock_approach_poses) 도크 복귀 주행 (FC-09)
 
 # Goal (목표)
 string mission_id                            # 현재 미션 ID (정기 순찰 시 "")
