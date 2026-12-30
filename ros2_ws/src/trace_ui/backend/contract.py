@@ -1,0 +1,56 @@
+"""검증 UI가 사용하는 TRACE 지도와 공통 서비스 이름."""
+
+from math import cos, sin
+from pathlib import Path
+from time import time_ns
+
+import yaml
+
+# ROS 이름과 제어 번호는 trace_interfaces의 정의와 일치시킨다.
+MISSION_TOPIC = "/mission/ui_state"
+HEALTH_TOPIC = "/system/health_status"
+SERVICES = {
+    "submit": "/ui/submit_request",
+    "decision": "/ui/confirm_candidate",
+    "departure": "/ui/confirm_departure",
+    "control": "/ui/control_mission",
+}
+COMMANDS = {"RESUME": 0, "ABORT": 1, "FINISH": 2}
+BRINGUP = Path(__file__).resolve().parents[2] / "trace_bringup"
+PHOTO = BRINGUP.parent / "trace_perception/test/photos/black_bag/1.5m/1798532481082.jpg"
+
+
+# 시뮬레이션 시각을 ROS Header의 초·나노초로 표현한다.
+def header(frame_id=""):
+    sec, nanosec = divmod(time_ns(), 1_000_000_000)
+    return {"stamp": {"sec": sec, "nanosec": nanosec}, "frame_id": frame_id}
+
+
+# zones.yaml의 미터·라디안 값을 ROS PoseStamped에 옮긴다.
+def pose_stamped(pose):
+    yaw = pose.get("yaw", 0.0)
+    return {
+        "header": header("map"),
+        "pose": {
+            "position": {"x": float(pose["x"]), "y": float(pose["y"]), "z": 0.0},
+            "orientation": {"x": 0.0, "y": 0.0, "z": sin(yaw / 2), "w": cos(yaw / 2)},
+        },
+    }
+
+
+# 지도와 구역은 bringup의 설정 파일에서 읽는다.
+def load_zones():
+    with (BRINGUP / "config/zones.yaml").open(encoding="utf-8") as file:
+        return yaml.safe_load(file)
+
+
+# 서비스 타입은 ROS가 있는 환경에서만 불러온다.
+def ros_services():
+    from trace_interfaces.srv import ConfirmCandidate, ConfirmDeparture, ControlMission, SubmitLostItem
+
+    return {
+        "submit": SubmitLostItem,
+        "decision": ConfirmCandidate,
+        "departure": ConfirmDeparture,
+        "control": ControlMission,
+    }

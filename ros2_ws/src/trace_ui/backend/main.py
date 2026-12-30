@@ -1,0 +1,270 @@
+"""TRACE Web Gateway 독립 검증 및 Fake DDS 연결용 FastAPI 앱."""
+
+import asyncio
+from contextlib import asynccontextmanager, suppress
+from datetime import datetime, timezone
+import io
+import logging
+import os
+from pathlib import Path
+import re
+from typing import Annotated, Literal
+
+from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect
+from fastapi.responses import FileResponse, JSONResponse, Response
+from fastapi.staticfiles import StaticFiles
+from PIL import Image
+from pydantic import AwareDatetime, BaseModel, Field, FiniteFloat, StringConstraints
+import yaml
+
+from .contract import BRINGUP, COMMANDS, load_zones, pose_stamped
+from .store import ReportStore
+
+LOGGER = logging.getLogger(__name__)
+HERE = Path(__file__).resolve().parent
+UI = HERE.parent / "frontend/src/pages/verification"
+ID = re.compile(r"[A-Za-z0-9_-]{1,128}")
+Text = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=128)]
+
+
+# 지도 좌표는 공통 map 프레임의 미터로 받는다.
+class Point(BaseModel):
+    x: FiniteFloat
+    y: FiniteFloat
+    z: FiniteFloat = 0.0
+
+
+# 웹에서만 필요한 신고 시각과 대기 구역 ID를 ROS 요청과 분리한다.
+class MissionRequest(BaseModel):
+    item_type: Text
+    color: str = Field(default="", max_length=50)
+    features: str = Field(default="", max_length=200)
+    selected_zones: list[Text] = Field(default_factory=list, max_length=30)
+    selected_points: list[Point] = Field(default_factory=list, max_length=100)
+    user_wait_zone_id: Text
+    lost_at: AwareDatetime | None = None
+
+
+# URL의 후보 ID와 함께 관제에 전달하는 확인 응답이다.
+class DecisionRequest(BaseModel):
+    mission_id: Text
+    accept: bool
+
+
+# 출발 신호는 관제에서 허용한 미션에 전달한다.
+class DepartureRequest(BaseModel):
+    confirmed: bool
+
+
+# 웹의 명령 문자열을 ROS 서비스의 번호로 변환한다.
+class ControlRequest(BaseModel):
+    command: Literal["RESUME", "ABORT", "FINISH"]
+    reason: str = Field(default="", max_length=200)
+
+
+# 최신 미션과 로봇별 건강 상태가 재접속에서 바로 보이도록 보관한다.
+class Snapshots:
+    def __init__(self, folder, mode):
+        self.folder = folder
+        self.mode = mode
+        self.mission = None
+        self.health = {}
+        self.subscribers = set()
+
+    # 사진 바이트는 파일 한 개로 저장하고 브라우저에는 URL만 전달한다.
+    def on_mission(self, value):
+        mission = dict(value)
+        candidate = mission.pop("pending_candidate", None)
+        mission["pending_candidate"] = None
+        if mission["has_pending_candidate"] and candidate:
+            candidate = dict(candidate)
+            photo = candidate.pop("snapshot_jpeg", {}).get("data")
+            mission_id = candidate["mission_id"]
+            candidate_id = candidate["candidate_id"]
+            if (mission_id == mission["mission_id"] and ID.fullmatch(mission_id)
+                    and ID.fullmatch(candidate_id)):
+                directory = self.folder / mission_id
+                path = directory / f"{candidate_id}.jpg"
+                if photo and not path.exists():
+                    try:
+                        directory.mkdir(parents=True, exist_ok=True)
+                        temporary = path.with_suffix(".tmp")
+                        temporary.write_bytes(bytes(photo))
+                        temporary.replace(path)
+                    except OSError:
+                        LOGGER.exception("후보 사진 저장 실패")
+                candidate["image_uri"] = f"/snapshots/{mission_id}/{candidate_id}.jpg" if path.is_file() else None
+                mission["pending_candidate"] = candidate
+        self.mission = mission
+        self.notify()
+
+    # 전체 상태와 로봇 상태를 한 값으로 덮어쓰지 않는다.
+    def on_health(self, value):
+        self.health[value["robot_id"] or "system"] = value
+        self.notify()
+
+    # 느린 브라우저에는 누적 프레임 대신 최신 상태를 제공한다.
+    def notify(self):
+        for signal in self.subscribers:
+            signal.set()
+
+    # 두 브리지 모드가 공통으로 쓰는 WebSocket 응답이다.
+    def payload(self):
+        return {"type": "status", "transport": self.mode, "mission": self.mission, "health": self.health}
+
+
+# 설정으로 Mock 또는 ROS DDS 브리지를 고르고 앱이 종료될 때 정리한다.
+@asynccontextmanager
+async def lifespan(app):
+    mode = os.environ.get("ROS_MODE", "mock")
+    data_dir = Path(os.environ.get("TRACE_UI_DATA", str(HERE.parents[3] / "runtime/logs/trace-ui-verification")))
+    data_dir.mkdir(parents=True, exist_ok=True)
+    app.state.reports = ReportStore(data_dir / "trace_ui.sqlite3")
+    app.state.zones = load_zones()
+    app.state.status = Snapshots(data_dir / "snapshots", mode)
+
+    # 브라우저에는 PGM 대신 PNG와 좌표 변환용 메타데이터를 제공한다.
+    maps = BRINGUP / "maps"
+    metadata = yaml.safe_load((maps / "map.yaml").read_text(encoding="utf-8"))
+    with Image.open(maps / metadata["image"]) as image:
+        output = io.BytesIO()
+        image.save(output, "PNG")
+        app.state.image = output.getvalue()
+        app.state.map = {"width": image.width, "height": image.height, "origin": metadata["origin"],
+                         "resolution": metadata["resolution"], "frame_id": app.state.zones["map_frame"],
+                         "image_url": "/map.png"}
+
+    if mode == "mock":
+        from .fixture import MockBridge
+        bridge = MockBridge(app.state.status.on_mission, app.state.status.on_health,
+                            os.environ.get("TRACE_FAKE_FAULT") == "1")
+    elif mode == "real":
+        from .ros_bridge import ROSBridge
+        bridge = ROSBridge(app.state.status.on_mission, app.state.status.on_health)
+    else:
+        raise ValueError("ROS_MODE must be mock or real")
+    app.state.bridge = bridge
+    await bridge.start()
+    try:
+        yield
+    finally:
+        await bridge.close()
+
+
+app = FastAPI(title="TRACE Gateway 검증", lifespan=lifespan)
+app.mount("/assets", StaticFiles(directory=UI), name="assets")
+
+
+# 기존 설계의 ROS 이름을 공통 브리지에 위임한다.
+async def service(name, values):
+    try:
+        return await app.state.bridge.call(name, values)
+    except TimeoutError as error:
+        raise HTTPException(504, "관제 서비스 응답 시간이 초과됐습니다.") from error
+
+
+# 검증용 고객 화면과 직원 화면을 같은 서버에서 연다.
+@app.get("/", include_in_schema=False)
+def index():
+    return FileResponse(UI / "index.html")
+
+
+# 구역, 지도, 신고 조회는 ROS 명령을 발생시키지 않는다.
+@app.get("/api/zones")
+def zones():
+    return app.state.zones
+
+
+@app.get("/api/map")
+def map_metadata():
+    return app.state.map
+
+
+@app.get("/map.png", include_in_schema=False)
+def map_image():
+    return Response(app.state.image, media_type="image/png")
+
+
+@app.get("/api/reports")
+def reports():
+    return app.state.reports.reports()
+
+
+# 신고와 대기 위치를 검증하고 ROS에 필요한 필드만 관제에 보낸다.
+@app.post("/api/missions")
+async def submit(request: MissionRequest):
+    zone_names = {zone["zone_id"]: zone["name"] for zone in app.state.zones["zones"]}
+    wait = {zone["zone_id"]: zone["pose"] for zone in app.state.zones["user_wait_zones"]}
+    if (request.user_wait_zone_id not in wait or set(request.selected_zones) - zone_names.keys()
+            or not (request.selected_zones or request.selected_points)):
+        raise HTTPException(422, "등록된 구역·경로와 대기 지점을 선택해 주세요.")
+    if request.lost_at and request.lost_at > datetime.now(timezone.utc):
+        raise HTTPException(422, "분실 시각은 현재보다 앞서야 합니다.")
+    places = [zone_names[name] for name in request.selected_zones]
+    report = app.state.reports.save(request.item_type, request.color, request.features,
+                                    ", ".join(places) or "지도 선택 경로", request.lost_at)
+    values = request.model_dump(exclude={"user_wait_zone_id", "lost_at"})
+    values["user_wait_pose"] = pose_stamped(wait[request.user_wait_zone_id])
+    try:
+        result = await service("submit", values)
+    except HTTPException as error:
+        return JSONResponse(status_code=error.status_code, content={**report, "detail": error.detail})
+    if result["accepted"]:
+        app.state.reports.link(report["report_id"], result["mission_id"])
+    return {**report, **result}
+
+
+# URL과 폼에서 받은 식별자를 관제의 검증 로직에 전달한다.
+@app.post("/api/candidates/{candidate_id}/decision")
+async def decision(candidate_id: Text, request: DecisionRequest):
+    return await service("decision", {"candidate_id": candidate_id, **request.model_dump()})
+
+
+@app.post("/api/missions/{mission_id}/departure")
+async def departure(mission_id: Text, request: DepartureRequest):
+    return await service("departure", {"mission_id": mission_id, "confirmed": request.confirmed})
+
+
+@app.post("/api/missions/{mission_id}/control")
+async def control(mission_id: Text, request: ControlRequest):
+    return await service("control", {"mission_id": mission_id, "command": COMMANDS[request.command],
+                                     "reason": request.reason})
+
+
+# 사용자 입력을 식별자로 제한하고 이미 저장된 JPEG만 전달한다.
+@app.get("/snapshots/{mission_id}/{filename}")
+def snapshot(mission_id: str, filename: str):
+    if not (ID.fullmatch(mission_id) and filename.endswith(".jpg") and ID.fullmatch(filename[:-4])):
+        raise HTTPException(404)
+    path = app.state.status.folder / mission_id / filename
+    if not path.is_file():
+        raise HTTPException(404)
+    return FileResponse(path, media_type="image/jpeg")
+
+
+# 연결 직후 최신 상태를 전송하고, 이후에는 상태 갱신을 기다린다.
+@app.websocket("/ws/status")
+async def status(websocket: WebSocket):
+    await websocket.accept()
+    cache = app.state.status
+    signal = asyncio.Event()
+    signal.set()
+    cache.subscribers.add(signal)
+    receive = asyncio.create_task(websocket.receive())
+    update = asyncio.create_task(signal.wait())
+    try:
+        while True:
+            done, _ = await asyncio.wait({receive, update}, return_when=asyncio.FIRST_COMPLETED)
+            if receive in done:
+                break
+            signal.clear()
+            await websocket.send_json(cache.payload())
+            update = asyncio.create_task(signal.wait())
+    except (WebSocketDisconnect, OSError):
+        pass
+    finally:
+        cache.subscribers.discard(signal)
+        for task in (receive, update):
+            task.cancel()
+            with suppress(asyncio.CancelledError, WebSocketDisconnect):
+                await task

@@ -1,0 +1,198 @@
+"""팀 Coordinator를 기다리는 동안 사용할 독립 검증용 가상 시나리오."""
+
+import asyncio
+from time import monotonic
+from uuid import uuid4
+
+from .contract import COMMANDS, PHOTO, header, pose_stamped
+
+
+# 검증 중의 짧은 대기 시간과 위치는 모두 합성값이다.
+INTERVAL = 0.25
+STEP_DELAY = 1.0
+
+
+# 두 로봇, 두 번째 후보, 출발 확인, 장애 복구를 재현한다.
+class CoordinatorFixture:
+    def __init__(self, simulate_fault=False):
+        self.simulate_fault = simulate_fault
+        self.photo = list(PHOTO.read_bytes())
+        self.reset()
+
+    # 활성 미션을 비우고 준비 상태를 발행한다.
+    def reset(self):
+        self.mission_id = ""
+        self.phase = "ready"
+        self.due = 0.0
+        self.attempt = 0
+        self.candidate = None
+        self.label = ""
+        self.finder = 0
+        self.had_fault = False
+        self.fault_recovered = False
+
+    # 시뮬레이션 시간을 한 단계 진행한다.
+    def advance(self):
+        if self.due == 0 or monotonic() < self.due:
+            return
+        self.due = 0.0
+        if self.phase == "search":
+            if self.simulate_fault and not self.had_fault:
+                self.phase = "fault"
+                self.had_fault = True
+                self.due = monotonic() + 2 * STEP_DELAY
+                return
+            self.attempt += 1
+            self.finder = 1 if self.attempt % 2 else 2
+            self.candidate = {
+                "header": header("map"),
+                "robot_id": f"robot{self.finder}",
+                "mission_id": self.mission_id,
+                "candidate_id": uuid4().hex,
+                "mode": 3,
+                "label": self.label,
+                "confidence": 0.82,
+                "object_pose": {"x": -2.1, "y": 3.0, "z": 0.0},
+                "zone_id": "zone_a",
+                "snapshot_jpeg": {"header": header(), "format": "jpeg", "data": self.photo},
+            }
+            self.phase = "candidate"
+        elif self.phase == "pickup":
+            self.phase = "departure"
+        elif self.phase == "fault":
+            self.fault_recovered = True
+        elif self.phase == "escort":
+            self.phase = "arrived"
+
+    # 실제 ROS 서비스와 동일한 요청·응답 모양을 사용하는 검증용 처리다.
+    def submit(self, request):
+        if self.mission_id:
+            return {"accepted": False, "mission_id": "", "message": "이미 진행 중인 미션이 있습니다."}
+        self.reset()
+        self.mission_id = uuid4().hex
+        self.label = request["item_type"]
+        self.phase = "search"
+        self.due = monotonic() + STEP_DELAY
+        return {"accepted": True, "mission_id": self.mission_id, "message": "검증 미션을 접수했습니다."}
+
+    # 같은 미션의 현재 후보만 처리한다.
+    def decision(self, request):
+        if (self.phase != "candidate" or request["mission_id"] != self.mission_id
+                or request["candidate_id"] != self.candidate["candidate_id"]):
+            return {"processed": False, "message": "처리됐거나 만료된 후보입니다."}
+        self.candidate = None
+        self.phase = "pickup" if request["accept"] else "search"
+        self.due = monotonic() + STEP_DELAY
+        return {"processed": True, "message": "후보 확인을 반영했습니다."}
+
+    # GUIDE 대기 상태에서 올바른 미션의 출발 확인을 받는다.
+    def departure(self, request):
+        if (self.phase != "departure" or request["mission_id"] != self.mission_id
+                or not request["confirmed"]):
+            return {"started": False, "message": "출발 확인을 기다리는 미션을 확인해 주세요."}
+        self.phase = "escort"
+        self.due = monotonic() + STEP_DELAY
+        return {"started": True, "message": "안내를 시작합니다."}
+
+    # 직원 명령의 상태 변경은 이 가상 Coordinator 안에서 수행한다.
+    def control(self, request):
+        if not self.mission_id or request["mission_id"] != self.mission_id:
+            return {"success": False, "message": "활성 미션이 다릅니다."}
+        command = request["command"]
+        if command == COMMANDS["RESUME"] and self.phase == "fault" and self.fault_recovered:
+            self.phase = "search"
+            self.due = monotonic() + STEP_DELAY
+        elif command == COMMANDS["ABORT"] or (command == COMMANDS["FINISH"] and self.phase == "arrived"):
+            self.reset()
+        else:
+            return {"success": False, "message": "현재 상태에서 사용할 수 없는 명령입니다."}
+        return {"success": True, "message": "제어 명령을 처리했습니다."}
+
+    # MissionUiState.msg의 필드만 사용해 현재 화면 상태를 만든다.
+    def mission(self):
+        stage, message = {
+            "ready": ("FC-01", "탐색 요청을 기다립니다."),
+            "search": ("FC-04", "두 로봇이 구역을 나누어 탐색 중입니다."),
+            "candidate": ("FC-06", "후보 사진을 확인해 주세요."),
+            "pickup": ("FC-07", "안내 로봇이 대기 지점으로 이동 중입니다."),
+            "departure": ("FC-07", "안내 로봇이 도착했습니다. 출발을 확인해 주세요."),
+            "escort": ("FC-07", "안내 중입니다."),
+            "arrived": ("FC-07", "안내를 완료했습니다."),
+            "fault": ("FC-09", "가상 통신 장애로 정지했습니다. 담당자 확인을 기다립니다."),
+        }[self.phase]
+        if self.phase == "fault" and self.fault_recovered:
+            message = "가상 통신이 회복됐습니다. 직원 화면에서 재개할 수 있습니다."
+        roles = [0, 0]
+        if self.phase in {"search", "candidate"}:
+            roles = [2, 2]
+        elif self.phase in {"pickup", "departure", "escort"}:
+            roles = [3, 4] if self.finder == 1 else [4, 3]
+        # 검증용 표시 위치이며 실제 주행 목표로 사용되지 않는다.
+        return {
+            "header": header(),
+            "mission_id": self.mission_id,
+            "fc_stage": stage,
+            "robot1_role": roles[0],
+            "robot2_role": roles[1],
+            "robot1_pose": pose_stamped({"x": -2.2, "y": 3.1}),
+            "robot2_pose": pose_stamped({"x": -0.8, "y": 2.4}),
+            "has_pending_candidate": self.phase == "candidate",
+            "pending_candidate": self.candidate or {},
+            "waiting_departure_confirm": self.phase == "departure",
+            "status_message": message,
+        }
+
+    # 시스템 합산 건강과 로봇별 건강을 별도 메시지로 반환한다.
+    def health(self):
+        for robot_id in ("", "robot1", "robot2"):
+            fault = self.phase == "fault" and not self.fault_recovered and robot_id in ("", "robot1")
+            yield {
+                "header": header(),
+                "robot_id": robot_id,
+                "is_ready": not fault,
+                "severity": 2 if fault else 0,
+                "fault_module": "comm" if fault else "",
+                "error_code": "ERR_COMM_LOST" if fault else "",
+                "fault_since": {"sec": 0, "nanosec": 0},
+                "last_seen_sec": 0.0 if robot_id else -1.0,
+                "recoverable": fault,
+                "message": "가상 통신 장애" if fault else "정상",
+            }
+
+
+# ROS 미설치 환경에서 같은 계약을 앱 내부의 가상 관제로 연결한다.
+class MockBridge:
+    def __init__(self, mission_sink, health_sink, simulate_fault):
+        self.fixture = CoordinatorFixture(simulate_fault)
+        self.mission_sink = mission_sink
+        self.health_sink = health_sink
+        self.task = None
+
+    # 첫 상태를 즉시 전달하고 주기 발행을 시작한다.
+    async def start(self):
+        self.publish()
+        self.task = asyncio.create_task(self.run())
+
+    # 서비스 응답과 최신 상태를 독립적으로 전달한다.
+    async def call(self, service, request):
+        result = getattr(self.fixture, service)(request)
+        self.publish()
+        return result
+
+    # 합성 시계와 현재 스냅샷을 주기적으로 갱신한다.
+    async def run(self):
+        while True:
+            await asyncio.sleep(INTERVAL)
+            self.fixture.advance()
+            self.publish()
+
+    # 하나의 미션 상태와 세 종류의 건강 상태를 전달한다.
+    def publish(self):
+        self.mission_sink(self.fixture.mission())
+        for health in self.fixture.health():
+            self.health_sink(health)
+
+    # 앱 종료 시 주기 발행 태스크를 정리한다.
+    async def close(self):
+        self.task.cancel()
+        await asyncio.gather(self.task, return_exceptions=True)
