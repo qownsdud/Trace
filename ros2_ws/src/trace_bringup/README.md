@@ -41,12 +41,19 @@ ros2 launch trace_bringup central_system.launch.py use_coordinator:=true
 | `use_coordinator` | `false` | 관제 노드 `/trace_coordinator_node`를 켠다 |
 | `use_perception` | `false` | 비전 노드 `/trace_perception_node`를 켠다 |
 | `use_health_monitor` | `false` | 선택 기능인 Monitor 노드 `/trace_health_monitor_node`를 켠다 |
+| `use_fake_navigation` | `false` | 시험용: 두 로봇의 가짜 주행 노드를 켠다 |
+| `use_fake_perception` | `false` | 시험용: 두 로봇의 가짜 비전 노드를 켠다. `use_perception`과 함께 쓸 수 없다 |
+| `scenario` | `not_found` | 시험용: 가짜 노드의 상황. `not_found`, `robot1_finds`, `robot2_finds`, `robot1_blocked`, `robot2_blocked` |
 | `params_file` | `config/trace_params.yaml` | 켠 노드에 전달할 설정값 파일 |
 | `zones_file` | `config/zones.yaml` | 켠 노드에 전달할 구역 좌표 파일. `params_file`에 적힌 `zones_file`보다 우선한다 |
 
 - 옵션 없이 실행하면 켤 노드가 없다고 안내하고 끝납니다.
 - 켠 노드의 패키지나 실행 파일, 설정 파일이 없으면 이유를 알려 주고 노드를 하나도 켜지 않습니다.
 - `config/`의 파일을 고친 뒤에는 다시 빌드해야 기본값에 반영됩니다.
+
+### 로봇 없이 시험할 때
+
+가짜 노드를 쓰기 전에 [trace_fakes README](../trace_fakes/README.md)의 안전 설정을 먼저 적용합니다. 시나리오와 실제 노드를 섞어 쓰는 방법도 그 문서에 있습니다.
 
 ### 비전을 별도 PC에서 켤 때
 

@@ -1,0 +1,30 @@
+<?xml version="1.0"?>
+<?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
+<package format="3">
+  <!-- 시험용 가짜 노드 패키지 이름 -->
+  <name>trace_fakes</name>
+  <version>0.1.0</version>
+  <description>로봇과 카메라 없이 관제를 시험하는 가짜 주행·비전 노드 패키지 (시험용)</description>
+  <maintainer email="trace@example.com">TRACE Team</maintainer>
+  <license>Apache-2.0</license>
+
+  <!-- Python 노드를 실행하는 데 필요한 패키지 -->
+  <exec_depend>rclpy</exec_depend>
+  <exec_depend>ament_index_python</exec_depend>
+  <exec_depend>geometry_msgs</exec_depend>
+  <exec_depend>python3-yaml</exec_depend>
+  <!-- 실제 노드와 같은 메시지, 서비스, 액션 -->
+  <exec_depend>trace_interfaces</exec_depend>
+  <!-- 실제 주행 노드의 경로 실행 규칙을 그대로 쓴다 -->
+  <exec_depend>trace_navigation</exec_depend>
+  <!-- 구역과 도킹 전 위치가 적힌 zones.yaml -->
+  <exec_depend>trace_bringup</exec_depend>
+
+  <!-- 자동 시험 도구 -->
+  <test_depend>python3-pytest</test_depend>
+
+  <export>
+    <!-- colcon이 Python 패키지로 빌드하게 한다 -->
+    <build_type>ament_python</build_type>
+  </export>
+</package>
