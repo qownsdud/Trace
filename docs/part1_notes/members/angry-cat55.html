@@ -4,5 +4,26 @@
      시험 기록 열: 번호, 시험 조건, 기대 결과, 실제 결과, 판정(통과/실패/시험 전) -->
 <section class="unit" id="member-angry-cat55">
   <h2>angry-cat55 개발 노트</h2>
-  <p>아직 작성한 내용이 없습니다.</p>
+  <h3>좁은 문에서 멈추지 않게 주행 설정 바꾸기</h3>
+  <p>방 안에서 문을 지나 나올 때 로봇이 모서리에 걸려 멈추던 설정을 바꿨습니다. <b>구현:</b> <code>nav2.yaml</code> 반영. <b>검증:</b> 진행 중, 로봇 2로 1회 성공</p>
+  <p><b>왜 필요했나.</b> 계획 경로가 모서리 가까이를 지났고, 경로를 멀리 떼어 놓자 이번에는 로봇이 출발 방향으로 돌지 못해 멈췄습니다.</p>
+  <p><b>처리 흐름.</b> 벽에서 떨어진 경로 계산 → 경로 방향과 45도 넘게 어긋나면 제자리 회전 → DWB가 경로를 따라 주행</p>
+  <div class="scroll"><table><thead><tr><th>방법</th><th>특징</th><th>판단</th></tr></thead><tbody>
+    <tr><td>전체 inflation 0.2 유지</td><td>경로가 모서리를 스침</td><td>사용 안 함</td></tr>
+    <tr><td>전역 inflation만 0.45</td><td>경로는 멀어지지만 출발 때 방향을 못 돌린 경우가 있음</td><td>부족</td></tr>
+    <tr><td>전역 0.45 + Rotation Shim</td><td>Nav2 기본 플러그인, 코드 추가 없음</td><td>사용</td></tr></tbody></table></div>
+  <p><b>핵심 설정.</b> <code>nav2.yaml</code>: 전역 <code>inflation_radius 0.45</code>, <code>cost_scaling_factor 3.0</code>, 지역은 0.2 유지, <code>angular_dist_threshold 0.785</code>, <code>forward_sampling_distance 0.3</code>. 실행할 때 <code>params_file</code>로 이 파일을 지정합니다.</p>
+  <p><b>막혔던 문제.</b> 새 설정 파일을 지정하지 않고 실행해 같은 결과가 나온 적이 있어, 시험 스크립트가 적용값을 먼저 확인하게 했습니다.</p>
+  <div class="scroll"><table><thead><tr><th>번호</th><th>시험 조건 (실물 로봇 2, 1→3)</th><th>기대 결과</th><th>실제 결과</th><th>판정</th></tr></thead><tbody>
+    <tr><td>DOOR-01</td><td>변경 전 (전역 0.2)</td><td>멈추지 않고 도착</td><td>3회 중 1회 도착(29.3초)</td><td>실패</td></tr>
+    <tr><td>DOOR-02</td><td>전역 0.45</td><td>멈추지 않고 도착</td><td>3회 중 2회 도착, 1회 정체. 성공 2회는 적용값 미확인</td><td>실패</td></tr>
+    <tr><td>DOOR-03</td><td>전역 0.45 + Rotation Shim</td><td>멈추지 않고 도착</td><td>1회 중 1회 도착(14.5초), 계산한 벽 최소 거리 0.30m</td><td>통과</td></tr>
+    <tr><td>DOOR-04</td><td>채택 설정 반복, 다른 구간, 로봇 1</td><td>멈추지 않고 도착</td><td>-</td><td>시험 전</td></tr></tbody></table></div>
+  <p><b>변경 기록.</b> 2026-12-30 설정 반영. 기록은 <code>experiments/inflation_compare</code>에 있습니다.</p>
+  <h3>등록한 좌표로 자율 주행해 확인하기</h3>
+  <p>지점 번호를 입력하면 로봇이 그곳으로 가고 결과를 CSV에 남깁니다. <b>구현:</b> 시험 스크립트. <b>검증:</b> 로봇 2로 10곳 1회</p>
+  <p><b>핵심 코드.</b> <code>check_waypoints.py</code>. 입력은 지점 번호, 출력은 Nav2 결과와 도착 위치, 메모입니다.</p>
+  <div class="scroll"><table><thead><tr><th>번호</th><th>시험 조건</th><th>기대 결과</th><th>실제 결과</th><th>판정</th></tr></thead><tbody>
+    <tr><td>WAY-01</td><td>로봇 2, 등록 지점 10곳, 변경 전 설정</td><td>모두 도착</td><td>9곳 도착, 3번 정체</td><td>실패</td></tr></tbody></table></div>
+  <p><b>변경 기록.</b> 2026-12-30 첫 확인. 기록은 <code>experiments/waypoint_check</code>에 있습니다.</p>
 </section>

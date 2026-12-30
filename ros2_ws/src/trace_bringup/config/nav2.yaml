@@ -1,5 +1,9 @@
-# TRACE Nav2 설정. turtlebot4_navigation/config/nav2.yaml 복사본에서 inflation_radius만 0.45 -> 0.2로 변경.
-# 폭 0.7~0.8m 통로를 지나기 위한 값. 로봇 반경 0.189m보다 작게 하면 벽에 닿는 경로가 허용된다.
+# TRACE Nav2 설정. turtlebot4_navigation/config/nav2.yaml 복사본에서 아래를 바꿨다.
+# 1) local_costmap inflation_radius 0.45 -> 0.2: 폭 0.7~0.8m 통로용. 로봇 반경 0.189m보다 작게 하면 벽에 닿는 경로가 허용된다.
+# 2) global_costmap inflation_radius 0.45, cost_scaling_factor 3.0: 계획 경로를 모서리에서 떨어뜨린다.
+# 3) FollowPath에 Rotation Shim 추가: 경로 방향과 45도 넘게 어긋나면 제자리에서 먼저 돈다.
+# 4) planner allow_unknown true.
+# 근거: experiments/inflation_compare/ (robot2 실물, 문 통과 구간 설정별 1회)
 bt_navigator:
   ros__parameters:
     enable_stamped_cmd_vel: true
@@ -41,7 +45,14 @@ controller_server:
       xy_goal_tolerance: 0.25
       yaw_goal_tolerance: 0.25
     FollowPath:
-      plugin: "dwb_core::DWBLocalPlanner"
+      # 경로 방향과 크게 어긋나면 먼저 제자리 회전한 뒤 DWB가 주행한다
+      plugin: "nav2_rotation_shim_controller::RotationShimController"
+      primary_controller: "dwb_core::DWBLocalPlanner"
+      angular_dist_threshold: 0.785        # 이 각도(45도, Nav2 예시값)를 넘으면 제자리 회전
+      forward_sampling_distance: 0.3       # 경로의 0.3 m 앞 지점을 보고 방향 결정(굽은 모서리용 임시값)
+      rotate_to_heading_angular_vel: 1.0   # DWB의 max_vel_theta와 같은 회전 속도(rad/s)
+      max_angular_accel: 3.2
+      simulate_ahead_time: 1.0             # 회전 중 충돌을 미리 검사하는 시간(s)
       debug_trajectory_details: True
       min_vel_x: 0.0
       min_vel_y: 0.0
@@ -168,8 +179,8 @@ global_costmap:
         map_subscribe_transient_local: true
       inflation_layer:
         plugin: "nav2_costmap_2d::InflationLayer"
-        cost_scaling_factor: 4.0
-        inflation_radius: 0.2
+        cost_scaling_factor: 3.0
+        inflation_radius: 0.45
       always_send_full_costmap: true
 
 planner_server:

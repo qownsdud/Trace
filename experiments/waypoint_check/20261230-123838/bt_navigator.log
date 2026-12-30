@@ -1,0 +1,38 @@
+[INFO] [1798606472.133826701] [robot2.bt_navigator]: 
+	bt_navigator lifecycle node launched. 
+	Waiting on external lifecycle transitions to activate
+	See https://design.ros2.org/articles/node_lifecycle.html for more information.
+[INFO] [1798606472.135236365] [robot2.bt_navigator]: Creating
+[INFO] [1798606528.708371238] [robot2.bt_navigator]: Configuring
+[INFO] [1798606528.717552460] [robot2.bt_navigator]: Creating navigator id navigate_to_pose of type nav2_bt_navigator::NavigateToPoseNavigator
+[INFO] [1798606528.795583331] [robot2.bt_navigator]: Creating navigator id navigate_through_poses of type nav2_bt_navigator::NavigateThroughPosesNavigator
+[INFO] [1798606538.443655010] [robot2.bt_navigator]: Activating
+[INFO] [1798606544.540329897] [robot2.bt_navigator]: Creating bond (bt_navigator) to lifecycle manager.
+[INFO] [1798606563.108023149] [robot2.bt_navigator]: Begin navigating from current location (-0.18, -1.11) to (-2.21, 2.88)
+[INFO] [1798606583.158562329] [robot2.bt_navigator]: Goal succeeded
+[INFO] [1798606722.142935296] [robot2.bt_navigator]: Begin navigating from current location (-2.19, 2.71) to (-2.07, 4.07)
+[INFO] [1798606731.293530072] [robot2.bt_navigator]: Goal succeeded
+[INFO] [1798606928.492374890] [robot2.bt_navigator]: Begin navigating from current location (-2.01, 3.97) to (-2.64, 2.93)
+[WARN] [1798606990.162622085] [robot2.bt_navigator]: [navigate_to_pose] [ActionServer] Aborting handle.
+[ERROR] [1798606990.162782519] [robot2.bt_navigator]: Goal failed
+[INFO] [1798607046.925642483] [robot2.bt_navigator]: Begin navigating from current location (-1.98, 3.37) to (-0.52, 2.40)
+[INFO] [1798607067.786028913] [robot2.bt_navigator]: Goal succeeded
+[INFO] [1798607094.657531672] [robot2.bt_navigator]: Begin navigating from current location (-0.64, 2.36) to (-0.62, 4.51)
+[INFO] [1798607107.018077386] [robot2.bt_navigator]: Goal succeeded
+[INFO] [1798607157.596583441] [robot2.bt_navigator]: Begin navigating from current location (-0.65, 4.44) to (-1.08, 2.23)
+[INFO] [1798607169.097200252] [robot2.bt_navigator]: Goal succeeded
+[INFO] [1798607191.584585762] [robot2.bt_navigator]: Begin navigating from current location (-0.96, 2.32) to (-2.17, 0.02)
+[INFO] [1798607203.735004331] [robot2.bt_navigator]: Goal succeeded
+[INFO] [1798607216.926901471] [robot2.bt_navigator]: Begin navigating from current location (-2.03, 0.14) to (-2.15, -1.17)
+[INFO] [1798607226.777402754] [robot2.bt_navigator]: Goal succeeded
+[INFO] [1798607232.131969550] [robot2.bt_navigator]: Begin navigating from current location (-2.20, -1.06) to (-2.49, 0.13)
+[INFO] [1798607240.582562814] [robot2.bt_navigator]: Goal succeeded
+[INFO] [1798607273.172604141] [robot2.bt_navigator]: Begin navigating from current location (-2.44, -0.03) to (-0.60, -1.14)
+[INFO] [1798607284.923354816] [robot2.bt_navigator]: Goal succeeded
+[INFO] [1798607358.351495611] [rclcpp]: signal_handler(SIGINT/SIGTERM)
+[INFO] [1798607358.351604307] [robot2.bt_navigator]: Running Nav2 LifecycleNode rcl preshutdown (bt_navigator)
+[INFO] [1798607358.351686153] [robot2.bt_navigator]: Deactivating
+[INFO] [1798607358.351720543] [robot2.bt_navigator]: Destroying bond (bt_navigator) to lifecycle manager.
+[INFO] [1798607358.362203644] [robot2.bt_navigator]: Cleaning up
+[INFO] [1798607359.204561165] [robot2.bt_navigator]: Completed Cleaning up
+[INFO] [1798607359.204598455] [robot2.bt_navigator]: Destroying bond (bt_navigator) to lifecycle manager.

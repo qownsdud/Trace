@@ -1,0 +1,2 @@
+2026-12-30 14:40~14:44의 results.csv 3건은 이 폴더의 시험용 nav2.yaml이 적용되지 않은 실행이다.
+실제로는 팀 nav2.yaml(global inflation_radius 0.2, cost_scaling_factor 4.0)로 Nav2가 켜져 있었다(실행 인자와 파라미터 조회로 확인).
