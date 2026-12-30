@@ -1,0 +1,27 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>TRACE | UI 코드 리뷰</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f6fb;color:#122540;font:16px/1.65 system-ui,sans-serif;word-break:keep-all}header{border-top:6px solid #205af3;background:white;border-bottom:1px solid #dae2ee}main,nav{max-width:1140px;margin:auto;padding:20px 5%}nav,.links{display:flex;align-items:center;flex-wrap:wrap;gap:16px}strong{font:bold italic 25px Arial;color:#205af3;margin-right:auto}a{color:#164ccc;text-underline-offset:4px}h1{font-size:clamp(26px,4vw,40px);letter-spacing:-.05em;margin:16px 0 0}h2{margin:0;font-size:23px}p{margin:8px 0 16px;color:#4d627e}section{background:white;margin:24px 0;border:1px solid #dde5ef;border-radius:18px;padding:clamp(16px,3vw,30px)}img{display:block;width:100%;border-radius:10px}.pair{display:grid;grid-template-columns:1fr 1fr;gap:16px}.pair a{text-align:center}summary{cursor:pointer;font-weight:600;color:#174fc9;padding:12px 0}.button{display:inline-block;padding:11px 18px;background:#205af3;color:white;text-decoration:none;border-radius:10px;font-weight:600}.alt{background:#e6efff;color:#1542b4}iframe{width:100%;height:min(900px,85vh);border:1px solid #dae2ee;border-radius:12px}code{font:15px monospace}footer{color:#4d627e;margin:20px 0}@media(max-width:700px){.pair{grid-template-columns:1fr}nav{font-size:14px;gap:9px}}
+</style>
+<header><nav><strong>TRACE</strong><a href="#mock">UI Mock-up</a><a href="#web">Webpage</a><a href="#db">DB 테이블</a></nav></header>
+<main><h1>공항 유실물 탐색 · UI 코드 리뷰</h1><p>팀원 C　/　P3-05 Gateway 설계 · P3-06 UserView · P3-07 StaffView</p>
+<a href="TRACE_UI_Design.pdf" class="button">설계 문서 열기 · PDF 9쪽</a>
+<section id="mock"><h2>01　UI Mock-up</h2><p>이미지를 누르면 고객용과 직원용 화면의 구성 요소를 크게 볼 수 있습니다.</p>
+<a href="TRACE_00_Wireframe.svg"><img src="TRACE_00_Wireframe.svg" alt="고객용과 직원용 탭에서 공유하는 메모리와 향후 DB 연결"></a>
+<p class="links"><a href="TRACE_00_Wireframe.drawio" download>draw.io 편집 원본</a><a href="TRACE_00_Wireframe.png" download>발표용 PNG</a><a href="TRACE_00_Wireframe.svg">SVG 확대</a></p>
+<div class="pair"><a href="TRACE_01_Customer.svg"><img src="TRACE_01_Customer.svg" alt="분실물 신고서와 후보 확인 팝업">고객용 목업</a><a href="TRACE_02_Staff.svg"><img src="TRACE_02_Staff.svg" alt="습득물 등록과 로봇 관제">직원용 목업</a></div>
+<details><summary>분실물 검색부터 후보 확인까지</summary><img src="TRACE_03_Flow.svg" alt="입력 오류, 미인식, 후보 수락과 거절의 분기"></details></section>
+<section id="web"><h2>02　Webpage</h2><p>아래에서 <b>검은색 백팩</b>과 <b>A구역 대기실</b>을 입력해 보세요. 검색 후 출발지로 <b>출입구</b>를 선택하면 경로가 표시됩니다. 직원용 탭에서 등록한 물건은 같은 화면의 고객용 탭에서 검색하세요.</p>
+<div class="links"><a class="button" href="index.html" target="_blank">고객용 새 창</a><a class="button alt" href="index.html#staff" target="_blank">직원용 새 창</a><a href="en.html">English</a><a href="zh.html">中文</a><a href="ja.html">日本語</a><a href="fr.html">Français</a><a href="es.html">Español</a></div>
+<p>브라우저 메모리 기반 시안입니다. 새 창과 언어별 파일은 데이터를 공유하지 않습니다. 실제 개인정보는 입력하지 마세요.</p>
+<iframe title="TRACE 웹 시연" src="index.html"></iframe>
+<details><summary>시연 시나리오</summary><img src="TRACE_05_Webpage.svg" alt="신고와 습득물 등록 시연 순서"></details>
+<details><summary>현재 데이터 처리 구조와 향후 ROS 2 연결</summary><img src="TRACE_04_Architecture.svg" alt="시스템 구조"><img src="TRACE_06_Mapping.svg" alt="REST 및 WebSocket 계약 7개"></details></section>
+<section id="db"><h2>03　DB 테이블 구조 · 운영 5개 + 다국어 사전 3개</h2><p>SQLite 설계안입니다. 기존 HTML이 실제로 사용하는 <code>items</code>와 <code>reports</code> 배열은 페이지 메모리에만 있습니다. 아래 관계형 테이블은 아직 웹과 연결되지 않았습니다.</p>
+<a href="TRACE_07_Tables.svg"><img src="TRACE_07_Tables.svg" alt="신고, 연락처, 미션, 습득물, 후보의 관계도"></a>
+<p>검색 없이 접수된 신고는 미션이 없어도 됩니다. 하나의 미션에서 여러 물품을 비교할 수 있고, 사용자 응답은 미션별 후보에 기록합니다. 다른 신고의 후보를 함께 삭제하지 않습니다.</p>
+<h3>다국어 키워드 매핑</h3>
+<a href="TRACE_08_Keywords.svg"><img src="TRACE_08_Keywords.svg" alt="습득물과 클래스, 번역, 동의어 간 관계"></a>
+<p>신규 DB는 전체 스키마를, 기존 5개 테이블을 만든 DB는 업그레이드 SQL만 한 번 실행합니다. 이후 예시 데이터 SQL을 한 번 실행하면 조회 예시를 시험할 수 있습니다. 실물 모델의 클래스 목록은 아직 반영하지 않았습니다.</p>
+<p class="links"><a href="TRACE_upgrade_5_to_8.sql" download>기존 DB 업그레이드</a><a href="TRACE_seed.sql" download>예시 데이터 SQL</a><a href="TRACE_lookup.sql" download>조회 SQL</a><a href="TRACE_keywords.csv" download>6개 언어 번역표</a></p>
+<div class="links"><a class="button" href="TRACE_schema.sql" download>SQLite 테이블 생성 SQL</a><a href="TRACE_database.html">전체 컬럼 및 제약 조건</a></div></section>
+<footer>설계 기준　TRACE main · 42030bb　/　docs/03_high_level_design.md §6–7 · docs/04_detailed_design.md</footer></main></html>
