@@ -109,7 +109,9 @@ Trace/
 | --- | --- | --- | --- |
 | 파트 1 (3명) | `trace_navigation/`, `trace_bringup/maps/`, `trace_bringup/config/zones.yaml`, `robots_bringup.launch.py` | `ExecuteRoute.action`, `NavControl.srv`, `ValidatePath.srv`, `RobotPose.msg`, `trace_params.yaml` | DDS 설정(Discovery Server 등), SLAM/AMCL/Nav2 파라미터, `local_costmap` 복구 플러그인 |
 | 파트 2 (3명) | `trace_perception/` | `DetectionEvent.msg`, `GuardAlert.msg`, `PerceptionStatus.msg`, `SetPerceptionMode.srv`, `trace_params.yaml` | OPUS-MT 한→영 변환, `YOLOE-26n/26s` 추론 및 조건부 파인튜닝, 6중 후보 검증, Depth 3D 역투영 방식 |
-| 파트 3 (3명) | `trace_coordinator/`, `trace_monitor/`, `trace_ui/`, `trace_interfaces/`, `trace_bringup/launch/central_system.launch.py`, `trace_bringup/config/trace_params.yaml` | 전체 IDL 변경 PR 리뷰·머지 관리 | 웹 백엔드·프론트엔드 프레임워크(FastAPI/React 등), FSM 내부 구조, UI 디자인 시스템, 로그 저장 포맷 |
+| 파트 3 (3명) | `trace_coordinator/`, `trace_monitor/`, `trace_ui/`, `trace_interfaces/`, `trace_fakes/`, `trace_bringup/launch/central_system.launch.py`, `trace_bringup/config/trace_params.yaml` | 전체 IDL 변경 PR 리뷰·머지 관리 | 웹 백엔드·프론트엔드 프레임워크(FastAPI/React 등), FSM 내부 구조, UI 디자인 시스템, 로그 저장 포맷 |
+
+`experiments/`는 모든 파트가 함께 쓰며, 각자 자기 실험 폴더만 수정합니다.
 
 > **실행 위치 원칙:** 공용 `trace_bringup` 런치/노드와 중앙 4개 노드(`gateway`, `coordinator`, `perception`, `health_monitor`)는 **관제 PC(Central PC)**에서 실행한다. 파트 1의 `/robot1/trace_navigation_node`(+ `/robot1` AMCL·Nav2)는 **PC A**, `/robot2/trace_navigation_node`(+ `/robot2` AMCL·Nav2)는 **PC B**에서 대칭 분산 실행하며, `trace_interfaces` 14종 계약은 변경하지 않는다.
 
