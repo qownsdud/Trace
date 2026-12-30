@@ -10,7 +10,7 @@ from pathlib import Path
 import re
 from typing import Annotated, Literal
 
-from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect
+from fastapi import FastAPI, HTTPException, Query, WebSocket, WebSocketDisconnect
 from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from PIL import Image
@@ -18,11 +18,15 @@ from pydantic import AwareDatetime, BaseModel, Field, FiniteFloat, StringConstra
 import yaml
 
 from .contract import BRINGUP, COMMANDS, load_zones, pose_stamped
-from .store import ReportStore
+from .store import DESCRIPTION_LIMIT, ReportStore, describe
+
+# contract가 trace_storage 경로를 준비한 뒤에 불러온다.
+from trace_storage import PatrolStore
 
 LOGGER = logging.getLogger(__name__)
 HERE = Path(__file__).resolve().parent
-UI = HERE.parent / "frontend/src/pages/verification"
+FRONTEND = HERE.parent / "frontend/src"
+UI = FRONTEND / "pages/verification"
 ID = re.compile(r"[A-Za-z0-9_-]{1,128}")
 Text = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=128)]
 
@@ -120,6 +124,9 @@ async def lifespan(app):
     data_dir = Path(os.environ.get("TRACE_UI_DATA", str(HERE.parents[3] / "runtime/logs/trace-ui-verification")))
     data_dir.mkdir(parents=True, exist_ok=True)
     app.state.reports = ReportStore(data_dir / "trace_ui.sqlite3")
+    # 관측·미해결 DB는 관제가 쓰고 Gateway는 읽기만 한다.
+    patrol_path = Path(os.environ.get("TRACE_PATROL_DB", str(data_dir / "patrol.sqlite3")))
+    app.state.patrol = PatrolStore(patrol_path, read_only=True)
     app.state.zones = load_zones()
     app.state.status = Snapshots(data_dir / "snapshots", mode)
 
@@ -135,9 +142,12 @@ async def lifespan(app):
                          "image_url": "/map.png"}
 
     if mode == "mock":
-        from .fixture import MockBridge
+        from .fixture import MockBridge, record_patrol
+        # Mock에서는 가상 관제가 쓰기 연결을 따로 가진다.
+        writer = PatrolStore(patrol_path)
+        record_patrol(writer, data_dir / "snapshots")
         bridge = MockBridge(app.state.status.on_mission, app.state.status.on_health,
-                            os.environ.get("TRACE_FAKE_FAULT") == "1")
+                            os.environ.get("TRACE_FAKE_FAULT") == "1", writer)
     elif mode == "real":
         from .ros_bridge import ROSBridge
         bridge = ROSBridge(app.state.status.on_mission, app.state.status.on_health)
@@ -153,6 +163,7 @@ async def lifespan(app):
 
 app = FastAPI(title="TRACE Gateway 검증", lifespan=lifespan)
 app.mount("/assets", StaticFiles(directory=UI), name="assets")
+app.mount("/static", StaticFiles(directory=FRONTEND), name="static")
 
 
 # 기존 설계의 ROS 이름을 공통 브리지에 위임한다.
@@ -163,9 +174,20 @@ async def service(name, values):
         raise HTTPException(504, "관제 서비스 응답 시간이 초과됐습니다.") from error
 
 
-# 검증용 고객 화면과 직원 화면을 같은 서버에서 연다.
+# 이용객 화면과 직원 화면을 주소로 나눈다.
 @app.get("/", include_in_schema=False)
-def index():
+def user_view():
+    return FileResponse(FRONTEND / "pages/UserView.html")
+
+
+@app.get("/staff", include_in_schema=False)
+def staff_view():
+    return FileResponse(FRONTEND / "pages/StaffView.html")
+
+
+# 기존 Gateway 검증 화면은 비교할 수 있게 남겨 둔다.
+@app.get("/verify", include_in_schema=False)
+def verification():
     return FileResponse(UI / "index.html")
 
 
@@ -190,6 +212,17 @@ def reports():
     return app.state.reports.reports()
 
 
+# 순찰 관측과 미해결 요청은 조회만 제공한다. 등록과 변경은 관제가 한다.
+@app.get("/api/observations")
+def observations(words: str = Query(default="", max_length=100), zone_id: str | None = None):
+    return app.state.patrol.find_observations(words, zone_id)
+
+
+@app.get("/api/unresolved")
+def unresolved():
+    return app.state.patrol.find_unresolved()
+
+
 # 신고와 대기 위치를 검증하고 ROS에 필요한 필드만 관제에 보낸다.
 @app.post("/api/missions")
 async def submit(request: MissionRequest):
@@ -200,6 +233,9 @@ async def submit(request: MissionRequest):
         raise HTTPException(422, "등록된 구역·경로와 대기 지점을 선택해 주세요.")
     if request.lost_at and request.lost_at > datetime.now(timezone.utc):
         raise HTTPException(422, "분실 시각은 현재보다 앞서야 합니다.")
+    # 저장할 때 설명이 잘리면 다시 조회한 값이 입력과 달라지므로 먼저 알린다.
+    if len(describe(request.item_type, request.color, request.features)) > DESCRIPTION_LIMIT:
+        raise HTTPException(422, f"종류, 색상, 특징을 합쳐 {DESCRIPTION_LIMIT}자 이내로 적어 주세요.")
     places = [zone_names[name] for name in request.selected_zones]
     report = app.state.reports.save(request.item_type, request.color, request.features,
                                     ", ".join(places) or "지도 선택 경로", request.lost_at)

@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TRACE | 분실물 찾기</title>
+<link rel="stylesheet" href="/static/pages/style.css">
+<script type="module" src="/static/pages/UserView.js"></script>
+</head>
+<body>
+<header>
+  <strong>TRACE</strong>
+  <nav aria-label="화면 선택"><a href="/" aria-current="page">이용객</a><a href="/staff">직원</a></nav>
+  <span id="connection" role="status">연결 대기</span>
+</header>
+<main>
+  <!-- 관제가 보낸 현재 단계와 문구를 그대로 표시한다. -->
+  <section id="status" class="card status" aria-live="polite">
+    <b id="stage">연결 중</b><p id="message">탐색 상태를 기다리고 있습니다.</p>
+  </section>
+  <div class="columns">
+    <div class="stack">
+      <form id="report" class="card" autocomplete="off">
+        <h1>분실물 찾기</h1>
+        <p class="hint">한 번에 한 가지 물건만 알려 주세요.</p>
+        <div class="pair">
+          <div><label for="item">물건 종류</label><input id="item" maxlength="50" required placeholder="예) 가방"></div>
+          <div><label for="color">색상 (선택)</label><input id="color" maxlength="50" placeholder="예) 검정"></div>
+        </div>
+        <label for="features">특징 (선택)</label>
+        <input id="features" maxlength="50" placeholder="예) 어깨끈에 흰 키링" aria-describedby="count">
+        <p id="count" class="hint"></p>
+        <fieldset><legend>찾아볼 구역</legend><div id="zones" class="chips"></div></fieldset>
+        <p class="hint">구역을 고르거나 지도에서 지나간 곳을 눌러 주세요.</p>
+        <div class="pair">
+          <div><label for="lost-at">잃어버린 시각</label><input id="lost-at" type="datetime-local" required></div>
+          <div><label for="wait">기다릴 장소</label><select id="wait" required></select></div>
+        </div>
+        <button id="submit" class="primary wide" disabled>분실물 찾기</button>
+      </form>
+      <section id="progress" class="card" hidden>
+        <h2>내 요청</h2>
+        <p id="request"></p>
+        <p id="receipt" class="hint"></p>
+        <button id="restart" type="button" hidden>새로 신고하기</button>
+      </section>
+      <section id="candidate" class="card" hidden>
+        <h2>찾으시는 물건이 맞나요?</h2>
+        <img id="photo" class="photo" alt="발견한 물건 사진">
+        <p id="photo-missing" class="hint" hidden>사진을 불러오지 못했습니다. 직원에게 문의해 주세요.</p>
+        <p id="candidate-info"></p>
+        <div class="actions"><button id="reject" type="button">아니요</button><button id="accept" type="button" class="primary">맞아요</button></div>
+      </section>
+      <section id="departure" class="card" hidden>
+        <h2>안내 로봇이 도착했습니다</h2>
+        <p>준비되면 출발을 눌러 주세요. 로봇이 물건 근처까지 안내합니다.</p>
+        <button id="depart" type="button" class="primary wide">출발 확인</button>
+      </section>
+      <p id="reply" role="status"></p>
+    </div>
+    <section class="card" aria-label="지도">
+      <div class="head"><h2>탐색 지도</h2><button id="clear" type="button" disabled>선택 지우기</button></div>
+      <div id="map" class="map"></div>
+      <p id="points" class="hint"></p>
+    </section>
+  </div>
+</main>
+</body>
+</html>

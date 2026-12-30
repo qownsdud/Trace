@@ -6,6 +6,14 @@ from pathlib import Path
 import sqlite3
 from uuid import uuid4
 
+# schema.sql의 reports.query_text 길이 제한과 같다.
+DESCRIPTION_LIMIT = 50
+
+
+# 색상, 종류, 특징을 신고 DB에 저장할 한 문장으로 합친다.
+def describe(item_type, color, features):
+    return " ".join(part.strip() for part in (color, item_type, features) if part.strip())
+
 
 # 신고를 보존하고 Coordinator가 발급한 ID와 연결한다.
 class ReportStore:
@@ -38,7 +46,7 @@ class ReportStore:
         receipt = f"TR-{report_id.upper()}"
         now = datetime.now(timezone.utc)
         event_time = (lost_at or now).astimezone(timezone.utc)
-        description = " ".join(part for part in (color, item_type, features) if part)[:50].strip()
+        description = describe(item_type, color, features)
         with closing(self.connect()) as database, database:
             database.execute(
                 "INSERT INTO reports VALUES (?, ?, ?, 'ko', ?, ?, ?)",

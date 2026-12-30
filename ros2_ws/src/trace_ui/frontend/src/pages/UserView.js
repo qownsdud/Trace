@@ -1,0 +1,168 @@
+// 이용객 화면. 단계 판단은 하지 않고 관제가 보낸 상태만 표시한다.
+import {api, byId, connectStatus, createMap, reply, robotMarkers, showConnection} from "/static/api/gateway.js";
+
+const LIMIT = 50;         // 신고 DB의 설명 길이 제한과 같다.
+const points = [];        // 지도에서 고른 지점(map 좌표, m)
+const answered = new Set(); // 이미 응답이 처리된 후보 ID
+let setMarkers = () => {};
+let ready = false;        // 구역과 지도를 받았는지
+let connected = false;
+let busy = false;
+let mission = null;
+// 새로고침해도 이 탭에서 낸 요청을 이어서 보여 준다.
+let mine = JSON.parse(sessionStorage.getItem("trace.request") || "null");
+
+const description = () => ["color", "item", "features"].map((id) => byId(id).value.trim()).filter(Boolean).join(" ");
+const active = () => Boolean(mine && mission && mission.mission_id === mine.id);
+
+function saveMine(value) {
+  mine = value;
+  if (value) sessionStorage.setItem("trace.request", JSON.stringify(value));
+  else sessionStorage.removeItem("trace.request");
+}
+
+// datetime-local 입력에 맞는 이 PC의 현재 시각이다.
+function localNow() {
+  const now = new Date();
+  return new Date(now - now.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+}
+
+function showPoints() {
+  setMarkers("point", points.map((position, index) => ({position, text: index + 1})));
+  byId("points").textContent = mine ? "" : points.length ? `고른 지점 ${points.length}곳` : "지도를 눌러 지점을 고를 수 있습니다.";
+  byId("clear").hidden = Boolean(mine);
+  byId("clear").disabled = !points.length;
+}
+
+// 받은 상태에 맞춰 보여 줄 칸과 누를 수 있는 버튼을 정한다.
+function render() {
+  const other = !active() && Boolean(mission?.mission_id);
+  const ended = Boolean(mine && mission && !active());
+  // 다른 이용객의 요청은 문구나 사진을 보여 주지 않는다.
+  byId("stage").textContent = !mission ? "연결 중" : other ? "대기" : mission.fc_stage;
+  byId("message").textContent = !mission ? "탐색 상태를 기다리고 있습니다."
+    : ended ? "요청이 종료되었습니다."
+    : other ? "다른 요청을 처리하고 있습니다. 잠시 후 다시 신고해 주세요." : mission.status_message;
+  byId("status").dataset.alert = !other && mission?.fc_stage === "FC-09";
+
+  byId("report").hidden = Boolean(mine);
+  byId("progress").hidden = !mine;
+  if (mine) {
+    byId("request").textContent = mine.text;
+    byId("receipt").textContent = `접수번호 ${mine.receipt}`;
+    byId("restart").hidden = !ended;
+  }
+
+  const candidate = active() && mission.has_pending_candidate ? mission.pending_candidate : null;
+  const visible = candidate && !answered.has(candidate.candidate_id);
+  byId("candidate").hidden = !visible;
+  if (visible) {
+    const photo = byId("photo");
+    if (candidate.image_uri && photo.getAttribute("src") !== candidate.image_uri) photo.src = candidate.image_uri;
+    photo.hidden = !candidate.image_uri;
+    byId("photo-missing").hidden = Boolean(candidate.image_uri);
+    const zone = document.querySelector(`#zones input[value="${CSS.escape(candidate.zone_id)}"]`);
+    byId("candidate-info").textContent = `${candidate.label} · ${zone?.dataset.name || candidate.zone_id}에서 발견`;
+  }
+  byId("departure").hidden = !(active() && mission.waiting_departure_confirm);
+
+  const allowed = connected && !busy;
+  byId("submit").disabled = !allowed || !ready || Boolean(mission?.mission_id);
+  for (const id of ["accept", "reject", "depart"]) byId(id).disabled = !allowed;
+  setMarkers("bot", other ? [] : robotMarkers(mission));
+}
+
+// 처리 중에는 버튼을 잠가 같은 요청이 두 번 가지 않게 한다.
+async function send(path, body, done) {
+  if (busy || !connected) return;
+  busy = true;
+  render();
+  try {
+    done(await api(path, body));
+  } catch (error) {
+    reply(error.message, true);
+  } finally {
+    busy = false;
+    render();
+  }
+}
+
+function countText() {
+  const length = description().length;
+  byId("count").textContent = `${length} / ${LIMIT}자`;
+  byId("features").setCustomValidity(length > LIMIT ? `종류, 색상, 특징을 합쳐 ${LIMIT}자 이내로 적어 주세요.` : "");
+}
+
+byId("report").addEventListener("submit", (event) => {
+  event.preventDefault();
+  const zones = [...document.querySelectorAll("#zones input:checked")].map((box) => box.value);
+  const lostAt = new Date(byId("lost-at").value);
+  if (!/\p{L}/u.test(byId("item").value)) return reply("물건 종류를 글자로 적어 주세요.", true);
+  if (!zones.length && !points.length) return reply("찾아볼 구역이나 지도 지점을 골라 주세요.", true);
+  if (lostAt > new Date()) return reply("잃어버린 시각은 현재보다 늦을 수 없습니다.", true);
+  const text = description();
+  send("/api/missions", {
+    item_type: byId("item").value, color: byId("color").value.trim(), features: byId("features").value.trim(),
+    selected_zones: zones, selected_points: points, user_wait_zone_id: byId("wait").value,
+    lost_at: lostAt.toISOString(),
+  }, (result) => {
+    reply(result.message, !result.accepted);
+    if (!result.accepted) return;
+    saveMine({id: result.mission_id, receipt: result.receipt_no, text});
+    // 다음 상태가 오기 전에 종료된 것으로 보이지 않게 새 상태를 기다린다.
+    if (mission?.mission_id !== result.mission_id) mission = null;
+    points.length = 0;
+    showPoints();
+  });
+});
+
+for (const id of ["accept", "reject"]) byId(id).onclick = () => {
+  const candidate = mission?.pending_candidate;
+  if (!candidate) return;
+  send(`/api/candidates/${encodeURIComponent(candidate.candidate_id)}/decision`,
+    {mission_id: mine.id, accept: id === "accept"}, (result) => {
+      if (result.processed) answered.add(candidate.candidate_id);
+      reply(result.message, !result.processed);
+    });
+};
+byId("depart").onclick = () => send(`/api/missions/${encodeURIComponent(mine.id)}/departure`, {confirmed: true},
+  (result) => reply(result.message, !result.started));
+byId("restart").onclick = () => {
+  saveMine(null);
+  byId("report").reset();
+  byId("lost-at").value = localNow();
+  countText();
+  reply("");
+  showPoints();
+  render();
+};
+byId("clear").onclick = () => { points.length = 0; showPoints(); };
+for (const id of ["item", "color", "features"]) byId(id).addEventListener("input", countText);
+// 내용을 고치기 시작하면 이전 오류 문구를 지운다.
+byId("report").addEventListener("input", () => reply(""));
+
+async function start() {
+  byId("lost-at").value = localNow();
+  countText();
+  const [settings, info] = await Promise.all([api("/api/zones"), api("/api/map")]);
+  for (const zone of settings.zones) {
+    const label = document.createElement("label");
+    const box = Object.assign(document.createElement("input"), {type: "checkbox", value: zone.zone_id});
+    box.dataset.name = zone.name;
+    label.append(box, zone.name);
+    byId("zones").append(label);
+  }
+  for (const wait of settings.user_wait_zones) byId("wait").add(new Option(wait.name, wait.zone_id));
+  setMarkers = createMap(byId("map"), info, settings.zones, (point) => {
+    // 요청을 낸 뒤에는 지점을 바꿀 수 없다. 100은 Gateway의 입력 제한이다.
+    if (mine || points.length >= 100) return;
+    points.push(point);
+    showPoints();
+  });
+  ready = true;
+  showPoints();
+  connectStatus((frame) => { mission = frame.mission; render(); },
+    (open) => { connected = open; showConnection(open); render(); });
+}
+
+start().catch((error) => reply(error.message, true));

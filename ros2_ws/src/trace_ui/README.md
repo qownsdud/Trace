@@ -11,6 +11,52 @@
   - [03_high_level_design.md](../../../docs/03_high_level_design.md#6-2-웹-게이트웨이-rest--websocket-엔드포인트-명세)
   - [04_detailed_design.md](../../../docs/04_detailed_design.md)
 
+## Mock으로 바로 실행하기
+
+ROS와 로봇 없이 이용객·직원 화면을 확인합니다. 처음 한 번은 가상환경을 만들고 패키지를 받습니다.
+
+```bash
+cd ros2_ws/src/trace_ui
+./run_mock.sh            # http://127.0.0.1:3105, 직원 화면은 /staff
+./run_mock.sh --fault    # 탐색 중 가상 통신 장애를 한 번 발생시킴
+./check_mock.sh          # 단위테스트, 전체 흐름, 브라우저 시험을 모두 실행
+```
+
+실행 데이터는 `runtime/logs/trace-ui-verification/`에 저장됩니다. 화면 조작 시험에는 Chrome 또는 Chromium이 필요합니다.
+
+## 화면 설계
+
+두 화면은 관제가 보낸 `MissionUiState`를 표시하고 명령을 전달하기만 합니다. 다음 단계를 스스로 정하지 않습니다.
+
+| 관제 상태 | 이용객 화면 `/` | 직원 화면 `/staff` |
+| --- | --- | --- |
+| 대기 `FC-01` | 물건·구역·지도 지점·시각·대기 장소 입력 | 로봇 위치·역할, 순찰 관측, 미해결 요청, 최근 신고 |
+| 탐색 `FC-04` | 접수번호, 상태 문구, 로봇 위치 | 같은 상태와 재개·중단·종료 버튼 |
+| 후보 확인 `FC-06` | 사진과 `맞아요` / `아니요` | 상태 문구 |
+| 안내 `FC-07` | `waiting_departure_confirm`일 때 `출발 확인`, 이후 완료 문구 | 현장 관찰·안내 역할 |
+| 미발견 `FC-08` | 미발견 문구 | 미해결 요청에 추가, `종료` |
+| 장애 `FC-09` | 정지 문구 | 로봇별 오류 코드, `재개` / `중단` |
+
+- 다른 이용객이 요청 중이면 그 사람의 사진과 문구를 보여 주지 않습니다.
+- 연결이 끊기면 버튼을 잠그고 다시 연결한 뒤 최신 상태를 받습니다.
+- 화면 문구는 한국어만 지원합니다. `trace-demo`의 6개 언어와 연락처 입력, 직원 습득물 등록은 저장·API 합의가 필요해 옮기지 않았습니다.
+
+### REST / WebSocket
+
+| 주소 | 용도 | 연결 대상 |
+| --- | --- | --- |
+| `GET /api/zones`, `GET /api/map` | 구역·지도 | `zones.yaml`, `map.yaml` |
+| `POST /api/missions` | 신고 | `/ui/submit_request` |
+| `POST /api/candidates/{id}/decision` | 후보 응답 | `/ui/confirm_candidate` |
+| `POST /api/missions/{id}/departure` | 출발 확인 | `/ui/confirm_departure` |
+| `POST /api/missions/{id}/control` | 재개·중단·종료 | `/ui/control_mission` |
+| `GET /api/reports` | 신고 조회 | Gateway 신고 DB |
+| `GET /api/observations?words=&zone_id=` | 순찰 관측 조회 | [`trace_storage`](../trace_storage/README.md) 읽기 전용 |
+| `GET /api/unresolved` | 미해결 요청 조회 | `trace_storage` 읽기 전용 |
+| `WS /ws/status` | 상태 수신 | `/mission/ui_state`, `/system/health_status` |
+
+실제 연동 때는 Coordinator가 쓰는 DB 경로를 `TRACE_PATROL_DB`로 Gateway에 전달합니다. 관측·미해결 조회 주소와 미발견을 `FC-08`로 표시하는 방식은 새로 정한 것이라 팀 확인이 필요합니다.
+
 ## Gateway 독립 검증
 
 이 브랜치의 검증 화면은 관제 담당 C의 REST·WebSocket·SQLite 연결을 확인하는 용도입니다. `webUI` 브랜치의 스키마와 분류 사전을 초기 데이터로 사용합니다. 신고와 관제가 발급한 미션 ID를 검증 DB에 기록하며, 미션 상태는 `MissionUiState`를 표시합니다.
@@ -22,7 +68,7 @@ python3 -m pip install -r backend/requirements.txt
 ROS_MODE=mock TRACE_FAKE_FAULT=1 python3 -m uvicorn backend.main:app --host 127.0.0.1 --port 3105
 ```
 
-같은 PC의 브라우저에서 `http://127.0.0.1:3105`를 엽니다. 고객 화면에서 구역 선택과 탐색 요청, 직원 화면에서 상태와 재개·중단·종료를 확인합니다. `TRACE_FAKE_FAULT=1`을 사용하면 탐색 중 가상 장애와 복구가 한 번 발생하고 직원의 재개 명령을 기다립니다. 검증 DB와 후보 사진은 기본적으로 `runtime/logs/trace-ui-verification/`에 저장됩니다. `TRACE_UI_DATA`로 별도의 테스트 경로를 지정할 수 있습니다.
+같은 PC의 브라우저에서 `http://127.0.0.1:3105/verify`를 엽니다. 고객 화면에서 구역 선택과 탐색 요청, 직원 화면에서 상태와 재개·중단·종료를 확인합니다. `TRACE_FAKE_FAULT=1`을 사용하면 탐색 중 가상 장애와 복구가 한 번 발생하고 직원의 재개 명령을 기다립니다. 검증 DB와 후보 사진은 기본적으로 `runtime/logs/trace-ui-verification/`에 저장됩니다. `TRACE_UI_DATA`로 별도의 테스트 경로를 지정할 수 있습니다.
 
 ## ROS2 Fake 연동
 

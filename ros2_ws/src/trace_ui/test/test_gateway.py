@@ -1,0 +1,167 @@
+"""Gateway API 단위테스트. 가상 관제와 임시 DB만 사용한다."""
+
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+import sys
+import time
+
+from fastapi.testclient import TestClient
+import pytest
+
+# pytest를 어느 폴더에서 실행해도 backend를 찾게 한다.
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from backend import fixture  # noqa: E402
+from backend.main import app  # noqa: E402
+
+BODY = {"item_type": "가방", "color": "검정", "features": "흰 키링",
+        "selected_zones": ["zone_a", "zone_b"], "user_wait_zone_id": "wait_desk"}
+
+
+# 시험마다 새 DB로 Gateway를 켜고, 가상 단계의 대기 시간을 줄인다.
+@pytest.fixture
+def client(tmp_path, monkeypatch):
+    monkeypatch.setenv("TRACE_UI_DATA", str(tmp_path))
+    monkeypatch.setenv("ROS_MODE", "mock")
+    monkeypatch.delenv("TRACE_FAKE_FAULT", raising=False)
+    monkeypatch.delenv("TRACE_PATROL_DB", raising=False)
+    monkeypatch.setattr(fixture, "STEP_DELAY", 0.05)
+    monkeypatch.setattr(fixture, "INTERVAL", 0.02)
+    with TestClient(app) as test_client:
+        yield test_client
+
+
+# 조건에 맞는 미션 상태가 될 때까지 최대 5초 기다린다.
+def wait(condition):
+    deadline = time.monotonic() + 5
+    while time.monotonic() < deadline:
+        mission = app.state.status.mission
+        if condition(mission):
+            return mission
+        time.sleep(0.01)
+    raise AssertionError(f"기대한 상태가 오지 않음: {mission['fc_stage']} {mission['status_message']}")
+
+
+def submit(client, **changes):
+    result = client.post("/api/missions", json={**BODY, **changes}).json()
+    assert result["accepted"], result
+    return result["mission_id"]
+
+
+# 현재 후보에 응답하고 응답한 후보 정보를 돌려준다.
+def answer(client, mission_id, accept, previous=None):
+    found = wait(lambda m: m["pending_candidate"] and m["pending_candidate"]["candidate_id"] != previous)
+    candidate = found["pending_candidate"]
+    reply = client.post(f"/api/candidates/{candidate['candidate_id']}/decision",
+                        json={"mission_id": mission_id, "accept": accept})
+    assert reply.json()["processed"]
+    return candidate
+
+
+@pytest.mark.parametrize("path", ["/", "/staff", "/verify", "/static/api/gateway.js",
+                                  "/static/pages/UserView.js", "/static/pages/StaffView.js",
+                                  "/static/pages/style.css"])
+def test_pages_are_served(client, path):
+    assert client.get(path).status_code == 200
+
+
+def test_patrol_records_are_searchable(client):
+    items = client.get("/api/observations").json()
+    assert {item["label"] for item in items} == {"black bag", "brown wallet", "laptop"}
+    # 가상 순찰은 가방을 두 번 보지만 같은 물품으로 갱신한다.
+    bag, = client.get("/api/observations", params={"words": "bag", "zone_id": "zone_a"}).json()
+    assert bag["seen_count"] == 2 and bag["robot_id"] == "robot2"
+    assert client.get(bag["image_uri"]).content.startswith(b"\xff\xd8")
+    assert client.get("/api/observations", params={"words": "bag", "zone_id": "zone_b"}).json() == []
+
+
+# Gateway에는 관측과 미해결 요청을 바꾸는 주소가 없어야 한다.
+@pytest.mark.parametrize("path", ["/api/observations", "/api/unresolved"])
+def test_patrol_data_is_read_only(client, path):
+    assert client.post(path, json={}).status_code == 405
+
+
+@pytest.mark.parametrize("change", [
+    {"item_type": "  "}, {"selected_zones": ["none"]}, {"selected_zones": []},
+    {"user_wait_zone_id": "none"}, {"features": "가" * 50},
+    {"lost_at": (datetime.now(timezone.utc) + timedelta(hours=1)).isoformat()},
+])
+def test_invalid_report_never_reaches_coordinator(client, monkeypatch, change):
+    calls = []
+    monkeypatch.setattr(app.state.bridge, "call", lambda *args: calls.append(args))
+    assert client.post("/api/missions", json={**BODY, **change}).status_code == 422
+    assert calls == [] and client.get("/api/reports").json() == []
+
+
+def test_report_is_saved_as_entered(client):
+    lost_at = "2026-12-29T10:30:00+09:00"
+    mission_id = submit(client, lost_at=lost_at)
+    report, = client.get("/api/reports").json()
+    assert report["mission_id"] == mission_id and report["query_text"] == "검정 가방 흰 키링"
+    assert report["lost_place"] == "탐색 구역 A, 탐색 구역 B"
+    assert datetime.fromisoformat(report["lost_at"]) == datetime.fromisoformat(lost_at)
+
+
+def test_timeout_keeps_report(client, monkeypatch):
+    # 관제 서비스가 응답하지 않는 상황을 만든다.
+    async def silent(*_):
+        raise TimeoutError
+    monkeypatch.setattr(app.state.bridge, "call", silent)
+    response = client.post("/api/missions", json=BODY)
+    assert response.status_code == 504 and response.json()["receipt_no"]
+    report, = client.get("/api/reports").json()
+    assert report["mission_id"] is None
+
+
+# 두 번째 후보는 로봇 2가 찾으므로 역할이 반대로 배정되는지도 함께 본다.
+@pytest.mark.parametrize("rejects, roles", [(0, (3, 4)), (1, (4, 3))])
+def test_accept_guide_and_finish(client, rejects, roles):
+    mission_id = submit(client)
+    previous = None
+    for _ in range(rejects):
+        previous = answer(client, mission_id, False, previous)["candidate_id"]
+    answer(client, mission_id, True, previous)
+    mission = wait(lambda m: m["waiting_departure_confirm"])
+    assert (mission["robot1_role"], mission["robot2_role"]) == roles
+    assert client.post(f"/api/missions/{mission_id}/departure", json={"confirmed": True}).json()["started"]
+    wait(lambda m: "완료" in m["status_message"])
+    assert client.post(f"/api/missions/{mission_id}/control", json={"command": "FINISH"}).json()["success"]
+    wait(lambda m: m["mission_id"] == "")
+    assert client.get("/api/unresolved").json() == []
+
+
+def test_not_found_request_is_kept(client):
+    mission_id = submit(client)
+    first = answer(client, mission_id, False)
+    answer(client, mission_id, False, first["candidate_id"])
+    wait(lambda m: m["fc_stage"] == "FC-08")
+    assert client.post(f"/api/missions/{mission_id}/control", json={"command": "FINISH"}).json()["success"]
+    wait(lambda m: m["mission_id"] == "")
+    # 미션이 끝난 뒤에도 요청이 남아 있어야 한다.
+    item, = client.get("/api/unresolved").json()
+    assert item["mission_id"] == mission_id and item["reason"] == "NOT_FOUND"
+    assert (item["item_type"], item["color"], item["selected_zones"]) == ("가방", "검정", ["zone_a", "zone_b"])
+
+
+def test_abort_is_kept_and_invalid_control_is_refused(client):
+    mission_id = submit(client)
+    for command in ("RESUME", "FINISH"):
+        assert not client.post(f"/api/missions/{mission_id}/control", json={"command": command}).json()["success"]
+    assert client.post(f"/api/missions/{mission_id}/control", json={"command": "RESTART"}).status_code == 422
+    assert client.post(f"/api/missions/{mission_id}/control", json={"command": "ABORT"}).json()["success"]
+    assert client.get("/api/unresolved").json()[0]["reason"] == "ABORTED"
+
+
+def test_reconnect_receives_current_state(client):
+    mission_id = submit(client)
+    wait(lambda m: m["pending_candidate"])
+    for _ in range(2):
+        with client.websocket_connect("/ws/status") as socket:
+            mission = socket.receive_json()["mission"]
+            assert mission["mission_id"] == mission_id and mission["pending_candidate"]["image_uri"]
+
+
+@pytest.mark.parametrize("path", ["/snapshots/patrol/none.jpg", "/snapshots/patrol/..%2Fpatrol.sqlite3",
+                                  "/snapshots/..%2F..%2Fx/a.jpg"])
+def test_only_snapshots_are_exposed(client, path):
+    assert client.get(path).status_code == 404

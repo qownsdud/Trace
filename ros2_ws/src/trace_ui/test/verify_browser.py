@@ -3,6 +3,7 @@
 import argparse
 import asyncio
 import os
+import shutil
 
 from playwright.async_api import async_playwright, expect
 
@@ -11,7 +12,7 @@ from playwright.async_api import async_playwright, expect
 async def verify(base, screenshot, fault):
     async with async_playwright() as play:
         browser = await play.chromium.launch(
-            executable_path=os.environ.get("TRACE_CHROMIUM") or None,
+            executable_path=os.environ.get("TRACE_CHROMIUM") or shutil.which("google-chrome"),
             args=["--disable-dev-shm-usage"],
             chromium_sandbox=False,
         )
@@ -22,7 +23,7 @@ async def verify(base, screenshot, fault):
             errors = []
             for page in (user, staff):
                 page.on("pageerror", lambda error: errors.append(str(error)))
-                await page.goto(base)
+                await page.goto(base + "/verify")
                 await expect(page.locator("#connection")).to_have_text("실시간 연결")
                 await expect(page.locator("#robots .marker")).to_have_count(2, timeout=10000)
             await staff.get_by_role("button", name="직원 화면").click()

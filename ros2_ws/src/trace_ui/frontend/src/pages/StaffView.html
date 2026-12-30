@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TRACE | 직원 화면</title>
+<link rel="stylesheet" href="/static/pages/style.css">
+<script type="module" src="/static/pages/StaffView.js"></script>
+</head>
+<body>
+<header>
+  <strong>TRACE</strong>
+  <nav aria-label="화면 선택"><a href="/">이용객</a><a href="/staff" aria-current="page">직원</a></nav>
+  <span id="connection" role="status">연결 대기</span>
+</header>
+<main>
+  <section id="status" class="card status" aria-live="polite">
+    <b id="stage">연결 중</b><p><span id="message">탐색 상태를 기다리고 있습니다.</span><small id="mission"></small></p>
+  </section>
+  <div class="columns">
+    <div class="stack">
+      <section class="card">
+        <h2>로봇 상태</h2>
+        <div id="robots" class="robots"></div>
+        <p id="system" class="hint"></p>
+      </section>
+      <section class="card">
+        <h2>미션 제어</h2>
+        <label for="reason">사유 (선택)</label>
+        <input id="reason" maxlength="200" placeholder="예) 통신 회복 확인">
+        <div id="controls" class="actions">
+          <button type="button" data-command="RESUME" class="primary">재개</button>
+          <button type="button" data-command="ABORT" class="danger">중단</button>
+          <button type="button" data-command="FINISH">종료</button>
+        </div>
+        <p id="reply" role="status"></p>
+      </section>
+    </div>
+    <section class="card" aria-label="지도">
+      <h2>공통 지도</h2>
+      <div id="map" class="map"></div>
+      <p class="hint">R1, R2는 로봇이고 주황색 점은 순찰에서 본 물품입니다.</p>
+    </section>
+  </div>
+  <section class="card">
+    <div class="head"><h2>순찰 관측 물품</h2>
+      <input id="words" type="search" maxlength="100" placeholder="영문 물품명" aria-label="영문 물품명 검색">
+      <select id="zone" aria-label="구역"><option value="">전체 구역</option></select></div>
+    <div class="scroll"><table><thead><tr><th>사진<th>물품<th>구역<th>위치 (m)<th>마지막 관측<th>횟수<th>로봇</tr></thead><tbody id="observations"></tbody></table></div>
+  </section>
+  <section class="card">
+    <h2>미해결 요청</h2>
+    <div class="scroll"><table><thead><tr><th>물품<th>구역<th>사유<th>등록<th>재탐색</tr></thead><tbody id="unresolved"></tbody></table></div>
+  </section>
+  <section class="card">
+    <h2>최근 신고</h2>
+    <div class="scroll"><table><thead><tr><th>물품<th>장소<th>분실 시각<th>접수번호<th>미션</tr></thead><tbody id="reports"></tbody></table></div>
+  </section>
+</main>
+</body>
+</html>

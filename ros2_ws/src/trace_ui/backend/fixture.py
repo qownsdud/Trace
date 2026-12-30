@@ -1,21 +1,51 @@
 """팀 Coordinator를 기다리는 동안 사용할 독립 검증용 가상 시나리오."""
 
 import asyncio
+import os
 from time import monotonic
 from uuid import uuid4
 
-from .contract import COMMANDS, PHOTO, header, pose_stamped
+from .contract import COMMANDS, PHOTO, header, load_zones, pose_stamped
 
 
 # 검증 중의 짧은 대기 시간과 위치는 모두 합성값이다.
 INTERVAL = 0.25
-STEP_DELAY = 1.0
+# 단계 사이의 대기 시간(초). 눈으로 볼 때는 TRACE_FAKE_STEP으로 늘린다.
+STEP_DELAY = float(os.environ.get("TRACE_FAKE_STEP", "1.0"))
+# 가상 후보를 모두 거절하면 미발견으로 끝낸다. 실제 종료 조건은 Coordinator가 정한다.
+MAX_CANDIDATES = 2
+# 가상 순찰에서 본 물품: 영문 이름, 구역 순서, 웨이포인트 순서, x 오차(m), 사진 폴더, 로봇.
+# 마지막 줄은 첫 물품을 다른 로봇이 다시 본 경우라서 새로 등록되지 않고 갱신된다.
+PATROL = [
+    ("black bag", 0, 1, 0.0, "black_bag", "robot1"),
+    ("brown wallet", 1, 1, 0.0, "wallet", "robot2"),
+    ("laptop", 2, 1, 0.0, "laptop", "robot1"),
+    ("black bag", 0, 1, 0.1, "black_bag", "robot2"),
+]
+
+
+# 순찰 결과를 관측 DB에 남긴다. 좌표는 zones.yaml 위치를 빌린 합성값이다.
+def record_patrol(store, snapshots):
+    zones = load_zones()["zones"]
+    folder = snapshots / "patrol"
+    folder.mkdir(parents=True, exist_ok=True)
+    for label, zone, point, offset, photo, robot in PATROL:
+        event_id = uuid4().hex
+        source = sorted((PHOTO.parents[2] / photo / "1m").glob("*.jpg"))[0]
+        position = zones[zone]["search_waypoints"][point]
+        # 사진 파일 이름을 물품마다 고정해 서버를 다시 켜도 사진이 쌓이지 않게 한다.
+        (folder / f"{photo}.jpg").write_bytes(source.read_bytes())
+        store.record_observation(event_id, label, zones[zone]["zone_id"], position["x"] + offset,
+                                 position["y"], 0.8, robot, image_uri=f"/snapshots/patrol/{photo}.jpg")
 
 
 # 두 로봇, 두 번째 후보, 출발 확인, 장애 복구를 재현한다.
 class CoordinatorFixture:
-    def __init__(self, simulate_fault=False):
+    # store를 주면 Coordinator 대신 미해결 요청을 기록한다.
+    def __init__(self, simulate_fault=False, store=None):
         self.simulate_fault = simulate_fault
+        self.store = store
+        self.zones = load_zones()["zones"]
         self.photo = list(PHOTO.read_bytes())
         self.reset()
 
@@ -27,6 +57,7 @@ class CoordinatorFixture:
         self.attempt = 0
         self.candidate = None
         self.label = ""
+        self.request = None
         self.finder = 0
         self.had_fault = False
         self.fault_recovered = False
@@ -44,6 +75,9 @@ class CoordinatorFixture:
                 return
             self.attempt += 1
             self.finder = 1 if self.attempt % 2 else 2
+            # 로봇 1은 첫 구역, 로봇 2는 두 번째 구역에서 발견한 것으로 둔다.
+            zone = self.zones[self.finder - 1]
+            place = zone["search_waypoints"][1]
             self.candidate = {
                 "header": header("map"),
                 "robot_id": f"robot{self.finder}",
@@ -52,8 +86,8 @@ class CoordinatorFixture:
                 "mode": 3,
                 "label": self.label,
                 "confidence": 0.82,
-                "object_pose": {"x": -2.1, "y": 3.0, "z": 0.0},
-                "zone_id": "zone_a",
+                "object_pose": {"x": place["x"], "y": place["y"], "z": 0.0},
+                "zone_id": zone["zone_id"],
                 "snapshot_jpeg": {"header": header(), "format": "jpeg", "data": self.photo},
             }
             self.phase = "candidate"
@@ -64,6 +98,13 @@ class CoordinatorFixture:
         elif self.phase == "escort":
             self.phase = "arrived"
 
+    # 찾지 못한 요청은 미션이 끝난 뒤에도 남긴다.
+    def keep_unresolved(self, reason):
+        if self.store and self.request:
+            self.store.add_unresolved(self.mission_id, self.request["item_type"], reason,
+                                      self.request["color"], self.request["features"],
+                                      self.request["selected_zones"])
+
     # 실제 ROS 서비스와 동일한 요청·응답 모양을 사용하는 검증용 처리다.
     def submit(self, request):
         if self.mission_id:
@@ -71,6 +112,7 @@ class CoordinatorFixture:
         self.reset()
         self.mission_id = uuid4().hex
         self.label = request["item_type"]
+        self.request = request
         self.phase = "search"
         self.due = monotonic() + STEP_DELAY
         return {"accepted": True, "mission_id": self.mission_id, "message": "검증 미션을 접수했습니다."}
@@ -81,8 +123,13 @@ class CoordinatorFixture:
                 or request["candidate_id"] != self.candidate["candidate_id"]):
             return {"processed": False, "message": "처리됐거나 만료된 후보입니다."}
         self.candidate = None
-        self.phase = "pickup" if request["accept"] else "search"
-        self.due = monotonic() + STEP_DELAY
+        if not request["accept"] and self.attempt >= MAX_CANDIDATES:
+            # 더 보여 줄 후보가 없으면 미해결로 남기고 직원의 종료를 기다린다.
+            self.phase = "not_found"
+            self.keep_unresolved("NOT_FOUND")
+        else:
+            self.phase = "pickup" if request["accept"] else "search"
+            self.due = monotonic() + STEP_DELAY
         return {"processed": True, "message": "후보 확인을 반영했습니다."}
 
     # GUIDE 대기 상태에서 올바른 미션의 출발 확인을 받는다.
@@ -102,11 +149,33 @@ class CoordinatorFixture:
         if command == COMMANDS["RESUME"] and self.phase == "fault" and self.fault_recovered:
             self.phase = "search"
             self.due = monotonic() + STEP_DELAY
-        elif command == COMMANDS["ABORT"] or (command == COMMANDS["FINISH"] and self.phase == "arrived"):
+        elif command == COMMANDS["ABORT"]:
+            # 이미 안내를 마친 물품은 미해결로 남기지 않는다.
+            if self.phase != "arrived":
+                self.keep_unresolved("ABORTED")
+            self.reset()
+        elif command == COMMANDS["FINISH"] and self.phase in {"arrived", "not_found"}:
             self.reset()
         else:
             return {"success": False, "message": "현재 상태에서 사용할 수 없는 명령입니다."}
         return {"success": True, "message": "제어 명령을 처리했습니다."}
+
+    # 단계에 맞는 두 로봇의 합성 위치를 구한다. 실제 주행 경로가 아니다.
+    def positions(self):
+        places = [self.zones[0]["search_waypoints"], self.zones[1]["search_waypoints"]]
+        result = [dict(place[0]) for place in places]
+        if self.phase == "search":
+            # 방 입구와 안쪽을 오가며 지도 표시가 갱신되는지 보여 준다.
+            ratio = abs(monotonic() % 4 / 2 - 1)
+            for position, place in zip(result, places):
+                for axis in ("x", "y"):
+                    position[axis] += (place[1][axis] - place[0][axis]) * ratio
+        elif self.finder:
+            # 발견한 로봇은 방 안에, 안내를 마친 로봇은 방 밖 도착 지점에 둔다.
+            result[self.finder - 1] = dict(places[self.finder - 1][1])
+            if self.phase == "arrived":
+                result[2 - self.finder] = dict(self.zones[self.finder - 1]["safe_arrival_pose"])
+        return result
 
     # MissionUiState.msg의 필드만 사용해 현재 화면 상태를 만든다.
     def mission(self):
@@ -118,6 +187,7 @@ class CoordinatorFixture:
             "departure": ("FC-07", "안내 로봇이 도착했습니다. 출발을 확인해 주세요."),
             "escort": ("FC-07", "안내 중입니다."),
             "arrived": ("FC-07", "안내를 완료했습니다."),
+            "not_found": ("FC-08", "물품을 찾지 못했습니다. 요청을 남겨 두고 다음 순찰에서 다시 찾겠습니다."),
             "fault": ("FC-09", "가상 통신 장애로 정지했습니다. 담당자 확인을 기다립니다."),
         }[self.phase]
         if self.phase == "fault" and self.fault_recovered:
@@ -128,14 +198,15 @@ class CoordinatorFixture:
         elif self.phase in {"pickup", "departure", "escort"}:
             roles = [3, 4] if self.finder == 1 else [4, 3]
         # 검증용 표시 위치이며 실제 주행 목표로 사용되지 않는다.
+        first, second = self.positions()
         return {
             "header": header(),
             "mission_id": self.mission_id,
             "fc_stage": stage,
             "robot1_role": roles[0],
             "robot2_role": roles[1],
-            "robot1_pose": pose_stamped({"x": -2.2, "y": 3.1}),
-            "robot2_pose": pose_stamped({"x": -0.8, "y": 2.4}),
+            "robot1_pose": pose_stamped(first),
+            "robot2_pose": pose_stamped(second),
             "has_pending_candidate": self.phase == "candidate",
             "pending_candidate": self.candidate or {},
             "waiting_departure_confirm": self.phase == "departure",
@@ -162,8 +233,8 @@ class CoordinatorFixture:
 
 # ROS 미설치 환경에서 같은 계약을 앱 내부의 가상 관제로 연결한다.
 class MockBridge:
-    def __init__(self, mission_sink, health_sink, simulate_fault):
-        self.fixture = CoordinatorFixture(simulate_fault)
+    def __init__(self, mission_sink, health_sink, simulate_fault, store=None):
+        self.fixture = CoordinatorFixture(simulate_fault, store)
         self.mission_sink = mission_sink
         self.health_sink = health_sink
         self.task = None

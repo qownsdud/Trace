@@ -2,6 +2,7 @@
 
 from math import cos, sin
 from pathlib import Path
+import sys
 from time import time_ns
 
 import yaml
@@ -16,6 +17,9 @@ SERVICES = {
     "control": "/ui/control_mission",
 }
 COMMANDS = {"RESUME": 0, "ABORT": 1, "FINISH": 2}
+SOURCE = Path(__file__).resolve().parents[2]
+# colcon으로 설치하지 않은 Mock 환경에서는 옆 폴더의 trace_storage를 바로 사용한다.
+sys.path.append(str(SOURCE / "trace_storage"))
 BRINGUP = Path(__file__).resolve().parents[2] / "trace_bringup"
 PHOTO = BRINGUP.parent / "trace_perception/test/photos/black_bag/1.5m/1798532481082.jpg"
 
