@@ -15,9 +15,8 @@ from time import monotonic
 
 # 신고 데이터 폴더를 비워도 계정이 남도록 그 폴더 밖에 둔다. runtime/logs는 Git에 올라가지 않는다.
 DEFAULT_PATH = Path(__file__).resolve().parents[4] / "runtime/logs/trace-ui-admin.sqlite3"
-# 회원가입에 필요한 인증코드. 저장소를 새로 받아도 유지되도록 코드에 고정했다.
-# 저장소를 볼 수 있는 사람은 누구나 알 수 있으므로 외부 접속을 열기 전에 다른 방법으로 바꿔야 한다.
-SIGNUP_CODE = "020726"
+# 회원가입 인증코드를 담는 환경변수. 공개 저장소에 값을 남기지 않으며, 비어 있으면 회원가입을 막는다.
+SIGNUP_CODE_NAME = "TRACE_SIGNUP_CODE"
 # 화면을 계속 켜 둬도 이 시간이 지나면 다시 로그인한다(초). 근무 한 번을 넘기도록 정한 임시값이다.
 SESSION_SECONDS = 12 * 60 * 60
 
@@ -84,7 +83,12 @@ class AccountStore:
 
 # 회원가입 인증코드가 맞는지 확인한다.
 def check_code(code):
-    return hmac.compare_digest(code.encode(), SIGNUP_CODE.encode())
+    return signup_open() and hmac.compare_digest(code.encode(), os.environ[SIGNUP_CODE_NAME].encode())
+
+
+# 서버에 인증코드가 정해져 있을 때만 회원가입을 받는다.
+def signup_open():
+    return bool(os.environ.get(SIGNUP_CODE_NAME, "").strip())
 
 
 # 로그인한 화면에 준 임시 표를 메모리에만 둔다. Gateway를 다시 켜면 모두 다시 로그인한다.

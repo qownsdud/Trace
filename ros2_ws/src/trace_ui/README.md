@@ -19,7 +19,8 @@ ROS와 로봇 없이 이용객·직원 화면을 확인합니다. 처음 한 번
 cd ros2_ws/src/trace_ui
 ./run_mock.sh            # http://127.0.0.1:3105, 직원 화면은 /staff
 ./run_mock.sh --fault    # 탐색 중 가상 통신 장애를 한 번 발생시킴
-./run_mock.sh --blocked  # 탐색과 안내 중 길 막힘을 한 번씩 발생시킴
+./run_mock.sh --blocked  # 첫 신고에서 길이 막힘. --blocked=4면 다시 찾기 제한까지 확인
+./run_mock.sh --guard    # 안내 로봇이 오는 동안 물건 확인 불가 알림을 켰다가 끔
 ./check_mock.sh          # 단위테스트, 전체 흐름, 브라우저 시험을 모두 실행
 ```
 
@@ -36,9 +37,9 @@ python3 -m backend.accounts remove 아이디
 ```
 
 - 계정 DB는 `runtime/logs/trace-ui-admin.sqlite3`이며 Git에 올라가지 않습니다. 위치는 `TRACE_ADMIN_DB`로 바꿀 수 있습니다. 비밀번호는 scrypt 해시로 저장합니다.
-- 회원가입 인증코드는 `backend/accounts.py`의 `SIGNUP_CODE`에 고정되어 있습니다. 저장소를 볼 수 있으면 누구나 알 수 있으므로 외부 접속을 열기 전에 바꿔야 합니다. 이미 있는 아이디로는 가입할 수 없습니다.
+- 회원가입 인증코드는 서버를 켤 때 환경변수 `TRACE_SIGNUP_CODE`로 정합니다. 값이 없으면 회원가입을 막고, 이미 있는 계정의 로그인과 위 명령은 그대로 쓸 수 있습니다. 값은 커밋하지 않습니다. 예전에 코드에 있던 값은 Git 기록에 남아 있으므로 다시 쓰면 안 됩니다. 이미 있는 아이디로는 가입할 수 없습니다.
 - 로그인하면 받는 임시 표는 화면의 메모리에만 있고 12시간 뒤 만료됩니다. Gateway를 다시 켜도 다시 로그인합니다.
-- 로그인하지 않으면 신고·관측·미해결 조회와 직원 제어는 `401`이고, WebSocket에는 로봇 위치·역할, 장애, 탐색 순서가 오지 않습니다. 이용객은 다시 찾기, 도착, 미발견 질문에 대한 답만 제어 주소로 보낼 수 있습니다.
+- 로그인하지 않으면 신고·관측·미해결 조회와 직원 제어는 `401`이고, WebSocket에는 로봇 위치·역할, 장애, 탐색 순서가 오지 않습니다. 이용객은 도착, 미발견 질문에 대한 답만 제어 주소로 보낼 수 있고 `RESUME`은 보낼 수 없습니다.
 - HTTPS와 비밀번호 반복 시도 제한이 없습니다. 다른 기기의 접속을 열기 전에 추가해야 합니다.
 
 ## 화면 설계
@@ -50,21 +51,25 @@ python3 -m backend.accounts remove 아이디
 | 대기 `FC-01` | 물건·구역·지도 지점·시각·대기 장소 입력 | 로봇 위치·역할, 순찰 관측, 미해결 요청, 최근 신고 |
 | 탐색 `FC-04` | 접수번호, 상태 문구 | 같은 상태와 재개·중단·종료 버튼 |
 | 후보 확인 `FC-06` | 사진과 `맞아요` / `아니요` | 상태 문구 |
-| 안내 `FC-07` | `waiting_departure_confirm`일 때 `출발 확인`, 도착하면 `물건을 찾았어요`(`FINISH`) / `물건이 없어요`(`ABORT`) | 현장 관찰·안내 역할 |
-| 미발견 `FC-08` | 연락처 팝업: `연락처 남기기` / `남기지 않고 마치기`(둘 다 `FINISH`) | 미해결 요청에 추가하고 연락처 표시, `종료` |
-| 길 막힘 `FC-09` | 로봇이 돌아온 뒤 `다시 찾기`(`RESUME`) / `그만 찾기`(`ABORT`) | 상태 문구, `재개` / `중단` |
-| 장애 `FC-09` | 정지 문구 | 로봇별 오류 코드, `재개` / `중단` |
+| 안내 `FC-07` | `waiting_departure_confirm`일 때 `출발 확인`, `guard_missing`이면 물건 확인 불가 알림, 도착(`mission_result=1`)하면 `물건을 찾았어요`(`FINISH`) / `물건이 없어요`(`ABORT` 후 `FINISH`) | 현장 관찰·안내 역할 |
+| 미발견 `mission_result=2` | 연락처 팝업: `연락처 남기기` / `남기지 않고 마치기`(둘 다 `FINISH`) | 미해결 요청에 추가하고 연락처 표시, `종료` |
+| 길 막힘 `mission_result=3` | 로봇이 돌아온 뒤 `다시 찾기`(같은 내용으로 `POST /api/missions`) / `그만 찾기`(명령 없이 처음 화면). 3번을 넘으면 연락처 팝업과 직원 문의 안내 | 상태 문구. 관제가 자동으로 대기로 돌아가므로 버튼 비활성 |
+| 직원 중단 `mission_result=3` | `요청이 종료되었습니다.` | `종료` |
+| 장애 `FC-09` | 정지 문구 | 로봇별 오류 코드, `재개` / `중단` / `종료`. `SystemHealth`가 없으면 `정보 없음` |
 
 - 다른 이용객이 요청 중이면 그 사람의 사진과 문구를 보여 주지 않습니다.
 - 이용객 화면에는 로봇 위치를 표시하지 않습니다. 지도는 분실 지점을 고를 때만 씁니다.
 - `처음 화면으로`를 눌러도 진행 중인 미션은 계속되며, `진행 중인 내 요청 보기`로 돌아올 수 있습니다. 새 신고는 이전 미션이 끝난 뒤 가능합니다.
 - 이용객이 `물건을 찾았어요`를 누르거나 도착 후 직원이 `종료`하면 관측 DB에서 그 물품을 삭제하고 바로 새 신고를 받습니다. `물건이 없어요`는 물품 기록을 남기고 미해결 요청에 추가합니다.
 - 연락처는 국가번호를 고르고 숫자만 입력하면 `-`가 붙습니다(한국, 미국·캐나다). `+`로 시작하는 국제번호를 붙여 넣어도 됩니다. 번호는 `contacts.sqlite3`에, 참조값과 만료 시각은 `report_contacts`에 저장합니다. 30일이 지난 번호는 Gateway가 다음에 신고 목록을 읽을 때 지웁니다. 보관 기간은 임시값이며 `backend/store.py`의 `CONTACT_DAYS`와 화면 문구를 함께 바꿔야 합니다.
-- 도착 상태는 `안내를 완료했습니다.` 문구로 구분합니다. Gateway가 `outcome`으로 바꿔 보냅니다.
+- 결과 화면은 `mission_result`로만 구분합니다. `status_message`는 보여 주기만 하므로 문구가 바뀌어도 동작이 같습니다.
 - 연결이 끊기면 버튼을 잠그고 다시 연결한 뒤 최신 상태를 받습니다.
-- 길 막힘은 상태 문구의 `다시 찾아보시겠습니까?`로 구분합니다. `MissionUiState`에 `ERR_PATH_BLOCKED`를 담을 필드가 없기 때문입니다. Gateway가 이를 `can_retry`로 바꿔 보내며, 문구가 다르면 이용객 버튼은 나오지 않고 직원만 재개할 수 있습니다.
+- Gateway는 끝난 미션의 결과를 미션 ID별로 최근 20건까지 기억해 `/ws/status`의 `result`로 보냅니다. 관제가 대기로 돌아가며 값을 비워도 화면이 결과를 놓치지 않습니다. 단, 결과가 담긴 상태를 관제가 한 번은 발행해야 하고, Gateway를 다시 켜면 기억한 결과는 사라집니다.
+- 관제와 정하기 전의 임시 처리입니다.
+  - `mission_result=3`이 길 막힘인지 직원 중단인지는 이 Gateway로 `ABORT`를 보냈는지로 나눕니다. 다른 경로로 중단하면 길 막힘으로 보입니다.
+  - `blocked_retry_count`가 3보다 작으면 `다시 찾기`를 보여 줍니다. 즉 다시 찾기는 세 번까지입니다. 횟수는 관제가 보낸 값을 그대로 쓰며, 같은 이용객인지 판단하는 방법은 아직 없습니다. 가상 관제만 같은 물건 설명이면 이어서 셉니다.
 - 가상 관제는 가방·지갑·노트북·텀블러만 찾습니다. DB에 있는 물품을 먼저 보여 주고, 다른 물건은 미발견으로 끝납니다.
-- 화면 문구는 한국어만 지원합니다. `trace-demo`의 6개 언어와 직원 습득물 등록은 저장·API 합의가 필요해 옮기지 않았습니다.
+- 화면 문구는 한국어만 지원합니다.
 
 ### 방문 구역과 탐색 순서
 
@@ -84,13 +89,43 @@ python3 -m backend.accounts remove 아이디
 | `POST /api/candidates/{id}/decision` | 후보 응답 | `/ui/confirm_candidate` |
 | `POST /api/missions/{id}/departure` | 출발 확인 | `/ui/confirm_departure` |
 | `POST /api/missions/{id}/control` | 재개·중단·종료 | `/ui/control_mission` |
-| `POST /api/missions/{id}/contact` | 미발견 이용객 연락처 | Gateway 신고 DB |
+| `POST /api/missions/{id}/contact` | 미발견, 길 막힘 횟수 초과 이용객 연락처 | Gateway 신고 DB |
 | `POST /api/login` | 직원 로그인 | 관리자 계정 DB |
 | `POST /api/signup` | 인증코드로 직원 가입 | 관리자 계정 DB |
 | `GET /api/reports` | 신고 조회 (직원) | Gateway 신고 DB |
+| `POST /api/items` | 습득물 등록 (직원) | Gateway 신고 DB `found_items` |
+| `GET /api/items?source=&words=` | 유실물 현황 (직원) | `found_items`와 `trace_storage` 읽기 |
 | `GET /api/observations?words=&zone_id=` | 순찰 관측 조회 (직원) | [`trace_storage`](../trace_storage/README.md) 읽기 전용 |
 | `GET /api/unresolved` | 미해결 요청 조회 (직원) | `trace_storage` 읽기 전용 |
 | `WS /ws/status` | 상태 수신 | `/mission/ui_state`, `/system/health_status` |
+
+#### `/api/items`
+
+`docs/03`에 아직 없는 주소라 여기에 형식을 적습니다. 두 주소 모두 로그인한 직원만 쓸 수 있고, 아니면 `401`입니다.
+
+`POST /api/items` 요청:
+
+```json
+{"description": "검정 우산", "found_place": "2번 출구 앞", "found_at": "2026-12-29T10:30:00+09:00",
+ "staff_team": "안내팀", "pickup_place": "유실물관리소", "photo": ""}
+```
+
+- `description`은 100자, 나머지 글자는 50자까지이며 `photo`만 생략할 수 있습니다. `found_at`은 시간대가 있어야 하고 현재보다 늦을 수 없습니다. 잘못된 값은 `422`입니다.
+- `photo`는 5 MB 이하 JPEG·PNG 파일의 base64 글자입니다. 서버가 긴 변 1280픽셀 이하의 JPEG로 다시 저장하고 촬영 위치 같은 부가 정보를 지웁니다.
+- 응답은 저장한 한 건이며 형식은 아래와 같습니다. `source`는 서버가 항상 `STAFF`로 정합니다.
+
+`GET /api/items` 응답은 발견 시각이 최근인 순서로 최대 100건입니다. `source`(`STAFF`, `ROBOT`)와 `words`(설명·장소)로 거를 수 있습니다.
+
+```json
+[{"item_id": "...", "source": "STAFF", "description": "검정 우산", "found_place": "2번 출구 앞",
+  "found_at": "2026-12-29T01:30:00+00:00", "staff_team": "안내팀", "pickup_place": "유실물관리소",
+  "photo_uri": "/snapshots/items/....jpg"},
+ {"item_id": "...", "source": "ROBOT", "description": "laptop", "found_place": "탐색 구역 C",
+  "found_at": "...", "staff_team": null, "pickup_place": null, "photo_uri": "/snapshots/patrol/....jpg",
+  "x": 0.0, "y": 0.0, "seen_count": 1, "robot_id": "robot1"}]
+```
+
+`ROBOT` 물품은 순찰 관측 DB(`observations`)에서 읽습니다. 관제가 `found_items`에 직접 쓰기로 정하면 그 행도 함께 나옵니다. 사진 주소도 직원만 열 수 있습니다.
 
 실제 연동 때는 Coordinator가 쓰는 DB 경로를 `TRACE_PATROL_DB`로 Gateway에 전달합니다. 관측·미해결 조회 주소와 미발견을 `FC-08`로 표시하는 방식은 새로 정한 것이라 팀 확인이 필요합니다.
 
@@ -113,13 +148,13 @@ Jazzy를 불러온 후 `ros2_ws`에서 `colcon build --packages-select trace_int
 
 ```bash
 # 터미널 1 · 같은 도메인에 가상 관제와 Monitor 발행
-python3 -m backend.fake_ros --fault
+python3 -m backend.fake_ros --fault    # --guard, --blocked 4도 가능
 
 # 터미널 2 · 같은 도메인의 실제 ROS 토픽과 서비스에 연결
 ROS_MODE=real python3 -m uvicorn backend.main:app --host 127.0.0.1 --port 3106
 ```
 
-두 모드 모두 REST 명령에 대한 응답을 보여주고, 화면 전환은 WebSocket에서 받은 관제 상태를 표시합니다. `MissionUiState`의 후보 JPEG는 검증 폴더에 저장하고 브라우저에는 스냅샷 URL을 보냅니다. `/api/map`은 정적 지도 메타데이터를 제공하고 `/api/reports`는 검증 DB를 조회합니다. 물품 확인 불가와 미발견·안내 완료를 구분하는 정식 상태 필드는 팀 인터페이스 합의 대상입니다.
+두 모드 모두 REST 명령에 대한 응답을 보여주고, 화면 전환은 WebSocket에서 받은 관제 상태를 표시합니다. `MissionUiState`의 후보 JPEG는 검증 폴더에 저장하고 브라우저에는 스냅샷 URL을 보냅니다. `/api/map`은 정적 지도 메타데이터를 제공하고 `/api/reports`는 검증 DB를 조회합니다.
 
 ## 재현 시험
 

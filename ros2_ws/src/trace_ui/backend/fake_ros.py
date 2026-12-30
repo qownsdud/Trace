@@ -16,9 +16,10 @@ from .ros_bridge import state_qos
 
 # 기존 IDL의 네 서비스와 상태 두 토픽을 실제 DDS 위에서 제공한다.
 class FakeNode(Node):
-    def __init__(self, simulate_fault, simulate_blocked=False):
+    def __init__(self, simulate_fault, simulate_blocked=0, simulate_guard=False):
         super().__init__("trace_ui_fake_fixture")
-        self.fixture = CoordinatorFixture(simulate_fault, simulate_blocked=simulate_blocked)
+        self.fixture = CoordinatorFixture(simulate_fault, simulate_blocked=simulate_blocked,
+                                          simulate_guard=simulate_guard)
         self.mission_publisher = self.create_publisher(MissionUiState, MISSION_TOPIC, state_qos())
         self.health_publisher = self.create_publisher(SystemHealth, HEALTH_TOPIC, state_qos())
         for key, service_class in ros_services().items():
@@ -30,6 +31,8 @@ class FakeNode(Node):
         def handle(request, response):
             values = getattr(self.fixture, key)(message_to_ordereddict(request))
             set_message_fields(response, values)
+            if key == "submit":
+                self.get_logger().info(f"신고 ID {request.report_id} 접수: {values['accepted']}")
             self.publish(advance=False)
             return response
         return handle
@@ -51,10 +54,11 @@ class FakeNode(Node):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--fault", action="store_true")
-    parser.add_argument("--blocked", action="store_true")
+    parser.add_argument("--blocked", type=int, default=0, metavar="횟수", help="길이 막히는 미션 수")
+    parser.add_argument("--guard", action="store_true", help="현장 물품 미확인 알림을 한 번 켰다가 끔")
     args = parser.parse_args()
     rclpy.init()
-    node = FakeNode(args.fault, args.blocked)
+    node = FakeNode(args.fault, args.blocked, args.guard)
     node.get_logger().info("TRACE Gateway 검증용 Fake 서비스/토픽 준비")
     try:
         rclpy.spin(node)

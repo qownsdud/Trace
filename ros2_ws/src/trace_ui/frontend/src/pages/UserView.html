@@ -18,6 +18,8 @@
   <section id="status" class="card status" aria-live="polite">
     <b id="stage">연결 중</b><p id="message">탐색 상태를 기다리고 있습니다.</p>
   </section>
+  <!-- 현장 로봇이 물건을 잠시 확인하지 못할 때만 보인다. 안내는 계속한다. -->
+  <p id="guard" class="card notice" role="status" hidden>현장 로봇이 지금 물건을 확인하지 못하고 있습니다. 다른 물체에 가려졌을 수 있습니다. 안내는 계속 진행합니다.</p>
   <div class="columns">
     <div class="stack">
       <form id="report" class="card" autocomplete="off">
@@ -52,10 +54,11 @@
         <p id="candidate-info"></p>
         <div class="actions"><button id="reject" type="button">아니요</button><button id="accept" type="button" class="primary">맞아요</button></div>
       </section>
-      <!-- 길이 막혀 로봇이 돌아왔을 때만 보인다. 질문은 위쪽 상태 문구에 나온다. -->
+      <!-- 길이 막혀 미션이 끝났을 때만 보인다. 다시 찾으면 같은 내용으로 새로 접수한다. -->
       <section id="retry" class="card" hidden>
         <h2>계속 찾아볼까요?</h2>
-        <p>다시 찾으면 막히기 전 단계부터 이어서 진행합니다.</p>
+        <p>길이 막혀 로봇이 돌아왔습니다. 다시 찾으면 입력하신 내용 그대로 새로 접수합니다.</p>
+        <p id="retry-count" class="hint"></p>
         <div class="actions"><button id="give-up" type="button">그만 찾기</button><button id="retry-search" type="button" class="primary">다시 찾기</button></div>
       </section>
       <!-- 안내가 끝난 뒤 물건을 실제로 찾았는지 확인한다. 답하면 바로 새 신고를 할 수 있다. -->
@@ -78,11 +81,11 @@
     </section>
   </div>
 </main>
-<!-- 끝까지 찾지 못했을 때 나온다. 두 버튼 중 하나를 눌러야 요청이 끝난다. -->
+<!-- 끝까지 찾지 못했거나 길 막힘 횟수를 넘었을 때 나온다. 두 버튼 중 하나를 눌러야 요청이 끝난다. -->
 <dialog id="contact" class="popup" closedby="none" aria-labelledby="contact-title">
   <form id="contact-form" autocomplete="off">
     <h2 id="contact-title">물건을 찾지 못했습니다</h2>
-    <p>연락처를 남겨 주시면 나중에 찾았을 때 직원이 연락드릴 수 있습니다. 공항 유실물관리소에도 문의해 보세요.</p>
+    <p id="contact-text">연락처를 남겨 주시면 나중에 찾았을 때 직원이 연락드릴 수 있습니다. 공항 유실물관리소에도 문의해 보세요.</p>
     <label for="phone">연락처</label>
     <div class="phone-row"><select id="dial" aria-label="국가번호"></select>
       <input id="phone" type="tel" inputmode="tel" maxlength="24" autocomplete="off" required autofocus></div>

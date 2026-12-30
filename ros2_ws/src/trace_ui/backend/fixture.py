@@ -5,7 +5,8 @@ import os
 from time import monotonic
 from uuid import uuid4
 
-from .contract import ARRIVED_MESSAGE, COMMANDS, PHOTO, RETRY_QUESTION, header, load_zones, pose_stamped
+from .contract import (ABORTED, COMMANDS, COMPLETED, MAX_BLOCKED_RETRIES, NOT_FOUND, PHOTO, header, load_zones,
+                       pose_stamped)
 
 
 # 검증 중의 짧은 대기 시간과 위치는 모두 합성값이다.
@@ -53,13 +54,18 @@ def record_patrol(store, snapshots):
                                  position["y"], 0.8, robot, image_uri=f"/snapshots/patrol/{photo}.jpg")
 
 
-# 두 로봇, 두 번째 후보, 출발 확인, 장애 복구를 재현한다.
+# 두 로봇, 두 번째 후보, 출발 확인, 장애 복구, 길 막힘, 현장 물품 미확인을 재현한다.
 class CoordinatorFixture:
     # store를 주면 Coordinator 대신 관측 물품과 미해결 요청을 기록한다.
-    # provisional은 zones.yaml에 없는 임시 구역도 쓸지 정한다.
-    def __init__(self, simulate_fault=False, store=None, simulate_blocked=False, provisional=False):
+    # simulate_blocked는 길 막힘을 재현할 미션 수, provisional은 zones.yaml에 없는 임시 구역도 쓸지 정한다.
+    def __init__(self, simulate_fault=False, store=None, simulate_blocked=0, provisional=False, simulate_guard=False):
         self.simulate_fault = simulate_fault
         self.simulate_blocked = simulate_blocked
+        self.simulate_guard = simulate_guard
+        self.block_phase = "search"  # 길이 막히는 단계. "escort"로 바꾸면 안내 중에 막힌다.
+        # 길 막힘으로 끝난 직전 미션과 [다시 찾기] 횟수다. 미션이 끝나도 남긴다.
+        self.blocked_mission = None
+        self.retries = 0
         self.store = store
         settings = load_zones(provisional)
         self.zones = settings["zones"]
@@ -85,9 +91,6 @@ class CoordinatorFixture:
         self.finder = 0
         self.had_fault = False
         self.fault_recovered = False
-        # 이미 길 막힘을 재현한 단계와, 재개할 때 돌아갈 직전 단계다.
-        self.blocked_phases = set()
-        self.previous = ""
 
     # 시뮬레이션 시간을 한 단계 진행한다.
     def advance(self):
@@ -135,17 +138,21 @@ class CoordinatorFixture:
         elif self.phase == "fault":
             self.fault_recovered = True
         elif self.phase == "returning":
-            # 도킹 전 위치에 돌아온 뒤에 다시 찾을지 묻는다.
+            # 도킹 전 위치에 돌아오면 실패로 기록하고, 잠시 뒤 직원 조작 없이 대기로 돌아간다.
             self.phase = "blocked"
+            self.keep_unresolved("ABORTED")
+            self.blocked_mission = (self.mission_id, self.request_key(self.request))
+            self.due = monotonic() + STEP_DELAY
+        elif self.phase == "blocked":
+            self.reset()
         elif self.phase == "escort" and not self.block():
             self.phase = "arrived"
 
-    # 탐색과 안내에서 길 막힘을 한 번씩 재현한다. 막혔으면 True를 돌려준다.
+    # 정한 미션 수만큼 길 막힘을 재현한다. 막혔으면 True를 돌려준다.
     def block(self):
-        if not self.simulate_blocked or self.phase in self.blocked_phases:
+        if not self.simulate_blocked or self.phase != self.block_phase:
             return False
-        self.blocked_phases.add(self.phase)
-        self.previous = self.phase
+        self.simulate_blocked -= 1
         self.phase = "returning"
         self.due = monotonic() + STEP_DELAY
         return True
@@ -189,11 +196,24 @@ class CoordinatorFixture:
                                       self.request["color"], self.request["features"],
                                       self.request["selected_zones"])
 
+    # [임시] 가상 관제에서만 쓴다. 같은 이용객인지 구분하는 방법은 관제와 정해야 하므로 같은 물건 설명으로 대신한다.
+    @staticmethod
+    def request_key(request):
+        return tuple(request[name] for name in ("item_type", "color", "features"))
+
     # 실제 ROS 서비스와 동일한 요청·응답 모양을 사용하는 검증용 처리다.
     def submit(self, request):
-        if self.mission_id:
+        if self.mission_id and self.phase != "blocked":
             return {"accepted": False, "mission_id": "", "message": "이미 진행 중인 미션이 있습니다."}
         self.reset()
+        if not request["report_id"]:
+            return {"accepted": False, "mission_id": "", "message": "신고 ID가 없습니다."}
+        again = self.blocked_mission is not None and self.blocked_mission[1] == self.request_key(request)
+        self.retries = self.retries + 1 if again else 0
+        if again and self.store:
+            # 새 미션이 이어받으므로 이전 요청이 목록에 두 번 남지 않게 닫는다.
+            self.store.resolve(self.blocked_mission[0])
+        self.blocked_mission = None
         self.mission_id = uuid4().hex
         self.request = request
         name = request["item_type"].lower()
@@ -237,15 +257,15 @@ class CoordinatorFixture:
         if command == COMMANDS["RESUME"] and self.phase == "fault" and self.fault_recovered:
             self.phase = "search"
             self.due = monotonic() + STEP_DELAY
-        elif command == COMMANDS["RESUME"] and self.phase == "blocked":
-            # 처음부터 하지 않고 막히기 직전 단계로 돌아간다.
-            self.phase = self.previous
-            self.due = monotonic() + STEP_DELAY
-        elif command == COMMANDS["ABORT"]:
-            # 도착했는데 물건이 없었던 경우도 여기로 온다. 물품 기록은 남긴다.
+        elif command == COMMANDS["ABORT"] and self.phase not in {"blocked", "aborted"}:
+            # 도착했는데 물건이 없었던 경우도 여기로 온다. 물품 기록은 남기고 종료 명령을 기다린다.
             self.keep_unresolved("ABORTED")
-            self.reset()
-        elif command == COMMANDS["FINISH"] and self.phase in {"arrived", "not_found"}:
+            self.phase = "aborted"
+            self.due = 0.0
+            self.candidate = None
+        elif command == COMMANDS["FINISH"] and self.phase in {"arrived", "not_found", "aborted", "fault"}:
+            if self.phase == "fault":
+                self.keep_unresolved("ABORTED")
             # 안내를 마친 뒤의 정상 종료는 주인이 찾아간 것으로 보고 기록을 지운다.
             if self.phase == "arrived" and self.store and self.observation_id:
                 self.store.remove_observation(self.observation_id)
@@ -294,10 +314,13 @@ class CoordinatorFixture:
             "pickup": ("FC-07", "안내 로봇이 대기 지점으로 이동 중입니다."),
             "departure": ("FC-07", "안내 로봇이 도착했습니다. 출발을 확인해 주세요."),
             "escort": ("FC-07", "안내 중입니다."),
-            "arrived": ("FC-07", ARRIVED_MESSAGE),
+            "arrived": ("FC-07", "안내를 완료했습니다."),
             "not_found": ("FC-08", "물품을 찾지 못했습니다. 요청을 남겨 두고 다음 순찰에서 다시 찾겠습니다."),
             "returning": ("FC-09", "경로가 막혀 로봇이 대기 위치로 돌아가고 있습니다."),
-            "blocked": ("FC-09", f"경로가 막혀 대기 위치로 복귀했습니다. {RETRY_QUESTION}"),
+            "blocked": ("FC-09", "경로가 막혀 대기 위치로 복귀했습니다. 다시 찾아보시겠습니까?"
+                        if self.retries < MAX_BLOCKED_RETRIES else
+                        "경로 차단이 반복되어 탐색을 중단합니다. 전화번호를 남기거나 직원에게 문의해 주세요."),
+            "aborted": ("FC-09", "미션을 중단했습니다. 직원의 종료 확인을 기다립니다."),
             "fault": ("FC-09", "가상 통신 장애로 정지했습니다. 담당자 확인을 기다립니다."),
         }[self.phase]
         if self.phase == "fault" and self.fault_recovered:
@@ -320,6 +343,11 @@ class CoordinatorFixture:
             "has_pending_candidate": self.phase == "candidate",
             "pending_candidate": self.candidate or {},
             "waiting_departure_confirm": self.phase == "departure",
+            # 안내 로봇이 이용객에게 가는 동안 현장 로봇이 물건을 놓쳤다가, 도착할 때 다시 확인한다.
+            "guard_missing": self.simulate_guard and self.phase == "pickup",
+            "mission_result": {"arrived": COMPLETED, "not_found": NOT_FOUND, "blocked": ABORTED,
+                               "aborted": ABORTED}.get(self.phase, 0),
+            "blocked_retry_count": self.retries,
             "status_message": message,
         }
 
@@ -343,8 +371,9 @@ class CoordinatorFixture:
 
 # ROS 미설치 환경에서 같은 계약을 앱 내부의 가상 관제로 연결한다.
 class MockBridge:
-    def __init__(self, mission_sink, health_sink, simulate_fault, store=None, simulate_blocked=False):
-        self.fixture = CoordinatorFixture(simulate_fault, store, simulate_blocked, provisional=True)
+    def __init__(self, mission_sink, health_sink, simulate_fault, store=None, simulate_blocked=0,
+                 simulate_guard=False):
+        self.fixture = CoordinatorFixture(simulate_fault, store, simulate_blocked, True, simulate_guard)
         self.mission_sink = mission_sink
         self.health_sink = health_sink
         self.task = None

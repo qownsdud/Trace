@@ -137,6 +137,32 @@ class ReportStore:
             row = database.execute("SELECT route FROM gateway_routes ORDER BY id DESC LIMIT 1").fetchone()
         return json.loads(row["route"]) if row else None
 
+    # 직원이 등록한 습득물을 저장한다. 사진 파일을 먼저 써서 DB가 없는 사진을 가리키지 않게 한다.
+    def add_item(self, item, photo, folder):
+        item_id = uuid4().hex
+        uri = None
+        if photo:
+            folder.mkdir(parents=True, exist_ok=True)
+            (folder / f"{item_id}.jpg").write_bytes(photo)
+            uri = f"/snapshots/items/{item_id}.jpg"
+        found_at = item["found_at"].astimezone(timezone.utc).isoformat()
+        row = {"item_id": item_id, "source": "STAFF", **item, "found_at": found_at, "photo_uri": uri}
+        with closing(self.connect()) as database, database:
+            database.execute(
+                """INSERT INTO found_items
+                   (item_id, source, description, found_place, found_at, staff_team, pickup_place, photo_uri)
+                   VALUES (:item_id, :source, :description, :found_place, :found_at, :staff_team, :pickup_place,
+                           :photo_uri)""", row)
+        return row
+
+    # 습득물 표를 최근 순으로 읽는다.
+    def items(self):
+        with closing(self.connect()) as database:
+            return [dict(row) for row in database.execute("""
+                SELECT item_id, source, description, found_place, found_at, staff_team, pickup_place, photo_uri
+                FROM found_items ORDER BY julianday(found_at) DESC LIMIT 500
+            """)]
+
     # 직원 검증 화면에서 최근 신고와 접수된 미션 ID를 확인한다.
     def reports(self):
         with closing(self.connect()) as database:

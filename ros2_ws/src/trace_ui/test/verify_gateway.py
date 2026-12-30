@@ -26,7 +26,22 @@ async def post(client, path, data):
 
 
 # 웹 서버와 상태를 함께 확인하는 반복 가능한 시나리오다.
-async def verify(base, transport, fault):
+# 길이 막히면 종료 명령 없이 대기로 돌아가고, 횟수와 신고 ID가 메시지로 전달되는지 본다.
+async def check_blocked(client, socket, body):
+    for count in range(4):
+        result = await post(client, "/api/missions", body)
+        assert result["accepted"]
+        mission = result["mission_id"]
+        frame = await wait_state(socket, lambda f: f["mission"]["mission_id"] == "" and f["result"]
+                                 and f["result"]["mission_id"] == mission, f"blocked mission {count} returns to idle")
+        assert frame["result"]["outcome"] == "BLOCKED" and frame["result"]["blocked_retry_count"] == count
+        assert frame["result"]["can_retry"] == (count < 3)
+    contact = await client.post(f"/api/missions/{mission}/contact", json={"phone": "+821000000001"})
+    assert contact.status_code == 200
+    print("PASS path blocked, retry count and contact after limit", flush=True)
+
+
+async def verify(base, transport, fault, blocked=False, guard=False):
     address = base.replace("http", "ws", 1) + "/ws/status"
     async with httpx.AsyncClient(base_url=base, timeout=8) as client:
         zones = (await client.get("/api/zones")).json()
@@ -57,6 +72,9 @@ async def verify(base, transport, fault):
             await wait_state(socket, lambda f: f["staff"] and f["mission"] and f["mission"]["fc_stage"] == "FC-01"
                              and set(f["health"]) == {"system", "robot1", "robot2"}
                              and f["transport"] == transport, "initial mission and health for both robots")
+            if blocked:
+                await check_blocked(client, socket, body)
+                return
             result = await post(client, "/api/missions", body)
             assert result["accepted"] and result["receipt_no"]
             mission = result["mission_id"]
@@ -105,15 +123,18 @@ async def verify(base, transport, fault):
             accepted = await post(client, f"/api/candidates/{new['candidate_id']}/decision",
                                   {"mission_id": mission, "accept": True})
             assert accepted["processed"] is True
+            if guard:
+                await wait_state(socket, lambda f: f["mission"]["guard_missing"], "guard missing on")
             frame = await wait_state(socket, lambda f: f["mission"]["waiting_departure_confirm"],
                                      "candidate accepted then wait for departure")
+            assert not frame["mission"]["guard_missing"]
             finder = new["robot_id"]
             guide = "robot1" if finder == "robot2" else "robot2"
             assert frame["mission"][finder + "_role"] == 3 and frame["mission"][guide + "_role"] == 4
 
             departure = await post(client, f"/api/missions/{mission}/departure", {"confirmed": True})
             assert departure["started"] is True
-            await wait_state(socket, lambda f: "안내를 완료" in f["mission"]["status_message"], "departure and escort result")
+            await wait_state(socket, lambda f: f["mission"]["mission_result"] == 1, "departure and escort result")
             assert (await post(client, f"/api/missions/{mission}/control", {"command": "FINISH"}))["success"]
             await wait_state(socket, lambda f: f["mission"]["mission_id"] == "", "finish and refreshed UI state")
 
@@ -122,6 +143,10 @@ async def verify(base, transport, fault):
             assert (await post(client, f"/api/missions/{another['mission_id']}/control", {
                 "command": "ABORT",
             }))["success"]
+            await wait_state(socket, lambda f: f["mission"]["mission_result"] == 3
+                             and f["mission"]["outcome"] == "STOPPED", "staff abort result")
+            assert (await post(client, f"/api/missions/{another['mission_id']}/control",
+                               {"command": "FINISH"}))["success"]
             await wait_state(socket, lambda f: f["mission"]["mission_id"] == "", "staff abort")
             print("PASS all gateway criteria", flush=True)
 
@@ -131,5 +156,7 @@ if __name__ == "__main__":
     parser.add_argument("base")
     parser.add_argument("--transport", choices=("mock", "real"), required=True)
     parser.add_argument("--fault", action="store_true")
+    parser.add_argument("--guard", action="store_true", help="물건 확인 불가 알림을 켠 서버에서 켜짐·꺼짐도 시험")
+    parser.add_argument("--blocked", action="store_true", help="길이 네 번 막히는 서버에서 다시 찾기 제한만 시험")
     arguments = parser.parse_args()
-    asyncio.run(verify(arguments.base, arguments.transport, arguments.fault))
+    asyncio.run(verify(arguments.base, arguments.transport, arguments.fault, arguments.blocked, arguments.guard))

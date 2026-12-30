@@ -1,6 +1,8 @@
 """TRACE Web Gateway 독립 검증 및 Fake DDS 연결용 FastAPI 앱."""
 
 import asyncio
+import base64
+import binascii
 from contextlib import asynccontextmanager, suppress
 from datetime import datetime, timezone
 import io
@@ -13,13 +15,14 @@ from typing import Annotated, Literal
 from fastapi import Depends, FastAPI, Header, HTTPException, Query, WebSocket, WebSocketDisconnect
 from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
-from PIL import Image
+from PIL import Image, ImageOps
 from pydantic import AwareDatetime, BaseModel, Field, FiniteFloat, StringConstraints
 import yaml
 
-from .accounts import AccountStore, Sessions, account_path, check_code
+from .accounts import AccountStore, Sessions, account_path, check_code, signup_open
 from .route import RoutePlanner, visited_zones, zone_at
-from .contract import ARRIVED_MESSAGE, BRINGUP, COMMANDS, RETRY_QUESTION, load_zones, pose_stamped
+from .contract import (ABORTED, BRINGUP, COMMANDS, COMPLETED, MAX_BLOCKED_RETRIES, NOT_FOUND, load_zones,
+                       pose_stamped)
 from .store import DESCRIPTION_LIMIT, ReportStore, describe, valid_phone
 
 # contract가 trace_storage 경로를 준비한 뒤에 불러온다.
@@ -49,6 +52,16 @@ class MissionRequest(BaseModel):
     selected_points: list[Point] = Field(default_factory=list, max_length=100)
     user_wait_zone_id: Text
     lost_at: AwareDatetime | None = None
+
+
+# 직원이 등록하는 습득물이다. 사진은 5 MB 이하 파일을 base64 글자로 받는다.
+class ItemRequest(BaseModel):
+    description: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)]
+    found_place: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=50)]
+    found_at: AwareDatetime
+    staff_team: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=50)]
+    pickup_place: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=50)]
+    photo: str = Field(default="", max_length=7_000_000)
 
 
 # URL의 후보 ID와 함께 관제에 전달하는 확인 응답이다.
@@ -95,6 +108,10 @@ class Snapshots:
         self.route = None   # 마지막으로 관제에 보낸 탐색 순서
         self.health = {}
         self.subscribers = set()
+        self.contacts = 0   # 연락처를 저장한 횟수. 직원 화면이 목록을 다시 읽을 때를 알려 준다.
+        self.current = ""   # 마지막으로 진행한 미션 ID
+        self.results = {}   # 끝난 미션의 결과. 관제가 대기로 돌아가며 값을 비워도 화면에 보여 준다.
+        self.stopped = {}   # 이 Gateway로 중단한 미션 ID와 명령한 쪽("staff", "customer")
 
     # 사진 바이트는 파일 한 개로 저장하고 브라우저에는 URL만 전달한다.
     def on_mission(self, value):
@@ -120,13 +137,37 @@ class Snapshots:
                         LOGGER.exception("후보 사진 저장 실패")
                 candidate["image_uri"] = f"/snapshots/{mission_id}/{candidate_id}.jpg" if path.is_file() else None
                 mission["pending_candidate"] = candidate
-        # 이용객이 직접 답할 수 있는 정지인지 알려 준다. 통신 장애 등은 직원만 재개한다.
-        mission["can_retry"] = mission["fc_stage"] == "FC-09" and RETRY_QUESTION in mission["status_message"]
-        # 이용객이 결과를 확인하고 미션을 끝낼 수 있는 상태를 알려 준다.
-        mission["outcome"] = ("ARRIVED" if mission["fc_stage"] == "FC-07" and ARRIVED_MESSAGE in mission["status_message"]
-                              else "NOT_FOUND" if mission["fc_stage"] == "FC-08" else "")
         self.mission = mission
+        self.keep_result(mission)
         self.notify()
+
+    # 미션 결과를 미션 ID별로 남긴다. 최근 20건이면 화면이 답을 마칠 때까지 충분하다.
+    def keep_result(self, mission):
+        self.current = mission["mission_id"] or self.current
+        if mission["mission_result"] and self.current:
+            self.results[self.current] = {name: mission[name] for name in
+                                          ("mission_result", "blocked_retry_count", "status_message")}
+            for old in list(self.results)[:-20]:
+                del self.results[old]
+                self.stopped.pop(old, None)
+        elif mission["mission_id"]:
+            self.results.pop(mission["mission_id"], None)
+
+    # 결과 번호를 화면이 구분할 이름으로 바꾼다.
+    # [임시] 길 막힘과 직원 중단은 같은 번호(ABORTED)다. 관제와 구분 방법을 정할 때까지
+    # 이 Gateway로 중단 명령을 보낸 미션인지로 나눈다. 다시 찾기 횟수도 관제가 보낸 값만 쓴다.
+    def result(self, mission_id):
+        kept = self.results.get(mission_id)
+        if kept is None:
+            return None
+        outcome = {COMPLETED: "COMPLETED", NOT_FOUND: "NOT_FOUND",
+                   ABORTED: "STOPPED" if mission_id in self.stopped else "BLOCKED"}.get(kept["mission_result"], "")
+        blocked = outcome == "BLOCKED"
+        active = bool(self.mission) and self.mission["mission_id"] == mission_id
+        can_retry = blocked and kept["blocked_retry_count"] < MAX_BLOCKED_RETRIES
+        return {**kept, "mission_id": mission_id, "outcome": outcome, "can_retry": can_retry,
+                # 끝내 찾지 못했거나 더는 다시 찾을 수 없으면 연락처를 받는다. 길 막힘은 미션이 끝난 뒤에도 받는다.
+                "can_leave_contact": (active and outcome == "NOT_FOUND") or (blocked and not can_retry)}
 
     # 전체 상태와 로봇 상태를 한 값으로 덮어쓰지 않는다.
     def on_health(self, value):
@@ -141,14 +182,20 @@ class Snapshots:
     # 두 브리지 모드가 공통으로 쓰는 WebSocket 응답이다.
     # 로그인하지 않은 화면에는 로봇 위치·역할, 장애 정보, 탐색 순서를 보내지 않는다.
     def payload(self, staff=False):
+        result = self.result(self.current)
+        mission = self.mission
+        if mission:
+            running = result and mission["mission_id"] == self.current
+            mission = {**mission, "outcome": result["outcome"] if running else ""}
         if not staff:
-            mission = self.mission and {name: value for name, value in self.mission.items()
-                                        if not name.startswith(("robot1_", "robot2_"))}
+            mission = mission and {name: value for name, value in mission.items()
+                                   if not name.startswith(("robot1_", "robot2_"))}
             return {"type": "status", "staff": False, "transport": self.mode, "mission": mission,
-                    "health": {}, "route": None}
+                    "result": result, "health": {}, "route": None}
         # 순서는 그 미션이 진행 중일 때만 보낸다.
         current = self.route and self.mission and self.route["mission_id"] == self.mission["mission_id"]
-        return {"type": "status", "staff": True, "transport": self.mode, "mission": self.mission, "health": self.health,
+        return {"type": "status", "staff": True, "transport": self.mode, "mission": mission,
+                "result": result, "health": self.health, "contacts": self.contacts,
                 "route": self.route if current else None}
 
 
@@ -189,7 +236,8 @@ async def lifespan(app):
         record_patrol(writer if first_run else None, data_dir / "snapshots")
         bridge = MockBridge(app.state.status.on_mission, app.state.status.on_health,
                             os.environ.get("TRACE_FAKE_FAULT") == "1", writer,
-                            os.environ.get("TRACE_FAKE_BLOCKED") == "1")
+                            int(os.environ.get("TRACE_FAKE_BLOCKED") or 0),
+                            os.environ.get("TRACE_FAKE_GUARD") == "1")
     elif mode == "real":
         from .ros_bridge import ROSBridge
         bridge = ROSBridge(app.state.status.on_mission, app.state.status.on_health)
@@ -243,6 +291,8 @@ def login(request: LoginRequest):
 # 인증코드가 맞을 때만 새 관리자 계정을 만든다.
 @app.post("/api/signup")
 def signup(request: SignupRequest):
+    if not signup_open():
+        raise HTTPException(503, "서버에 인증코드가 설정되지 않아 회원가입을 할 수 없습니다. 서버 담당자에게 문의해 주세요.")
     if not check_code(request.code):
         raise HTTPException(403, "인증코드가 맞지 않습니다.")
     if not app.state.accounts.create(request.login_id, request.password):
@@ -300,6 +350,41 @@ def unresolved():
     return [{**item, "phone": contacts.get(item["mission_id"])} for item in app.state.patrol.find_unresolved()]
 
 
+# 직원이 등록한 습득물과 로봇이 발견한 물품을 같은 형식으로 모아 최근 순으로 보여 준다.
+@app.get("/api/items", dependencies=[Depends(staff_only)])
+def items(source: Literal["STAFF", "ROBOT"] | None = None, words: str = Query(default="", max_length=100)):
+    names = {zone["zone_id"]: zone["name"] for zone in app.state.zones["zones"]}
+    rows = app.state.reports.items() + [
+        {"item_id": row["observation_id"], "source": "ROBOT", "description": row["label"],
+         "found_place": names.get(row["zone_id"], row["zone_id"]), "found_at": row["last_seen_at"],
+         "staff_team": None, "pickup_place": None, "photo_uri": row["image_uri"],
+         "x": row["x"], "y": row["y"], "seen_count": row["seen_count"], "robot_id": row["robot_id"]}
+        for row in app.state.patrol.find_observations(limit=500)]
+    rows = [row for row in rows if source in (None, row["source"])
+            and all(word in f"{row['description']} {row['found_place']}".lower() for word in words.lower().split())]
+    return sorted(rows, key=lambda row: datetime.fromisoformat(row["found_at"]), reverse=True)[:100]
+
+
+# 직원이 습득물을 등록한다. 로봇이 발견한 물품은 관제가 저장하므로 여기서 받지 않는다.
+@app.post("/api/items", dependencies=[Depends(staff_only)])
+def add_item(request: ItemRequest):
+    if request.found_at > datetime.now(timezone.utc):
+        raise HTTPException(422, "발견 시각은 현재보다 앞서야 합니다.")
+    photo = b""
+    if request.photo:
+        try:
+            with Image.open(io.BytesIO(base64.b64decode(request.photo, validate=True)), formats=("JPEG", "PNG")) as image:
+                # 다시 저장해 촬영 위치 같은 부가 정보를 없애고 크기를 줄인다.
+                upright = ImageOps.exif_transpose(image).convert("RGB")
+                upright.thumbnail((1280, 1280))
+                output = io.BytesIO()
+                upright.save(output, "JPEG", quality=85)
+                photo = output.getvalue()
+        except (binascii.Error, OSError, ValueError, Image.DecompressionBombError) as error:
+            raise HTTPException(422, "사진은 5 MB 이하의 JPEG 또는 PNG 파일로 올려 주세요.") from error
+    return app.state.reports.add_item(request.model_dump(exclude={"photo"}), photo, app.state.status.folder / "items")
+
+
 # 신고와 대기 위치를 검증하고 ROS에 필요한 필드만 관제에 보낸다.
 @app.post("/api/missions")
 async def submit(request: MissionRequest):
@@ -326,6 +411,8 @@ async def submit(request: MissionRequest):
     values = request.model_dump(exclude={"user_wait_zone_id", "lost_at"})
     # 배열 순서가 곧 탐색 순서다. 관제는 이 순서로 ExecuteRoute의 waypoints와 zone_ids를 만든다.
     values["selected_zones"] = route["sequence"]
+    # 관제가 missions에 신고를 연결할 수 있게 저장한 신고 ID를 보낸다.
+    values["report_id"] = report["report_id"]
     values["user_wait_pose"] = pose_stamped(wait[request.user_wait_zone_id])
     try:
         result = await service("submit", values)
@@ -351,42 +438,56 @@ async def departure(mission_id: Text, request: DepartureRequest):
     return await service("departure", {"mission_id": mission_id, "confirmed": request.confirmed})
 
 
-# 끝까지 찾지 못한 진행 중인 미션에만 연락처를 남길 수 있다. 저장한 번호는 직원 조회로만 볼 수 있다.
+# 끝내 찾지 못했거나 길 막힘 횟수를 넘은 미션에만 연락처를 남길 수 있다.
+# 길 막힘은 관제가 자동으로 대기로 돌아가므로 이미 끝난 미션도 받는다. 번호는 직원 조회로만 볼 수 있다.
 @app.post("/api/missions/{mission_id}/contact")
 def contact(mission_id: Text, request: ContactRequest):
-    mission = app.state.status.mission
-    if not mission or mission["mission_id"] != mission_id or mission["outcome"] != "NOT_FOUND":
+    result = app.state.status.result(mission_id)
+    if not result or not result["can_leave_contact"]:
         raise HTTPException(409, "지금은 연락처를 남길 수 없습니다. 직원에게 문의해 주세요.")
     if not valid_phone(request.phone):
         raise HTTPException(422, "전화번호를 확인해 주세요.")
     if not app.state.reports.save_contact(mission_id, request.phone):
         raise HTTPException(409, "연결된 신고를 찾지 못했습니다. 직원에게 문의해 주세요.")
-    return {"saved": True}
+    app.state.status.contacts += 1
+    app.state.status.notify()
+    return {"saved": True, "message": ""}
 
 
 # 로그인하지 않은 이용객은 화면에서 질문을 받은 때에 그 답에 해당하는 명령만 보낼 수 있다.
+# 재개는 통신·위치 장애를 확인한 직원만 할 수 있다.
 def customer_commands(mission_id):
-    mission = app.state.status.mission
-    if not mission or mission["mission_id"] != mission_id:
+    status = app.state.status
+    if not status.mission or status.mission["mission_id"] != mission_id:
         return ()
-    if mission["can_retry"]:
-        return ("RESUME", "ABORT")
-    return {"ARRIVED": ("FINISH", "ABORT"), "NOT_FOUND": ("FINISH",)}.get(mission["outcome"], ())
+    # 도착했는데 물건이 없어 스스로 중단했으면 이어서 종료까지 할 수 있다.
+    if status.stopped.get(mission_id) == "customer":
+        return ("FINISH",)
+    result = status.result(mission_id)
+    return {"COMPLETED": ("FINISH", "ABORT"), "NOT_FOUND": ("FINISH",)}.get(result and result["outcome"], ())
 
 
 @app.post("/api/missions/{mission_id}/control")
 async def control(mission_id: Text, request: ControlRequest, staff: Staff):
     if not staff and request.command not in customer_commands(mission_id):
         raise HTTPException(401, "직원 로그인이 필요합니다.")
-    return await service("control", {"mission_id": mission_id, "command": COMMANDS[request.command],
-                                     "reason": request.reason})
+    stopped = app.state.status.stopped
+    first = request.command == "ABORT" and mission_id not in stopped
+    # 응답보다 상태가 먼저 올 수 있으므로 보내기 전에 기록하고, 거절되면 지운다.
+    if first:
+        stopped[mission_id] = "staff" if staff else "customer"
+    result = await service("control", {"mission_id": mission_id, "command": COMMANDS[request.command],
+                                       "reason": request.reason})
+    if first and not result["success"]:
+        stopped.pop(mission_id, None)
+    return result
 
 
 # 사용자 입력을 식별자로 제한하고 이미 저장된 JPEG만 전달한다.
 @app.get("/snapshots/{mission_id}/{filename}")
 def snapshot(mission_id: str, filename: str, staff: Staff):
-    # 순찰 사진은 직원만 본다. 후보 사진은 이용객이 확인해야 하므로 미션 ID를 아는 화면에 보여 준다.
-    if mission_id == "patrol":
+    # 순찰·습득물 사진은 직원만 본다. 후보 사진은 이용객이 확인해야 하므로 미션 ID를 아는 화면에 보여 준다.
+    if mission_id in ("patrol", "items"):
         staff_only(staff)
     if not (ID.fullmatch(mission_id) and filename.endswith(".jpg") and ID.fullmatch(filename[:-4])):
         raise HTTPException(404)

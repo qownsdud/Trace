@@ -17,6 +17,7 @@
   <section id="status" class="card status" aria-live="polite">
     <b id="stage">연결 중</b><p><span id="message">탐색 상태를 기다리고 있습니다.</span><small id="mission"></small></p>
   </section>
+  <p id="guard" class="card notice" role="status" hidden>현장 로봇이 물건을 확인하지 못하고 있습니다. 가림이나 인식 실패일 수 있으며 안내는 계속 진행합니다.</p>
   <div class="columns">
     <div class="stack">
       <section class="card">
@@ -45,10 +46,25 @@
     </section>
   </div>
   <section class="card">
-    <div class="head"><h2>순찰 관측 물품</h2>
-      <input id="words" type="search" maxlength="100" placeholder="영문 물품명" aria-label="영문 물품명 검색">
-      <select id="zone" aria-label="구역"><option value="">전체 구역</option></select></div>
-    <div class="scroll"><table><thead><tr><th>사진<th>물품<th>구역<th>위치 (m)<th>마지막 관측<th>횟수<th>로봇</tr></thead><tbody id="observations"></tbody></table></div>
+    <div class="head"><h2>유실물 현황</h2>
+      <input id="words" type="search" maxlength="100" placeholder="물품명이나 장소" aria-label="물품명이나 장소 검색">
+      <select id="source" aria-label="등록 구분"><option value="">전체</option><option value="STAFF">직원 등록</option><option value="ROBOT">로봇 발견</option></select></div>
+    <div class="scroll"><table><thead><tr><th>사진<th>물품<th>구분<th>장소<th>발견 시각<th>세부 정보</tr></thead><tbody id="items"></tbody></table></div>
+  </section>
+  <section class="card">
+    <h2>습득물 등록</h2>
+    <form id="item-form" autocomplete="off">
+      <div class="fields">
+        <div><label for="item-description">물품 설명</label><input id="item-description" maxlength="100" required placeholder="예) 검정 우산, 나무 손잡이"></div>
+        <div><label for="item-place">발견 장소</label><input id="item-place" maxlength="50" required placeholder="예) 2번 출구 앞"></div>
+        <div><label for="item-time">발견 시각</label><input id="item-time" type="datetime-local" required></div>
+        <div><label for="item-team">담당 소속</label><input id="item-team" maxlength="50" required placeholder="예) 안내팀"></div>
+        <div><label for="item-pickup">수령 장소</label><input id="item-pickup" maxlength="50" required placeholder="예) 1층 유실물관리소"></div>
+        <div><label for="item-photo">사진 (선택)</label><input id="item-photo" type="file" accept="image/jpeg,image/png"></div>
+      </div>
+      <button id="item-save" class="primary">습득물 등록</button>
+      <p id="item-reply" role="status"></p>
+    </form>
   </section>
   <section class="card">
     <h2>미해결 요청</h2>

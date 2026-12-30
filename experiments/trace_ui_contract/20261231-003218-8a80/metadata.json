@@ -1,0 +1,46 @@
+{
+  "run_id": "20261231-003218-8a80",
+  "experiment_name": "trace_ui_contract",
+  "created_at": "2026-12-31T00:32:18+09:00",
+  "test_id": "UIG-F07",
+  "criteria": {
+    "version": "v0.2",
+    "file": "experiments/criteria/04_ui_gateway.md",
+    "git_sha": "e6b0ba890f89af0c315019f62c1611115f65d68e",
+    "sha256": "06300cff083432bd3a28171efd8478664a042fd0426f9e0a10da7129ee6de02e",
+    "uncommitted": true
+  },
+  "test_type": "UT",
+  "mode": "fake",
+  "part": "ui_gateway",
+  "author": "LeoJang0",
+  "git": {
+    "branch": "feat/ui-mock-integration",
+    "sha": "e6b0ba890f89af0c315019f62c1611115f65d68e",
+    "dirty": true,
+    "changed_files": [
+      "experiments/criteria/04_ui_gateway.md",
+      "ros2_ws/src/trace_ui/README.md",
+      "ros2_ws/src/trace_ui/backend/accounts.py",
+      "ros2_ws/src/trace_ui/backend/contract.py",
+      "ros2_ws/src/trace_ui/backend/fake_ros.py",
+      "ros2_ws/src/trace_ui/backend/fixture.py",
+      "ros2_ws/src/trace_ui/backend/main.py",
+      "ros2_ws/src/trace_ui/backend/store.py",
+      "ros2_ws/src/trace_ui/check_mock.sh",
+      "ros2_ws/src/trace_ui/frontend/src/pages/StaffView.html",
+      "ros2_ws/src/trace_ui/frontend/src/pages/StaffView.js",
+      "ros2_ws/src/trace_ui/frontend/src/pages/UserView.html",
+      "ros2_ws/src/trace_ui/frontend/src/pages/UserView.js",
+      "ros2_ws/src/trace_ui/frontend/src/pages/style.css",
+      "ros2_ws/src/trace_ui/run_mock.sh",
+      "ros2_ws/src/trace_ui/test/test_gateway.py",
+      "ros2_ws/src/trace_ui/test/verify_gateway.py",
+      "ros2_ws/src/trace_ui/test/verify_retry.py",
+      "ros2_ws/src/trace_ui/test/verify_views.py",
+      "TRACE_UI_시스템설계도.drawio",
+      "TRACE_UI_시스템설계도.pdf"
+    ]
+  },
+  "configs": []
+}

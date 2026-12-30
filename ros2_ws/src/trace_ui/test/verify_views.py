@@ -11,8 +11,9 @@ from playwright.async_api import async_playwright, expect
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from backend.accounts import SIGNUP_CODE  # noqa: E402
+from backend.contract import PHOTO  # noqa: E402
 
+SIGNUP_CODE = os.environ.get("TRACE_SIGNUP_CODE", "")  # 시험 서버와 같은 값
 WAIT = 15000  # 상태 전환을 기다리는 최대 시간(ms)
 
 
@@ -71,7 +72,7 @@ async def verify(base, folder):
                     await expect(dialog).to_contain_text("맞지 않습니다")
                     await page.reload()
                     await expect(dialog).to_be_visible()
-                    await expect(page.locator("#observations tr")).to_have_count(0)
+                    await expect(page.locator("#items tr")).to_have_count(0)
                     # 회원가입: 비밀번호 불일치, 틀린 코드, 있는 아이디는 거절하고 성공하면 로그인으로 돌아온다.
                     await page.get_by_role("button", name="회원가입").click()
                     for name, confirm, code, message in (
@@ -99,12 +100,13 @@ async def verify(base, folder):
                 await expect(page.locator(".marker.bot")).to_have_count(2 if path == "/staff" else 0)
             print("PASS 두 화면 연결, 로봇 위치는 직원 화면에만 표시")
 
-            await expect(staff.locator("#observations tr")).to_have_count(3)
+            await expect(staff.locator("#items tr")).to_have_count(3)
             await expect(staff.locator(".marker.item")).to_have_count(3)
             await staff.locator("#words").fill("wallet")
-            await expect(staff.locator("#observations tr")).to_have_count(1)
+            await expect(staff.locator("#items tr")).to_have_count(1)
             await staff.locator("#words").fill("")
-            await expect(staff.locator("#observations tr")).to_have_count(3)
+            await expect(staff.locator("#items tr")).to_have_count(3)
+            await expect(staff.locator("#controls button:enabled")).to_have_count(0)
             print("PASS 순찰 관측 목록과 검색")
 
             await user.get_by_label("물건 종류").fill("123")
@@ -205,13 +207,13 @@ async def verify(base, folder):
             await expect(user.locator("#message")).to_have_text("안내를 완료했습니다.", timeout=WAIT)
             await shot(user, "5_user_arrived")
             # 거절한 가방(구역 A)과 찾은 가방(구역 B)이 모두 DB에 있다가 찾은 것만 지워진다.
-            await expect(staff.locator("#observations tr")).to_have_count(4)
+            await expect(staff.locator("#items tr")).to_have_count(4)
             await expect(user.locator("#home")).to_be_hidden()
             await user.get_by_role("button", name="물건을 찾았어요").click()
             await expect(user.locator("#report")).to_be_visible()
             await expect(user.locator("#submit")).to_be_enabled()
             await expect(user.locator("#reopen")).to_be_hidden()
-            await expect(staff.locator("#observations tr")).to_have_count(3)
+            await expect(staff.locator("#items tr")).to_have_count(3)
             print("PASS 역할 표시, 출발 확인, 안내 완료, 찾은 물품 DB 삭제, 바로 새 신고 가능")
 
             await report(user, "미발견 확인")
@@ -293,6 +295,29 @@ async def verify(base, folder):
             staff.once("dialog", lambda dialog: asyncio.ensure_future(dialog.accept()))
             await staff.get_by_role("button", name="중단").click()
             await expect(staff.locator("#unresolved")).to_contain_text("중단 확인")
+            await expect(staff.get_by_role("button", name="중단")).to_be_disabled()
+            await staff.get_by_role("button", name="종료").click()
+            await expect(staff.locator("#mission")).to_have_text("진행 중인 미션 없음")
+            await expect(user.locator("#message")).to_have_text("요청이 종료되었습니다.")
+
+            # 습득물 등록: 사진과 함께 저장되고 로봇 발견 물품과 구분된다.
+            before = await staff.locator("#items tr").count()
+            for label, value in (("물품 설명", "시험용 우산"), ("발견 장소", "2번 출구"), ("담당 소속", "안내팀"),
+                                 ("수령 장소", "유실물관리소"), ("발견 시각", "2026-12-29T10:30")):
+                await staff.get_by_label(label).fill(value)
+            await staff.get_by_label("사진 (선택)").set_input_files(PHOTO)
+            await staff.get_by_role("button", name="습득물 등록").click()
+            await expect(staff.locator("#item-reply")).to_have_text("습득물을 등록했습니다.")
+            await expect(staff.locator("#items tr")).to_have_count(before + 1)
+            await staff.locator("#source").select_option("STAFF")
+            row = staff.locator("#items tr")
+            await expect(row).to_have_count(1)
+            await expect(row).to_contain_text("직원 등록")
+            await expect(row).to_contain_text("유실물관리소에서 수령")
+            await staff.wait_for_function("document.querySelector('#items img').naturalWidth > 0")
+            await staff.locator("#source").select_option("")
+            await shot(staff, "14_staff_items")
+            print("PASS 습득물 등록, 사진, 직원 등록과 로봇 발견 구분")
             print("PASS 직원 중단")
 
             for page in (user, staff):

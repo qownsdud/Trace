@@ -1,5 +1,6 @@
 """Gateway API 단위테스트. 가상 관제와 임시 DB만 사용한다."""
 
+import base64
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 import sys
@@ -12,9 +13,10 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from backend import fixture  # noqa: E402
-from backend.accounts import SIGNUP_CODE, AccountStore  # noqa: E402
+from backend.accounts import SIGNUP_CODE_NAME, AccountStore  # noqa: E402
 from backend.main import app  # noqa: E402
 
+SIGNUP_CODE = "test-code"  # 시험에서만 쓰는 값
 BODY = {"item_type": "가방", "color": "검정", "features": "흰 키링",
         "selected_zones": ["zone_a", "zone_b"], "user_wait_zone_id": "wait_desk"}
 
@@ -27,6 +29,7 @@ def client(tmp_path, monkeypatch):
     monkeypatch.delenv("TRACE_FAKE_FAULT", raising=False)
     monkeypatch.delenv("TRACE_FAKE_BLOCKED", raising=False)
     monkeypatch.delenv("TRACE_PATROL_DB", raising=False)
+    monkeypatch.setenv(SIGNUP_CODE_NAME, SIGNUP_CODE)
     monkeypatch.setattr(fixture, "STEP_DELAY", 0.05)
     monkeypatch.setattr(fixture, "INTERVAL", 0.02)
     monkeypatch.setenv("TRACE_ADMIN_DB", str(tmp_path / "admin.sqlite3"))
@@ -135,7 +138,7 @@ def test_accept_guide_and_finish(client, rejects, roles):
     mission = wait(lambda m: m["waiting_departure_confirm"])
     assert (mission["robot1_role"], mission["robot2_role"]) == roles
     assert client.post(f"/api/missions/{mission_id}/departure", json={"confirmed": True}).json()["started"]
-    wait(lambda m: "완료" in m["status_message"])
+    wait(lambda m: m["mission_result"] == 1)
     assert client.post(f"/api/missions/{mission_id}/control", json={"command": "FINISH"}).json()["success"]
     wait(lambda m: m["mission_id"] == "")
     assert client.get("/api/unresolved").json() == []
@@ -166,6 +169,12 @@ def test_abort_is_kept_and_invalid_control_is_refused(client):
     assert client.post(f"/api/missions/{mission_id}/control", json={"command": "RESTART"}).status_code == 422
     assert client.post(f"/api/missions/{mission_id}/control", json={"command": "ABORT"}).json()["success"]
     assert client.get("/api/unresolved").json()[0]["reason"] == "ABORTED"
+    # 직원 중단은 길 막힘과 구분하고, 종료 명령을 받은 뒤 새 신고를 받는다.
+    wait(lambda m: m["mission_result"] == 3)
+    assert app.state.status.payload()["result"]["outcome"] == "STOPPED"
+    assert not client.post("/api/missions", json=BODY).json()["accepted"]
+    assert control(client, mission_id, "FINISH")
+    assert submit(client)
 
 
 def test_reconnect_receives_current_state(client):
@@ -187,44 +196,145 @@ def control(client, mission_id, command):
     return client.post(f"/api/missions/{mission_id}/control", json={"command": command}).json()["success"]
 
 
-# 탐색 중 막히면 탐색으로, 안내 중 막히면 안내로 돌아가야 한다.
-def test_blocked_path_resumes_previous_stage(client):
-    app.state.bridge.fixture.simulate_blocked = True
+# 길이 막히면 관제가 자동으로 대기로 돌아가고, 결과는 화면이 답할 때까지 남는다.
+def blocked(client, mission_id):
+    wait(lambda m: m["mission_id"] == "")
+    result = app.state.status.payload()["result"]
+    assert (result["mission_id"], result["outcome"]) == (mission_id, "BLOCKED")
+    return result
+
+
+def test_blocked_mission_ends_without_command(client, monkeypatch):
+    app.state.bridge.fixture.simulate_blocked = 1
+    calls, call = [], app.state.bridge.call
+
+    async def spy(service, values):
+        calls.append(service)
+        return await call(service, values)
+    monkeypatch.setattr(app.state.bridge, "call", spy)
     mission_id = submit(client)
-    moving = wait(lambda m: "돌아가고" in m["status_message"])
-    # 로봇이 돌아오는 동안에는 아직 묻지 않는다.
-    assert not moving["can_retry"]
-    question = wait(lambda m: m["can_retry"])
-    assert question["fc_stage"] == "FC-09" and not question["pending_candidate"]
-    # Monitor의 오류가 없어도 질문은 표시된다.
-    assert app.state.status.health["system"]["severity"] == 0
-    assert control(client, mission_id, "RESUME")
+    # 로봇이 돌아오는 동안에는 아직 결과가 없다.
+    assert wait(lambda m: "돌아가고" in m["status_message"])["mission_result"] == 0
+    assert blocked(client, mission_id)["can_retry"]
+    assert client.get("/api/unresolved").json()[0]["mission_id"] == mission_id
+    # 다시 찾기는 새 신고이며, 이전 요청은 미해결 목록에 두 번 남지 않는다.
+    again = submit(client)
+    assert again != mission_id and wait(lambda m: m["mission_id"] == again)["blocked_retry_count"] == 1
+    assert client.get("/api/unresolved").json() == []
+    assert calls == ["submit", "submit"]
+    answer(client, again, True)
+
+
+def test_blocked_while_guiding(client):
+    app.state.bridge.fixture.simulate_blocked = 1
+    app.state.bridge.fixture.block_phase = "escort"
+    mission_id = submit(client)
     answer(client, mission_id, True)
     wait(lambda m: m["waiting_departure_confirm"])
     client.post(f"/api/missions/{mission_id}/departure", json={"confirmed": True})
-    wait(lambda m: m["can_retry"])
-    assert control(client, mission_id, "RESUME")
-    # 후보 확인과 출발 확인을 다시 거치지 않고 안내를 마친다.
-    mission = wait(lambda m: m["fc_stage"] == "FC-07")
-    assert not mission["waiting_departure_confirm"]
-    wait(lambda m: "완료" in m["status_message"])
+    assert blocked(client, mission_id)["can_retry"]
 
 
-def test_blocked_path_give_up_is_kept(client):
-    app.state.bridge.fixture.simulate_blocked = True
+# 세 번까지 다시 찾을 수 있고, 넘으면 끝난 미션에도 연락처를 남길 수 있다.
+def test_retry_limit_opens_contact(client):
+    app.state.bridge.fixture.simulate_blocked = 4
+    for count in range(4):
+        mission_id = submit(client)
+        result = blocked(client, mission_id)
+        assert (result["blocked_retry_count"], result["can_retry"]) == (count, count < 3)
+        status = client.post(f"/api/missions/{mission_id}/contact", json={"phone": "+821000000001"}).status_code
+        assert status == (409 if count < 3 else 200)
+    item, = client.get("/api/unresolved").json()
+    assert (item["mission_id"], item["phone"]) == (mission_id, "+821000000001")
+    # 다른 물건을 신고하면 횟수를 새로 센다.
+    submit(client, item_type="노트북")
+    assert wait(lambda m: m["pending_candidate"])["blocked_retry_count"] == 0
+
+
+# 관제에 보내는 신고 ID는 DB에 저장한 값과 같아야 한다.
+def test_report_id_reaches_coordinator(client):
+    submit(client)
+    report, = client.get("/api/reports").json()
+    assert app.state.bridge.fixture.request["report_id"] == report["report_id"]
+
+
+# 안내 문구가 바뀌거나 비어도 화면 구분과 권한은 결과 번호로만 정해진다.
+def test_status_text_is_display_only(client):
+    mission = app.state.bridge.fixture.mission()
+    client.headers.pop("Authorization")
+    texts = ("", "안내를 완료했습니다.", "다시 찾아보시겠습니까?", "물건을 찾지 못했습니다.")
+    cases = {0: "", 1: "COMPLETED", 2: "NOT_FOUND", 3: "BLOCKED"}
+    status = app.state.status
+    for number, outcome in cases.items():
+        for text in texts:
+            for stage in ("FC-04", "FC-09"):
+                status.on_mission({**mission, "mission_id": "m1", "fc_stage": stage, "status_message": text,
+                                   "mission_result": number})
+                frame = status.payload()
+                assert frame["mission"]["outcome"] == outcome
+                assert (frame["result"] or {}).get("outcome", "") == outcome
+
+
+def test_guard_missing_turns_on_and_off(client):
+    app.state.bridge.fixture.simulate_guard = True
     mission_id = submit(client)
-    wait(lambda m: m["can_retry"])
-    assert control(client, mission_id, "ABORT")
-    wait(lambda m: m["mission_id"] == "")
-    assert client.get("/api/unresolved").json()[0]["mission_id"] == mission_id
+    answer(client, mission_id, True)
+    assert wait(lambda m: m["guard_missing"])["mission_result"] == 0
+    # 알림이 켜져도 안내는 계속되고, 다시 확인하면 꺼진다.
+    assert not wait(lambda m: m["waiting_departure_confirm"])["guard_missing"]
+
+
+PHOTO = base64.b64encode(fixture.PHOTO.read_bytes()).decode()
+ITEM = {"description": "검정 우산", "found_place": "2번 출구 앞", "found_at": "2026-12-29T10:30:00+09:00",
+        "staff_team": "안내팀", "pickup_place": "유실물관리소"}
+
+
+# 직원 등록과 로봇 발견 물품을 구분해 보여 준다.
+def test_items_from_staff_and_robot(client):
+    saved = client.post("/api/items", json={**ITEM, "photo": PHOTO})
+    assert saved.status_code == 200 and saved.json()["source"] == "STAFF"
+    item, = client.get("/api/items", params={"source": "STAFF"}).json()
+    assert item == saved.json() and item["description"] == "검정 우산"
+    assert datetime.fromisoformat(item["found_at"]) == datetime.fromisoformat(ITEM["found_at"])
+    assert client.get(item["photo_uri"]).content.startswith(b"\xff\xd8")
+    assert {row["source"] for row in client.get("/api/items").json()} == {"STAFF", "ROBOT"}
+    robots = client.get("/api/items", params={"source": "ROBOT", "words": "LAPTOP"}).json()
+    assert [row["description"] for row in robots] == ["laptop"]
+    assert client.get("/api/items", params={"words": "출구 우산"}).json() == [item]
+    # 등록 여부와 사진 모두 로그인한 직원만 볼 수 있다.
+    client.headers.pop("Authorization")
+    assert client.get(item["photo_uri"]).status_code == 401
+    assert client.get("/api/items").status_code == client.post("/api/items", json=ITEM).status_code == 401
+
+
+@pytest.mark.parametrize("change", [
+    {"description": " "}, {"description": "가" * 101}, {"found_place": ""}, {"staff_team": ""}, {"pickup_place": ""},
+    {"found_at": "2026-12-29T10:30:00"}, {"found_at": (datetime.now(timezone.utc) + timedelta(hours=1)).isoformat()},
+    {"photo": "가"}, {"photo": base64.b64encode(b"not a photo").decode()},
+])
+def test_invalid_item_is_refused(client, change):
+    assert client.post("/api/items", json={**ITEM, **change}).status_code == 422
+    assert client.get("/api/items", params={"source": "STAFF"}).json() == []
+
+
+# Monitor가 없어도 화면과 미션은 계속 동작한다.
+def test_works_without_monitor(client, monkeypatch):
+    monkeypatch.setattr(app.state.bridge.fixture, "health", lambda: [])
+    app.state.status.health.clear()
+    mission_id = submit(client)
+    answer(client, mission_id, True)
+    assert app.state.status.payload(staff=True)["health"] == {}
 
 
 # 통신 장애는 회복된 뒤에도 이용객에게 재개를 묻지 않는다.
 def test_comm_fault_is_not_a_user_question(client):
     app.state.bridge.fixture.simulate_fault = True
-    submit(client)
-    assert not wait(lambda m: m["fc_stage"] == "FC-09")["can_retry"]
-    assert not wait(lambda m: "회복" in m["status_message"])["can_retry"]
+    mission_id = submit(client)
+    wait(lambda m: "회복" in m["status_message"])
+    assert app.state.status.payload()["result"] is None
+    client.headers.pop("Authorization")
+    path = f"/api/missions/{mission_id}/control"
+    assert client.post(path, json={"command": "RESUME"}).status_code == 401
 
 
 # 단계가 바뀌거나 미션이 끝나도 로봇이 순간이동하지 않아야 한다.
@@ -232,8 +342,8 @@ def test_robot_positions_are_continuous(monkeypatch):
     clock = [100.0]
     monkeypatch.setattr(fixture, "monotonic", lambda: clock[0])
     monkeypatch.setattr(fixture, "STEP_DELAY", 1.0)
-    robot = fixture.CoordinatorFixture(simulate_fault=True, simulate_blocked=True)
-    request = {"item_type": "가방", "color": "", "features": "", "selected_zones": ["zone_a"]}
+    robot = fixture.CoordinatorFixture(simulate_fault=True, simulate_blocked=1)
+    request = {"item_type": "가방", "color": "", "features": "", "selected_zones": ["zone_a"], "report_id": "r1"}
     previous, phases = robot.positions(), set()
 
     # 0.02초마다 상태를 갱신하며 한 번에 움직인 거리를 확인한다.
@@ -268,7 +378,13 @@ def test_robot_positions_are_continuous(monkeypatch):
     clock[0] += 3
     robot.advance()
     control("RESUME")
+    # 길이 막히면 대기 위치로 돌아와 미션이 끝나고, 새로 신고해 이어서 찾는다.
     run("blocked")
+    run("ready")
+    robot.submit(request)
+    run("fault")
+    clock[0] += 3
+    robot.advance()
     control("RESUME")
     run("candidate")
     decide(False)
@@ -276,8 +392,6 @@ def test_robot_positions_are_continuous(monkeypatch):
     decide(True)
     run("departure")
     assert robot.departure({"mission_id": robot.mission_id, "confirmed": True})["started"]
-    run("blocked")
-    control("RESUME")
     run("arrived")
     last = previous
     control("FINISH")
@@ -298,7 +412,7 @@ def test_db_item_is_offered_and_removed(client):
     assert client.get(candidate["image_uri"]).content == client.get(row["image_uri"]).content
     wait(lambda m: m["waiting_departure_confirm"])
     client.post(f"/api/missions/{mission_id}/departure", json={"confirmed": True})
-    wait(lambda m: m["outcome"] == "ARRIVED")
+    wait(lambda m: m["mission_result"] == 1)
     # 도착만으로는 지우지 않고, 찾았다고 확인한 뒤에 지운다.
     assert client.get("/api/observations", params={"words": "laptop"}).json()
     assert control(client, mission_id, "FINISH")
@@ -313,15 +427,19 @@ def test_missing_item_is_kept(client):
     answer(client, mission_id, True)
     wait(lambda m: m["waiting_departure_confirm"])
     client.post(f"/api/missions/{mission_id}/departure", json={"confirmed": True})
-    wait(lambda m: m["outcome"] == "ARRIVED")
+    wait(lambda m: m["mission_result"] == 1)
+    client.headers, saved = {}, client.headers
     assert control(client, mission_id, "ABORT")
+    wait(lambda m: m["mission_result"] == 3)
+    assert control(client, mission_id, "FINISH")
+    client.headers = saved
     assert client.get("/api/observations", params={"words": "wallet"}).json()
     assert client.get("/api/unresolved").json()[0]["mission_id"] == mission_id
 
 
 def test_unknown_item_is_not_found(client):
     mission_id = submit(client, item_type="우산")
-    assert wait(lambda m: m["outcome"])["outcome"] == "NOT_FOUND"
+    assert wait(lambda m: m["mission_result"])["mission_result"] == 2
     assert control(client, mission_id, "FINISH")
     assert submit(client)
 
@@ -339,7 +457,9 @@ def test_route_order_reaches_coordinator(client):
     assert app.state.reports.last_route() == route
     report, = client.get("/api/reports").json()
     assert report["lost_place"] == "탐색 구역 B, 탐색 구역 C"
-    client.post(f"/api/missions/{mission_id}/control", json={"command": "ABORT"})
+    for command in ("ABORT", "FINISH"):
+        assert control(client, mission_id, command)
+    wait(lambda m: m["mission_id"] == "")
     assert app.state.status.payload(staff=True)["route"] is None
 
 
@@ -397,22 +517,29 @@ def test_status_hides_staff_fields(client):
 
 # 이용객은 질문을 받은 때의 답만 보낼 수 있고, 진행 중인 미션을 마음대로 끝낼 수 없다.
 def test_customer_control_is_limited(client):
-    app.state.bridge.fixture.simulate_blocked = True
     client.headers.pop("Authorization")
     mission_id = submit(client)
     path = f"/api/missions/{mission_id}/control"
-    for command in ("RESUME", "ABORT", "FINISH"):
-        assert client.post(path, json={"command": command}).status_code == 401
-    wait(lambda m: m["can_retry"])
-    assert client.post(path, json={"command": "FINISH"}).status_code == 401
-    assert control(client, mission_id, "RESUME")
+
+    def refused(*commands):
+        return all(client.post(path, json={"command": command}).status_code == 401 for command in commands)
+
+    assert refused("RESUME", "ABORT", "FINISH")
     answer(client, mission_id, True)
     wait(lambda m: m["waiting_departure_confirm"])
     client.post(f"/api/missions/{mission_id}/departure", json={"confirmed": True})
-    wait(lambda m: m["can_retry"])
-    assert control(client, mission_id, "RESUME")
-    wait(lambda m: m["outcome"] == "ARRIVED")
+    wait(lambda m: m["mission_result"] == 1)
+    assert refused("RESUME")
     assert control(client, mission_id, "FINISH")
+
+
+# 이용객은 직원이 중단한 미션을 종료할 수 없다.
+def test_customer_cannot_finish_staff_abort(client):
+    mission_id = submit(client)
+    assert control(client, mission_id, "ABORT")
+    wait(lambda m: m["mission_result"] == 3)
+    client.headers.pop("Authorization")
+    assert client.post(f"/api/missions/{mission_id}/control", json={"command": "FINISH"}).status_code == 401
 
 
 def test_accounts_store_no_plain_password(tmp_path):
@@ -444,13 +571,24 @@ def test_signup_needs_code_and_new_id(client):
         assert again.post("/api/login", json={"login_id": "new", "password": "pw"}).status_code == 200
 
 
+# 인증코드를 정하지 않은 서버는 어떤 값으로도 가입할 수 없고, 기존 계정 로그인은 된다.
+@pytest.mark.parametrize("value", [None, "", "  "])
+def test_signup_is_closed_without_code(client, monkeypatch, value):
+    monkeypatch.delenv(SIGNUP_CODE_NAME) if value is None else monkeypatch.setenv(SIGNUP_CODE_NAME, value)
+    for code in ("", "  ", SIGNUP_CODE):
+        response = client.post("/api/signup", json={"login_id": "new", "password": "pw", "code": code})
+        assert response.status_code == 503
+    assert app.state.accounts.ids() == ["tester"]
+    sign_in(client)
+
+
 # 미발견일 때만 연락처를 받고, 직원만 볼 수 있으며, 기간이 지나면 번호까지 지운다.
 def test_contact_after_not_found(client, tmp_path):
     token = client.headers.pop("Authorization")
     mission_id = submit(client, item_type="우산")
     path = f"/api/missions/{mission_id}/contact"
     assert client.post(path, json={"phone": "+821012345678"}).status_code == 409
-    wait(lambda m: m["outcome"] == "NOT_FOUND")
+    wait(lambda m: m["mission_result"] == 2)
     for phone in ("", "01012345678", "+82101234567", "+8210123456789", "+1212555123", "+821000000000", "+82-10-1234"):
         assert client.post(path, json={"phone": phone}).status_code == 422, phone
     assert client.post(path, json={"phone": "+819012345678"}).status_code == 200
