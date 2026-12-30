@@ -116,7 +116,7 @@ flowchart TD
 | `/robot{1,2}/trace_navigation_node` (`MOD-04`) | PC A (`/robot1`) · PC B (`/robot2`) 분산 | `/map`, `/robot{1,2}/amcl_pose`, `/robot{1,2}/tf` | `/robot{1,2}/robot_pose` | Server: `/robot{1,2}/nav_control`, `/navigation/validate_path` (PC A `enable_path_validator=true` 활성, PC B `false` 대기) | Server: `/robot{1,2}/execute_route` / Client: `/robot{1,2}/navigate_to_pose` | Nav2 파라미터 튜닝, `local_costmap` 충돌 회피·복구 플러그인, 실제 확인 구역 기록 |
 | `/trace_health_monitor_node` (`MOD-05`) | 관제 PC (Central PC) | `/robot{1,2}/robot_pose`, `/robot{1,2}/perception/status` (1Hz) | `/system/health_status` | — | — | 공분산·타임아웃 판정 기준 및 추가 진단 항목 확장 |
 
-*참고:* 공용 `trace_bringup` 런치/브링업은 관제 PC(Central PC)에서 실행한다. 파트 1 주행 노드(`/robot1/trace_navigation_node`, `/robot2/trace_navigation_node`)와 각 로봇 AMCL·Nav2 스택은 PC A·PC B에 대칭 분산 배치하며, 전역 `/navigation/validate_path` 서비스는 중복 등록을 막기 위해 PC A에서 `enable_path_validator=true`로 단일 활성화하고 PC B는 `false` 대기(PC A 장애 시 페일오버 전환 가능)로 운용한다. 프론트엔드와 게이트웨이 백엔드 간 통신은 JSON REST/WebSocket 규약만 고정하므로, 프론트엔드 담당자는 ROS 2 설치 없이 Mock 서버로 Day 1부터 병렬 개발할 수 있다.
+*참고:* 공용 `trace_bringup` 런치/브링업은 관제 PC(Central PC)에서 실행한다. 파트 1 주행 노드(`/robot1/trace_navigation_node`, `/robot2/trace_navigation_node`)와 각 로봇 AMCL·Nav2 스택은 PC A·PC B에 대칭 분산 배치하며, 전역 `/navigation/validate_path` 서비스는 중복 등록을 막기 위해 PC A에서 `enable_path_validator=true`로 단일 활성화하고 PC B는 `false` 대기(PC A 장애 시 페일오버 전환 가능)로 운용한다. `/robot{1,2}/scan`(2D LiDAR `LaserScan`)은 파트 1의 `amcl`·`local_costmap`·`global_costmap`·`collision_monitor` 전용이며 RGB 데이터를 포함하지 않는다(`/robot{1,2}/trace_navigation_node` 자체도 `/scan`을 직접 구독하지 않는다). RGB-D(`IF-03`)는 TB4 온보드 OAK-D 카메라 드라이버가 발행하고 관제 PC `/trace_perception_node`가 Discovery Server를 거쳐 직접 구독하며(PC A/B 중계 없음), 실장비 OAK-D 토픽명은 `trace_params.yaml` 템플릿으로 주입한다. 프론트엔드와 게이트웨이 백엔드 간 통신은 JSON REST/WebSocket 규약만 고정하므로, 프론트엔드 담당자는 ROS 2 설치 없이 Mock 서버로 Day 1부터 병렬 개발할 수 있다.
 
 ---
 
@@ -251,7 +251,7 @@ sequenceDiagram
 
 ## 6. 통신 인터페이스 명세 (ICD: `IF-01` ~ `IF-08` & REST/WS API)
 
-카메라 토픽 등 로봇 벤더·버전 의존 이름은 `trace_params.yaml` 파라미터로 주입한다. 커스텀 IDL의 상세 필드 정의는 [04_detailed_design.md](./04_detailed_design.md#2-ros-2-커스텀-인터페이스-상세-스키마-trace_interfaces--15종)를 단일 원본으로 삼는다.
+문서에 표기된 `/robot{1,2}/camera/rgb/compressed`, `/robot{1,2}/camera/depth`는 논리 토픽명이며, 실물 TB4 OAK-D 실제 토픽명(`ros2 topic list` 확인값) 등 로봇 벤더·버전 의존 이름은 `trace_params.yaml`의 `camera_rgb_topic_template` / `camera_depth_topic_template` 파라미터로 주입해 매핑한다. 커스텀 IDL의 상세 필드 정의는 [04_detailed_design.md](./04_detailed_design.md#2-ros-2-커스텀-인터페이스-상세-스키마-trace_interfaces--15종)를 단일 원본으로 삼는다.
 
 ### 6-1. 모듈 간 통합 인터페이스 및 QoS
 
