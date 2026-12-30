@@ -1,0 +1,7 @@
+label: E_F_inflation03
+scenario: zone_a
+source: sim
+namespace: /robot1
+start: 2026-12-30 18:04:39
+commit: 9feff1e
+end: 2026-12-30 18:05:22

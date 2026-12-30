@@ -1,0 +1,5 @@
+# B: A에 더해 급출발만 완화한다. 감속(-2.5)은 그대로 두어 제동 성능을 낮추지 않는다.
+velocity_smoother:
+  ros__parameters:
+    max_accel: [0.5, 0.0, 3.2]    # 전진 가속도 2.5 -> 0.5 m/s^2. 20 Hz에서 한 번에 0.025 m/s씩 증가
+    scale_velocities: true        # 전진 속도를 늦출 때 회전도 같은 비율로 늦춰 휘는 정도를 유지

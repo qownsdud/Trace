@@ -1,0 +1,7 @@
+label: A_D
+scenario: zone_c
+source: sim
+namespace: /robot1
+start: 2026-12-30 18:03:13
+commit: 9feff1e
+end: 2026-12-30 18:03:46

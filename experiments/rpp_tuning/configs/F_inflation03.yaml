@@ -1,0 +1,7 @@
+# 선택 항목: 전역 지도의 벽 여유를 0.45 -> 0.3 m로 줄인다. 다른 단계와 겹쳐 쓴다. 예: E F_inflation03
+# 2026-12-30 실물 로봇 1에서 실행 중에 적용해 본 값이다.
+global_costmap:
+  global_costmap:
+    ros__parameters:
+      inflation_layer:
+        inflation_radius: 0.3
