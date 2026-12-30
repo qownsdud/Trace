@@ -71,7 +71,7 @@ def answer(client, mission_id, accept, previous=None):
 
 @pytest.mark.parametrize("path", ["/", "/staff", "/verify", "/static/api/gateway.js",
                                   "/static/pages/UserView.js", "/static/pages/StaffView.js",
-                                  "/static/pages/style.css"])
+                                  "/static/pages/style.css", "/static/api/phone.js"])
 def test_pages_are_served(client, path):
     assert client.get(path).status_code == 200
 
@@ -442,3 +442,31 @@ def test_signup_needs_code_and_new_id(client):
     # 서버를 다시 켜도 계정이 남는다.
     with TestClient(app) as again:
         assert again.post("/api/login", json={"login_id": "new", "password": "pw"}).status_code == 200
+
+
+# 미발견일 때만 연락처를 받고, 직원만 볼 수 있으며, 기간이 지나면 번호까지 지운다.
+def test_contact_after_not_found(client, tmp_path):
+    token = client.headers.pop("Authorization")
+    mission_id = submit(client, item_type="우산")
+    path = f"/api/missions/{mission_id}/contact"
+    assert client.post(path, json={"phone": "+821012345678"}).status_code == 409
+    wait(lambda m: m["outcome"] == "NOT_FOUND")
+    for phone in ("", "01012345678", "+82101234567", "+8210123456789", "+1212555123", "+821000000000", "+82-10-1234"):
+        assert client.post(path, json={"phone": phone}).status_code == 422, phone
+    assert client.post(path, json={"phone": "+819012345678"}).status_code == 200
+    # 다시 보내면 번호를 바꾸고 이전 번호는 파일에서도 지운다.
+    assert client.post(path, json={"phone": "+821012345678"}).status_code == 200
+    assert control(client, mission_id, "FINISH")
+    assert client.post(path, json={"phone": "+821012345678"}).status_code == 409
+    assert b"819012345678" not in (tmp_path / "contacts.sqlite3").read_bytes()
+    assert b"821012345678" not in (tmp_path / "trace_ui.sqlite3").read_bytes()
+    assert (tmp_path / "contacts.sqlite3").stat().st_mode & 0o077 == 0
+
+    assert client.get("/api/unresolved").status_code == 401
+    client.headers["Authorization"] = token
+    for name in ("unresolved", "reports"):
+        assert client.get(f"/api/{name}").json()[0]["phone"] == "+821012345678"
+    with app.state.reports.connect() as database:
+        database.execute("UPDATE report_contacts SET expires_at = '2026-01-01T00:00:00+00:00'")
+    assert client.get("/api/unresolved").json()[0]["phone"] is None
+    assert b"821012345678" not in (tmp_path / "contacts.sqlite3").read_bytes()

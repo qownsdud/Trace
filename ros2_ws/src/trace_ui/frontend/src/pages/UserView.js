@@ -1,5 +1,6 @@
 // 이용객 화면. 단계 판단은 하지 않고 관제가 보낸 상태만 표시한다.
 import {api, byId, connectStatus, createMap, reply, shortName, showConnection} from "/static/api/gateway.js";
+import {internationalNumber, setupPhone} from "/static/api/phone.js";
 
 const LIMIT = 50;         // 신고 DB의 설명 길이 제한과 같다.
 const points = [];        // 지도에서 고른 지점(map 좌표, m)과 그 구역
@@ -57,8 +58,8 @@ function showPoints() {
 
 // 받은 상태에 맞춰 보여 줄 칸과 누를 수 있는 버튼을 정한다.
 function render() {
-  // 안내가 끝나면 처음 화면에 있어도 요청 화면을 열어 답을 받는다.
-  if (mine?.home && active() && mission.outcome === "ARRIVED") saveMine({...mine, home: false});
+  // 안내가 끝나거나 찾지 못하면 처음 화면에 있어도 요청 화면을 열어 답을 받는다.
+  if (mine?.home && active() && mission.outcome) saveMine({...mine, home: false});
   // 처음 화면에 있는 동안 내 요청이 끝나면 저장해 둔 정보를 지운다.
   if (mine?.home && mission && !active()) saveMine(null);
   const other = !active() && Boolean(mission?.mission_id);
@@ -100,9 +101,19 @@ function render() {
   // 이용객이 답할 수 있는 정지인지는 Gateway가 알려 준다.
   byId("retry").hidden = !(open && mission.can_retry);
 
+  // 찾지 못하면 연락처 팝업을 열고, 요청이 끝나면 닫는다.
+  const dialog = byId("contact");
+  const asking = Boolean(open && mission.outcome === "NOT_FOUND");
+  if (asking && !dialog.open) {
+    byId("contact-form").reset();
+    byId("dial").onchange();
+    byId("contact-reply").textContent = "";
+    dialog.showModal();
+  } else if (!asking && dialog.open) dialog.close();
+
   const allowed = connected && !busy;
   byId("submit").disabled = !allowed || !ready || Boolean(mission?.mission_id);
-  for (const id of ["accept", "reject", "depart", "retry-search", "give-up", "received", "missing", "home"]) byId(id).disabled = !allowed;
+  for (const id of ["accept", "reject", "depart", "retry-search", "give-up", "received", "missing", "home", "save-contact", "skip-contact"]) byId(id).disabled = !allowed;
 }
 
 // 처리 중에는 버튼을 잠가 같은 요청이 두 번 가지 않게 한다.
@@ -186,10 +197,29 @@ function finish(command, reason, message) {
     else reply(result.message, true);
   });
 }
-byId("home").onclick = () => {
-  if (active() && mission.outcome === "NOT_FOUND") finish("FINISH", "이용객이 미발견 결과 확인", "요청을 마쳤습니다.");
-  else goHome(!mission || active());
-};
+byId("home").onclick = () => goHome(!mission || active());
+// 연락처를 저장한 뒤 미션을 끝낸다. 저장에 실패하면 팝업을 유지해 다시 입력할 수 있게 한다.
+async function leaveContact() {
+  if (busy || !connected) return;
+  busy = true;
+  render();
+  byId("contact-reply").textContent = "";
+  const path = `/api/missions/${encodeURIComponent(mine.id)}`;
+  try {
+    await api(`${path}/contact`, {phone: internationalNumber(byId("phone").value, byId("dial").value)});
+    const result = await api(`${path}/control`, {command: "FINISH", reason: "이용객이 연락처를 남김"});
+    if (!result.success && active()) throw new Error(result.message);
+    goHome(false, "연락처를 저장했습니다. 물건을 찾으면 직원이 연락드리겠습니다.");
+  } catch (error) {
+    byId("contact-reply").textContent = error.message;
+  } finally {
+    busy = false;
+    render();
+  }
+}
+byId("contact-form").onsubmit = (event) => { event.preventDefault(); leaveContact(); };
+byId("skip-contact").onclick = () => finish("FINISH", "이용객이 미발견 결과 확인", "요청을 마쳤습니다.");
+byId("contact").addEventListener("cancel", (event) => event.preventDefault());
 byId("received").onclick = () => finish("FINISH", "이용객이 물건을 찾음", "확인했습니다. 다른 물건도 신고할 수 있습니다.");
 byId("missing").onclick = () => finish("ABORT", "도착했지만 물건이 없음", "직원이 확인할 수 있게 요청을 남겼습니다.");
 byId("reopen").onclick = () => {
@@ -205,6 +235,7 @@ for (const id of ["item", "color", "features"]) byId(id).addEventListener("input
 byId("report").addEventListener("input", () => reply(""));
 
 async function start() {
+  setupPhone(byId("dial"), byId("phone"));
   byId("lost-at").value = localNow();
   countText();
   const [settings, info] = await Promise.all([api("/api/zones"), api("/api/map")]);

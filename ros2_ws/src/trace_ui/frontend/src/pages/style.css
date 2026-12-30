@@ -77,6 +77,10 @@ th, td {padding: 9px 8px; border-bottom: 1px solid #e8edf4; text-align: left; wh
 th {color: #5a6a84}
 td img {display: block; width: 52px; height: 40px; object-fit: cover; border-radius: 6px}
 td.long {white-space: normal; min-width: 130px; overflow-wrap: anywhere}
+.popup {width: min(460px, 92vw); padding: 28px; border: 0; border-radius: 18px; color: inherit; box-shadow: 0 12px 40px #0005}
+.popup::backdrop {background: #182d50b3}
+.phone-row {display: grid; grid-template-columns: minmax(0, 42%) minmax(0, 1fr); gap: 8px}
+.error-text {min-height: 24px; margin: 0; color: #a12f22}
 @media (max-width: 860px) {.columns {grid-template-columns: minmax(0, 1fr)}}
 @media (max-width: 560px) {
   header {flex-wrap: wrap}

@@ -1,6 +1,7 @@
 // 직원 화면. 재개·중단·종료 가능 여부는 관제가 판단하고 화면은 결과를 표시한다.
 import {api, byId, connectStatus, createMap, make, reply, robotMarkers, ROLES, SEVERITIES, setToken, shortName, showConnection, staffPhoto}
   from "/static/api/gateway.js";
+import {showPhone} from "/static/api/phone.js";
 import {login} from "/static/api/login.js";
 
 const zoneNames = new Map();
@@ -15,6 +16,8 @@ let query = 0;      // 늦게 도착한 이전 검색 결과를 버리기 위한
 
 const time = (value) => new Date(value).toLocaleString("ko-KR", {month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit"});
 const zoneText = (ids) => ids.map((id) => zoneNames.get(id) || id).join(", ") || "지도 선택 지점";
+
+const phoneText = (phone) => phone ? showPhone(phone) : "미입력";
 
 // 한 표의 내용을 바꾼다. 값은 글자 또는 만들어 둔 요소이다.
 function fill(id, rows, empty) {
@@ -57,10 +60,10 @@ async function loadRequests() {
   const [waiting, reports] = await Promise.all([api("/api/unresolved"), api("/api/reports")]);
   fill("unresolved", waiting.map((item) => [
     [item.color, item.item_type, item.features].filter(Boolean).join(" "), zoneText(item.selected_zones),
-    item.reason === "NOT_FOUND" ? "미발견" : "직원 중단", time(item.created_at), `${item.retry_count}회`,
+    item.reason === "NOT_FOUND" ? "미발견" : "직원 중단", time(item.created_at), `${item.retry_count}회`, phoneText(item.phone),
   ]), "미해결 요청이 없습니다.");
   fill("reports", reports.map((item) => [item.query_text, item.lost_place, time(item.lost_at),
-    item.receipt_no.slice(0, 11), item.mission_id ? item.mission_id.slice(0, 8) : "미연결"]), "접수된 신고가 없습니다.");
+    item.receipt_no.slice(0, 11), item.mission_id ? item.mission_id.slice(0, 8) : "미연결", phoneText(item.phone)]), "접수된 신고가 없습니다.");
 }
 
 const refresh = () => Promise.all([loadObservations(), loadRequests()]).catch((error) => reply(error.message, true));

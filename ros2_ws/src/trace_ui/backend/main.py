@@ -20,7 +20,7 @@ import yaml
 from .accounts import AccountStore, Sessions, account_path, check_code
 from .route import RoutePlanner, visited_zones, zone_at
 from .contract import ARRIVED_MESSAGE, BRINGUP, COMMANDS, RETRY_QUESTION, load_zones, pose_stamped
-from .store import DESCRIPTION_LIMIT, ReportStore, describe
+from .store import DESCRIPTION_LIMIT, ReportStore, describe, valid_phone
 
 # contract가 trace_storage 경로를 준비한 뒤에 불러온다.
 from trace_storage import PatrolStore
@@ -79,6 +79,11 @@ class SignupRequest(BaseModel):
     login_id: str = Field(min_length=1, max_length=50, pattern=r"^\S+$")
     password: str = Field(min_length=1, max_length=128)
     code: str = Field(max_length=50)
+
+
+# 찾지 못한 이용객이 남기는 국제번호 형식의 연락처다.
+class ContactRequest(BaseModel):
+    phone: str = Field(max_length=16)
 
 
 # 최신 미션과 로봇별 건강 상태가 재접속에서 바로 보이도록 보관한다.
@@ -291,7 +296,8 @@ def observations(words: str = Query(default="", max_length=100), zone_id: str | 
 
 @app.get("/api/unresolved", dependencies=[Depends(staff_only)])
 def unresolved():
-    return app.state.patrol.find_unresolved()
+    contacts = app.state.reports.contacts()
+    return [{**item, "phone": contacts.get(item["mission_id"])} for item in app.state.patrol.find_unresolved()]
 
 
 # 신고와 대기 위치를 검증하고 ROS에 필요한 필드만 관제에 보낸다.
@@ -343,6 +349,19 @@ async def decision(candidate_id: Text, request: DecisionRequest):
 @app.post("/api/missions/{mission_id}/departure")
 async def departure(mission_id: Text, request: DepartureRequest):
     return await service("departure", {"mission_id": mission_id, "confirmed": request.confirmed})
+
+
+# 끝까지 찾지 못한 진행 중인 미션에만 연락처를 남길 수 있다. 저장한 번호는 직원 조회로만 볼 수 있다.
+@app.post("/api/missions/{mission_id}/contact")
+def contact(mission_id: Text, request: ContactRequest):
+    mission = app.state.status.mission
+    if not mission or mission["mission_id"] != mission_id or mission["outcome"] != "NOT_FOUND":
+        raise HTTPException(409, "지금은 연락처를 남길 수 없습니다. 직원에게 문의해 주세요.")
+    if not valid_phone(request.phone):
+        raise HTTPException(422, "전화번호를 확인해 주세요.")
+    if not app.state.reports.save_contact(mission_id, request.phone):
+        raise HTTPException(409, "연결된 신고를 찾지 못했습니다. 직원에게 문의해 주세요.")
+    return {"saved": True}
 
 
 # 로그인하지 않은 이용객은 화면에서 질문을 받은 때에 그 답에 해당하는 명령만 보낼 수 있다.
