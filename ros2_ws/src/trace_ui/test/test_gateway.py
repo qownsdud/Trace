@@ -210,3 +210,64 @@ def test_comm_fault_is_not_a_user_question(client):
     submit(client)
     assert not wait(lambda m: m["fc_stage"] == "FC-09")["can_retry"]
     assert not wait(lambda m: "회복" in m["status_message"])["can_retry"]
+
+
+# 단계가 바뀌거나 미션이 끝나도 로봇이 순간이동하지 않아야 한다.
+def test_robot_positions_are_continuous(monkeypatch):
+    clock = [100.0]
+    monkeypatch.setattr(fixture, "monotonic", lambda: clock[0])
+    monkeypatch.setattr(fixture, "STEP_DELAY", 1.0)
+    robot = fixture.CoordinatorFixture(simulate_fault=True, simulate_blocked=True)
+    request = {"item_type": "가방", "color": "", "features": "", "selected_zones": ["zone_a"]}
+    previous, phases = robot.positions(), set()
+
+    # 0.02초마다 상태를 갱신하며 한 번에 움직인 거리를 확인한다.
+    def run(phase):
+        nonlocal previous
+        for _ in range(500):
+            clock[0] += 0.02
+            robot.advance()
+            current = robot.positions()
+            for before, after in zip(previous, current):
+                # 가장 먼 이동(약 6 m)을 1초에 마치는 속도보다 빠르면 순간이동이다.
+                assert abs(after["x"] - before["x"]) + abs(after["y"] - before["y"]) < 0.2, robot.phase
+            previous = current
+            phases.add(robot.phase)
+            if robot.phase == phase:
+                return
+        raise AssertionError(f"{phase} 단계에 도달하지 못함: {robot.phase}")
+
+    def control(command):
+        assert robot.control({"mission_id": robot.mission_id, "command": fixture.COMMANDS[command]})["success"]
+
+    def decide(accept):
+        candidate = robot.candidate
+        # 후보 위치에 발견한 로봇이 실제로 가 있어야 한다.
+        finder = previous[robot.finder - 1]
+        assert abs(finder["x"] - candidate["object_pose"]["x"]) < 1e-6
+        assert robot.decision({"mission_id": robot.mission_id, "candidate_id": candidate["candidate_id"],
+                               "accept": accept})["processed"]
+
+    robot.submit(request)
+    run("fault")
+    clock[0] += 3
+    robot.advance()
+    control("RESUME")
+    run("blocked")
+    control("RESUME")
+    run("candidate")
+    decide(False)
+    run("candidate")
+    decide(True)
+    run("departure")
+    assert robot.departure({"mission_id": robot.mission_id, "confirmed": True})["started"]
+    run("blocked")
+    control("RESUME")
+    run("arrived")
+    last = previous
+    control("FINISH")
+    run("ready")
+    assert previous == last
+    # 다음 신고도 마지막 위치에서 출발한다.
+    robot.submit(request)
+    run("fault")

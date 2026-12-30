@@ -49,6 +49,10 @@ class CoordinatorFixture:
         settings = load_zones()
         self.zones = settings["zones"]
         self.docks = [dock["pose"] for dock in settings["dock_approach_poses"]]
+        self.wait_pose = settings["user_wait_zones"][0]["pose"]
+        # 로봇은 도킹 전 위치에서 시작한다. 미션이 끝나도 되돌리지 않으므로 reset()에 넣지 않는다.
+        self.places = [{"x": dock["x"], "y": dock["y"]} for dock in self.docks]
+        self.moved_at = monotonic()
         self.photo = list(PHOTO.read_bytes())
         self.reset()
 
@@ -72,6 +76,8 @@ class CoordinatorFixture:
     def advance(self):
         if self.due == 0 or monotonic() < self.due:
             return
+        # 단계를 바꾸기 전에 목적지 도착을 먼저 반영한다.
+        self.positions()
         self.due = 0.0
         if self.phase == "search":
             if self.simulate_fault and not self.had_fault:
@@ -185,24 +191,32 @@ class CoordinatorFixture:
             return {"success": False, "message": "현재 상태에서 사용할 수 없는 명령입니다."}
         return {"success": True, "message": "제어 명령을 처리했습니다."}
 
-    # 단계에 맞는 두 로봇의 합성 위치를 구한다. 실제 주행 경로가 아니다.
-    def positions(self):
-        places = [self.zones[0]["search_waypoints"], self.zones[1]["search_waypoints"]]
-        result = [dict(place[0]) for place in places]
-        if self.phase == "blocked":
-            return [dict(dock) for dock in self.docks]
+    # 이번 단계에서 두 로봇이 향할 곳을 정한다. None이면 지금 자리에 머문다.
+    def targets(self):
         if self.phase == "search":
-            # 방 입구와 안쪽을 오가며 지도 표시가 갱신되는지 보여 준다.
-            ratio = abs(monotonic() % 4 / 2 - 1)
-            for position, place in zip(result, places):
-                for axis in ("x", "y"):
-                    position[axis] += (place[1][axis] - place[0][axis]) * ratio
-        elif self.finder:
-            # 발견한 로봇은 방 안에, 안내를 마친 로봇은 방 밖 도착 지점에 둔다.
-            result[self.finder - 1] = dict(places[self.finder - 1][1])
-            if self.phase == "arrived":
-                result[2 - self.finder] = dict(self.zones[self.finder - 1]["safe_arrival_pose"])
+            # 다음에 발견할 로봇은 방 안쪽으로, 다른 로봇은 자기 방 입구로 간다.
+            finder = self.attempt % 2
+            return [self.zones[index]["search_waypoints"][1 if index == finder else 0] for index in range(2)]
+        if self.phase == "returning":
+            return self.docks
+        result = [None, None]
+        if self.phase in {"pickup", "escort"}:
+            # 발견한 로봇은 현장에 남고 다른 로봇만 대기 지점과 도착 지점으로 간다.
+            result[2 - self.finder] = (self.wait_pose if self.phase == "pickup"
+                                       else self.zones[self.finder - 1]["safe_arrival_pose"])
         return result
+
+    # 직전 위치에서 목적지까지 단계가 끝나는 시각에 맞춰 직선으로 옮긴다. 실제 주행 경로가 아니다.
+    def positions(self):
+        now = monotonic()
+        elapsed, self.moved_at = now - self.moved_at, now
+        remaining = max(self.due - now, 0.0)
+        ratio = elapsed / (elapsed + remaining) if elapsed > 0 else 0.0
+        for position, target in zip(self.places, self.targets()):
+            if target is not None:
+                for axis in ("x", "y"):
+                    position[axis] += (target[axis] - position[axis]) * ratio
+        return [dict(position) for position in self.places]
 
     # MissionUiState.msg의 필드만 사용해 현재 화면 상태를 만든다.
     def mission(self):
