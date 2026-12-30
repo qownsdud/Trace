@@ -98,11 +98,11 @@ svg .wall{fill:none;stroke:var(--ink);stroke-width:5}svg .known{fill:#2f3d5a}svg
     <thead><tr><th>업무</th><th>구현</th><th>검증</th><th>통과한 시험</th><th>다음 할 일</th></tr></thead>
     <tbody>
       <tr><td><a href="#u1">P1-01 로봇 연결</a></td><td data-l="구현" class="state now">두 로봇 데이터 수신</td><td data-l="검증" class="state now">진행 중</td><td data-l="통과한 시험">7 / 8</td><td data-l="다음 할 일">두 로봇의 카메라 수신 확인</td></tr>
-      <tr><td><a href="#u2">P1-01 상태 확인 도구</a></td><td data-l="구현" class="state ok">완료</td><td data-l="검증" class="state now">진행 중</td><td data-l="통과한 시험">13 / 14</td><td data-l="다음 할 일">시간차 측정 한계(STS-10) 처리 방법 결정</td></tr>
+      <tr><td><a href="#u2">P1-01 상태 확인 도구</a></td><td data-l="구현" class="state ok">완료</td><td data-l="검증" class="state now">진행 중</td><td data-l="통과한 시험">14 / 15</td><td data-l="다음 할 일">시간차 측정 한계(STS-10) 처리 방법 결정</td></tr>
       <tr><td><a href="#u3">P1-02 SLAM / 지도</a></td><td data-l="구현" class="state ok">완료</td><td data-l="검증" class="state ok">완료</td><td data-l="통과한 시험">5 / 5</td><td data-l="다음 할 일">없음</td></tr>
       <tr><td><a href="#u5">P1-03 위치 추정</a></td><td data-l="구현" class="state now">로봇 1 완료</td><td data-l="검증" class="state now">진행 중</td><td data-l="통과한 시험">0 / 2</td><td data-l="다음 할 일">2번 지점 줄자 확인, 로봇 2 오차 확인</td></tr>
       <tr><td><a href="#u6">P1-04 구역·경로</a></td><td data-l="구현" class="state now">9곳 등록</td><td data-l="검증" class="state now">진행 중</td><td data-l="통과한 시험">1 / 2</td><td data-l="다음 할 일">9곳 자율 주행 시험, 대기 지점 정하기</td></tr>
-      <tr><td><a href="#u7">P1-05 Nav2 기본</a></td><td data-l="구현" class="state now">로봇 1 완료</td><td data-l="검증" class="state now">진행 중</td><td data-l="통과한 시험">2 / 4</td><td data-l="다음 할 일">nav_goal.py 실행, 이동 취소 시험</td></tr>
+      <tr><td><a href="#u7">P1-05 Nav2 기본</a></td><td data-l="구현" class="state now">로봇 1 완료</td><td data-l="검증" class="state now">진행 중</td><td data-l="통과한 시험">2 / 4</td><td data-l="다음 할 일">RViz로 9곳 주행, 이동 취소 시험</td></tr>
       <tr><td><a href="#u4">P1-06 Navigation</a></td><td data-l="구현" class="state now">일부 작성</td><td data-l="검증" class="state plan">실제 로봇 시험 전</td><td data-l="통과한 시험">0 / 6</td><td data-l="다음 할 일">ExecuteRoute 기준으로 방식 결정</td></tr>
       <tr><td><a href="#u8">P1-07 안내 및 정지</a></td><td data-l="구현" class="state plan">시작 전</td><td data-l="검증" class="state plan">시험 전</td><td data-l="통과한 시험">-</td><td data-l="다음 할 일">P1-04, P1-06 이후 시작</td></tr>
       <tr><td><a href="#u9">P1-08 통합 실행</a></td><td data-l="구현" class="state plan">시작 전</td><td data-l="검증" class="state plan">시험 전</td><td data-l="통과한 시험">-</td><td data-l="다음 할 일">P1-07 이후 시작</td></tr>
@@ -112,7 +112,7 @@ svg .wall{fill:none;stroke:var(--ink);stroke-width:5}svg .known{fill:#2f3d5a}svg
   <p><b>지금 할 일:</b> <code>zones.yaml</code>에 등록한 9곳으로 자율 주행을 시험하고, 사용자 대기 지점을 정합니다(P1-04). 담당을 나누지 않고 셋이 함께 진행합니다. 번호는 팀 일정표와 같습니다.</p>
   <div class="tiles">
     <div class="tile"><span>검증 완료한 항목</span><b>1 / 10개</b></div>
-    <div class="tile"><span>통과한 시험</span><b>28 / 41개</b></div>
+    <div class="tile"><span>통과한 시험</span><b>29 / 42개</b></div>
     <div class="tile"><span>데이터 수신을 확인한 로봇</span><b>2 / 2대</b></div>
     <div class="tile"><span>저장한 공통 지도</span><b>1 / 1개</b></div>
   </div>
@@ -218,8 +218,8 @@ export ROS_DISCOVERY_SERVER="(로봇 주소):11811;"      # 두 로봇이 함께
 
 <section class="unit" id="u2">
   <h2>P1-01 플랫폼 준비: 상태 확인 도구 <code>robot-status</code></h2>
-  <div class="states"><span class="state ok">구현: 완료</span><span class="state now">검증: 진행 중 (13/14, 실패 1)</span></div>
-  <p class="lead">로봇이 주행할 준비가 됐는지 한 화면에서 2초마다 보여 줍니다. 읽기만 하므로 로봇을 움직이지 않습니다.</p>
+  <div class="states"><span class="state ok">구현: 완료</span><span class="state now">검증: 진행 중 (14/15, 실패 1)</span></div>
+  <p class="lead">로봇이 주행할 준비가 됐는지 한 화면에서 1초마다 보여 줍니다. 읽기만 하므로 로봇을 움직이지 않습니다.</p>
 
   <figure>
   <pre class="screen"><code>로봇      /robot1 (127.0.0.1, 도메인 92)
@@ -239,14 +239,14 @@ SLAM      실행 중</code></pre>
   <p>로봇이 움직이지 않을 때 원인이 Wi-Fi인지, 배터리인지, 정지 상태인지 알려면 명령어를 여러 개 실행해야 했습니다. 이 도구는 원인과 할 일을 함께 표시합니다.</p>
 
   <h3>처리 흐름</h3>
-  <ul class="flow"><li>데이터 받기<small>토픽, ping, Wi-Fi</small></li><li>판정하기<small>기준값과 비교</small></li><li>표시하기<small>이상이면 빨간색</small></li><li>2초 뒤 반복<small>키를 누르면 종료</small></li></ul>
+  <ul class="flow"><li>데이터 받기<small>토픽, ping, Wi-Fi</small></li><li>판정하기<small>기준값과 비교</small></li><li>표시하기<small>이상이면 빨간색</small></li><li>1초 뒤 반복<small>키를 누르면 종료</small></li></ul>
 
   <h3>왜 이 방법인가</h3>
   <div class="scroll"><table>
     <thead><tr><th>방법</th><th>장점</th><th>단점</th><th>판단</th></tr></thead>
     <tbody>
       <tr><td><code>ros2</code> 명령어를 하나씩 실행</td><td>만들 것이 없음</td><td>항목마다 따로 실행하고 직접 해석해야 함</td><td>쓰지 않음</td></tr>
-      <tr><td>셸 스크립트로 명령어 반복</td><td>짧게 만들 수 있음</td><td>2초마다 여러 명령이 로봇에 새로 연결해야 함</td><td>쓰지 않음</td></tr>
+      <tr><td>셸 스크립트로 명령어 반복</td><td>짧게 만들 수 있음</td><td>1초마다 여러 명령이 로봇에 새로 연결해야 함</td><td>쓰지 않음</td></tr>
       <tr class="pick"><td><b>Python ROS 2 프로그램 하나</b></td><td>연결을 유지한 채 모든 데이터를 받고, 판정 기준도 한곳에서 관리</td><td>코드를 직접 관리해야 함</td><td><b>선택</b></td></tr>
     </tbody>
   </table></div>
@@ -375,7 +375,7 @@ SLAM      실행 중</code></pre>
   <details><summary>robot_status.py 전체 코드 보기 (261행)</summary><pre class="full"><code id="src">#!/usr/bin/python3
 &quot;&quot;&quot;TurtleBot 4 상태 표시. 읽기 전용: 로봇에 명령을 보내지 않는다.
 
-robot-status          2초마다 갱신, 아무 키나 누르면 종료
+robot-status          1초마다 갱신, 아무 키나 누르면 종료
 robot-status --once   한 번만 출력
 robot-status robot2   다른 네임스페이스 조회
 &quot;&quot;&quot;
@@ -392,7 +392,7 @@ import threading
 import time
 import tty
 
-REFRESH_SEC = 2.0
+REFRESH_SEC = 1.0
 WARN = &#x27;[경고] &#x27;
 FIRST_WAIT_SEC = 8.0   # 이 시간까지는 &#x27;확인 중&#x27;으로 표시
 SCAN_STALE_SEC = 3.0   # LiDAR는 계속 나오므로 이보다 오래되면 끊긴 것
@@ -678,7 +678,7 @@ sys.exit(code)</code></pre></details>
     <thead><tr><th>번호</th><th>시험 조건</th><th>기대 결과</th><th>실제 결과</th><th>판정</th></tr></thead>
     <tbody>
       <tr><td class="id">STS-01</td><td data-l="시험 조건">실제 로봇 1, 도크 위</td><td data-l="기대 결과">연결, 시간차, 배터리, 바퀴, 도킹 표시</td><td data-l="실제 결과">6ms, +0.02초, 100%, 켜짐, 도크에 있음</td><td data-l="판정" class="state ok">통과</td></tr>
-      <tr><td class="id">STS-02</td><td data-l="시험 조건">실제 로봇 1에서 14초 실행 후 키 입력 (TF·시계 수정 전 버전)</td><td data-l="기대 결과">2초마다 갱신, 키를 누르면 종료</td><td data-l="실제 결과">7회 갱신, 0.2초 안에 종료</td><td data-l="판정" class="state ok">통과</td></tr>
+      <tr><td class="id">STS-02</td><td data-l="시험 조건">실제 로봇 1에서 14초 실행 후 키 입력 (TF·시계 수정 전, 2초 갱신 버전)</td><td data-l="기대 결과">2초마다 갱신, 키를 누르면 종료</td><td data-l="실제 결과">7회 갱신, 0.2초 안에 종료</td><td data-l="판정" class="state ok">통과</td></tr>
       <tr><td class="id">STS-03</td><td data-l="시험 조건">가짜 데이터: 배터리 26%와 25%</td><td data-l="기대 결과">25%에서만 경고</td><td data-l="실제 결과">25%에서만 경고</td><td data-l="판정" class="state ok">통과</td></tr>
       <tr><td class="id">STS-04</td><td data-l="시험 조건">가짜 데이터: 바퀴 모터 꺼짐</td><td data-l="기대 결과">경고와 <code>robot-go</code> 안내</td><td data-l="실제 결과">기대대로 표시</td><td data-l="판정" class="state ok">통과</td></tr>
       <tr><td class="id">STS-05</td><td data-l="시험 조건">가짜 데이터: LiDAR 전송 중단</td><td data-l="기대 결과">끊김 경고</td><td data-l="실제 결과">기대대로 표시</td><td data-l="판정" class="state ok">통과</td></tr>
@@ -691,6 +691,7 @@ sys.exit(code)</code></pre></details>
       <tr><td class="id">STS-12</td><td data-l="시험 조건">실제 로봇 1, 도크 밖</td><td data-l="기대 결과">LiDAR 정상 표시</td><td data-l="실제 결과">LiDAR 정상, 도크에서 나옴</td><td data-l="판정" class="state ok">통과</td></tr>
       <tr><td class="id">STS-13</td><td data-l="시험 조건">실제 SLAM 실행 중</td><td data-l="기대 결과">위치, 지도 면적, TF 상태 표시</td><td data-l="실제 결과">위치 정상, 지도 3.5 x 5.5m, 확인된 면적 5.1m², SLAM 실행 중으로 표시</td><td data-l="판정" class="state ok">통과</td></tr>
       <tr><td class="id">STS-14</td><td data-l="시험 조건">실제 로봇 1, 2. 연결 서버가 로봇이 아닌 다른 장비일 때</td><td data-l="기대 결과">로봇 자신의 주소로 ping하고, 로봇이 없으면 정상으로 표시하지 않음</td><td data-l="실제 결과">수정 전에는 서버 주소를 로봇 주소로 표시. 수정 후 두 로봇의 실제 주소를 표시하고, 없는 로봇은 연결 서버만 응답으로 표시</td><td data-l="판정" class="state ok">통과</td></tr>
+      <tr><td class="id">STS-15</td><td data-l="시험 조건">갱신 주기를 1초로 바꾼 뒤 로봇이 응답하지 않는 상태에서 18초 실행 후 키 입력</td><td data-l="기대 결과">1초마다 갱신, 키를 누르면 종료</td><td data-l="실제 결과">18회 갱신, 0.1초 만에 종료. 로봇이 연결된 상태에서는 시험 전</td><td data-l="판정" class="state ok">통과</td></tr>
     </tbody>
   </table></div>
   <p>가짜 데이터 시험은 PC 안에서만 각각 한 번씩 실행했습니다.</p>
@@ -834,8 +835,8 @@ sys.exit(code)</code></pre></details>
   <h2>P1-05 Nav2 기본</h2>
   <div class="states"><span class="state now">구현: 로봇 1 완료</span><span class="state now">검증: 진행 중 (2/4)</span></div>
   <p class="lead">목표를 받으면 로봇이 경로를 계산해 스스로 이동합니다. 제공되는 Nav2를 사용하고, 벽 여유만 0.45m에서 0.2m로 바꿨습니다.</p>
-  <h3>프로그램으로 목표 보내기</h3>
-  <p>강의 자료의 <code>nav_to_pose.py</code>는 도크에서 나오기, 처음 위치 지정, 목표 이동을 한 번에 합니다. 목표 좌표를 입력받도록 바꾼 사본 <code>nav_goal.py</code>를 만들었고, 로봇에서는 아직 실행하지 않았습니다.</p>
+  <h3>목표 보내는 방법</h3>
+  <p>주행 시험은 새 코드를 만들지 않고 RViz의 <b>Nav2 Goal</b>로 합니다. 도크에서 나온 뒤 <b>2D Pose Estimate</b>로 처음 위치를 지정하고 목표를 찍습니다. 강의 자료의 <code>nav_to_pose.py</code>도 같은 Nav2에 목표를 보냅니다.</p>
   <h3>시험 기록</h3>
   <div class="scroll"><table class="cards">
     <thead><tr><th>번호</th><th>시험 조건</th><th>기대 결과</th><th>실제 결과</th><th>판정</th></tr></thead>
@@ -1113,7 +1114,7 @@ class NavClientWrapper:
   <h2>변경 기록</h2>
   <div class="scroll"><table>
     <thead><tr><th>날짜</th><th>내용</th></tr></thead>
-    <tbody><tr><td>2026-12-29</td><td>개발 노트 시작. 로봇 1 연결과 상태 확인 도구 정리, 지도 만들기와 주행 노드 항목 추가</td></tr><tr><td>2026-12-29</td><td>어두운 화면으로 변경. 측정 그래프, 탐색 원리 그림, 이전 지도, 주행 노드 흐름도 추가</td></tr><tr><td>2026-12-29</td><td>구현과 검증 상태 분리, 단위별 시험 기록과 MAP-01~08 기준 추가. 상태 확인 도구의 TF 검사 누락과 시계 계산 오류를 고치고 남은 한계 기록</td></tr><tr><td>2026-12-29</td><td>핵심 코드마다 파일명, 입력, 출력, 실행 예를 추가하고 <code>robot_status.py</code>를 첨부</td></tr><tr><td>2026-12-29</td><td>언도킹, LiDAR, SLAM 시작을 실제 로봇에서 시험해 통과 (CON-04~05, STS-12~13, MAP-01~02)</td></tr><tr><td>2026-12-29</td><td>자동 탐색으로 시연 구역 지도를 완성해 저장 (MAP-05, 07). 벽 여유를 0.2m로 줄여 <code>nav2.yaml</code>에 저장하고 <code>map_save</code> 제한 시간 수정</td></tr><tr><td>2026-12-29</td><td>줄자로 지도 길이를 확인함(수치 기록 전). <code>localization</code> 명령이 새 지도 <code>map.yaml</code>을 읽도록 변경, 로봇에서 실행 전</td></tr><tr><td>2026-12-29</td><td>연결 서버가 두 로봇 공용으로 바뀐 것을 확인하고 두 로봇의 데이터 수신 시험(CON-07) 통과. <code>robot-status</code>가 서버 대신 로봇에 ping하도록 수정(STS-14)</td></tr><tr><td>2026-12-29</td><td>저장한 지도로 첫 자율 주행. RViz 목표 11개 중 11개 도착(MAP-03, 충돌 여부 확인 전). 원본 로그는 <code>experiments/nav2_rviz_goal</code>에 보관</td></tr><tr><td>2026-12-29</td><td>충돌 없음과 정지 동작을 현장에서 확인해 MAP-03, CON-06 통과. Nav2 요청, 취소, 재시도를 처리하는 <code>nav_client_wrapper.py</code> 작성과 가짜 Nav2 시험 10개 통과</td></tr><tr><td>2026-12-29</td><td>정지 유지(MAP-04)와 지도 길이(MAP-06)를 담당자가 확인해 통과</td></tr><tr><td>2026-12-29</td><td>팀 일정표의 P1-01~09 순서로 다시 정리. 카메라, 로봇 2 위치, 이동 취소, 두 로봇 동시 주행 시험을 남은 항목으로 추가. 예외 상황 시험에서 찾은 주행 코드 결함 기록</td></tr><tr><td>2026-12-29</td><td>P1-04: 바닥에 표시한 9곳의 지도 좌표를 측정해 zones.yaml에 등록. 벽과 가까운 3곳은 옮김</td></tr></tbody>
+    <tbody><tr><td>2026-12-29</td><td>개발 노트 시작. 로봇 1 연결과 상태 확인 도구 정리, 지도 만들기와 주행 노드 항목 추가</td></tr><tr><td>2026-12-29</td><td>어두운 화면으로 변경. 측정 그래프, 탐색 원리 그림, 이전 지도, 주행 노드 흐름도 추가</td></tr><tr><td>2026-12-29</td><td>구현과 검증 상태 분리, 단위별 시험 기록과 MAP-01~08 기준 추가. 상태 확인 도구의 TF 검사 누락과 시계 계산 오류를 고치고 남은 한계 기록</td></tr><tr><td>2026-12-29</td><td>핵심 코드마다 파일명, 입력, 출력, 실행 예를 추가하고 <code>robot_status.py</code>를 첨부</td></tr><tr><td>2026-12-29</td><td>언도킹, LiDAR, SLAM 시작을 실제 로봇에서 시험해 통과 (CON-04~05, STS-12~13, MAP-01~02)</td></tr><tr><td>2026-12-29</td><td>자동 탐색으로 시연 구역 지도를 완성해 저장 (MAP-05, 07). 벽 여유를 0.2m로 줄여 <code>nav2.yaml</code>에 저장하고 <code>map_save</code> 제한 시간 수정</td></tr><tr><td>2026-12-29</td><td>줄자로 지도 길이를 확인함(수치 기록 전). <code>localization</code> 명령이 새 지도 <code>map.yaml</code>을 읽도록 변경, 로봇에서 실행 전</td></tr><tr><td>2026-12-29</td><td>연결 서버가 두 로봇 공용으로 바뀐 것을 확인하고 두 로봇의 데이터 수신 시험(CON-07) 통과. <code>robot-status</code>가 서버 대신 로봇에 ping하도록 수정(STS-14)</td></tr><tr><td>2026-12-29</td><td>저장한 지도로 첫 자율 주행. RViz 목표 11개 중 11개 도착(MAP-03, 충돌 여부 확인 전). 원본 로그는 <code>experiments/nav2_rviz_goal</code>에 보관</td></tr><tr><td>2026-12-29</td><td>충돌 없음과 정지 동작을 현장에서 확인해 MAP-03, CON-06 통과. Nav2 요청, 취소, 재시도를 처리하는 <code>nav_client_wrapper.py</code> 작성과 가짜 Nav2 시험 10개 통과</td></tr><tr><td>2026-12-29</td><td>정지 유지(MAP-04)와 지도 길이(MAP-06)를 담당자가 확인해 통과</td></tr><tr><td>2026-12-29</td><td>팀 일정표의 P1-01~09 순서로 다시 정리. 카메라, 로봇 2 위치, 이동 취소, 두 로봇 동시 주행 시험을 남은 항목으로 추가. 예외 상황 시험에서 찾은 주행 코드 결함 기록</td></tr><tr><td>2026-12-29</td><td>P1-04: 바닥에 표시한 9곳의 지도 좌표를 측정해 zones.yaml에 등록. 벽과 가까운 3곳은 옮김</td></tr><tr><td>2026-12-30</td><td><code>robot-status</code> 갱신을 2초에서 1초로 변경(STS-15). <code>lay</code> 화면의 6번 칸은 로봇 1 ping, 7번 칸은 <code>robot-status</code>를 자동 실행하도록 변경하고 <code>lay_install.py</code>의 명령 오타 수정</td></tr><tr><td>2026-12-30</td><td>P1-05: 주행 시험을 RViz Nav2 Goal로 하기로 정하고, 실행한 적 없는 좌표 입력용 시험 스크립트 삭제</td></tr></tbody>
   </table></div>
 </section>
 </main>
