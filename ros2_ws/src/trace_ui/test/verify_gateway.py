@@ -79,9 +79,10 @@ async def verify(base, transport, fault):
             print("PASS candidate JPEG", flush=True)
 
             async with websockets.connect(address) as reopened:
-                await wait_state(reopened, lambda f: (
-                    (f["mission"]["pending_candidate"] or {}).get("candidate_id") == candidate_id
-                ), "WebSocket reconnect restores current candidate")
+                async with asyncio.timeout(3):
+                    latest = json.loads(await reopened.recv())
+                assert latest["mission"]["pending_candidate"]["candidate_id"] == candidate_id
+                print("PASS first WebSocket frame after reconnect restores current candidate", flush=True)
 
             decision = f"/api/candidates/{candidate_id}/decision"
             assert (await post(client, decision, {"mission_id": "wrong", "accept": True}))["processed"] is False
