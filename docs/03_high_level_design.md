@@ -237,7 +237,7 @@ sequenceDiagram
         N-->>C: IF-06 ExecuteRoute Result (STATUS_BLOCKED, unverified_zones)
         C->>N: IF-06 타 로봇 진행 중 이동 먼저 취소 (NavControl CMD_STOP / Goal Cancel)
         C->>P: IF-05 /robot{1,2}/set_perception_mode (MODE_IDLE)
-        C->>N: IF-06 두 로봇 dock_approach_poses 도크 복귀 (TASK_RETURN_DOCK=5 통일 제안, 실제 도킹 여부는 파트 1 협의)
+        C->>N: IF-06 두 로봇 dock_approach_poses 도크 복귀 (TASK_RETURN_DOCK=5 확정, 충전기 앞 대기 위치 기준)
         C-->>G: /mission/ui_state (status_message="경로가 막혀 대기 위치로 복귀 중입니다.")
         N-->>C: 두 로봇 복귀 완료 (복귀 불가 시 현 위치 정지)
         C-->>G: /mission/ui_state (실패 ABORTED 기록 후 자동 IDLE 전환: 3회 미만이면 [다시 찾기] 허용, 3회 초과 시 차단·전화번호/직원 안내)
@@ -280,10 +280,11 @@ sequenceDiagram
 | 엔드포인트 | 메서드 | 요청 JSON / 파라미터 | 응답 JSON (성공) | 연결 ROS 2 인터페이스 |
 | --- | --- | --- | --- | --- |
 | `/api/zones` | `GET` | 없음 | `{ "map_frame": "map", "zones": [...], "user_wait_zones": [...] }` | `zones.yaml` 직접 조회 |
-| `/api/missions` | `POST` | `{ "item_type": "가방", "color": "검정", "features": "...", "selected_zones": ["ZONE_A", "ZONE_B"] }` | `{ "accepted": true, "mission_id": "<id>", "message": "" }` | `/ui/submit_request` (`SubmitLostItem.srv`) |
+| `/api/missions` | `POST` | `{ "item_type": "가방", "color": "검정", "features": "...", "selected_zones": ["ZONE_A", "ZONE_B"] }` | `{ "accepted": true, "mission_id": "<id>", "message": "" }` | `/ui/submit_request` (`SubmitLostItem.srv`, 길 막힘 도크 복귀 후 `[다시 찾기]` 최대 3회도 본 API로 새 신고 호출 확정) |
 | `/api/candidates/{candidate_id}/decision` | `POST` | `{ "mission_id": "<id>", "accept": true \| false }` | `{ "processed": true, "message": "" }` | `/ui/confirm_candidate` (`ConfirmCandidate.srv`) |
 | `/api/missions/{mission_id}/departure` | `POST` | `{ "confirmed": true }` | `{ "started": true, "message": "" }` | `/ui/confirm_departure` (`ConfirmDeparture.srv`) |
-| `/api/missions/{mission_id}/control` | `POST` | `{ "command": "RESUME" \| "ABORT" \| "FINISH", "reason": "..." }` | `{ "success": true, "message": "" }` | `/ui/control_mission` (`ControlMission.srv`) |
+| `/api/missions/{mission_id}/contact` | `POST` | `{ "phone": "010-1234-5678" }` | `{ "saved": true, "message": "" }` | 로컬 SQLite `report_contacts` 직접 저장 (전체 탐색 미발견 결과 화면(⑥) · 길 막힘 3회 초과 시 전화번호 등록 확정) |
+| `/api/missions/{mission_id}/control` | `POST` | `{ "command": "RESUME" \| "ABORT" \| "FINISH", "reason": "..." }` | `{ "success": true, "message": "" }` | `/ui/control_mission` (`ControlMission.srv`, 직원 전용 장애 복구 제어) |
 | `/ws/status` | `WS` | 구독 연결 유지 | `MissionUiState.msg` 1:1 매핑 JSON 푸시 + `SystemHealth` 최신 상태 | `/mission/ui_state`, `/system/health_status` |
 
 ---
