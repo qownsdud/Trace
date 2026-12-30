@@ -47,8 +47,10 @@ async def verify(base, folder):
                 page.on("pageerror", lambda error: errors.append(str(error)))
                 await page.goto(base + path)
                 await expect(page.locator("#connection")).to_have_text("실시간 연결")
-                await expect(page.locator(".marker.bot")).to_have_count(2)
-            print("PASS 두 화면 연결, 지도와 로봇 2대 표시")
+                # 로봇 위치는 직원에게만 보여 준다.
+                await expect(page.locator(".zone-name")).to_have_count(3)
+                await expect(page.locator(".marker.bot")).to_have_count(2 if path == "/staff" else 0)
+            print("PASS 두 화면 연결, 로봇 위치는 직원 화면에만 표시")
 
             await expect(staff.locator("#observations tr")).to_have_count(3)
             await expect(staff.locator(".marker.item")).to_have_count(3)
@@ -97,6 +99,19 @@ async def verify(base, folder):
             await expect(user.locator("#candidate")).to_be_visible(timeout=WAIT)
             print("PASS 후보 사진, 다른 이용객에게 숨김, 새로고침 후 복원")
 
+            # 진행 중에 처음 화면으로 가면 새로고침해도 유지되고, 요청을 다시 열 수 있다.
+            await user.get_by_role("button", name="처음 화면으로").click()
+            for _ in range(2):
+                await expect(user.locator("#report")).to_be_visible()
+                await expect(user.locator("#candidate")).to_be_hidden()
+                await expect(user.locator("#submit")).to_be_disabled()
+                await expect(user.locator("#message")).to_contain_text("내 요청: 후보 사진을")
+                await user.reload()
+            await shot(user, "9_user_home")
+            await user.get_by_role("button", name="진행 중인 내 요청 보기").click()
+            await expect(user.locator("#candidate")).to_be_visible()
+            print("PASS 처음 화면으로 이동, 새로고침 유지, 내 요청 다시 열기")
+
             sent = []
             user.on("request", lambda request: sent.append(request.url) if "/decision" in request.url else None)
             await user.locator("#reject").dblclick()
@@ -113,11 +128,13 @@ async def verify(base, folder):
             await user.get_by_role("button", name="출발 확인").click()
             await expect(user.locator("#message")).to_have_text("안내를 완료했습니다.", timeout=WAIT)
             await shot(user, "5_user_arrived")
+            # 안내가 끝난 뒤 처음 화면에 있으면 직원 종료와 함께 새 신고가 가능해진다.
+            await user.get_by_role("button", name="처음 화면으로").click()
             await staff.get_by_role("button", name="종료").click()
-            await expect(user.locator("#message")).to_have_text("요청이 종료되었습니다.")
+            await expect(user.locator("#submit")).to_be_enabled()
+            await expect(user.locator("#reopen")).to_be_hidden()
             print("PASS 역할 표시, 출발 확인, 안내 완료, 직원 종료")
 
-            await user.get_by_role("button", name="새로 신고하기").click()
             await report(user, "미발견 확인")
             await expect(staff.locator("#stage")).to_have_text("FC-09", timeout=WAIT)
             await expect(staff.locator("#message")).to_contain_text("회복", timeout=WAIT)
@@ -134,7 +151,7 @@ async def verify(base, folder):
             await shot(staff, "6_staff_unresolved")
             print("PASS 미발견 안내와 종료 후 미해결 요청 유지")
 
-            await user.get_by_role("button", name="새로 신고하기").click()
+            await user.get_by_role("button", name="처음 화면으로").click()
             await report(user, "중단 확인")
             staff.once("dialog", lambda dialog: asyncio.ensure_future(dialog.accept()))
             await staff.get_by_role("button", name="중단").click()

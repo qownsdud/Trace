@@ -50,7 +50,7 @@ async def verify(base, folder):
             await staff.get_by_role("button", name="종료").click()
             print("PASS 안내 중 막히면 안내 단계로 재개")
 
-            await user.get_by_role("button", name="새로 신고하기").click()
+            await user.get_by_role("button", name="처음 화면으로").click()
             await report(user, "그만 찾기 확인")
             await expect(user.locator("#retry")).to_be_visible(timeout=WAIT)
             # 확인 창에서 취소하면 명령을 보내지 않는다.

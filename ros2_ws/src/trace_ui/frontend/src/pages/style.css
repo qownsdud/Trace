@@ -33,6 +33,7 @@ button.danger {border-color: #e2aaa3; color: #a12f22}
 button:disabled {opacity: .5; cursor: not-allowed}
 :focus-visible {outline: 3px solid #8fb0ff; outline-offset: 2px}
 .wide {width: 100%; margin-top: 18px}
+#reopen {margin: 0 0 16px; border-color: #95b3ff; background: #edf3ff; color: #174ee4}
 .actions {display: grid; grid-template-columns: repeat(auto-fit, minmax(90px, 1fr)); gap: 10px; margin-top: 14px}
 /* 관제가 보낸 단계와 안내 문구를 가장 눈에 띄게 둔다. */
 .status {display: flex; gap: 14px; align-items: center; background: #182d50; color: white; border: 0}
