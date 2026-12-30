@@ -11,7 +11,7 @@ from rclpy.node import Node  # ROS 2 노드의 기본 클래스다.
 from rclpy.qos import HistoryPolicy, QoSProfile, ReliabilityPolicy  # 통신 방식을 정한다.
 from trace_interfaces.msg import DetectionEvent, GuardAlert, PerceptionStatus  # 비전 메시지다.
 from trace_interfaces.srv import SetPerceptionMode  # 비전 모드를 바꾸는 서비스다.
-from trace_navigation.pose_bridge import load_zone_points  # 구역별 좌표를 읽는다.
+import yaml  # zones.yaml을 읽는다.
 
 from trace_fakes.common import (  # 가짜 노드가 함께 쓰는 기능이다.
     declare_zones_file,  # 구역 파일 경로 읽기
@@ -42,6 +42,24 @@ REJECT_RADIUS_M = 0.6
 CHECK_STEP_SEC = 0.1
 
 
+# 기능: zones.yaml에서 구역마다 방 안 지점을 읽는다.
+# 입력: 구역 파일 경로. 출력: {구역 이름: [x, y]}.
+# 주의: search_waypoints는 방 입구, 방 안 순서다. 방 밖인 safe_arrival_pose는 쓰지 않는다.
+def load_inside_points(zones_file):
+    # 한글 주석이 있는 파일이므로 UTF-8로 연다.
+    with open(zones_file, encoding='utf-8') as stream:
+        data = yaml.safe_load(stream) or {}
+    # 구역 이름마다 마지막 탐색 지점을 모은다.
+    points = {}
+    for zone in data.get('zones', []):
+        waypoints = zone.get('search_waypoints')
+        # 탐색 지점이 없는 구역은 뺀다.
+        if waypoints:
+            points[zone['zone_id']] = [float(waypoints[-1]['x']), float(waypoints[-1]['y'])]
+    # 모은 지점을 돌려준다.
+    return points
+
+
 # 기능: 모드에 따라 후보, 물품 미확인 알림, 상태를 보낸다.
 # 입력: 서버 확인 시간(초), Node에 전달할 값. 출력: ROS 2 토픽과 서비스.
 class FakePerceptionNode(Node):
@@ -55,7 +73,7 @@ class FakePerceptionNode(Node):
         # 메시지에 넣을 로봇 이름이다.
         self._robot_id = self.declare_parameter('robot_id', robot_id_from_namespace(self)).value
         # 물품 위치를 정할 때 쓰는 구역별 좌표다.
-        self._zone_points = load_zone_points(declare_zones_file(self))
+        self._inside_points = load_inside_points(declare_zones_file(self))
         # 이 로봇이 물품을 발견할지 정한다.
         self.declare_parameter('has_item', False)
         # 물품이 있는 구역이다.
@@ -150,11 +168,8 @@ class FakePerceptionNode(Node):
         # 직접 정한 좌표를 먼저 쓴다.
         position = self.get_parameter('item_position').value
         if position is None:
-            # 물품이 있는 구역의 지점만 고른다.
-            zone = self.get_parameter('item_zone').value
-            points = [[x, y] for zone_id, x, y in self._zone_points if zone_id == zone]
-            # zones.yaml은 방 입구, 방 안 순서로 적혀 있으므로 마지막 지점을 쓴다.
-            position = points[-1] if points else []
+            # 물품이 있는 구역의 방 안 지점을 쓴다. 없는 구역이면 빈 목록이다.
+            position = self._inside_points.get(self.get_parameter('item_zone').value, [])
         # x, y와 선택 값인 z만 받는다.
         if len(position) not in (2, 3):
             raise FakeStartError('물품 위치가 없습니다. item_zone을 확인하거나 item_position:=[x, y]로 정하세요.')

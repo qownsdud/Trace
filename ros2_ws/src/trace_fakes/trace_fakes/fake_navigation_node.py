@@ -174,31 +174,16 @@ class FakeMover:
         return True
 
 
-# 기능: 실제 RouteExecutor에 도크 복귀만 더한다. 나머지 규칙은 실제 코드를 그대로 쓴다.
+# 기능: 실제 RouteExecutor에 작업 종류를 읽는 함수만 더한다. 경로 규칙은 모두 실제 코드를 그대로 쓴다.
 # 입력과 출력은 RouteExecutor와 같다.
 class FakeRouteExecutor(RouteExecutor):
-    """도크 복귀를 받아들이는 경로 실행기다."""
+    """실행 중인 작업 종류를 알려 주는 경로 실행기다."""
 
     # 기능: 실행 중인 작업 종류를 알려 준다.
     # 입력: 없음. 출력: TASK_* 값.
     def current_task(self):
         # 실제 실행기가 저장한 현재 목표에서 읽는다.
         return self._active_goal_handle.request.task_type
-
-    # 기능: 목표를 받아들일지 정한다.
-    # 입력: ExecuteRoute 목표. 출력: (수락 여부, 이유).
-    # 주의: 실제 주행 노드는 아직 도크 복귀를 거부한다.
-    def validate_goal(self, goal):
-        # 도크 복귀가 아니면 실제 규칙을 그대로 쓴다.
-        if goal.task_type != ExecuteRoute.Goal.TASK_RETURN_DOCK:
-            return super().validate_goal(goal)
-        # 작업 종류만 이미 허용된 값으로 바꿔 나머지 조건을 실제 규칙으로 검사한다.
-        same_route = ExecuteRoute.Goal(
-            task_type=ExecuteRoute.Goal.TASK_GUIDE_PICKUP,  # 검사에만 쓰는 값
-            waypoints=goal.waypoints,  # 받은 웨이포인트
-            zone_ids=goal.zone_ids,  # 받은 구역 목록
-        )
-        return super().validate_goal(same_route)
 
 
 # 기능: 로봇 한 대의 위치 발행, 경로 실행, 주행 제어, 경로 확인을 제공한다.
@@ -300,11 +285,11 @@ class FakeNavigationNode(Node):
         # 나머지는 기본 방법으로 정리한다.
         super().destroy_node()
 
-    # 기능: 경로 목표를 받을지 정한다.
+    # 기능: 경로 목표를 받을지 정하고, 받으면 다른 목표가 끼어들지 못하게 자리를 예약한다.
     # 입력: ExecuteRoute 목표. 출력: 수락 또는 거부.
     def _on_goal(self, goal):
-        # 실제 주행 노드와 같은 조건으로 검사한다.
-        accepted, reason = self._route.validate_goal(goal)
+        # 실제 주행 노드와 같은 함수로 검사와 예약을 한 번에 한다.
+        accepted, reason = self._route.reserve_goal(goal)
         # 거부한 이유를 로그에 남긴다.
         if not accepted:
             self.get_logger().warning(f'ExecuteRoute 거부: {reason}')

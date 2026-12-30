@@ -1,11 +1,14 @@
 """가짜 비전 노드의 핵심 동작을 시험한다. 실제 비전 노드의 통과를 뜻하지 않는다."""
+import os  # 구역 파일의 경로를 만든다.
 import time  # 메시지가 오지 않는지 잠시 관찰한다.
 
+from ament_index_python.packages import get_package_share_directory  # 설치된 구역 파일을 찾는다.
 from geometry_msgs.msg import Point  # 거절 위치를 만든다.
 import pytest  # 여러 값을 되풀이해 시험한다.
 from rclpy.parameter import Parameter  # 실행 중에 값을 바꾼다.
 from trace_interfaces.msg import DetectionEvent, GuardAlert, PerceptionStatus  # 비전 메시지다.
 from trace_interfaces.srv import SetPerceptionMode  # 모드 변경 서비스다.
+import yaml  # zones.yaml을 읽는다.
 
 from conftest import wait_until  # 조건을 기다리는 도구다.
 from trace_fakes.fake_perception_node import FakePerceptionNode  # 시험할 노드다.
@@ -79,6 +82,22 @@ def test_detection_conditions(runner, values, count):
     assert set_mode(runner, Mode.MODE_ACTIVE_SEARCH, **values)
     time.sleep(0.6)
     assert len(events) == count
+
+
+# 위치를 정하지 않으면 물품은 방 안 지점에 놓인다. 방 밖인 안전 도착 지점이면 안 된다.
+@pytest.mark.parametrize('zone_id', ['zone_a', 'zone_b'])
+def test_default_position_is_inside_room(runner, zone_id):
+    path = os.path.join(get_package_share_directory('trace_bringup'), 'config', 'zones.yaml')
+    with open(path, encoding='utf-8') as stream:
+        zone = next(zone for zone in yaml.safe_load(stream)['zones'] if zone['zone_id'] == zone_id)
+    inside, outside = zone['search_waypoints'][-1], zone['safe_arrival_pose']
+    runner.fake(FakePerceptionNode, has_item=True, detect_after_sec=0.1, item_zone=zone_id)
+    events = listen(runner, DetectionEvent, 'detections')
+    assert set_mode(runner, Mode.MODE_ACTIVE_SEARCH)
+    assert wait_until(lambda: events)
+    position = (events[0].object_pose.x, events[0].object_pose.y)
+    assert position == pytest.approx((inside['x'], inside['y']))
+    assert position != pytest.approx((outside['x'], outside['y']))
 
 
 # 기본값에서는 물품을 찾지 않는다.
