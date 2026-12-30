@@ -40,6 +40,42 @@ python3 experiments/tools/create_experiment.py \
 - `--config`는 저장소 루트 기준 경로로 적고, 여러 번 쓸 수 있습니다. 필요 없으면 뺍니다.
 - 스크립트는 폴더와 기본 기록만 만듭니다. 측정이나 업로드는 하지 않습니다.
 
+### 통합 시험 녹화하기
+
+`record_run.py`는 실험 폴더를 만들고 통합 시험에 필요한 토픽을 녹화합니다. 끝나면 표와 단계별 시간을 만듭니다. **합격 여부는 판정하지 않습니다.**
+
+`ros2_ws`를 빌드하고 두 `setup.bash`를 불러온 터미널에서, 미션을 시작하기 **전에** 실행합니다. 가짜 노드로 시험할 때는 [안전 설정](../ros2_ws/src/trace_fakes/README.md)을 먼저 적용합니다.
+
+```bash
+source /opt/ros/jazzy/setup.bash
+source ros2_ws/install/setup.bash
+python3 experiments/tools/record_run.py record \
+  --name system_scenario --part integration --author your-github-id \
+  --test-id SYS-Q01 --type IT --mode fake --criteria-version v0.1
+```
+
+시험이 끝나면 `Ctrl+C`를 한 번 누릅니다. 옵션은 위의 `create_experiment.py`와 같습니다. 표를 다시 만들 때는 아래 명령을 씁니다. 이미 있는 표는 `--force`를 붙일 때만 바뀝니다.
+
+```bash
+python3 experiments/tools/record_run.py export --name system_scenario --run-id <실행ID>
+```
+
+| 결과 | 위치 |
+|---|---|
+| 녹화 원본(bag) | `runtime/logs/experiments/<실험명>/<실행ID>/bag`. **후보 사진이 들어 있어 Git에 올리지 않습니다** |
+| 로봇 위치, 미션 상태, 후보, 비전 상태, 알림·장애 | 실험 폴더의 `raw/*.csv`. 받은 메시지가 없으면 만들지 않습니다 |
+| 단계별 시간, 거절 횟수, 이동 거리, 위치 수신 간격 | 실험 폴더의 `metrics.csv` |
+
+- 녹화하는 토픽은 `/mission/ui_state`, `/system/health_status`와 두 로봇의 `robot_pose`, `perception/status`, `perception/detections`, `perception/guard_alert`입니다. 늦게 켜진 토픽도 녹화하지만, 켜지자마자 보낸 첫 메시지는 놓칠 수 있습니다. 카메라 영상은 녹화하지 않습니다.
+- 단계별 시간(T0~T6)은 **상태 메시지로 본 근사값**입니다. T0, T2, T5는 버튼을 누른 시각이 아니며, 수락과 출발은 뒤에 이어진 역할로 추정합니다. T2와 T3가 같은 메시지에서 바뀌면 0초로 나올 수 있습니다. 정확한 값에는 관제의 명령·응답 로그가 필요합니다.
+- 이유를 알 수 없는 구간은 값을 비우고 `note`에 `측정 불가`와 이유를 적습니다.
+- `received_at`은 녹화 PC가 받은 시각, `message_stamp`는 보낸 쪽의 시각입니다. PC마다 시계가 다를 수 있으므로 서로 빼서 지연 시간으로 쓰지 않습니다.
+- 남은 디스크가 2GB보다 적으면 시작하지 않습니다. 위치가 0.5m 넘게 튄 횟수도 셉니다. 두 값은 임시 기준입니다.
+- 녹화가 비정상 종료되면 기록을 지우지 않고 복구 방법을 알려 줍니다. 마지막 몇 개의 메시지는 빠질 수 있습니다.
+- 결과와 판정, 실제 시험 시각과 조건은 결과 문서에 직접 적습니다.
+
+계산 규칙은 `python3 experiments/tools/test_record_run.py`로 시험합니다. ROS 2가 없어도 됩니다.
+
 ## 4. 폴더 구성
 
 ```text
