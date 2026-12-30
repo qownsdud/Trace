@@ -38,6 +38,8 @@ function showPoints() {
 
 // 받은 상태에 맞춰 보여 줄 칸과 누를 수 있는 버튼을 정한다.
 function render() {
+  // 안내가 끝나면 처음 화면에 있어도 요청 화면을 열어 답을 받는다.
+  if (mine?.home && active() && mission.outcome === "ARRIVED") saveMine({...mine, home: false});
   // 처음 화면에 있는 동안 내 요청이 끝나면 저장해 둔 정보를 지운다.
   if (mine?.home && mission && !active()) saveMine(null);
   const other = !active() && Boolean(mission?.mission_id);
@@ -56,6 +58,8 @@ function render() {
   if (viewing()) {
     byId("request").textContent = mine.text;
     byId("receipt").textContent = `접수번호 ${mine.receipt}`;
+    // 도착한 뒤에는 물건을 찾았는지 답해야 미션이 끝나므로 나가는 버튼을 숨긴다.
+    byId("home").hidden = active() && mission.outcome === "ARRIVED";
   }
 
   // 응답할 칸은 내 요청 화면에서만 보여 준다.
@@ -69,8 +73,9 @@ function render() {
     photo.hidden = !candidate.image_uri;
     byId("photo-missing").hidden = Boolean(candidate.image_uri);
     const zone = document.querySelector(`#zones input[value="${CSS.escape(candidate.zone_id)}"]`);
-    byId("candidate-info").textContent = `${candidate.label} · ${zone?.dataset.name || candidate.zone_id}에서 발견`;
+    byId("candidate-info").textContent = `${zone?.dataset.name || candidate.zone_id}에서 발견했습니다.`;
   }
+  byId("arrived").hidden = !(open && mission.outcome === "ARRIVED");
   byId("departure").hidden = !(open && mission.waiting_departure_confirm);
 
   // 이용객이 답할 수 있는 정지인지는 Gateway가 알려 준다.
@@ -78,7 +83,7 @@ function render() {
 
   const allowed = connected && !busy;
   byId("submit").disabled = !allowed || !ready || Boolean(mission?.mission_id);
-  for (const id of ["accept", "reject", "depart", "retry-search", "give-up"]) byId(id).disabled = !allowed;
+  for (const id of ["accept", "reject", "depart", "retry-search", "give-up", "received", "missing", "home"]) byId(id).disabled = !allowed;
 }
 
 // 처리 중에는 버튼을 잠가 같은 요청이 두 번 가지 않게 한다.
@@ -145,16 +150,29 @@ byId("retry-search").onclick = () => answerRetry("RESUME", "이용객이 다시 
 byId("give-up").onclick = () => {
   if (confirm("찾기를 그만할까요?")) answerRetry("ABORT", "이용객이 그만 찾기 선택");
 };
-// 끝난 요청은 지우고, 진행 중인 요청은 다시 열 수 있게 남긴다.
-byId("home").onclick = () => {
-  saveMine(mission && !active() ? null : {...mine, home: true});
+// 신고 폼을 비우고 처음 화면을 보여 준다. keep이 true이면 진행 중인 요청을 다시 열 수 있다.
+function goHome(keep, message = "") {
+  saveMine(keep ? {...mine, home: true} : null);
   byId("report").reset();
   byId("lost-at").value = localNow();
   countText();
-  reply("");
+  reply(message);
   showPoints();
   render();
+}
+// 미션을 끝내고 바로 처음 화면으로 돌아간다.
+function finish(command, reason, message) {
+  send(`/api/missions/${encodeURIComponent(mine.id)}/control`, {command, reason}, (result) => {
+    if (result.success) goHome(false, message);
+    else reply(result.message, true);
+  });
+}
+byId("home").onclick = () => {
+  if (active() && mission.outcome === "NOT_FOUND") finish("FINISH", "이용객이 미발견 결과 확인", "요청을 마쳤습니다.");
+  else goHome(!mission || active());
 };
+byId("received").onclick = () => finish("FINISH", "이용객이 물건을 찾음", "확인했습니다. 다른 물건도 신고할 수 있습니다.");
+byId("missing").onclick = () => finish("ABORT", "도착했지만 물건이 없음", "직원이 확인할 수 있게 요청을 남겼습니다.");
 byId("reopen").onclick = () => {
   saveMine({...mine, home: false});
   points.length = 0;

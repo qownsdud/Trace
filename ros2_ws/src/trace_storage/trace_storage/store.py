@@ -100,6 +100,15 @@ class PatrolStore:
                 (observation_id,)).rowcount
         return changed == 1
 
+    # 주인이 찾아간 물품의 기록을 지운다. 되돌릴 수 없으므로 전달이 확인된 뒤에만 호출한다.
+    def remove_observation(self, observation_id):
+        with closing(self._connect()) as database, database:
+            # 외래 키 때문에 연결된 이벤트 ID를 먼저 지운다.
+            database.execute("DELETE FROM observation_events WHERE observation_id = ?", (observation_id,))
+            changed = database.execute(
+                "DELETE FROM observations WHERE observation_id = ?", (observation_id,)).rowcount
+        return changed == 1
+
     # 저장된 관측을 최근 순으로 조회한다. words는 영문 물품명에 모두 들어 있어야 할 단어다.
     def find_observations(self, words="", zone_id=None, include_gone=False, limit=50):
         where, values = ["1 = 1"], []

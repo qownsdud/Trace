@@ -58,6 +58,12 @@
         <p>다시 찾으면 막히기 전 단계부터 이어서 진행합니다.</p>
         <div class="actions"><button id="give-up" type="button">그만 찾기</button><button id="retry-search" type="button" class="primary">다시 찾기</button></div>
       </section>
+      <!-- 안내가 끝난 뒤 물건을 실제로 찾았는지 확인한다. 답하면 바로 새 신고를 할 수 있다. -->
+      <section id="arrived" class="card" hidden>
+        <h2>물건을 찾으셨나요?</h2>
+        <p>답해 주시면 요청이 끝나고 다른 물건도 신고할 수 있습니다.</p>
+        <div class="actions"><button id="missing" type="button">물건이 없어요</button><button id="received" type="button" class="primary">물건을 찾았어요</button></div>
+      </section>
       <section id="departure" class="card" hidden>
         <h2>안내 로봇이 도착했습니다</h2>
         <p>준비되면 출발을 눌러 주세요. 로봇이 물건 근처까지 안내합니다.</p>

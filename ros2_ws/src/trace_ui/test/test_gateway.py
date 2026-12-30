@@ -129,6 +129,11 @@ def test_accept_guide_and_finish(client, rejects, roles):
     assert client.post(f"/api/missions/{mission_id}/control", json={"command": "FINISH"}).json()["success"]
     wait(lambda m: m["mission_id"] == "")
     assert client.get("/api/unresolved").json() == []
+    # 찾아간 가방만 지워지고, 거절한 가방과 다른 물품은 남는다.
+    left = [(item["label"], item["zone_id"]) for item in client.get("/api/observations").json()]
+    assert sorted(left) == sorted([("brown wallet", "zone_b"), ("laptop", "zone_c")]
+                                  + [("black bag", "zone_a")] * rejects)
+    assert submit(client) != mission_id
 
 
 def test_not_found_request_is_kept(client):
@@ -271,3 +276,40 @@ def test_robot_positions_are_continuous(monkeypatch):
     # 다음 신고도 마지막 위치에서 출발한다.
     robot.submit(request)
     run("fault")
+
+
+# 신고한 종류의 DB 물품을 보여 주고, 찾아가면 재시작해도 되살아나지 않는다.
+def test_db_item_is_offered_and_removed(client):
+    row, = client.get("/api/observations", params={"words": "laptop"}).json()
+    mission_id = submit(client, item_type="노트북")
+    candidate = answer(client, mission_id, True)
+    assert (candidate["label"], candidate["zone_id"]) == ("laptop", "zone_c")
+    assert candidate["object_pose"]["x"] == row["x"]
+    assert client.get(candidate["image_uri"]).content == client.get(row["image_uri"]).content
+    wait(lambda m: m["waiting_departure_confirm"])
+    client.post(f"/api/missions/{mission_id}/departure", json={"confirmed": True})
+    wait(lambda m: m["outcome"] == "ARRIVED")
+    # 도착만으로는 지우지 않고, 찾았다고 확인한 뒤에 지운다.
+    assert client.get("/api/observations", params={"words": "laptop"}).json()
+    assert control(client, mission_id, "FINISH")
+    assert client.get("/api/observations", params={"words": "laptop"}).json() == []
+    with TestClient(app) as again:
+        assert {item["label"] for item in again.get("/api/observations").json()} == {"black bag", "brown wallet"}
+
+
+def test_missing_item_is_kept(client):
+    mission_id = submit(client, item_type="지갑")
+    answer(client, mission_id, True)
+    wait(lambda m: m["waiting_departure_confirm"])
+    client.post(f"/api/missions/{mission_id}/departure", json={"confirmed": True})
+    wait(lambda m: m["outcome"] == "ARRIVED")
+    assert control(client, mission_id, "ABORT")
+    assert client.get("/api/observations", params={"words": "wallet"}).json()
+    assert client.get("/api/unresolved").json()[0]["mission_id"] == mission_id
+
+
+def test_unknown_item_is_not_found(client):
+    mission_id = submit(client, item_type="우산")
+    assert wait(lambda m: m["outcome"])["outcome"] == "NOT_FOUND"
+    assert control(client, mission_id, "FINISH")
+    assert submit(client)

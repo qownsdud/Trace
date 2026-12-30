@@ -83,6 +83,15 @@ def test_search_and_gone(store):
     assert see(store, "e3")[1] == "created"
 
 
+# 찾아간 물품만 지우고 다른 물품은 남긴다.
+def test_remove_observation(store):
+    bag, _ = see(store)
+    see(store, "e2")
+    see(store, "e3", label="wallet")
+    assert store.remove_observation(bag) and not store.remove_observation(bag)
+    assert [row["label"] for row in store.find_observations(include_gone=True)] == ["wallet"]
+
+
 def test_unresolved_survives_restart_and_lifecycle(store):
     assert store.add_unresolved("m1", "가방", "NOT_FOUND", "검정", "키링", ["zone_a"], NOW)
     assert not store.add_unresolved("m1", "지갑", "ABORTED")

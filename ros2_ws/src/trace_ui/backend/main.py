@@ -17,7 +17,7 @@ from PIL import Image
 from pydantic import AwareDatetime, BaseModel, Field, FiniteFloat, StringConstraints
 import yaml
 
-from .contract import BRINGUP, COMMANDS, RETRY_QUESTION, load_zones, pose_stamped
+from .contract import ARRIVED_MESSAGE, BRINGUP, COMMANDS, RETRY_QUESTION, load_zones, pose_stamped
 from .store import DESCRIPTION_LIMIT, ReportStore, describe
 
 # contract가 trace_storage 경로를 준비한 뒤에 불러온다.
@@ -101,6 +101,9 @@ class Snapshots:
                 mission["pending_candidate"] = candidate
         # 이용객이 직접 답할 수 있는 정지인지 알려 준다. 통신 장애 등은 직원만 재개한다.
         mission["can_retry"] = mission["fc_stage"] == "FC-09" and RETRY_QUESTION in mission["status_message"]
+        # 이용객이 결과를 확인하고 미션을 끝낼 수 있는 상태를 알려 준다.
+        mission["outcome"] = ("ARRIVED" if mission["fc_stage"] == "FC-07" and ARRIVED_MESSAGE in mission["status_message"]
+                              else "NOT_FOUND" if mission["fc_stage"] == "FC-08" else "")
         self.mission = mission
         self.notify()
 
@@ -146,8 +149,10 @@ async def lifespan(app):
     if mode == "mock":
         from .fixture import MockBridge, record_patrol
         # Mock에서는 가상 관제가 쓰기 연결을 따로 가진다.
+        first_run = not patrol_path.exists()
         writer = PatrolStore(patrol_path)
-        record_patrol(writer, data_dir / "snapshots")
+        # 찾아간 물품이 재시작 때 되살아나지 않도록 가상 순찰은 새 DB에만 기록한다.
+        record_patrol(writer if first_run else None, data_dir / "snapshots")
         bridge = MockBridge(app.state.status.on_mission, app.state.status.on_health,
                             os.environ.get("TRACE_FAKE_FAULT") == "1", writer,
                             os.environ.get("TRACE_FAKE_BLOCKED") == "1")

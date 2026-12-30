@@ -5,7 +5,7 @@ import os
 from time import monotonic
 from uuid import uuid4
 
-from .contract import COMMANDS, PHOTO, RETRY_QUESTION, header, load_zones, pose_stamped
+from .contract import ARRIVED_MESSAGE, COMMANDS, PHOTO, RETRY_QUESTION, header, load_zones, pose_stamped
 
 
 # 검증 중의 짧은 대기 시간과 위치는 모두 합성값이다.
@@ -16,6 +16,14 @@ STEP_DELAY = float(os.environ.get("TRACE_FAKE_STEP", "1.0"))
 MAX_CANDIDATES = 2
 # 가상 순찰에서 본 물품: 영문 이름, 구역 순서, 웨이포인트 순서, x 오차(m), 사진 폴더, 로봇.
 # 마지막 줄은 첫 물품을 다른 로봇이 다시 본 경우라서 새로 등록되지 않고 갱신된다.
+# 신고한 물건 이름에 들어 있으면 같은 종류로 본다: 단어 목록, 영문 물품명, 사진 폴더.
+# 여기에 없는 물건은 가상으로 발견할 수 없어 미발견으로 끝난다.
+KINDS = [
+    (("가방", "백팩", "배낭", "bag"), "black bag", "black_bag"),
+    (("지갑", "wallet"), "brown wallet", "wallet"),
+    (("노트북", "laptop"), "laptop", "laptop"),
+    (("텀블러", "tumbler"), "tumbler", "tumbler"),
+]
 PATROL = [
     ("black bag", 0, 1, 0.0, "black_bag", "robot1"),
     ("brown wallet", 1, 1, 0.0, "wallet", "robot2"),
@@ -24,24 +32,30 @@ PATROL = [
 ]
 
 
+# 사진 폴더에서 대표 사진 한 장을 고른다.
+def photo_file(photo):
+    return sorted((PHOTO.parents[2] / photo / "1m").glob("*.jpg"))[0]
+
+
 # 순찰 결과를 관측 DB에 남긴다. 좌표는 zones.yaml 위치를 빌린 합성값이다.
+# store가 None이면 화면에 쓸 사진만 준비한다.
 def record_patrol(store, snapshots):
     zones = load_zones()["zones"]
     folder = snapshots / "patrol"
     folder.mkdir(parents=True, exist_ok=True)
-    for label, zone, point, offset, photo, robot in PATROL:
+    # 사진 파일 이름을 물품마다 고정해 서버를 다시 켜도 사진이 쌓이지 않게 한다.
+    for _, _, photo in KINDS:
+        (folder / f"{photo}.jpg").write_bytes(photo_file(photo).read_bytes())
+    for label, zone, point, offset, photo, robot in PATROL if store else []:
         event_id = uuid4().hex
-        source = sorted((PHOTO.parents[2] / photo / "1m").glob("*.jpg"))[0]
         position = zones[zone]["search_waypoints"][point]
-        # 사진 파일 이름을 물품마다 고정해 서버를 다시 켜도 사진이 쌓이지 않게 한다.
-        (folder / f"{photo}.jpg").write_bytes(source.read_bytes())
         store.record_observation(event_id, label, zones[zone]["zone_id"], position["x"] + offset,
                                  position["y"], 0.8, robot, image_uri=f"/snapshots/patrol/{photo}.jpg")
 
 
 # 두 로봇, 두 번째 후보, 출발 확인, 장애 복구를 재현한다.
 class CoordinatorFixture:
-    # store를 주면 Coordinator 대신 미해결 요청을 기록한다.
+    # store를 주면 Coordinator 대신 관측 물품과 미해결 요청을 기록한다.
     def __init__(self, simulate_fault=False, store=None, simulate_blocked=False):
         self.simulate_fault = simulate_fault
         self.simulate_blocked = simulate_blocked
@@ -53,7 +67,6 @@ class CoordinatorFixture:
         # 로봇은 도킹 전 위치에서 시작한다. 미션이 끝나도 되돌리지 않으므로 reset()에 넣지 않는다.
         self.places = [{"x": dock["x"], "y": dock["y"]} for dock in self.docks]
         self.moved_at = monotonic()
-        self.photo = list(PHOTO.read_bytes())
         self.reset()
 
     # 활성 미션을 비우고 준비 상태를 발행한다.
@@ -63,7 +76,10 @@ class CoordinatorFixture:
         self.due = 0.0
         self.attempt = 0
         self.candidate = None
-        self.label = ""
+        self.kind = None
+        self.plan = None
+        self.offered = []
+        self.observation_id = None
         self.request = None
         self.finder = 0
         self.had_fault = False
@@ -87,22 +103,30 @@ class CoordinatorFixture:
                 return
             if self.block():
                 return
+            if self.plan is None:
+                self.give_up()
+                return
+            plan = self.plan
             self.attempt += 1
-            self.finder = 1 if self.attempt % 2 else 2
-            # 로봇 1은 첫 구역, 로봇 2는 두 번째 구역에서 발견한 것으로 둔다.
-            zone = self.zones[self.finder - 1]
-            place = zone["search_waypoints"][1]
+            self.finder = plan["finder"]
+            self.offered.append(plan["zone_id"])
+            candidate_id = uuid4().hex
+            # 탐색에서 본 물품도 관측 DB에 등록하거나 갱신한다. 찾아가면 이 기록을 지운다.
+            if self.store:
+                self.observation_id, _ = self.store.record_observation(
+                    candidate_id, plan["label"], plan["zone_id"], plan["x"], plan["y"], 0.82,
+                    f"robot{self.finder}", image_uri=f"/snapshots/patrol/{plan['photo']}.jpg")
             self.candidate = {
                 "header": header("map"),
                 "robot_id": f"robot{self.finder}",
                 "mission_id": self.mission_id,
-                "candidate_id": uuid4().hex,
+                "candidate_id": candidate_id,
                 "mode": 3,
-                "label": self.label,
+                "label": plan["label"],
                 "confidence": 0.82,
-                "object_pose": {"x": place["x"], "y": place["y"], "z": 0.0},
-                "zone_id": zone["zone_id"],
-                "snapshot_jpeg": {"header": header(), "format": "jpeg", "data": self.photo},
+                "object_pose": {"x": plan["x"], "y": plan["y"], "z": 0.0},
+                "zone_id": plan["zone_id"],
+                "snapshot_jpeg": {"header": header(), "format": "jpeg", "data": list(photo_file(plan["photo"]).read_bytes())},
             }
             self.phase = "candidate"
         elif self.phase == "pickup":
@@ -125,6 +149,30 @@ class CoordinatorFixture:
         self.due = monotonic() + STEP_DELAY
         return True
 
+    # 다음에 보여 줄 물품을 정한다. DB에 있는 물품을 먼저, 없으면 아직 안 본 구역에서 새로 발견한다.
+    # 고객이 고른 구역 제한과 색상 비교는 재현하지 않는다.
+    def plan_next(self):
+        self.plan = None
+        if self.kind is None or self.attempt >= MAX_CANDIDATES:
+            return
+        _, label, photo = self.kind
+        rows = self.store.find_observations(label) if self.store else []
+        for row in rows:
+            if row["zone_id"] not in self.offered:
+                self.plan = {"label": label, "photo": photo, "zone_id": row["zone_id"], "x": row["x"], "y": row["y"]}
+                break
+        else:
+            zone = next(zone for zone in self.zones if zone["zone_id"] not in self.offered)
+            place = zone["search_waypoints"][1]
+            self.plan = {"label": label, "photo": photo, "zone_id": zone["zone_id"], "x": place["x"], "y": place["y"]}
+        # 구역 B는 로봇 2, 나머지는 로봇 1이 맡는다.
+        self.plan["finder"] = 2 if self.plan["zone_id"] == self.zones[1]["zone_id"] else 1
+
+    # 보여 줄 후보가 없으면 미해결로 남기고 종료 확인을 기다린다.
+    def give_up(self):
+        self.phase = "not_found"
+        self.keep_unresolved("NOT_FOUND")
+
     # 찾지 못한 요청은 미션이 끝난 뒤에도 남긴다.
     def keep_unresolved(self, reason):
         if self.store and self.request:
@@ -138,8 +186,10 @@ class CoordinatorFixture:
             return {"accepted": False, "mission_id": "", "message": "이미 진행 중인 미션이 있습니다."}
         self.reset()
         self.mission_id = uuid4().hex
-        self.label = request["item_type"]
         self.request = request
+        name = request["item_type"].lower()
+        self.kind = next((kind for kind in KINDS if any(word in name for word in kind[0])), None)
+        self.plan_next()
         self.phase = "search"
         self.due = monotonic() + STEP_DELAY
         return {"accepted": True, "mission_id": self.mission_id, "message": "검증 미션을 접수했습니다."}
@@ -151,11 +201,13 @@ class CoordinatorFixture:
             return {"processed": False, "message": "처리됐거나 만료된 후보입니다."}
         self.candidate = None
         if not request["accept"] and self.attempt >= MAX_CANDIDATES:
-            # 더 보여 줄 후보가 없으면 미해결로 남기고 직원의 종료를 기다린다.
-            self.phase = "not_found"
-            self.keep_unresolved("NOT_FOUND")
+            self.give_up()
         else:
             self.phase = "pickup" if request["accept"] else "search"
+            if not request["accept"]:
+                # 거절한 물품은 다른 사람의 것일 수 있으므로 DB에 남긴다.
+                self.observation_id = None
+                self.plan_next()
             self.due = monotonic() + STEP_DELAY
         return {"processed": True, "message": "후보 확인을 반영했습니다."}
 
@@ -181,11 +233,13 @@ class CoordinatorFixture:
             self.phase = self.previous
             self.due = monotonic() + STEP_DELAY
         elif command == COMMANDS["ABORT"]:
-            # 이미 안내를 마친 물품은 미해결로 남기지 않는다.
-            if self.phase != "arrived":
-                self.keep_unresolved("ABORTED")
+            # 도착했는데 물건이 없었던 경우도 여기로 온다. 물품 기록은 남긴다.
+            self.keep_unresolved("ABORTED")
             self.reset()
         elif command == COMMANDS["FINISH"] and self.phase in {"arrived", "not_found"}:
+            # 안내를 마친 뒤의 정상 종료는 주인이 찾아간 것으로 보고 기록을 지운다.
+            if self.phase == "arrived" and self.store and self.observation_id:
+                self.store.remove_observation(self.observation_id)
             self.reset()
         else:
             return {"success": False, "message": "현재 상태에서 사용할 수 없는 명령입니다."}
@@ -194,16 +248,19 @@ class CoordinatorFixture:
     # 이번 단계에서 두 로봇이 향할 곳을 정한다. None이면 지금 자리에 머문다.
     def targets(self):
         if self.phase == "search":
-            # 다음에 발견할 로봇은 방 안쪽으로, 다른 로봇은 자기 방 입구로 간다.
-            finder = self.attempt % 2
-            return [self.zones[index]["search_waypoints"][1 if index == finder else 0] for index in range(2)]
+            # 다음에 발견할 로봇은 물품 앞으로, 다른 로봇은 자기 방 입구로 간다.
+            result = [self.zones[index]["search_waypoints"][0] for index in range(2)]
+            if self.plan:
+                result[self.plan["finder"] - 1] = self.plan
+            return result
         if self.phase == "returning":
             return self.docks
         result = [None, None]
         if self.phase in {"pickup", "escort"}:
             # 발견한 로봇은 현장에 남고 다른 로봇만 대기 지점과 도착 지점으로 간다.
             result[2 - self.finder] = (self.wait_pose if self.phase == "pickup"
-                                       else self.zones[self.finder - 1]["safe_arrival_pose"])
+                                       else next(zone["safe_arrival_pose"] for zone in self.zones
+                                                 if zone["zone_id"] == self.plan["zone_id"]))
         return result
 
     # 직전 위치에서 목적지까지 단계가 끝나는 시각에 맞춰 직선으로 옮긴다. 실제 주행 경로가 아니다.
@@ -227,7 +284,7 @@ class CoordinatorFixture:
             "pickup": ("FC-07", "안내 로봇이 대기 지점으로 이동 중입니다."),
             "departure": ("FC-07", "안내 로봇이 도착했습니다. 출발을 확인해 주세요."),
             "escort": ("FC-07", "안내 중입니다."),
-            "arrived": ("FC-07", "안내를 완료했습니다."),
+            "arrived": ("FC-07", ARRIVED_MESSAGE),
             "not_found": ("FC-08", "물품을 찾지 못했습니다. 요청을 남겨 두고 다음 순찰에서 다시 찾겠습니다."),
             "returning": ("FC-09", "경로가 막혀 로봇이 대기 위치로 돌아가고 있습니다."),
             "blocked": ("FC-09", f"경로가 막혀 대기 위치로 복귀했습니다. {RETRY_QUESTION}"),
