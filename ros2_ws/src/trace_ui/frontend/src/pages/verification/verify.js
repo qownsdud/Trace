@@ -9,7 +9,8 @@ let map;
 let current = null;
 let connected = false;
 let busy = false;
-let token = ""; // 직원 화면을 열 때 로그인해 받는다
+let token = "";      // 관리자 표. 직원 화면을 열 때 로그인해 받는다
+let staffToken = ""; // 신고 목록을 읽을 직원 표
 let socket;
 
 // 명령 응답과 관제 상태는 별도로 표시한다.
@@ -19,8 +20,8 @@ function reply(message, error = false) {
 }
 
 // 브라우저는 현재 서버의 REST와 WebSocket으로만 접근한다.
-async function api(path, body) {
-  const auth = token ? {Authorization: "Bearer " + token} : {};
+async function api(path, body, key = token) {
+  const auth = key ? {Authorization: "Bearer " + key} : {};
   const options = body === undefined ? {headers: auth} : {
     method: "POST",
     headers: {"Content-Type": "application/json", ...auth},
@@ -166,7 +167,7 @@ function connect() {
 
 // 직원 화면에서 DB에 저장된 신고를 다시 조회한다.
 async function showReports() {
-  const reports = await api("/api/reports");
+  const reports = await api("/api/reports", undefined, staffToken);
   element("reports").replaceChildren(...reports.map((report) => {
     const line = document.createElement("li");
     line.textContent = [report.query_text, report.lost_place, report.receipt_no, report.mission_id || "미션 미연결"].join(" · ");
@@ -208,7 +209,10 @@ element("show-user").onclick = () => setView(false);
 // 직원 기능은 이 화면에서도 로그인해야 쓸 수 있다.
 element("show-staff").onclick = async () => {
   if (!token) {
-    token = await (await import("/static/api/login.js")).login();
+    // 이 검증 화면은 직원과 관리자 기능을 한곳에 모아 두어 두 번 로그인한다.
+    const {login} = await import("/static/api/login.js");
+    staffToken = await login("staff");
+    token = await login("admin");
     if (connected) socket.send(token);
   }
   setView(true);

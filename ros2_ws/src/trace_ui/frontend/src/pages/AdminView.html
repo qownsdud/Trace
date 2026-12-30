@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TRACE | 관리자 화면</title>
+<link rel="stylesheet" href="/static/pages/style.css">
+<script type="module" src="/static/pages/AdminView.js"></script>
+</head>
+<body>
+<header>
+  <strong>TRACE</strong>
+  <nav aria-label="화면 선택"><a href="/admin" aria-current="page">로봇 관리자</a></nav>
+  <span id="connection" role="status">연결 대기</span>
+</header>
+<main>
+  <!-- 로봇 유지보수 담당자용. 신고 내용과 연락처는 직원 화면에만 둔다. -->
+  <section id="status" class="card status" aria-live="polite">
+    <b id="stage">연결 중</b><p><span id="message">탐색 상태를 기다리고 있습니다.</span><small id="mission"></small></p>
+  </section>
+  <p id="guard" class="card notice" role="status" hidden>현장 로봇이 물건을 확인하지 못하고 있습니다. 가림이나 인식 실패일 수 있으며 안내는 계속 진행합니다.</p>
+  <div class="columns">
+    <div class="stack">
+      <section class="card">
+        <h2>로봇 상태</h2>
+        <div id="robots" class="robots"></div>
+        <p id="system" class="hint"></p>
+      </section>
+      <section class="card">
+        <h2>미션 제어</h2>
+        <label for="reason">사유 (선택)</label>
+        <input id="reason" maxlength="200" placeholder="예) 통신 회복 확인">
+        <div id="controls" class="actions">
+          <button type="button" data-command="RESUME" class="primary">재개</button>
+          <button type="button" data-command="ABORT" class="danger">중단</button>
+          <button type="button" data-command="FINISH">종료</button>
+        </div>
+        <p id="reply" role="status"></p>
+      </section>
+    </div>
+    <section class="card" aria-label="지도">
+      <h2>탐색 지도</h2>
+      <p class="route-text">탐색 순서 <b id="route">진행 중인 탐색 없음</b></p>
+      <p id="route-info" class="hint"></p>
+      <div id="map" class="map"></div>
+      <p class="hint">R1, R2는 로봇, 주황색 점은 순찰에서 본 물품입니다. 번호는 탐색 순서이고, 흰색 번호는 고객이 고르지 않아 뒤에 붙인 구역입니다. 선은 순서를 보여 주는 예상 경로이며 실제 주행 경로와 다를 수 있습니다.</p>
+    </section>
+  </div>
+  <section class="card">
+    <div class="head"><h2>순찰 관측 기록</h2>
+      <input id="words" type="search" maxlength="100" placeholder="영문 물품명" aria-label="영문 물품명 검색">
+      <select id="zone" aria-label="구역"><option value="">전체 구역</option></select></div>
+    <div class="scroll"><table><thead><tr><th>사진<th>물품<th>구역<th>위치 (m)<th>마지막 관측<th>횟수<th>로봇</tr></thead><tbody id="observations"></tbody></table></div>
+  </section>
+</main>
+</body>
+</html>

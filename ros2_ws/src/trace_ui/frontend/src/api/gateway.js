@@ -1,11 +1,11 @@
-// 이용객·직원 화면이 함께 쓰는 Gateway 통신과 지도 표시.
+// 이용객·직원·관리자 화면이 함께 쓰는 Gateway 통신과 지도 표시.
 
 export const byId = (id) => document.getElementById(id);
 // 번호의 뜻은 MissionUiState.msg의 ROLE_*, SystemHealth.msg의 SEVERITY_*와 같다.
 export const ROLES = ["대기", "순찰", "탐색", "현장 관찰", "안내"];
 export const SEVERITIES = ["정상", "경고", "중대 장애", "상태 미수신"];
 
-// 로그인한 직원의 임시 표. 이 변수에만 두므로 새로고침하면 사라진다.
+// 로그인한 직원이나 관리자의 임시 표. 이 변수에만 두므로 새로고침하면 사라진다.
 let token = "";
 export const setToken = (value) => { token = value; };
 const headers = (extra) => token ? {...extra, Authorization: `Bearer ${token}`} : extra;
@@ -52,13 +52,13 @@ export function connectStatus(onFrame, onConnection) {
     if (token) socket.send(token);
     onConnection(true);
   };
-  let staff = false;
+  let role = "";
   socket.onmessage = (event) => {
     const frame = JSON.parse(event.data);
-    checkLogin(frame.type === "login_required" || (staff && !frame.staff));
-    staff = frame.staff;
-    // 직원 화면은 로그인이 확인된 상태만 표시한다.
-    if (frame.type === "status" && (staff || !token)) onFrame(frame);
+    checkLogin(frame.type === "login_required" || (role && !frame.role));
+    role = frame.role;
+    // 직원·관리자 화면은 로그인이 확인된 상태만 표시한다.
+    if (frame.type === "status" && (role || !token)) onFrame(frame);
   };
   socket.onclose = () => {
     onConnection(false);
@@ -175,4 +175,32 @@ export function robotMarkers(mission) {
     // 아직 위치를 받지 못한 PoseStamped는 frame_id가 비어 있다.
     return pose?.header.frame_id ? [{position: pose.pose.position, text: `R${number}`, style: `r${number}`}] : [];
   });
+}
+
+export const shortTime = (value) => new Date(value).toLocaleString("ko-KR",
+  {month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit"});
+
+// 목록에 넣을 작은 사진을 만든다. 사진이 없으면 글자를 돌려준다.
+export function thumbnail(uri, name) {
+  if (!uri) return "없음";
+  const image = make("img");
+  image.alt = name;
+  staffPhoto(uri).then((url) => { image.src = url; }).catch(() => {});
+  return image;
+}
+
+// 한 표의 내용을 바꾼다. 값은 글자 또는 만들어 둔 요소이고, wide는 줄을 바꿔 넓게 쓸 칸의 순서이다.
+export function fill(id, rows, empty, wide = 0) {
+  const body = byId(id);
+  body.replaceChildren();
+  for (const values of rows) {
+    const row = body.insertRow();
+    for (const value of values) row.insertCell().append(value);
+    row.cells[wide].className = "long";
+  }
+  if (!rows.length) {
+    const cell = body.insertRow().insertCell();
+    cell.colSpan = 10;
+    cell.textContent = empty;
+  }
 }

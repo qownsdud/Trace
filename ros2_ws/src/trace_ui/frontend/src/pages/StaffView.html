@@ -14,37 +14,17 @@
   <span id="connection" role="status">연결 대기</span>
 </header>
 <main>
+  <!-- 공항 직원용. 로봇 상태와 제어는 관리자 화면에만 둔다. -->
   <section id="status" class="card status" aria-live="polite">
-    <b id="stage">연결 중</b><p><span id="message">탐색 상태를 기다리고 있습니다.</span><small id="mission"></small></p>
+    <b id="stage">연결 중</b><p><span id="message">탐색 상태를 기다리고 있습니다.</span></p>
   </section>
-  <p id="guard" class="card notice" role="status" hidden>현장 로봇이 물건을 확인하지 못하고 있습니다. 가림이나 인식 실패일 수 있으며 안내는 계속 진행합니다.</p>
+  <section id="ending" class="card notice" hidden>
+    <p>이용객의 답을 기다리고 있습니다. 이용객이 답하지 않고 떠났다면 요청을 마쳐 주세요. 그래야 다음 신고를 받을 수 있습니다.</p>
+    <button id="finish" type="button">요청 마치기</button>
+  </section>
+  <p id="reply" role="status"></p>
   <div class="columns">
     <div class="stack">
-      <section class="card">
-        <h2>로봇 상태</h2>
-        <div id="robots" class="robots"></div>
-        <p id="system" class="hint"></p>
-      </section>
-      <section class="card">
-        <h2>미션 제어</h2>
-        <label for="reason">사유 (선택)</label>
-        <input id="reason" maxlength="200" placeholder="예) 통신 회복 확인">
-        <div id="controls" class="actions">
-          <button type="button" data-command="RESUME" class="primary">재개</button>
-          <button type="button" data-command="ABORT" class="danger">중단</button>
-          <button type="button" data-command="FINISH">종료</button>
-        </div>
-        <p id="reply" role="status"></p>
-      </section>
-    </div>
-    <section class="card" aria-label="지도">
-      <h2>탐색 지도</h2>
-      <p class="route-text">탐색 순서 <b id="route">진행 중인 탐색 없음</b></p>
-      <p id="route-info" class="hint"></p>
-      <div id="map" class="map"></div>
-      <p class="hint">R1, R2는 로봇, 주황색 점은 순찰에서 본 물품입니다. 번호는 탐색 순서이고, 흰색 번호는 고객이 고르지 않아 뒤에 붙인 구역입니다. 선은 순서를 보여 주는 예상 경로이며 실제 주행 경로와 다를 수 있습니다.</p>
-    </section>
-  </div>
   <section class="card">
     <div class="head"><h2>유실물 현황</h2>
       <input id="words" type="search" maxlength="100" placeholder="물품명이나 장소" aria-label="물품명이나 장소 검색">
@@ -66,13 +46,20 @@
       <p id="item-reply" role="status"></p>
     </form>
   </section>
+    </div>
+    <section class="card" aria-label="지도">
+      <h2>로봇이 발견한 위치</h2>
+      <div id="map" class="map"></div>
+      <p class="hint">주황색 점은 로봇이 발견한 물품의 위치입니다.</p>
+    </section>
+  </div>
   <section class="card">
     <h2>미해결 요청</h2>
     <div class="scroll"><table><thead><tr><th>물품<th>구역<th>사유<th>등록<th>재탐색<th>연락처</tr></thead><tbody id="unresolved"></tbody></table></div>
   </section>
   <section class="card">
     <h2>최근 신고</h2>
-    <div class="scroll"><table><thead><tr><th>물품<th>장소<th>분실 시각<th>접수번호<th>미션<th>연락처</tr></thead><tbody id="reports"></tbody></table></div>
+    <div class="scroll"><table><thead><tr><th>물품<th>장소<th>분실 시각<th>접수번호<th>연락처</tr></thead><tbody id="reports"></tbody></table></div>
   </section>
 </main>
 </body>

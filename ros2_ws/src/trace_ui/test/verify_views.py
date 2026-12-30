@@ -13,7 +13,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from backend.contract import PHOTO  # noqa: E402
 
-SIGNUP_CODE = os.environ.get("TRACE_SIGNUP_CODE", "")  # 시험 서버와 같은 값
+# 시험 서버와 같은 값
+SIGNUP_CODE = os.environ.get("TRACE_SIGNUP_CODE", "")
+ADMIN_CODE = os.environ.get("TRACE_ADMIN_SIGNUP_CODE", "")
 WAIT = 15000  # 상태 전환을 기다리는 최대 시간(ms)
 
 
@@ -53,10 +55,10 @@ async def verify(base, folder):
         browser = await play.chromium.launch(executable_path=browser_path())
         try:
             errors = []
-            # 이용객 두 명과 직원은 저장 정보가 섞이지 않게 따로 연다.
-            contexts = [await browser.new_context(viewport={"width": 1280, "height": 900}) for _ in range(3)]
-            user, other, staff = [await context.new_page() for context in contexts]
-            for page, path in ((user, "/"), (other, "/"), (staff, "/staff")):
+            # 이용객 두 명, 직원, 관리자는 저장 정보가 섞이지 않게 따로 연다.
+            contexts = [await browser.new_context(viewport={"width": 1280, "height": 900}) for _ in range(4)]
+            user, other, staff, admin = [await context.new_page() for context in contexts]
+            for page, path in ((user, "/"), (other, "/"), (staff, "/staff"), (admin, "/admin")):
                 page.on("pageerror", lambda error: errors.append(str(error)))
                 await page.goto(base + path)
                 if path == "/staff":
@@ -94,11 +96,34 @@ async def verify(base, folder):
                     await expect(dialog).to_have_count(0)
                     print("PASS 회원가입 후 새 계정으로 로그인")
                     print("PASS 로그인 팝업이 성공할 때까지 유지")
+                elif path == "/admin":
+                    dialog = page.locator("dialog.login")
+                    # 직원 계정과 직원 인증코드로는 관리자가 될 수 없다.
+                    await page.get_by_label("아이디").fill("new-staff")
+                    await page.get_by_label("비밀번호").fill("new-pw")
+                    await page.get_by_role("button", name="로그인").click()
+                    await expect(dialog).to_contain_text("맞지 않습니다")
+                    await page.get_by_role("button", name="회원가입").click()
+                    for code, message in ((SIGNUP_CODE, "인증코드가 맞지 않습니다"), (ADMIN_CODE, "가입했습니다")):
+                        await page.get_by_label("아이디").fill("new-admin")
+                        await page.get_by_label("비밀번호", exact=True).fill("new-pw")
+                        await page.get_by_label("비밀번호 확인").fill("new-pw")
+                        await page.get_by_label("인증코드").fill(code)
+                        await page.get_by_role("button", name="가입하기").click()
+                        await expect(dialog).to_contain_text(message)
+                    await sign_in(page)
+                    await expect(dialog).to_have_count(0)
+                    print("PASS 직원 계정·코드로 관리자 화면 접근 거절")
                 await expect(page.locator("#connection")).to_have_text("실시간 연결")
-                # 로봇 위치는 직원에게만 보여 준다.
+                # 로봇 위치는 관리자에게만 보여 준다.
                 await expect(page.locator(".zone-name")).to_have_count(4)
-                await expect(page.locator(".marker.bot")).to_have_count(2 if path == "/staff" else 0)
-            print("PASS 두 화면 연결, 로봇 위치는 직원 화면에만 표시")
+                await expect(page.locator(".marker.bot")).to_have_count(2 if path == "/admin" else 0)
+            # 직원 화면에는 로봇 상태와 제어가, 관리자 화면에는 신고와 연락처가 없어야 한다.
+            for name in ("#robots", "#controls", "#route", "#reason"):
+                await expect(staff.locator(name)).to_have_count(0)
+            for name in ("#items", "#item-form", "#unresolved", "#reports"):
+                await expect(admin.locator(name)).to_have_count(0)
+            print("PASS 세 화면 연결, 직원과 관리자 기능 분리")
 
             await expect(staff.locator("#items tr")).to_have_count(3)
             await expect(staff.locator(".marker.item")).to_have_count(3)
@@ -106,8 +131,12 @@ async def verify(base, folder):
             await expect(staff.locator("#items tr")).to_have_count(1)
             await staff.locator("#words").fill("")
             await expect(staff.locator("#items tr")).to_have_count(3)
-            await expect(staff.locator("#controls button:enabled")).to_have_count(0)
-            print("PASS 순찰 관측 목록과 검색")
+            await expect(admin.locator("#controls button:enabled")).to_have_count(0)
+            await expect(admin.locator("#observations tr")).to_have_count(3)
+            await admin.locator("#words").fill("laptop")
+            await expect(admin.locator("#observations tr")).to_have_count(1)
+            await admin.locator("#words").fill("")
+            print("PASS 유실물 현황과 순찰 관측 검색")
 
             await user.get_by_label("물건 종류").fill("123")
             await user.get_by_label("탐색 구역 A").check()
@@ -146,24 +175,25 @@ async def verify(base, folder):
             print("PASS 좌표의 구역 판정과 방문 순서")
 
             await report(user, "흰 키링")
-            await expect(staff.locator("#stage")).to_have_text("FC-09", timeout=WAIT)
-            await expect(staff.locator("#robots")).to_contain_text("ERR_COMM_LOST")
-            await expect(staff.locator("#route")).to_have_text("(A, B, D, C)")
-            await expect(staff.locator("#route-info")).to_contain_text("고객 방문 순서 A → B")
-            await expect(staff.locator(".marker.stop")).to_have_text(["1", "2", "3", "4"])
-            await expect(staff.locator(".marker.stop.added")).to_have_count(2)
-            await expect(staff.locator("polyline.route")).to_have_count(1)
-            await staff.reload()
-            await expect(staff.locator("dialog.login")).to_be_visible()
-            await sign_in(staff)
-            await expect(staff.locator("#route")).to_have_text("(A, B, D, C)")
-            print("PASS 직원 지도에 탐색 순서 표시, 새로고침 후 유지")
-            await shot(staff, "2_staff_fault")
-            await staff.get_by_role("button", name="재개").click()
-            await expect(staff.locator("#reply")).to_contain_text("사용할 수 없는 명령")
-            await expect(staff.locator("#message")).to_contain_text("회복", timeout=WAIT)
-            await staff.get_by_role("button", name="재개").click()
-            await expect(staff.locator("#reply")).to_contain_text("처리했습니다")
+            await expect(admin.locator("#stage")).to_have_text("FC-09", timeout=WAIT)
+            await expect(admin.locator("#robots")).to_contain_text("ERR_COMM_LOST")
+            await expect(admin.locator("#route")).to_have_text("(A, B, D, C)")
+            await expect(admin.locator("#route-info")).to_contain_text("고객 방문 순서 A → B")
+            await expect(admin.locator(".marker.stop")).to_have_text(["1", "2", "3", "4"])
+            await expect(admin.locator(".marker.stop.added")).to_have_count(2)
+            await expect(admin.locator("polyline.route")).to_have_count(1)
+            await expect(staff.locator("#stage")).to_have_text("로봇 점검 중")
+            await admin.reload()
+            await expect(admin.locator("dialog.login")).to_be_visible()
+            await sign_in(admin)
+            await expect(admin.locator("#route")).to_have_text("(A, B, D, C)")
+            print("PASS 관리자 지도에 탐색 순서 표시, 새로고침 후 유지")
+            await shot(admin, "2_admin_fault")
+            await admin.get_by_role("button", name="재개").click()
+            await expect(admin.locator("#reply")).to_contain_text("사용할 수 없는 명령")
+            await expect(admin.locator("#message")).to_contain_text("회복", timeout=WAIT)
+            await admin.get_by_role("button", name="재개").click()
+            await expect(admin.locator("#reply")).to_contain_text("처리했습니다")
             print("PASS 오류 표시, 회복 전 재개 거절, 회복 후 재개")
 
             await expect(user.locator("#candidate")).to_be_visible(timeout=WAIT)
@@ -200,8 +230,8 @@ async def verify(base, folder):
 
             await user.get_by_role("button", name="맞아요").click()
             await expect(user.locator("#departure")).to_be_visible(timeout=WAIT)
-            await expect(staff.locator("#robots .r1")).to_contain_text("안내")
-            await expect(staff.locator("#robots .r2")).to_contain_text("현장 관찰")
+            await expect(admin.locator("#robots .r1")).to_contain_text("안내")
+            await expect(admin.locator("#robots .r2")).to_contain_text("현장 관찰")
             await shot(user, "4_user_departure")
             await user.get_by_role("button", name="출발 확인").click()
             await expect(user.locator("#message")).to_have_text("안내를 완료했습니다.", timeout=WAIT)
@@ -217,14 +247,15 @@ async def verify(base, folder):
             print("PASS 역할 표시, 출발 확인, 안내 완료, 찾은 물품 DB 삭제, 바로 새 신고 가능")
 
             await report(user, "미발견 확인")
-            await expect(staff.locator("#stage")).to_have_text("FC-09", timeout=WAIT)
-            await expect(staff.locator("#message")).to_contain_text("회복", timeout=WAIT)
-            await staff.get_by_role("button", name="재개").click()
+            await expect(admin.locator("#stage")).to_have_text("FC-09", timeout=WAIT)
+            await expect(admin.locator("#message")).to_contain_text("회복", timeout=WAIT)
+            await admin.get_by_role("button", name="재개").click()
             for _ in range(2):
                 await expect(user.locator("#candidate")).to_be_visible(timeout=WAIT)
                 await user.get_by_role("button", name="아니요").click()
                 await expect(user.locator("#candidate")).to_be_hidden()
             await expect(user.locator("#message")).to_contain_text("찾지 못했습니다", timeout=WAIT)
+            await expect(staff.locator("#ending")).to_be_visible()
             await expect(staff.locator("#unresolved")).to_contain_text("미발견 확인")
             # 연락처 팝업: Esc와 새로고침에도 남아 있고, 숫자만 입력해도 -가 붙는다.
             popup, phone, dial = user.locator("#contact"), user.locator("#phone"), user.locator("#dial")
@@ -266,9 +297,9 @@ async def verify(base, folder):
             await expect(staff.locator("#reports")).to_contain_text("+82 10-9234-5678")
             print("PASS 미발견 연락처 팝업, 자동 형식, 국가번호, 직원 화면 표시")
             await expect(user.locator("#submit")).to_be_enabled()
-            await expect(staff.locator("#mission")).to_have_text("진행 중인 미션 없음")
-            await expect(staff.locator("#route")).to_have_text("진행 중인 탐색 없음")
-            await expect(staff.locator(".marker.stop")).to_have_count(0)
+            await expect(admin.locator("#mission")).to_have_text("진행 중인 미션 없음")
+            await expect(admin.locator("#route")).to_have_text("진행 중인 탐색 없음")
+            await expect(admin.locator(".marker.stop")).to_have_count(0)
             await expect(staff.locator("#unresolved")).to_contain_text("미발견 확인")
             await shot(staff, "6_staff_unresolved")
             print("PASS 미발견 안내와 종료 후 미해결 요청 유지")
@@ -277,9 +308,9 @@ async def verify(base, folder):
             await user.get_by_label("물건 종류").fill("우산")
             await user.get_by_label("탐색 구역 A").check()
             await user.locator("#submit").click()
-            await expect(staff.locator("#message")).to_contain_text("회복", timeout=WAIT)
-            await staff.get_by_role("button", name="재개").click()
-            await expect(staff.locator("#message")).to_contain_text("찾지 못했습니다", timeout=WAIT)
+            await expect(admin.locator("#message")).to_contain_text("회복", timeout=WAIT)
+            await admin.get_by_role("button", name="재개").click()
+            await expect(admin.locator("#message")).to_contain_text("찾지 못했습니다", timeout=WAIT)
             await expect(popup).to_be_visible()
             await expect(phone).to_have_value("")
             await user.set_viewport_size({"width": 390, "height": 844})
@@ -292,12 +323,12 @@ async def verify(base, folder):
             print("PASS 연락처 없이 마치기")
 
             await report(user, "중단 확인")
-            staff.once("dialog", lambda dialog: asyncio.ensure_future(dialog.accept()))
-            await staff.get_by_role("button", name="중단").click()
+            admin.once("dialog", lambda dialog: asyncio.ensure_future(dialog.accept()))
+            await admin.get_by_role("button", name="중단").click()
             await expect(staff.locator("#unresolved")).to_contain_text("중단 확인")
-            await expect(staff.get_by_role("button", name="중단")).to_be_disabled()
-            await staff.get_by_role("button", name="종료").click()
-            await expect(staff.locator("#mission")).to_have_text("진행 중인 미션 없음")
+            await expect(admin.get_by_role("button", name="중단")).to_be_disabled()
+            await admin.get_by_role("button", name="종료").click()
+            await expect(admin.locator("#mission")).to_have_text("진행 중인 미션 없음")
             await expect(user.locator("#message")).to_have_text("요청이 종료되었습니다.")
 
             # 습득물 등록: 사진과 함께 저장되고 로봇 발견 물품과 구분된다.
@@ -318,9 +349,25 @@ async def verify(base, folder):
             await staff.locator("#source").select_option("")
             await shot(staff, "14_staff_items")
             print("PASS 습득물 등록, 사진, 직원 등록과 로봇 발견 구분")
-            print("PASS 직원 중단")
+            print("PASS 관리자 중단")
 
-            for page in (user, staff):
+            # 이용객이 결과에 답하지 않고 떠나면 직원이 요청을 마친다.
+            await user.get_by_role("button", name="처음 화면으로").click()
+            await user.get_by_label("물건 종류").fill("우산")
+            await user.get_by_label("탐색 구역 A").check()
+            await user.locator("#submit").click()
+            await expect(staff.locator("#ending")).to_be_hidden()
+            await expect(admin.locator("#message")).to_contain_text("회복", timeout=WAIT)
+            await admin.get_by_role("button", name="재개").click()
+            await expect(staff.locator("#ending")).to_be_visible(timeout=WAIT)
+            await shot(staff, "17_staff_ending")
+            staff.once("dialog", lambda dialog: asyncio.ensure_future(dialog.accept()))
+            await staff.get_by_role("button", name="요청 마치기").click()
+            await expect(staff.locator("#stage")).to_have_text("대기")
+            await expect(user.locator("#contact")).to_be_hidden()
+            print("PASS 직원의 요청 마치기")
+
+            for page in (user, staff, admin):
                 await page.set_viewport_size({"width": 390, "height": 844})
                 assert await page.evaluate("document.documentElement.scrollWidth <= innerWidth"), "가로 넘침"
             await shot(user, "7_user_mobile")

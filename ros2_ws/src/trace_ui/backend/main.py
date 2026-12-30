@@ -19,7 +19,7 @@ from PIL import Image, ImageOps
 from pydantic import AwareDatetime, BaseModel, Field, FiniteFloat, StringConstraints
 import yaml
 
-from .accounts import AccountStore, Sessions, account_path, check_code, signup_open
+from .accounts import ROLE_NAMES, AccountStore, Sessions, account_path, check_code, signup_open
 from .route import RoutePlanner, visited_zones, zone_at
 from .contract import (ABORTED, BRINGUP, COMMANDS, COMPLETED, MAX_BLOCKED_RETRIES, NOT_FOUND, load_zones,
                        pose_stamped)
@@ -83,12 +83,14 @@ class ControlRequest(BaseModel):
 
 # 관리자 로그인 입력이다.
 class LoginRequest(BaseModel):
+    role: Literal["staff", "admin"]
     login_id: str = Field(max_length=50)
     password: str = Field(max_length=128)
 
 
 # 관리자 회원가입 입력이다. 비밀번호 확인은 화면에서 비교한다.
 class SignupRequest(BaseModel):
+    role: Literal["staff", "admin"]
     login_id: str = Field(min_length=1, max_length=50, pattern=r"^\S+$")
     password: str = Field(min_length=1, max_length=128)
     code: str = Field(max_length=50)
@@ -111,7 +113,7 @@ class Snapshots:
         self.contacts = 0   # 연락처를 저장한 횟수. 직원 화면이 목록을 다시 읽을 때를 알려 준다.
         self.current = ""   # 마지막으로 진행한 미션 ID
         self.results = {}   # 끝난 미션의 결과. 관제가 대기로 돌아가며 값을 비워도 화면에 보여 준다.
-        self.stopped = {}   # 이 Gateway로 중단한 미션 ID와 명령한 쪽("staff", "customer")
+        self.stopped = {}   # 이 Gateway로 중단한 미션 ID와 명령한 쪽("admin", "customer")
 
     # 사진 바이트는 파일 한 개로 저장하고 브라우저에는 URL만 전달한다.
     def on_mission(self, value):
@@ -181,20 +183,21 @@ class Snapshots:
 
     # 두 브리지 모드가 공통으로 쓰는 WebSocket 응답이다.
     # 로그인하지 않은 화면에는 로봇 위치·역할, 장애 정보, 탐색 순서를 보내지 않는다.
-    def payload(self, staff=False):
+    # 로봇 위치·역할, 장애, 탐색 순서는 관리자에게만 보낸다. 직원에게는 목록을 다시 읽을 때를 함께 알린다.
+    def payload(self, role=""):
         result = self.result(self.current)
         mission = self.mission
         if mission:
             running = result and mission["mission_id"] == self.current
             mission = {**mission, "outcome": result["outcome"] if running else ""}
-        if not staff:
+        if role != "admin":
             mission = mission and {name: value for name, value in mission.items()
                                    if not name.startswith(("robot1_", "robot2_"))}
-            return {"type": "status", "staff": False, "transport": self.mode, "mission": mission,
-                    "result": result, "health": {}, "route": None}
+            return {"type": "status", "role": role, "transport": self.mode, "mission": mission,
+                    "result": result, "health": {}, "route": None, "contacts": self.contacts if role else 0}
         # 순서는 그 미션이 진행 중일 때만 보낸다.
         current = self.route and self.mission and self.route["mission_id"] == self.mission["mission_id"]
-        return {"type": "status", "staff": True, "transport": self.mode, "mission": mission,
+        return {"type": "status", "role": role, "transport": self.mode, "mission": mission,
                 "result": result, "health": self.health, "contacts": self.contacts,
                 "route": self.route if current else None}
 
@@ -264,43 +267,54 @@ async def service(name, values):
         raise HTTPException(504, "관제 서비스 응답 시간이 초과됐습니다.") from error
 
 
-# Authorization 헤더의 임시 표로 로그인한 직원인지 확인한다.
-def is_staff(authorization: Annotated[str, Header()] = ""):
-    return app.state.sessions.valid(authorization.removeprefix("Bearer "))
+# Authorization 헤더의 임시 표로 로그인한 역할을 확인한다.
+def current_role(authorization: Annotated[str, Header()] = ""):
+    return app.state.sessions.role(authorization.removeprefix("Bearer "))
 
 
-Staff = Annotated[bool, Depends(is_staff)]
+Role = Annotated[str, Depends(current_role)]
 
 
-def staff_only(staff: Staff):
-    if not staff:
-        raise HTTPException(401, "직원 로그인이 필요합니다.")
+# 로그인하지 않았으면 401, 다른 역할로 로그인했으면 403으로 막는다.
+def require(role, *allowed):
+    if role in allowed:
+        return
+    names = "·".join(ROLE_NAMES[name] for name in allowed)
+    raise HTTPException(403 if role else 401, f"{names} 로그인이 필요합니다.")
+
+
+def staff_only(role: Role):
+    require(role, "staff")
+
+
+def admin_only(role: Role):
+    require(role, "admin")
 
 
 # 맞는 계정이면 이 화면에서만 쓸 임시 표를 준다.
 @app.post("/api/login")
 def login(request: LoginRequest):
     accounts = app.state.accounts
-    if accounts.check(request.login_id, request.password):
-        return {"token": app.state.sessions.open()}
-    if not accounts.ids():
-        raise HTTPException(401, "등록된 관리자 계정이 없습니다. 회원가입을 먼저 해 주세요.")
+    if accounts.check(request.role, request.login_id, request.password):
+        return {"token": app.state.sessions.open(request.role)}
+    if not accounts.ids(request.role):
+        raise HTTPException(401, f"등록된 {ROLE_NAMES[request.role]} 계정이 없습니다. 회원가입을 먼저 해 주세요.")
     raise HTTPException(401, "아이디 또는 비밀번호가 맞지 않습니다.")
 
 
-# 인증코드가 맞을 때만 새 관리자 계정을 만든다.
+# 역할별 인증코드가 맞을 때만 그 역할의 새 계정을 만든다.
 @app.post("/api/signup")
 def signup(request: SignupRequest):
-    if not signup_open():
+    if not signup_open(request.role):
         raise HTTPException(503, "서버에 인증코드가 설정되지 않아 회원가입을 할 수 없습니다. 서버 담당자에게 문의해 주세요.")
-    if not check_code(request.code):
+    if not check_code(request.role, request.code):
         raise HTTPException(403, "인증코드가 맞지 않습니다.")
-    if not app.state.accounts.create(request.login_id, request.password):
+    if not app.state.accounts.create(request.role, request.login_id, request.password):
         raise HTTPException(409, "이미 사용 중인 아이디입니다.")
     return {"login_id": request.login_id}
 
 
-# 이용객 화면과 직원 화면을 주소로 나눈다.
+# 이용객, 공항 직원, 로봇 관리자 화면을 주소로 나눈다.
 @app.get("/", include_in_schema=False)
 def user_view():
     return FileResponse(FRONTEND / "pages/UserView.html")
@@ -309,6 +323,11 @@ def user_view():
 @app.get("/staff", include_in_schema=False)
 def staff_view():
     return FileResponse(FRONTEND / "pages/StaffView.html")
+
+
+@app.get("/admin", include_in_schema=False)
+def admin_view():
+    return FileResponse(FRONTEND / "pages/AdminView.html")
 
 
 # 기존 Gateway 검증 화면은 비교할 수 있게 남겨 둔다.
@@ -339,7 +358,7 @@ def reports():
 
 
 # 순찰 관측과 미해결 요청은 조회만 제공한다. 등록과 변경은 관제가 한다.
-@app.get("/api/observations", dependencies=[Depends(staff_only)])
+@app.get("/api/observations", dependencies=[Depends(admin_only)])
 def observations(words: str = Query(default="", max_length=100), zone_id: str | None = None):
     return app.state.patrol.find_observations(words, zone_id)
 
@@ -455,7 +474,8 @@ def contact(mission_id: Text, request: ContactRequest):
 
 
 # 로그인하지 않은 이용객은 화면에서 질문을 받은 때에 그 답에 해당하는 명령만 보낼 수 있다.
-# 재개는 통신·위치 장애를 확인한 직원만 할 수 있다.
+# 이용객이 답하지 않고 떠나면 공항 직원이 같은 답을 대신 보낼 수 있다.
+# 재개와 진행 중인 미션의 중단은 로봇 관리자만 할 수 있다.
 def customer_commands(mission_id):
     status = app.state.status
     if not status.mission or status.mission["mission_id"] != mission_id:
@@ -468,14 +488,14 @@ def customer_commands(mission_id):
 
 
 @app.post("/api/missions/{mission_id}/control")
-async def control(mission_id: Text, request: ControlRequest, staff: Staff):
-    if not staff and request.command not in customer_commands(mission_id):
-        raise HTTPException(401, "직원 로그인이 필요합니다.")
+async def control(mission_id: Text, request: ControlRequest, role: Role):
+    if request.command not in customer_commands(mission_id):
+        require(role, "admin")
     stopped = app.state.status.stopped
     first = request.command == "ABORT" and mission_id not in stopped
     # 응답보다 상태가 먼저 올 수 있으므로 보내기 전에 기록하고, 거절되면 지운다.
     if first:
-        stopped[mission_id] = "staff" if staff else "customer"
+        stopped[mission_id] = "admin" if role == "admin" else "customer"
     result = await service("control", {"mission_id": mission_id, "command": COMMANDS[request.command],
                                        "reason": request.reason})
     if first and not result["success"]:
@@ -485,10 +505,12 @@ async def control(mission_id: Text, request: ControlRequest, staff: Staff):
 
 # 사용자 입력을 식별자로 제한하고 이미 저장된 JPEG만 전달한다.
 @app.get("/snapshots/{mission_id}/{filename}")
-def snapshot(mission_id: str, filename: str, staff: Staff):
-    # 순찰·습득물 사진은 직원만 본다. 후보 사진은 이용객이 확인해야 하므로 미션 ID를 아는 화면에 보여 준다.
-    if mission_id in ("patrol", "items"):
-        staff_only(staff)
+def snapshot(mission_id: str, filename: str, role: Role):
+    # 습득물 사진은 직원만, 순찰 사진은 직원과 관리자가 본다. 후보 사진은 이용객이 확인해야 하므로 미션 ID를 아는 화면에 보여 준다.
+    if mission_id == "items":
+        require(role, "staff")
+    elif mission_id == "patrol":
+        require(role, "staff", "admin")
     if not (ID.fullmatch(mission_id) and filename.endswith(".jpg") and ID.fullmatch(filename[:-4])):
         raise HTTPException(404)
     path = app.state.status.folder / mission_id / filename
@@ -500,7 +522,7 @@ def snapshot(mission_id: str, filename: str, staff: Staff):
 # 연결 직후 최신 상태를 전송하고, 이후에는 상태 갱신을 기다린다.
 @app.websocket("/ws/status")
 async def status(websocket: WebSocket):
-    # 브라우저 WebSocket에는 헤더를 넣을 수 없어 직원 화면은 연결 뒤 첫 메시지로 임시 표를 보낸다.
+    # 브라우저 WebSocket에는 헤더를 넣을 수 없어 직원·관리자 화면은 연결 뒤 첫 메시지로 임시 표를 보낸다.
     await websocket.accept()
     token = ""
     cache = app.state.status
@@ -517,14 +539,14 @@ async def status(websocket: WebSocket):
                 if message["type"] == "websocket.disconnect":
                     break
                 token = message.get("text") or ""
-                if not app.state.sessions.valid(token):
+                if not app.state.sessions.role(token):
                     await websocket.send_json({"type": "login_required"})
                 receive = asyncio.create_task(websocket.receive())
                 signal.set()
             if update not in done:
                 await update
             signal.clear()
-            await websocket.send_json(cache.payload(app.state.sessions.valid(token)))
+            await websocket.send_json(cache.payload(app.state.sessions.role(token)))
             update = asyncio.create_task(signal.wait())
     except (WebSocketDisconnect, OSError):
         pass

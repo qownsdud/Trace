@@ -1,18 +1,18 @@
-// 관리자 로그인·회원가입 팝업. 로그인에 성공할 때까지 닫히지 않고, 성공하면 임시 표를 돌려준다.
+// 직원·관리자 로그인·회원가입 팝업. 로그인에 성공할 때까지 닫히지 않고, 성공하면 임시 표를 돌려준다.
 // 표를 브라우저에 저장하지 않으므로 화면을 열거나 새로고침할 때마다 다시 나타난다.
-const LOGIN = `<form autocomplete="off">
-  <h2 id="login-title">관리자 로그인</h2>
-  <p>직원 화면은 로그인한 뒤 사용할 수 있습니다.</p>
+const NAMES = {staff: "직원", admin: "관리자"};
+const loginForm = (name) => `<form autocomplete="off">
+  <h2 id="login-title">${name} 로그인</h2>
+  <p>${name} 화면은 로그인한 뒤 사용할 수 있습니다.</p>
   <label for="login-id">아이디</label><input id="login-id" name="login_id" maxlength="50" autocomplete="off" required>
   <label for="login-password">비밀번호</label><input id="login-password" name="password" type="password" maxlength="128" autocomplete="off" required>
   <p class="login-message" role="alert"></p>
   <button>로그인</button>
   <button type="button" class="switch-form">회원가입</button>
-  <a href="/">이용객 화면으로</a>
 </form>`;
-const SIGNUP = `<form autocomplete="off">
-  <h2 id="login-title">관리자 회원가입</h2>
-  <p>인증코드를 아는 직원만 가입할 수 있습니다.</p>
+const signupForm = (name) => `<form autocomplete="off">
+  <h2 id="login-title">${name} 회원가입</h2>
+  <p>${name} 인증코드를 아는 사람만 가입할 수 있습니다.</p>
   <label for="login-id">아이디</label><input id="login-id" name="login_id" maxlength="50" pattern="\\S+" title="띄어쓰기 없이 입력해 주세요." autocomplete="off" required>
   <label for="login-password">비밀번호</label><input id="login-password" name="password" type="password" maxlength="128" autocomplete="new-password" required>
   <label for="login-confirm">비밀번호 확인</label><input id="login-confirm" name="confirm" type="password" maxlength="128" autocomplete="new-password" required>
@@ -35,7 +35,8 @@ async function post(path, body) {
   return data;
 }
 
-export function login() {
+// role은 "staff"(공항 직원) 또는 "admin"(로봇 관리자)이다.
+export function login(role) {
   const sheet = document.createElement("link");
   sheet.rel = "stylesheet";
   sheet.href = "/static/api/login.css";
@@ -50,7 +51,7 @@ export function login() {
 
   // 같은 팝업 안에서 로그인과 회원가입 입력 칸을 바꾼다.
   function show(signup, id = "", message = "") {
-    dialog.innerHTML = signup ? SIGNUP : LOGIN;
+    dialog.innerHTML = signup ? signupForm(NAMES[role]) : loginForm(NAMES[role]);
     const form = dialog.querySelector("form");
     const fields = form.elements;
     const button = form.querySelector("button");
@@ -72,10 +73,10 @@ export function login() {
       tell("");
       try {
         if (signup) {
-          await post("/api/signup", {login_id: loginId, password, code: fields.code.value});
+          await post("/api/signup", {role, login_id: loginId, password, code: fields.code.value});
           if (form.isConnected) show(false, loginId, "가입했습니다. 비밀번호를 입력해 로그인해 주세요.");
         } else {
-          const data = await post("/api/login", {login_id: loginId, password});
+          const data = await post("/api/login", {role, login_id: loginId, password});
           // 기다리는 동안 회원가입으로 넘어갔으면 로그인하지 않는다.
           if (!form.isConnected) return;
           token = data.token;

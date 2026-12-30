@@ -1,8 +1,10 @@
 """Gateway API 단위테스트. 가상 관제와 임시 DB만 사용한다."""
 
 import base64
+from contextlib import closing
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
+import sqlite3
 import sys
 import time
 
@@ -13,10 +15,11 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from backend import fixture  # noqa: E402
-from backend.accounts import SIGNUP_CODE_NAME, AccountStore  # noqa: E402
+from backend.accounts import SIGNUP_CODE_NAMES, AccountStore, hash_password  # noqa: E402
 from backend.main import app  # noqa: E402
 
-SIGNUP_CODE = "test-code"  # 시험에서만 쓰는 값
+CODES = {"staff": "test-code", "admin": "test-admin-code"}  # 시험에서만 쓰는 값
+STAFF_PATHS = ("/api/items", "/api/reports", "/api/unresolved", "/snapshots/items/")
 BODY = {"item_type": "가방", "color": "검정", "features": "흰 키링",
         "selected_zones": ["zone_a", "zone_b"], "user_wait_zone_id": "wait_desk"}
 
@@ -29,20 +32,31 @@ def client(tmp_path, monkeypatch):
     monkeypatch.delenv("TRACE_FAKE_FAULT", raising=False)
     monkeypatch.delenv("TRACE_FAKE_BLOCKED", raising=False)
     monkeypatch.delenv("TRACE_PATROL_DB", raising=False)
-    monkeypatch.setenv(SIGNUP_CODE_NAME, SIGNUP_CODE)
+    for role, name in SIGNUP_CODE_NAMES.items():
+        monkeypatch.setenv(name, CODES[role])
     monkeypatch.setattr(fixture, "STEP_DELAY", 0.05)
     monkeypatch.setattr(fixture, "INTERVAL", 0.02)
     monkeypatch.setenv("TRACE_ADMIN_DB", str(tmp_path / "admin.sqlite3"))
-    AccountStore(tmp_path / "admin.sqlite3").add("tester", "test-pw")
+    for role in CODES:
+        AccountStore(tmp_path / "admin.sqlite3").add(role, "tester", "test-pw")
     with TestClient(app) as test_client:
         sign_in(test_client)
         yield test_client
 
 
-# 로그인해 받은 임시 표를 이후 요청에 붙인다.
+def token_of(client, role):
+    return client.post("/api/login", json={"role": role, "login_id": "tester", "password": "test-pw"}).json()["token"]
+
+
+# 관리자로 로그인하고, 신고·습득물 주소에는 직원 표를 대신 보낸다. 표를 빼면 두 역할 모두 로그아웃된다.
 def sign_in(client):
-    token = client.post("/api/login", json={"login_id": "tester", "password": "test-pw"}).json()["token"]
-    client.headers["Authorization"] = f"Bearer {token}"
+    staff, admin = (f"Bearer {token_of(client, role)}" for role in ("staff", "admin"))
+
+    def choose(request):
+        if request.headers.get("Authorization") == admin and request.url.path.startswith(STAFF_PATHS):
+            request.headers["Authorization"] = staff
+    client.event_hooks = {"request": [choose]}
+    client.headers["Authorization"] = admin
 
 
 # 조건에 맞는 미션 상태가 될 때까지 최대 5초 기다린다.
@@ -72,8 +86,8 @@ def answer(client, mission_id, accept, previous=None):
     return candidate
 
 
-@pytest.mark.parametrize("path", ["/", "/staff", "/verify", "/static/api/gateway.js",
-                                  "/static/pages/UserView.js", "/static/pages/StaffView.js",
+@pytest.mark.parametrize("path", ["/", "/staff", "/admin", "/verify", "/static/api/gateway.js",
+                                  "/static/pages/UserView.js", "/static/pages/StaffView.js", "/static/pages/AdminView.js",
                                   "/static/pages/style.css", "/static/api/phone.js"])
 def test_pages_are_served(client, path):
     assert client.get(path).status_code == 200
@@ -323,7 +337,7 @@ def test_works_without_monitor(client, monkeypatch):
     app.state.status.health.clear()
     mission_id = submit(client)
     answer(client, mission_id, True)
-    assert app.state.status.payload(staff=True)["health"] == {}
+    assert app.state.status.payload("admin")["health"] == {}
 
 
 # 통신 장애는 회복된 뒤에도 이용객에게 재개를 묻지 않는다.
@@ -450,7 +464,7 @@ def test_route_order_reaches_coordinator(client):
     request = app.state.bridge.fixture.request
     assert request["selected_zones"][:2] == ["zone_b", "zone_c"]
     assert sorted(request["selected_zones"]) == ["zone_a", "zone_b", "zone_c", "zone_d"]
-    route = app.state.status.payload(staff=True)["route"]
+    route = app.state.status.payload("admin")["route"]
     assert route["mission_id"] == mission_id and route["sequence"] == request["selected_zones"]
     assert route["visited"] == ["zone_b", "zone_c"]
     # Gateway를 다시 켰을 때 읽을 값도 같다.
@@ -460,7 +474,7 @@ def test_route_order_reaches_coordinator(client):
     for command in ("ABORT", "FINISH"):
         assert control(client, mission_id, command)
     wait(lambda m: m["mission_id"] == "")
-    assert app.state.status.payload(staff=True)["route"] is None
+    assert app.state.status.payload("admin")["route"] is None
 
 
 # DB에 없는 물건은 순서상 첫 구역부터 찾는다.
@@ -491,28 +505,52 @@ def test_staff_data_needs_login(client):
 @pytest.mark.parametrize("login_id, password", [("tester", "wrong"), ("none", "test-pw"), ("", ""),
                                                 ("' OR 1=1 --", "x")])
 def test_wrong_login_is_refused(client, login_id, password):
-    response = client.post("/api/login", json={"login_id": login_id, "password": password})
+    response = client.post("/api/login", json={"role": "admin", "login_id": login_id, "password": password})
     assert response.status_code == 401 and "token" not in response.json()
 
 
-# WebSocket은 임시 표를 보낸 연결에만 로봇 정보를 준다.
-def test_status_hides_staff_fields(client):
-    token = client.headers["Authorization"].removeprefix("Bearer ")
+# 직원은 로봇 기능을, 관리자는 신고와 연락처를 쓸 수 없다.
+def test_staff_and_admin_are_separate(client):
+    staff, admin = ({"Authorization": f"Bearer {token_of(client, role)}"} for role in ("staff", "admin"))
+    client.event_hooks = {}
+    client.headers.pop("Authorization")
+    for path in ("/api/items", "/api/reports", "/api/unresolved"):
+        assert (client.get(path, headers=staff).status_code, client.get(path, headers=admin).status_code) == (200, 403)
+    assert client.post("/api/items", json=ITEM, headers=admin).status_code == 403
+    assert client.get("/api/observations", headers=staff).status_code == 403
+    photo = client.get("/api/observations", headers=admin).json()[0]["image_uri"]
+    assert client.get(photo, headers=staff).status_code == client.get(photo, headers=admin).status_code == 200
 
+    mission_id = submit(client, item_type="우산")
+    path = f"/api/missions/{mission_id}/control"
+    for command in ("RESUME", "ABORT", "FINISH"):
+        assert client.post(path, json={"command": command}, headers=staff).status_code == 403
+    # 이용객이 결과에 답하지 않고 떠나면 직원이 대신 마칠 수 있다.
+    wait(lambda m: m["mission_result"] == 2)
+    for command in ("RESUME", "ABORT"):
+        assert client.post(path, json={"command": command}, headers=staff).status_code == 403
+    assert client.post(path, json={"command": "FINISH"}, headers=staff).json()["success"]
+
+
+# WebSocket의 로봇 정보는 관리자에게만 준다.
+def test_status_depends_on_role(client):
     def until(socket, condition):
         return next(frame for frame in iter(socket.receive_json, None) if condition(frame))
 
     with client.websocket_connect("/ws/status") as socket:
         frame = socket.receive_json()
-        assert not frame["staff"] and frame["health"] == {} and "robot1_pose" not in frame["mission"]
+        assert frame["role"] == "" and frame["health"] == {} and "robot1_pose" not in frame["mission"]
         socket.send_text("wrong")
         until(socket, lambda f: f["type"] == "login_required")
-        socket.send_text(token)
-        frame = until(socket, lambda f: f.get("staff"))
+        socket.send_text(token_of(client, "staff"))
+        frame = until(socket, lambda f: f.get("role") == "staff")
+        assert frame["health"] == {} and frame["route"] is None and "robot1_pose" not in frame["mission"]
+        socket.send_text(token_of(client, "admin"))
+        frame = until(socket, lambda f: f.get("role") == "admin")
         assert frame["mission"]["robot1_pose"] and frame["health"]["robot1"]
-        # 로그인 시간이 끝나면 같은 연결에서도 직원 정보를 더 보내지 않는다.
-        app.state.sessions.expires.clear()
-        until(socket, lambda f: f["type"] == "status" and not f["staff"])
+        # 로그인 시간이 끝나면 같은 연결에서도 관리자 정보를 더 보내지 않는다.
+        app.state.sessions.opened.clear()
+        until(socket, lambda f: f["type"] == "status" and not f["role"])
 
 
 # 이용객은 질문을 받은 때의 답만 보낼 수 있고, 진행 중인 미션을 마음대로 끝낼 수 없다.
@@ -545,40 +583,63 @@ def test_customer_cannot_finish_staff_abort(client):
 def test_accounts_store_no_plain_password(tmp_path):
     path = tmp_path / "admin.sqlite3"
     store = AccountStore(path)
-    assert not store.check("a", "b")
-    store.add("first", "secret-one")
-    store.add("second", "secret-two")
-    assert store.ids() == ["first", "second"] and b"secret" not in path.read_bytes()
-    store.add("first", "changed")
-    assert store.check("first", "changed") and not store.check("first", "secret-one")
-    assert store.remove("second") and not store.check("second", "secret-two")
+    assert not store.check("staff", "a", "b")
+    store.add("staff", "first", "secret-one")
+    store.add("staff", "second", "secret-two")
+    assert store.ids("staff") == ["first", "second"] and store.ids("admin") == []
+    assert b"secret" not in path.read_bytes()
+    # 같은 아이디라도 역할이 다르면 비밀번호가 따로다.
+    store.add("admin", "first", "other")
+    assert store.check("admin", "first", "other") and not store.check("admin", "first", "secret-one")
+    store.add("staff", "first", "changed")
+    assert store.check("staff", "first", "changed") and not store.check("staff", "first", "secret-one")
+    assert store.remove("staff", "first") and store.ids("admin") == ["first"]
     assert path.stat().st_mode & 0o077 == 0
 
 
-# 인증코드가 맞고 새 아이디일 때만 가입되며, 기존 계정의 비밀번호는 바뀌지 않는다.
-def test_signup_needs_code_and_new_id(client):
-    def signup(login_id="new", password="pw", code=SIGNUP_CODE):
-        return client.post("/api/signup", json={"login_id": login_id, "password": password, "code": code}).status_code
+# 역할을 나누기 전에 만든 계정은 같은 비밀번호의 관리자 계정이 되고, 지우면 되살아나지 않는다.
+def test_old_accounts_become_admin(tmp_path):
+    path = tmp_path / "admin.sqlite3"
+    salt = bytes(range(16))
+    with closing(sqlite3.connect(path)) as database, database:
+        database.execute("CREATE TABLE admins (login_id TEXT PRIMARY KEY, salt BLOB, password_hash BLOB, created_at TEXT)")
+        database.execute("INSERT INTO admins VALUES ('old', ?, ?, '2026-12-30')", (salt, hash_password("old-pw", salt)))
+    store = AccountStore(path)
+    assert store.check("admin", "old", "old-pw") and store.ids("staff") == []
+    assert store.remove("admin", "old")
+    assert AccountStore(path).ids("admin") == []
+
+
+# 그 역할의 인증코드가 맞고 새 아이디일 때만 가입되며, 기존 계정의 비밀번호는 바뀌지 않는다.
+@pytest.mark.parametrize("role, other", [("staff", "admin"), ("admin", "staff")])
+def test_signup_needs_code_and_new_id(client, role, other):
+    def signup(login_id="new", password="pw", code=CODES[role]):
+        return client.post("/api/signup", json={"role": role, "login_id": login_id, "password": password,
+                                                "code": code}).status_code
 
     accounts = app.state.accounts
-    assert [signup(code="000000"), signup(code=""), signup(code="가")] == [403] * 3
+    assert [signup(code=code) for code in ("000000", "", "가", CODES[other])] == [403] * 4
     assert signup(login_id="") == signup(login_id="a b") == signup(password="") == 422
-    assert accounts.ids() == ["tester"]
-    assert signup("tester", "hacked") == 409 and accounts.check("tester", "test-pw")
-    assert signup() == 200 and accounts.check("new", "pw")
+    assert accounts.ids(role) == ["tester"]
+    assert signup("tester", "hacked") == 409 and accounts.check(role, "tester", "test-pw")
+    assert signup() == 200 and accounts.check(role, "new", "pw") and not accounts.check(other, "new", "pw")
     # 서버를 다시 켜도 계정이 남는다.
     with TestClient(app) as again:
-        assert again.post("/api/login", json={"login_id": "new", "password": "pw"}).status_code == 200
+        body = {"role": role, "login_id": "new", "password": "pw"}
+        assert again.post("/api/login", json=body).status_code == 200
+        assert again.post("/api/login", json={**body, "role": other}).status_code == 401
 
 
-# 인증코드를 정하지 않은 서버는 어떤 값으로도 가입할 수 없고, 기존 계정 로그인은 된다.
+# 인증코드를 정하지 않은 역할은 어떤 값으로도 가입할 수 없고, 기존 계정 로그인은 된다.
 @pytest.mark.parametrize("value", [None, "", "  "])
-def test_signup_is_closed_without_code(client, monkeypatch, value):
-    monkeypatch.delenv(SIGNUP_CODE_NAME) if value is None else monkeypatch.setenv(SIGNUP_CODE_NAME, value)
-    for code in ("", "  ", SIGNUP_CODE):
-        response = client.post("/api/signup", json={"login_id": "new", "password": "pw", "code": code})
-        assert response.status_code == 503
-    assert app.state.accounts.ids() == ["tester"]
+@pytest.mark.parametrize("role", ["staff", "admin"])
+def test_signup_is_closed_without_code(client, monkeypatch, role, value):
+    name = SIGNUP_CODE_NAMES[role]
+    monkeypatch.delenv(name) if value is None else monkeypatch.setenv(name, value)
+    for code in ("", "  ", *CODES.values()):
+        body = {"role": role, "login_id": "new", "password": "pw", "code": code}
+        assert client.post("/api/signup", json=body).status_code == 503
+    assert app.state.accounts.ids(role) == ["tester"]
     sign_in(client)
 
 

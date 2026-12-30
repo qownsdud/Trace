@@ -12,7 +12,7 @@ if ! "$python" -c "import fastapi, httpx, playwright, pytest, websockets" 2>/dev
 fi
 
 # 회원가입 시험에만 쓰는 값이다. 실제 인증코드를 쓰지 않는다.
-export TRACE_SIGNUP_CODE=test-code
+export TRACE_SIGNUP_CODE=test-code TRACE_ADMIN_SIGNUP_CODE=test-admin-code
 servers=()
 # 이 스크립트가 켠 서버만 끝낸다.
 trap 'kill "${servers[@]}" 2>/dev/null' EXIT
@@ -25,7 +25,7 @@ start_server() {
   address="http://127.0.0.1:$port"
   # 시험 계정은 임시 DB에만 만든다.
   export TRACE_ADMIN_DB="$output/data_$1/admin.sqlite3"
-  echo test-pw | "$python" -m backend.accounts add tester >/dev/null
+  for role in staff admin; do echo test-pw | "$python" -m backend.accounts add tester --role "$role" >/dev/null; done
   TRACE_UI_DATA="$output/data_$1" TRACE_PATROL_DB="$output/data_$1/patrol.sqlite3" \
     ROS_MODE=mock TRACE_FAKE_FAULT="$2" TRACE_FAKE_BLOCKED="$3" TRACE_FAKE_GUARD="$(( $3 > 0 ))" TRACE_FAKE_STEP=1 \
     "$python" -m uvicorn backend.main:app --host 127.0.0.1 --port "$port" --log-level warning \

@@ -23,9 +23,11 @@ if [[ ! -x .venv/bin/uvicorn ]]; then
   .venv/bin/pip install -q -r backend/requirements.txt
 fi
 echo "이용객 화면: http://127.0.0.1:$port"
-echo "직원 화면:   http://127.0.0.1:$port/staff"
-echo "계정 추가:   python3 -m backend.accounts add 아이디"
-[[ -n "${TRACE_SIGNUP_CODE:-}" ]] || echo "회원가입:    꺼짐 (TRACE_SIGNUP_CODE를 정하면 켜짐)"
+echo "직원 화면:   http://127.0.0.1:$port/staff   (공항 직원)"
+echo "관리자 화면: http://127.0.0.1:$port/admin   (로봇 유지보수)"
+echo "계정 추가:   python3 -m backend.accounts add 아이디 --role staff  (관리자는 --role admin)"
+[[ -n "${TRACE_SIGNUP_CODE:-}" ]] || echo "직원 가입:   꺼짐 (TRACE_SIGNUP_CODE를 정하면 켜짐)"
+[[ -n "${TRACE_ADMIN_SIGNUP_CODE:-}" ]] || echo "관리자 가입: 꺼짐 (TRACE_ADMIN_SIGNUP_CODE를 정하면 켜짐)"
 echo "끝내기:      Ctrl+C"
 # 눈으로 볼 수 있게 가상 단계 사이를 기본 3초로 둔다.
 ROS_MODE=mock TRACE_FAKE_FAULT="$fault" TRACE_FAKE_BLOCKED="$blocked" TRACE_FAKE_GUARD="$guard" \

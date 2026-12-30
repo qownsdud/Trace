@@ -17,12 +17,12 @@ async def verify(base, folder):
         browser = await play.chromium.launch(executable_path=browser_path())
         try:
             errors, sent, posted = [], [], []
-            contexts = [await browser.new_context(viewport={"width": 1280, "height": 900}) for _ in range(3)]
-            user, other, staff = [await context.new_page() for context in contexts]
-            for page, path in ((user, "/"), (other, "/"), (staff, "/staff")):
+            contexts = [await browser.new_context(viewport={"width": 1280, "height": 900}) for _ in range(4)]
+            user, other, staff, admin = [await context.new_page() for context in contexts]
+            for page, path in ((user, "/"), (other, "/"), (staff, "/staff"), (admin, "/admin")):
                 page.on("pageerror", lambda error: errors.append(str(error)))
                 await page.goto(base + path)
-                if path == "/staff":
+                if path in ("/staff", "/admin"):
                     await sign_in(page)
                 await expect(page.locator("#connection")).to_have_text("실시간 연결")
             user.on("request", lambda request: sent.append(request.post_data_json["command"])
@@ -36,21 +36,21 @@ async def verify(base, folder):
                 server = socket.connect_to_server()
                 server.on_message(lambda text: socket.send(json.dumps({**json.loads(text), "health": {}})))
 
-            alone = await contexts[2].new_page()
+            alone = await contexts[3].new_page()
             await alone.route_web_socket("**/ws/status", without_monitor)
-            await alone.goto(base + "/staff")
+            await alone.goto(base + "/admin")
             await sign_in(alone)
             await expect(alone.locator("#robots")).to_contain_text("상태: 정보 없음")
             await expect(alone.locator("#system")).to_contain_text("정보 없음")
             await expect(alone.locator("#robots")).not_to_contain_text("정상")
-            await expect(alone.locator("#items tr")).to_have_count(3)
+            await expect(alone.locator("#observations tr")).to_have_count(3)
             await alone.close()
             print("PASS Monitor가 없을 때 정보 없음 표시와 목록 조회")
 
             async def finished(count):
                 await expect(user.locator("#retry-count")).to_have_text(f"남은 횟수 {count}번", timeout=WAIT)
                 # 관제는 명령을 받지 않고도 대기로 돌아간다.
-                await expect(staff.locator("#mission")).to_have_text("진행 중인 미션 없음", timeout=WAIT)
+                await expect(admin.locator("#mission")).to_have_text("진행 중인 미션 없음", timeout=WAIT)
                 await expect(user.locator("#retry")).to_be_visible()
 
             await report(user, "길 막힘")
@@ -87,7 +87,7 @@ async def verify(base, folder):
             await expect(user.locator("#contact")).to_be_visible(timeout=WAIT)
             await expect(user.locator("#retry")).to_be_hidden()
             await expect(user.locator("#contact")).to_contain_text("직원에게 문의")
-            await expect(staff.locator("#mission")).to_have_text("진행 중인 미션 없음", timeout=WAIT)
+            await expect(admin.locator("#mission")).to_have_text("진행 중인 미션 없음", timeout=WAIT)
             await expect(user.locator("#contact")).to_be_visible()
             if folder:
                 await user.screenshot(path=folder / "15_user_retry_limit.png", full_page=True)
@@ -101,7 +101,7 @@ async def verify(base, folder):
             await report(user, "알림 확인")
             await user.get_by_role("button", name="맞아요").click(timeout=WAIT)
             await expect(user.locator("#guard")).to_be_visible(timeout=WAIT)
-            await expect(staff.locator("#guard")).to_be_visible()
+            await expect(admin.locator("#guard")).to_be_visible()
             await expect(other.locator("#guard")).to_be_hidden()
             if folder:
                 await user.screenshot(path=folder / "16_user_guard.png", full_page=True)
