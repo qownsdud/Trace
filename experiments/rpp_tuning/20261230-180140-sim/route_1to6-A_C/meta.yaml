@@ -1,0 +1,7 @@
+label: A_C
+scenario: route_1to6
+source: sim
+namespace: /robot1
+start: 2026-12-30 18:01:52
+commit: 9feff1e
+end: 2026-12-30 18:02:33

@@ -1,0 +1,4 @@
+goal,result,time_s,true_min_gap_m,position_error_m
+1,도착,14.9,0.138,0.21
+2,도착,8.0,0.099,0.21
+3,도착,11.2,0.161,0.19

@@ -1,0 +1,26 @@
+[INFO] [1798625563.546595824] [robot1.bt_navigator]: 
+	bt_navigator lifecycle node launched. 
+	Waiting on external lifecycle transitions to activate
+	See https://design.ros2.org/articles/node_lifecycle.html for more information.
+[INFO] [1798625563.548895091] [robot1.bt_navigator]: Creating
+[INFO] [1798625572.642938494] [robot1.bt_navigator]: Configuring
+[INFO] [1798625572.649444060] [robot1.bt_navigator]: Creating navigator id navigate_to_pose of type nav2_bt_navigator::NavigateToPoseNavigator
+[INFO] [1798625572.738408371] [robot1.bt_navigator]: Creating navigator id navigate_through_poses of type nav2_bt_navigator::NavigateThroughPosesNavigator
+[INFO] [1798625578.286351061] [robot1.bt_navigator]: Activating
+[INFO] [1798625578.567144443] [robot1.bt_navigator]: Creating bond (bt_navigator) to lifecycle manager.
+[INFO] [1798625593.722685357] [robot1.bt_navigator]: Begin navigating from current location (-0.09, 0.01) to (-2.07, 4.07)
+[INFO] [1798625615.943137477] [robot1.bt_navigator]: Goal succeeded
+[INFO] [1798625619.650572237] [robot1.bt_navigator]: Begin navigating from current location (-1.93, 3.99) to (-1.08, 2.23)
+[INFO] [1798625637.510936525] [robot1.bt_navigator]: Goal succeeded
+[INFO] [1798625640.741145636] [robot1.bt_navigator]: Begin navigating from current location (-1.21, 2.11) to (-0.62, 4.51)
+[INFO] [1798625656.761426034] [robot1.bt_navigator]: Goal succeeded
+[INFO] [1798625658.464755214] [robot1.bt_navigator]: Begin navigating from current location (-0.69, 4.48) to (-2.21, 2.88)
+[INFO] [1798625676.285061593] [robot1.bt_navigator]: Goal succeeded
+[INFO] [1798625681.360382942] [robot1.bt_navigator]: Begin navigating from current location (-2.37, 2.66) to (-2.07, 4.07)
+[INFO] [1798625689.230785830] [robot1.bt_navigator]: Goal succeeded
+[INFO] [1798625691.884136559] [robot1.bt_navigator]: Begin navigating from current location (-1.94, 3.98) to (-0.62, 4.51)
+[INFO] [1798625722.354743807] [robot1.bt_navigator]: Goal succeeded
+[INFO] [1798625738.780050314] [robot1.bt_navigator]: Begin navigating from current location (-0.70, 4.41) to (-2.07, 4.07)
+[ERROR] [1798625785.561620360] [robot1.bt_navigator_navigate_to_pose_rclcpp_node]: Failed to get result for follow_path in node halt!
+[INFO] [1798625804.982998123] [robot1.bt_navigator]: Goal succeeded
+[INFO] [1798626042.405939889] [robot1.bt_navigator]: Begin navigating from current location (-1.95, 3.88) to (-0.71, -0.03)

@@ -1,0 +1,7 @@
+label: A
+scenario: blocked
+source: sim
+namespace: /robot1
+start: 2026-12-30 18:09:27
+commit: 9feff1e
+end: 2026-12-30 18:10:11
