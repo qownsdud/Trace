@@ -25,12 +25,13 @@
 
 ### 구현과 시험 상태
 
-2026-12-30 main `b5491a9` 기준이며, 도크 앞 복귀만 `8f4f020` 기준으로 고쳤습니다.
+2026-12-30 main `5668bf7` 기준입니다.
 
 | 부분 | 구현 | 시험 |
 |---|---|---|
 | 주행 노드 `trace_navigation` | main에 있음. `TASK_RETURN_DOCK`도 구현됨 | 가상 Nav2 43/43 통과(파트 1 기록), 실물 전. 도크 앞 복귀: 가상 시험 통과([파트 1 기록](p1_08_part1_integration_fake/20261230-201811/README.md)), 실물 전 |
 | 주행 설정 `nav2.yaml` | RPP로 바뀜 | 로봇 1 실물 7/7회 도착. 로봇 2는 이 설정으로 시험 전 |
+| 가짜 주행·비전 노드 `trace_fakes` | main에 있음. 시험용이며 실제 노드를 대신하지 않음 | 노드 자체 시험 32/32 통과. 관제와 함께 돌린 시험은 미실행. 이 통과는 실제 주행·비전의 통과가 아님 |
 | 관제 `trace_coordinator` | main에 없음 | 미실행 |
 | 비전 `trace_perception` | 실행 노드가 main에 없음. 시험용 코드와 사진만 있음 | 미실행 |
 | 웹 `trace_ui` | main에 없음. PR #15 작업 중, 병합 후 연결 | 미실행 |
@@ -67,7 +68,6 @@
 | 자동 `IDLE` 전환 뒤 `mission_result`와 `blocked_retry_count`를 언제까지 유지하는지 정해지지 않았다 | `docs/04_detailed_design.md`, `MissionUiState.msg` | 파트 3 관제·웹 |
 | `RESULT_ABORTED`가 길 막힘인지 직원 중단인지 구분하는 방법이 없다 | `MissionUiState.msg` | 파트 3 관제·웹 |
 | 비전 PC, 후보 검증, 모델, DB 구조는 설계도와 `docs`를 맞추는 중이다 | `docs/03_high_level_design.md`, `docs/04_detailed_design.md` | 파트 3 관제, 파트 2 |
-| 비전 README에 삭제된 `SearchDb`가 남아 있다 | `trace_perception/README.md` | 파트 2 |
 
 ## 4. 후속 확장
 
