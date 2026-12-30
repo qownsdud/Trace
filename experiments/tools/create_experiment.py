@@ -284,7 +284,7 @@ def render_readme(metadata):
 
 
 # 기능: 검사, 정보 수집, 폴더 생성을 차례로 한다.
-# 입력: 옵션 문자열 목록(None이면 실제 명령행). 출력: 없음(폴더 생성, 결과 안내 출력).
+# 입력: 옵션 문자열 목록(None이면 실제 명령행). 출력: 만든 실험 폴더의 경로(결과 안내도 출력).
 def create_experiment(argv=None):
     # 옵션을 읽는다.
     args = parse_args(argv)
@@ -349,6 +349,8 @@ def create_experiment(argv=None):
     # 설정 사본을 공개 저장소에 올리기 전에 확인하게 한다.
     if configs:
         print("config/ 사본에 비밀번호, 토큰, IP가 없는지 확인하세요.")
+    # 다른 스크립트가 같은 폴더를 이어서 쓸 수 있게 돌려준다.
+    return run_dir
 
 
 # 기능: 스크립트를 실행하고 오류를 한국어로 알린다.

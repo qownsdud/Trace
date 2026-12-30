@@ -6,7 +6,7 @@
 
 설계 문서를 바탕으로 만든 초안입니다. 담당 파트가 검토하고 고쳐 확정합니다. 공통 규칙은 [00_common.md](00_common.md)에 있습니다.
 
-주행 노드는 main에 있고 [가상 Nav2 시험](../p1_06_navigation_ut/20261230-180622/README.md)을 43/43 통과했습니다. `NAV-F08`은 그 시험에 없으며, 실물 확인은 모두 시험 전입니다.
+주행 노드는 main에 있고 [가상 Nav2 시험](../p1_06_navigation_ut/20261230-180622/README.md)을 43/43 통과했습니다. `NAV-F08`은 그 시험에 없고 [파트 1 통합 가상 시험](../p1_08_part1_integration_fake/20261230-201811/README.md)의 T7에서 통과했습니다. 실물 확인은 모두 시험 전입니다.
 
 ## 기능 확인
 
@@ -19,7 +19,7 @@
 | `NAV-F05` | 경로 유효성 검사 | `SR-03`, `IT-06` | `ValidatePath`가 갈 수 있는 좌표에는 `valid=true`, 갈 수 없는 좌표에는 `valid=false`와 사유를 반환한다 |
 | `NAV-F06` | 재시도 후 실패 보고 | `UT-08`, `SR-NFR-04` | 재시도 한도(`TBD`)까지만 다시 시도하고 그 뒤 차단 또는 실패 상태를 반환한다 |
 | `NAV-F07` | 안내 지점까지 이동 | `SR-07`, `IT-06` | `TASK_GUIDE_PICKUP`과 `TASK_GUIDE_ESCORT`가 각각 지정한 지점에서 `STATUS_COMPLETED`로 끝난다. 실물 시험은 사용자 대기 지점 좌표를 확정한 뒤 한다 |
-| `NAV-F08` | 도크 앞 복귀. **미구현, 시험 전** (현재 노드가 이 작업을 거부함) | `SR-09`, `SR-NFR-04`, `IT-06` | `TASK_RETURN_DOCK`을 받으면 `zones.yaml`의 `dock_approach_poses`까지 이동해 `STATUS_COMPLETED`를 반환한다. 복귀 길이 막히면 그 자리에서 정지하고 `STATUS_BLOCKED`를 반환한다. 충전기 접속은 하지 않는다 |
+| `NAV-F08` | 도크 앞 복귀. **구현됨, 가상 시험 통과([파트 1 기록](../p1_08_part1_integration_fake/20261230-201811/README.md)), 실물 전** | `SR-09`, `SR-NFR-04`, `IT-06` | `TASK_RETURN_DOCK`을 받으면 `zones.yaml`의 `dock_approach_poses`까지 이동해 `STATUS_COMPLETED`를 반환한다. 복귀 길이 막히면 그 자리에서 정지하고 `STATUS_BLOCKED`를 반환한다. 충전기 접속은 하지 않는다 |
 
 ## NAV-Q01 목표점 도착 정확도
 

@@ -14,22 +14,22 @@
 | `SR-06` (`BR-03`) | `ST-06`, `IT-02`, `IT-05`, `IT-06`, `UT-05` | `COO-Q01`, `SYS-Q01` | 파트 3 관제 | 초안 | 미실행 |
 | `SR-07` (`BR-04`) | `ST-07`, `IT-02`, `IT-06`, `UT-05` | `NAV-F07`, `COO-F05`, `UIG-F04`, `SYS-Q01` | 파트 1, 파트 3 관제·웹 | 초안 | 안내 이동: 가상 통과, 실물 전 ([P1-06](p1_06_navigation_ut/20261230-180622/README.md)). 관제·웹: 미실행 |
 | `SR-08` (`BR-03`, `BR-06`) | `ST-08`, `IT-03`, `IT-04`, `IT-05`, `UT-06`, `UT-07` | `PER-F07`, `UIG-F08` | 파트 2, 파트 3 웹 | 초안 | 미실행 |
-| `SR-09` (`BR-06`, `BR-07`) | `ST-09`, `IT-01`, `IT-02`, `IT-08`, `UT-08`, `UT-09` | `NAV-F08`, `COO-F06`, `COO-F07`, `COO-F08`, `COO-F10`, `COO-F11`, `COO-Q02`, `UIG-F05`, `UIG-F06`, `UIG-F07`, `UIG-F09`, `UIG-Q02` | 파트 3 관제·웹, 파트 1 | 초안 | 미실행. 도크 앞 복귀는 주행 노드 미구현 |
+| `SR-09` (`BR-06`, `BR-07`) | `ST-09`, `IT-01`, `IT-02`, `IT-08`, `UT-08`, `UT-09` | `NAV-F08`, `COO-F06`, `COO-F07`, `COO-F08`, `COO-F10`, `COO-F11`, `COO-Q02`, `UIG-F05`, `UIG-F06`, `UIG-F07`, `UIG-F09`, `UIG-Q02` | 파트 3 관제·웹, 파트 1 | 초안 | 도크 앞 복귀: 구현됨, 가상 시험 통과([파트 1 기록](p1_08_part1_integration_fake/20261230-201811/README.md)), 실물 전. 관제·웹: 미실행 |
 | `SR-NFR-01` (`BR-01`, `BR-06`) | `ST-NFR-01`, `IT-03` | `PER-Q02` | 파트 2 | 초안 | 미실행 |
 | `SR-NFR-02` (`BR-01`, `BR-02`) | `ST-NFR-02`, `UT-03` | `PER-Q01` | 파트 2 | 초안 | 미실행 |
 | `SR-NFR-03` (`BR-03`, `BR-05`) | `ST-NFR-03` | `COO-Q01`, `SYS-Q02` | 파트 3 관제, 통합 담당 | 초안 | 미실행 |
-| `SR-NFR-04` (`BR-07`) | `ST-NFR-04`, `IT-06`, `IT-08`, `UT-08` | `NAV-F06`, `NAV-F08`, `NAV-Q02`, `COO-F07`, `COO-Q02`, `UIG-F09` | 파트 1, 파트 3 관제·웹 | 초안 | 재시도 후 차단 보고: 가상 통과, 실물 전 ([P1-06](p1_06_navigation_ut/20261230-180622/README.md)). 막힌 통로가 열린 뒤 도착: 가상 4/4회 ([RPP](rpp_tuning/README.md)). 도크 앞 복귀: 미구현 |
+| `SR-NFR-04` (`BR-07`) | `ST-NFR-04`, `IT-06`, `IT-08`, `UT-08` | `NAV-F06`, `NAV-F08`, `NAV-Q02`, `COO-F07`, `COO-Q02`, `UIG-F09` | 파트 1, 파트 3 관제·웹 | 초안 | 재시도 후 차단 보고: 가상 통과, 실물 전 ([P1-06](p1_06_navigation_ut/20261230-180622/README.md)). 막힌 통로가 열린 뒤 도착: 가상 4/4회 ([RPP](rpp_tuning/README.md)). 도크 앞 복귀: 구현됨, 가상 시험 통과([파트 1 기록](p1_08_part1_integration_fake/20261230-201811/README.md)), 실물 전 |
 | `SR-NFR-05` (`BR-07`) | `ST-NFR-05`, `IT-07`, `IT-08`, `UT-09` | `COO-F08`, `COO-Q02` | 파트 3 관제 | 초안 | 미실행 |
 
 기준이 모두 초안이므로 `PASS`로 적지 않습니다.
 
 ### 구현과 시험 상태
 
-2026-12-30 main `b5491a9` 기준입니다.
+2026-12-30 main `b5491a9` 기준이며, 도크 앞 복귀만 `8f4f020` 기준으로 고쳤습니다.
 
 | 부분 | 구현 | 시험 |
 |---|---|---|
-| 주행 노드 `trace_navigation` | main에 있음. `TASK_RETURN_DOCK`은 거부함 | 가상 Nav2 43/43 통과(파트 1 기록), 실물 전 |
+| 주행 노드 `trace_navigation` | main에 있음. `TASK_RETURN_DOCK`도 구현됨 | 가상 Nav2 43/43 통과(파트 1 기록), 실물 전. 도크 앞 복귀: 가상 시험 통과([파트 1 기록](p1_08_part1_integration_fake/20261230-201811/README.md)), 실물 전 |
 | 주행 설정 `nav2.yaml` | RPP로 바뀜 | 로봇 1 실물 7/7회 도착. 로봇 2는 이 설정으로 시험 전 |
 | 관제 `trace_coordinator` | main에 없음 | 미실행 |
 | 비전 `trace_perception` | 실행 노드가 main에 없음. 시험용 코드와 사진만 있음 | 미실행 |
@@ -58,7 +58,7 @@
 
 | 내용 | 관련 파일 | 확인할 파트 |
 |---|---|---|
-| 주행 노드의 `validate_goal()`이 `TASK_RETURN_DOCK`을 거부해 길 막힘 뒤 복귀를 할 수 없다 | `trace_navigation/route_executor.py` | 파트 1 |
+| 길 막힘 뒤 도크 앞 복귀(`TASK_RETURN_DOCK`)는 구현됨, 가상 시험 통과([파트 1 기록](p1_08_part1_integration_fake/20261230-201811/README.md)), 실물 전이다. 실물 확인이 남아 있다 | `trace_navigation/route_executor.py` | 파트 1 |
 | 설정 파일의 탐지 모델이 Grounding DINO다. 설계는 YOLOE다 | `trace_params.yaml`, `docs/04_detailed_design.md` | 파트 2, 파트 3 관제 |
 | 설정 파일의 카메라 토픽이 `/{ns}/camera/image_raw/compressed`다. 설계는 `/{ns}/camera/rgb/compressed`이고 실제 로봇의 이름으로 맞춰야 한다 | `trace_params.yaml`, `docs/04_detailed_design.md` | 파트 2, 파트 3 관제 |
 | 사용자 대기 지점이 `(0, 0)` 임시 좌표다. 확정 전에는 실물 안내 시험을 할 수 없다 | `zones.yaml` | 파트 1, 통합 담당 |
