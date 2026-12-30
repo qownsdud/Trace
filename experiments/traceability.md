@@ -44,6 +44,8 @@
 | 카메라 토픽이 기본 설계는 `/robot{1,2}/camera/rgb/compressed`, 설정은 `/{ns}/camera/image_raw/compressed`이다 | `docs/03_high_level_design.md`, `trace_params.yaml` | 파트 2 |
 | 사용자 대기 지점이 `(0, 0)` 임시 좌표다. 확정 전에는 실물 안내 시험을 할 수 없다 | `zones.yaml` | 파트 1, 통합 담당 |
 | 설계는 Monitor가 `SystemHealth`로 장애를 알리는 구조다. Monitor를 빼면 발행할 노드가 없으므로 준비 완료 판단(`is_ready`)과 직원 화면의 오류 표시를 대신할 방법이 필요하다 | `docs/03_high_level_design.md`, `docs/04_detailed_design.md`, `SystemHealth.msg` | 파트 3 관제·웹 |
+| 가림 알림 시간이 요구사항(`SR-08`)은 `T_occl (TBD)`인데, 기본 설계 `IT-04`와 IDL 주석은 5초로 적혀 있다 | `docs/02_system_requirements.md`, `docs/03_high_level_design.md`, `GuardAlert.msg`, `SetPerceptionMode.srv` | 파트 2, 파트 3 관제 |
+| 추론 속도가 `SR-NFR-01`은 `TBD FPS`인데, 같은 문서 4절은 로봇당 목표 3fps 이상으로 적혀 있다 | `docs/02_system_requirements.md` | 파트 2 |
 
 ## 4. 후속 확장
 
