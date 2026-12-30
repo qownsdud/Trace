@@ -31,61 +31,63 @@ flowchart TD
     subgraph CentralPC["Central PC (중앙 관제·추론 5개 독립 노드)"]
         GW["/trace_gateway_node (MOD-01 REST/WS 브리지)"]
         Coord["/trace_coordinator_node (MOD-02 FSM 단일 SSOT)"]
-        Percep["/trace_perception_node (MOD-03 탐지·필터·가림 감시)"]
-        Nav["/trace_navigation_node (MOD-04 Nav2 래핑·재시도)"]
+        Percep["/trace_perception_node (MOD-03 OPUS-MT·YOLOE·6중 검증·가림 감시)"]
+        Nav["/trace_navigation_node (MOD-04 Nav2 래핑·경로 검증·Pose 발행)"]
         Mon["/trace_health_monitor_node (MOD-05 건전성·타임아웃)"]
     end
 
     subgraph SharedStore["MOD-06 Shared Storage (파일 시스템)"]
-        Cfg["trace_bringup/config (zones.yaml, trace_params.yaml, map.yaml)"]
-        Snap["runtime/snapshots/{mission_id}/{candidate_id}.jpg"]
+        Cfg["trace_bringup (map.yaml, zones.yaml, nav2.yaml, trace_params.yaml)"]
+        Snap["runtime/snapshots (선택적 보조 보관)"]
         Logs["runtime/logs (시연·오류 로그)"]
     end
 
     subgraph Robot1["Robot 1 (/robot1)"]
-        R1Cam["/robot1/camera/image_raw/compressed"]
-        R1Loc["/robot1/amcl_pose"]
+        R1Cam["/robot1/camera/rgb/compressed, /depth"]
+        R1Loc["/robot1/amcl_pose, /tf"]
         R1Nav["/robot1/navigate_to_pose (Nav2)"]
     end
 
     subgraph Robot2["Robot 2 (/robot2)"]
-        R2Cam["/robot2/camera/image_raw/compressed"]
-        R2Loc["/robot2/amcl_pose"]
+        R2Cam["/robot2/camera/rgb/compressed, /depth"]
+        R2Loc["/robot2/amcl_pose, /tf"]
         R2Nav["/robot2/navigate_to_pose (Nav2)"]
     end
 
     UserUI <-->|"IF-01, IF-02 (REST / WS)"| GW
     StaffUI <-->|"IF-01, IF-02 (REST / WS)"| GW
-    GW -->|"IF-01, IF-02 (ROS 2 Service)"| Coord
-    Coord -->|"IF-01 /trace/mission_status"| GW
-    GW -->|"IF-01 NormalizePrompt"| Percep
+    GW -->|"IF-01 /ui/submit_request"| Coord
+    GW -->|"IF-02 /ui/confirm_candidate, /confirm_departure, /control_mission"| Coord
+    Coord -->|"IF-01 /mission/ui_state (TransientLocal)"| GW
 
-    Coord -->|"IF-05 SetDetectionMode"| Percep
-    Percep -->|"IF-04 /trace/candidate_event"| Coord
-    Coord <-->|"IF-06 NavigateRobot Action"| Nav
+    Coord -->|"IF-05 /robot{1,2}/set_perception_mode"| Percep
+    Coord <-->|"IF-05 /perception/search_db (Action)"| Percep
+    Percep -->|"IF-04 /robot{1,2}/perception/detections (JPEG 1장), /guard_alert"| Coord
+    Percep -->|"IF-04 /robot{1,2}/perception/status (1Hz)"| Mon
+
+    Coord <-->|"IF-06 /robot{1,2}/execute_route (Action)"| Nav
+    Coord -->|"IF-06 /robot{1,2}/nav_control, /navigation/validate_path (Srv)"| Nav
     Nav <--> R1Nav
     Nav <--> R2Nav
 
-    R1Cam -->|"IF-03 Image"| Percep
-    R2Cam -->|"IF-03 Image"| Percep
+    R1Cam -->|"IF-03 RGB-D"| Percep
+    R2Cam -->|"IF-03 RGB-D"| Percep
 
-    R1Loc -->|"IF-07 Pose"| Coord
-    R2Loc -->|"IF-07 Pose"| Coord
-    R1Loc -->|"IF-07 Pose"| Percep
-    R2Loc -->|"IF-07 Pose"| Percep
-    R1Loc -->|"IF-07 Pose"| Mon
-    R2Loc -->|"IF-07 Pose"| Mon
+    R1Loc -->|"TF(map->base_link) + cov"| Nav
+    R2Loc -->|"TF(map->base_link) + cov"| Nav
+    Nav -->|"IF-07 /robot{1,2}/robot_pose (10~20Hz)"| Coord
+    Nav -->|"IF-07 /robot{1,2}/robot_pose (10~20Hz)"| Percep
+    Nav -->|"IF-07 /robot{1,2}/robot_pose (10~20Hz)"| Mon
 
-    Mon -->|"IF-08 /trace/system_health"| Coord
-    Mon -->|"IF-08 /trace/system_health"| GW
+    Mon -->|"IF-08 /system/health_status (TransientLocal)"| Coord
+    Mon -->|"IF-08 /system/health_status (TransientLocal)"| GW
 
     Cfg -.->|"Launch 로드"| Coord
     Cfg -.->|"GET /api/zones"| GW
     Cfg -.->|"Launch 로드"| Percep
     Cfg -.->|"Launch 로드"| Nav
     Cfg -.->|"Launch 로드"| Mon
-    Percep -->|"Write-once 저장"| Snap
-    Snap -.->|"정적 서빙 GET /snapshots"| GW
+    Percep -.->|"선택적 보조 저장"| Snap
     Coord --> Logs
 ```
 
@@ -107,7 +109,7 @@ flowchart TD
 
 | ID | 모듈명 | 대응 노드 / 저장소 | 핵심 책임 | 관련 SR |
 | --- | --- | --- | --- | --- |
-| `MOD-01` | UI Client & Web Gateway | `UserView` / `StaffView` + `/trace_gateway_node` | 이용객 요청 입력·번역 검색어 확인 UI, 후보 사진·`맞아요`/`아니요` 버튼, 직원 관제·오류 대시보드, Stateless REST/WS ↔ ROS 2 중계 및 스냅샷 정적 서빙 | `SR-01`, `SR-05`, `SR-08`, `SR-09` |
+| `MOD-01` | UI Client & Web Gateway | `UserView` / `StaffView` + `/trace_gateway_node` | 이용객 요청 입력·번역 검색어 확인 UI, 후보 사진·`맞아요`/`아니요` 버튼, 직원 관제·오류 대시보드, Stateless REST/WS ↔ ROS 2 중계(`snapshot_jpeg` 전달 및 필요 시 보조 스냅샷 서빙) | `SR-01`, `SR-05`, `SR-08`, `SR-09` |
 | `MOD-02` | Mission Coordinator | `/trace_coordinator_node` | 미션·로봇 FSM 단일 SSOT, 2대 로봇(`/robot1`, `/robot2`) 구역·웨이포인트 분배, 후보 확인 대기(동시 팝업 차단) 및 거절 이력 관리, 대칭 역할 전환 오케스트레이션 | `SR-02`, `SR-03`, `SR-05`, `SR-06`, `SR-07`, `SR-09` |
 | `MOD-03` | Perception Service | `/trace_perception_node` | 두 로봇 전방 RGB-D 프레임 수신, OPUS-MT 한→영 검색어 변환, 6모드(`IDLE`/`PATROL`/`PATROL_PLUS_RESEARCH`/`ACTIVE_SEARCH`/`SPOT_VERIFY`/`GUARD`) 제어, `YOLOE-26n/26s` 6중 후보 검증·JPEG 전송, 5초 가림 경보, 1Hz 비전 생존 상태 발행, 과거 DB 재조회 | `SR-04`, `SR-08`, `SR-NFR-01`, `SR-NFR-02` |
 | `MOD-04` | Multi-Robot Navigation Wrapper | `/trace_navigation_node` ↔ 로봇 1·2 Nav2 | 공통 `map` 좌표계 기반 `/robot{1,2}/navigate_to_pose` 호출, 목표 취소/재시도, 경로 차단(`STATUS_BLOCKED`) 결과 정규화 | `SR-02`, `SR-03`, `SR-07`, `SR-NFR-04` |
@@ -132,7 +134,7 @@ flowchart TD
 
 ## 5. 핵심 시퀀스 다이어그램
 
-### 5-1. 정상 흐름 (탐색 → 원격 확인 → 대칭 역할 전환 → 안내)
+### 5-1. 정상 흐름 (DB 우선 조회 → 탐색 → 원격 확인 → 대칭 역할 전환 → 안내)
 
 ```mermaid
 sequenceDiagram
@@ -144,45 +146,53 @@ sequenceDiagram
     participant R1 as Robot 1 (발견 예)
     participant R2 as Robot 2 (안내 예)
 
-    U->>G: POST /api/prompts/normalize (검은 가방)
-    opt 변환 영문 검색어 사용자 확인 활성화 시
-        G->>P: IF-01 /trace/normalize_prompt
-        P-->>G: normalized_prompt ("black bag .")
-        G-->>U: 확인 및 수정 UI 응답
+    U->>G: IF-01 POST /api/missions ("검은 가방", selected_zones)
+    G->>C: /ui/submit_request (SubmitLostItem)
+    C-->>G: accepted, mission_id
+
+    opt FC-03 과거 순찰 DB 우선 조회
+        C->>P: IF-05 /perception/search_db (SearchDb Action)
+        P-->>C: found, DetectionEvent[] candidates
+        Note over C: 후보 존재 시 TASK_SPOT_VERIFY + MODE_SPOT_VERIFY로 현장 재확인
     end
 
-    U->>G: IF-01 POST /api/missions
-    G->>C: /trace/start_mission
-    C->>P: IF-05 /trace/set_detection_mode (MODE_SEARCH)
-    C->>N: IF-06 NavigateRobot (robot1, 구역 A)
-    C->>N: IF-06 NavigateRobot (robot2, 구역 B)
+    opt 사용자 지도 선택 좌표 보정 필요 시
+        C->>N: IF-06 /navigation/validate_path (ValidatePath)
+        N-->>C: valid_waypoints
+    end
+
+    C->>P: IF-05 /robot{1,2}/set_perception_mode (MODE_ACTIVE_SEARCH, raw_query_ko)
+    Note over P: 비전 노드 내 OPUS-MT 한→영 변환(단어표 병용) 수행
+    C->>N: IF-06 /robot1/execute_route (TASK_SEARCH, 구역 A)
+    C->>N: IF-06 /robot2/execute_route (TASK_SEARCH, 구역 B)
     N->>R1: /robot1/navigate_to_pose
     N->>R2: /robot2/navigate_to_pose
 
-    R1->>P: IF-03 압축 영상 스트림
-    R2->>P: IF-03 압축 영상 스트림
-    P->>P: 탐지 + K/N 필터 + 스냅샷 Write-once 저장
-    P-->>C: IF-04 /trace/candidate_event (CANDIDATE_FOUND)
+    R1->>P: IF-03 RGB-D 스트림
+    R2->>P: IF-03 RGB-D 스트림
+    P->>P: YOLOE-26n/26s 탐지 + 6중 후보 검증 + 가장 선명한 JPEG 1장 선택
+    P-->>C: IF-04 /robot1/perception/detections (DetectionEvent, snapshot_jpeg)
 
-    C->>N: 양쪽 Goal Cancel (발견 정지 + 타 로봇 대기로 동시 팝업 차단)
-    C->>P: IF-05 set_detection_mode (MODE_OFF)
-    C-->>G: /trace/mission_status (WAITING_USER_CONFIRM)
+    C->>N: IF-06 /robot{1,2}/nav_control (CMD_PAUSE, 동시 팝업 차단)
+    C->>P: IF-05 /robot{1,2}/set_perception_mode (MODE_IDLE)
+    C-->>G: IF-01 /mission/ui_state (has_pending_candidate=true, FC-06)
     G-->>U: WS /ws/status (후보 사진 팝업)
 
     U->>G: 맞아요 선택
-    G->>C: IF-02 POST /api/candidates/{id}/decision -> /trace/submit_decision (ACCEPT)
+    G->>C: IF-02 POST /api/candidates/{id}/decision -> /ui/confirm_candidate (accept=true)
     Note over C: 실공항 확장 시 require_staff_approval 승인 게이트 통과
 
-    C->>P: IF-05 set_detection_mode (robot1=MODE_GUARD, robot2=MODE_OFF)
-    C->>N: IF-06 NavigateRobot (robot2, user_wait_zone, MOVE_TO_USER)
+    C->>P: IF-05 /robot1/set_perception_mode (MODE_GUARD, target_point)
+    C->>P: IF-05 /robot2/set_perception_mode (MODE_IDLE)
+    C->>N: IF-06 /robot2/execute_route (TASK_GUIDE_PICKUP, user_wait_pose)
     N->>R2: /robot2/navigate_to_pose
-    N-->>C: STATUS_SUCCEEDED
-    C-->>G: /trace/mission_status (ROLE_SWITCHING, 출발 대기)
+    N-->>C: STATUS_COMPLETED
+    C-->>G: /mission/ui_state (waiting_departure_confirm=true, FC-07)
     U->>G: 출발 확인 클릭
-    G->>C: IF-02 /trace/control_mission (CONFIRM_DEPARTURE)
-    C->>N: IF-06 NavigateRobot (robot2, safe_arrival_pose, GUIDE_TO_SAFE_POSE)
-    N-->>C: STATUS_SUCCEEDED
-    C-->>G: /trace/mission_status (ARRIVED_HANDOFF)
+    G->>C: IF-02 POST /api/missions/{id}/departure -> /ui/confirm_departure (confirmed=true)
+    C->>N: IF-06 /robot2/execute_route (TASK_GUIDE_ESCORT, safe_arrival_pose)
+    N-->>C: STATUS_COMPLETED
+    C-->>G: /mission/ui_state (ARRIVED_HANDOFF, 직원 확인·인계 안내)
 ```
 
 ### 5-2. 예외 흐름 (거절·재탐색 / 경로 차단·통신 오류 / 현장 가림)
@@ -197,27 +207,27 @@ sequenceDiagram
     participant M as /trace_health_monitor_node
 
     alt A. 후보 거절 (아니요)
-        U->>G: IF-02 decision (REJECT)
-        G->>C: /trace/submit_decision (REJECT)
-        C->>C: rejected_poses에 후보 좌표 추가
-        C->>P: IF-05 set_detection_mode (MODE_SEARCH + 최신 rejected_poses)
-        C->>N: IF-06 중단 웨이포인트부터 양쪽 탐색 재개
+        U->>G: IF-02 decision (accept=false)
+        G->>C: /ui/confirm_candidate (accept=false)
+        C->>C: rejected_points에 후보 object_pose 추가
+        C->>P: IF-05 /robot{1,2}/set_perception_mode (MODE_ACTIVE_SEARCH + 최신 rejected_points)
+        C->>N: IF-06 /robot{1,2}/nav_control (CMD_RESUME) / 잔여 웨이포인트 ExecuteRoute 재개
     else B. 타 조 로봇 또는 장애물로 경로 차단
         N->>N: Nav2 ABORTED -> 대기 및 재시도 한도 초과
-        N-->>C: IF-06 Result (STATUS_BLOCKED, ERR_PATH_BLOCKED)
-        C->>N: 활성 Goal Cancel
-        C-->>G: /trace/mission_status (PAUSED_FAULT, ERR_PATH_BLOCKED)
+        N-->>C: IF-06 ExecuteRoute Result (STATUS_BLOCKED, unverified_zones)
+        C->>N: IF-06 /robot{1,2}/nav_control (CMD_STOP)
+        C-->>G: /mission/ui_state (FC-09, PAUSED_FAULT / ERR_PATH_BLOCKED)
         G-->>U: WS /ws/status (담당자 확인 요청)
-    else C. 통신 끊김 감지
-        M->>M: IF-07 pose / heartbeat 타임아웃 초과
-        M-->>C: IF-08 /trace/system_health (ERR_COMM_LOST)
-        M-->>G: IF-08 /trace/system_health
-        C->>N: 활성 Goal Cancel (가능 시)
-        C-->>G: /trace/mission_status (PAUSED_FAULT, ERR_COMM_LOST)
+    else C. 통신·비전·위치 이상 감지
+        M->>M: IF-07 RobotPose / IF-04 PerceptionStatus(1Hz) 타임아웃 또는 공분산 초과
+        M-->>C: IF-08 /system/health_status (SystemHealth, SEVERITY_CRITICAL, ERR_COMM_LOST)
+        M-->>G: IF-08 /system/health_status
+        C->>N: IF-06 /robot{1,2}/nav_control (CMD_STOP, 가능 시)
+        C-->>G: /mission/ui_state (FC-09, PAUSED_FAULT)
     else D. 현장 관찰 중 지속 미확인
-        P->>P: GUARD 모드 미검출 시간 임계 초과
-        P-->>C: IF-04 /trace/candidate_event (VISIBILITY_LOST)
-        C-->>G: /trace/mission_status (안내 유지 + ERR_GUARD_VISIBILITY_LOST)
+        P->>P: MODE_GUARD 미검출 시간 임계 초과 (초기 기준 5초, TBD)
+        P-->>C: IF-04 /robot{1,2}/perception/guard_alert (GuardAlert, is_missing=true)
+        C-->>G: /mission/ui_state (안내 유지 + 확인 불가 상태 문구)
         G-->>U: 확인 불가 알림 (가림/인식 실패 가능, 도난 단정 표현 배제)
     end
 ```
@@ -226,7 +236,7 @@ sequenceDiagram
 
 ## 6. 통신 인터페이스 명세 (ICD: `IF-01` ~ `IF-08` & REST/WS API)
 
-카메라 토픽 등 로봇 벤더·버전 의존 이름은 `trace_params.yaml` 파라미터로 주입한다. 커스텀 IDL의 상세 필드 정의는 [04_detailed_design.md](./04_detailed_design.md#2-ros-2-커스텀-인터페이스-상세-스키마-trace_interfaces)를 단일 원본으로 삼는다.
+카메라 토픽 등 로봇 벤더·버전 의존 이름은 `trace_params.yaml` 파라미터로 주입한다. 커스텀 IDL의 상세 필드 정의는 [04_detailed_design.md](./04_detailed_design.md#2-ros-2-커스텀-인터페이스-상세-스키마-trace_interfaces--15종)를 단일 원본으로 삼는다.
 
 ### 6-1. 모듈 간 통합 인터페이스 및 QoS
 
@@ -235,7 +245,7 @@ sequenceDiagram
 | `IF-01` | UI ↔ Gateway ↔ Coordinator | `POST /api/missions` → `/ui/submit_request` (`SubmitLostItem.srv`), `GET /api/zones`, `/mission/ui_state` (`MissionUiState.msg`) → `WS /ws/status` | `/mission/ui_state`: `RELIABLE`, `TRANSIENT_LOCAL` | 양방향 | `SR-01`, `SR-09` | `IT-01`: 미션 시작 시 두 로봇에 비중복 구역이 할당되고 `TRANSIENT_LOCAL` 초기 상태 포함 실시간 UI 반영 확인 |
 | `IF-02` | UI ↔ Gateway ↔ Coordinator | `/ui/confirm_candidate` (`ConfirmCandidate.srv`), `/ui/confirm_departure` (`ConfirmDeparture.srv`), `/ui/control_mission` (`ControlMission.srv`) | Service 기본 (`RELIABLE`) | UI → Coord | `SR-05`, `SR-06`, `SR-07`, `SR-09` | `IT-02`: `REJECT` 시 거절 목록 전달·탐색 재개, `ACCEPT` 시 역할 전환, 출발 확인 및 직원 재개/중단/종료 제어 확인 |
 | `IF-03` | Robot Camera ↔ Perception | `/robot{1,2}/camera/rgb/compressed` (`CompressedImage`), `/robot{1,2}/camera/depth` (전방 RGB-D 2~3fps) | `BEST_EFFORT` (`SensorData`), `KEEP_LAST(1)` | Robot → Percep | `SR-04`, `SR-08`, `SR-NFR-01` | `IT-03`: 두 로봇의 전방 압축 RGB-D 영상이 중앙 PC에서 타임스탬프와 함께 정상 디코딩·정렬되는지 확인 |
-| `IF-04` | Perception ↔ Coordinator / Monitor | `/robot{1,2}/perception/detections` (`DetectionEvent.msg`), `/robot{1,2}/perception/guard_alert` (`GuardAlert.msg`), `/robot{1,2}/perception/status` (`PerceptionStatus.msg`, 1Hz) | `RELIABLE`, `KEEP_LAST(10)` (status: `KEEP_LAST(5)`) | Percep → Coord / Mon | `SR-04`, `SR-05`, `SR-08` | `IT-04`: 6중 검증 통과 후보 수신 시 양쪽 로봇 `PAUSE`, JPEG 팝업 표시, 5초 미확인 경보, 1Hz 추론 감시 확인 |
+| `IF-04` | Perception ↔ Coordinator / Monitor | `/robot{1,2}/perception/detections` (`DetectionEvent.msg`), `/robot{1,2}/perception/guard_alert` (`GuardAlert.msg`), `/robot{1,2}/perception/status` (`PerceptionStatus.msg`, 1Hz) | `RELIABLE`, `KEEP_LAST(10)` (status: `KEEP_LAST(5)`) | Percep → Coord / Mon | `SR-04`, `SR-05`, `SR-08` | `IT-04`: 6중 검증 통과 후보 수신 시 양쪽 로봇 `PAUSE`, JPEG 팝업 표시, 5초 미확인 경보(초기 기준, 실장비 검증 후 확정), 1Hz 추론 감시 확인 |
 | `IF-05` | Coordinator ↔ Perception | `/robot{1,2}/set_perception_mode` (`SetPerceptionMode.srv`), `/perception/search_db` (`SearchDb.action`) | Service/Action 기본 (`RELIABLE`) | Coord ↔ Percep | `SR-04`, `SR-05`, `SR-06`, `SR-08` | `IT-05`: 6모드 전환, `rejected_points`·`active_zones` 동기화 및 과거 순찰 DB `SearchDb` 재추론 확인 |
 | `IF-06` | Coordinator ↔ Navigation ↔ Nav2 | `/robot{1,2}/execute_route` (`ExecuteRoute.action`), `/robot{1,2}/nav_control` (`NavControl.srv`), `/navigation/validate_path` (`ValidatePath.srv`) | Action/Service 기본 (`RELIABLE`) | Coord ↔ Nav ↔ Nav2 | `SR-03`, `SR-06`, `SR-07`, `SR-NFR-04` | `IT-06`: 분할 탐색·`verified_zones`/`unverified_zones` 반환, `PAUSE`/`RESUME`/`STOP`, GUIDE 안전 지점(1~1.5m) 안내 확인 |
 | `IF-07` | Localization/Nav ↔ Coord / Percep / Monitor | `/robot{1,2}/robot_pose` (`RobotPose.msg`, `TF map->base_link` 10~20Hz) | `BEST_EFFORT`, `KEEP_LAST(5)` | Nav → 중앙 노드 | `SR-02`, `SR-NFR-05` | `IT-07`: 정지·주행 중 모두 공통 `map` 프레임에서 두 로봇 위치와 공분산이 끊김 없이 수신되는지 확인 |
@@ -257,24 +267,26 @@ sequenceDiagram
 ## 7. 공유 데이터 스키마
 
 ### 7-1. 구역 정의 파일 (`trace_bringup/config/zones.yaml`)
+
+> 실측 좌표의 유일한 원본은 [ros2_ws/src/trace_bringup/config/zones.yaml](../ros2_ws/src/trace_bringup/config/zones.yaml)이며, 문서에 좌표를 중복 관리하지 않는다. 아래는 현재 스키마 구조 요약이다.
+
 ```yaml
 map_frame: map
 zones:
-  - zone_id: zone_a
-    name: "대기 공간 A"
+  - zone_id: zone_a          # zone_a, zone_b, zone_c (3개 구역)
+    name: "탐색 구역 A"
     search_waypoints:
-      - { x: 1.2, y: 0.8, yaw: 0.0 }
-      - { x: 2.5, y: 0.8, yaw: 1.57 }
-    safe_arrival_pose: { x: 1.0, y: 0.2, yaw: 0.0 }
-  - zone_id: zone_b
-    name: "대기 공간 B"
-    search_waypoints:
-      - { x: 1.2, y: -1.0, yaw: 0.0 }
-      - { x: 2.5, y: -1.0, yaw: -1.57 }
-    safe_arrival_pose: { x: 1.0, y: -0.4, yaw: 0.0 }
+      - { x: 0.0, y: 0.0, yaw: 0.0 }   # 방 입구·안 실측 좌표는 zones.yaml 원본 참조
+    safe_arrival_pose: { x: 0.0, y: 0.0, yaw: 0.0 }
 user_wait_zones:
+  # 임시 좌표: 대기 지점은 아직 정하거나 측정하지 않았으므로 주행에 사용하지 않는다.
   - zone_id: wait_desk
     name: "안내 데스크 앞 대기 지점"
+    pose: { x: 0.0, y: 0.0, yaw: 0.0 }
+dock_approach_poses:
+  - robot_ns: robot1
+    pose: { x: 0.0, y: 0.0, yaw: 0.0 } # 실측 좌표는 zones.yaml 원본 참조
+  - robot_ns: robot2
     pose: { x: 0.0, y: 0.0, yaw: 0.0 }
 ```
 
@@ -284,51 +296,83 @@ user_wait_zones:
 | --- | --- | --- | --- |
 | `MissionSession` | `mission_id` | `string` (UUID) | 단일 탐색 요청 식별자 |
 | `MissionSession` | `query_text` | `string` | 이용객 입력 원문(예: `검은 가방`) |
-| `MissionSession` | `search_prompt` | `string` | `Grounding DINO` 전달 최종 영문 프롬프트(예: `black bag .`) |
+| `MissionSession` | `text_prompts` | `list[string]` | OPUS-MT 한→영 변환 후 `YOLOE-26n/26s`에 전달할 영문 프롬프트 목록(예: `["black bag"]`) |
 | `MissionSession` | `robot_namespaces` | `list[string]` | 운용 로봇 2대 네임스페이스 고정 (`["robot1", "robot2"]`) |
 | `MissionSession` | `user_wait_zone_id` | `string` | 이용객 대기 지점 식별자 |
 | `MissionSession` | `state` | `enum` | 현재 미션 FSM 상태 (`04_detailed_design.md` 참조) |
 | `MissionSession` | `guard_robot`, `guide_robot` | `string \| null` | 역할 전환 후 확정된 현장 관찰 / 안내 로봇 |
-| `MissionSession` | `rejected_poses` | `list[Pose2D]` | `아니요`로 거절된 후보의 `map` 좌표 목록 |
-| `CandidateRecord` | `candidate_id` | `string` (UUID) | 개별 후보 스냅샷 식별자 |
-| `CandidateRecord` | `robot_ns` | `string` | 발견 로봇 네임스페이스(`robot1` / `robot2`) |
+| `MissionSession` | `rejected_points` | `list[Point]` | `아니요`로 거절된 후보의 `map` 좌표 목록 (`SetPerceptionMode.srv`로 동기화) |
+| `CandidateRecord` | `candidate_id` | `string` (UUID) | 개별 후보 식별자 |
+| `CandidateRecord` | `robot_id` | `string` | 발견 로봇 식별자(`"robot1"` / `"robot2"`) |
+| `CandidateRecord` | `mission_id` | `string` | 정기 순찰 기록 시 `""`, 사용자 탐색 중이면 활성 미션 ID |
+| `CandidateRecord` | `mode` | `uint8` | 탐지 당시 비전 모드 (`SetPerceptionMode.MODE_*`) |
 | `CandidateRecord` | `zone_id` | `string` | 발견 지점이 속한 사전 등록 구역 ID |
-| `CandidateRecord` | `map_pose` | `Pose2D` | 추정된 물품(또는 발견 시 로봇)의 `map` 좌표 |
-| `CandidateRecord` | `bbox` | `[x1, y1, x2, y2]` | 원본 프레임 기준 경계 상자 좌표 |
-| `CandidateRecord` | `score` | `float` | 모델 출력 후보 점수(단독 정답·소유권·확률 비교 금지) |
-| `CandidateRecord` | `image_uri` | `string` | 게이트웨이 상대 URL (`/snapshots/{mission_id}/{candidate_id}.jpg`) |
-| `CandidateRecord` | `status` | `enum` | `PENDING` / `ACCEPTED` / `REJECTED` |
+| `CandidateRecord` | `object_pose` | `Point` | 추정된 물품 기준점의 `map` 좌표 `(x, y, z)` |
+| `CandidateRecord` | `label` | `string` | 매칭된 영문 물품명(예: `"black bag"`) |
+| `CandidateRecord` | `confidence` | `float` | `YOLOE-26n/26s` 출력 후보 점수(단독 정답·소유권·확률 비교 금지) |
+| `CandidateRecord` | `snapshot_jpeg` | `CompressedImage` | 6중 검증 통과 후보의 가장 선명한 JPEG 1장(`DetectionEvent.msg` 전송) |
+| `CandidateRecord` | `status` | `enum` | `PENDING` / `ACCEPTED` / `REJECTED` (Coordinator 단독 전이) |
 
-### 7-3. `WS /ws/status` 브로드캐스트 JSON 예시 (`MissionStatus.msg` 1:1 매핑)
+### 7-3. `WS /ws/status` 브로드캐스트 JSON 예시 (`MissionUiState.msg` + `SystemHealth.msg` 1:1 매핑)
 ```json
 {
   "mission_id": "550e8400-e29b-41d4-a716-446655440000",
-  "mission_state": "WAITING_USER_CONFIRM",
-  "query_text": "검은 가방",
-  "search_prompt": "black bag .",
-  "guard_robot": "",
-  "guide_robot": "",
-  "awaiting_staff_approval": false,
-  "awaiting_departure_confirm": false,
-  "active_error_code": "",
-  "active_message": "후보 사진을 확인해 주세요.",
-  "active_candidate": {
-    "candidate_id": "cand-001",
-    "robot_ns": "robot1",
-    "zone_id": "zone_a",
-    "map_pose": { "x": 1.45, "y": 0.72, "theta": 0.12 },
-    "bbox": [180, 210, 340, 390],
-    "score": 0.48,
-    "image_uri": "/snapshots/550e8400-e29b-41d4-a716-446655440000/cand-001.jpg",
-    "decision_status": "PENDING"
+  "fc_stage": "FC-06",
+  "robot1_role": 2,
+  "robot2_role": 2,
+  "robot1_pose": {
+    "header": { "frame_id": "map" },
+    "pose": { "position": { "x": -2.21, "y": 2.88, "z": 0.0 }, "orientation": { "z": 0.62, "w": 0.78 } }
   },
-  "robot_statuses": [
-    { "robot_ns": "robot1", "robot_state": "R_HOLD_CANDIDATE", "current_zone_id": "zone_a", "progress_idx": 1, "progress_total": 2, "error_code": "" },
-    { "robot_ns": "robot2", "robot_state": "R_STOPPED", "current_zone_id": "zone_b", "progress_idx": 0, "progress_total": 2, "error_code": "" }
-  ],
+  "robot2_pose": {
+    "header": { "frame_id": "map" },
+    "pose": { "position": { "x": -0.52, "y": 2.40, "z": 0.0 }, "orientation": { "z": 0.74, "w": 0.67 } }
+  },
+  "has_pending_candidate": true,
+  "pending_candidate": {
+    "robot_id": "robot1",
+    "mission_id": "550e8400-e29b-41d4-a716-446655440000",
+    "candidate_id": "cand-001",
+    "mode": 3,
+    "label": "black bag",
+    "confidence": 0.64,
+    "object_pose": { "x": -2.07, "y": 4.07, "z": 0.0 },
+    "zone_id": "zone_a",
+    "snapshot_jpeg_base64": "<base64-encoded-jpeg>"
+  },
+  "waiting_departure_confirm": false,
+  "status_message": "후보 사진을 확인해 주세요.",
   "system_health": [
-    { "robot_ns": "robot1", "comm_ok": true, "loc_ok": true, "camera_ok": true, "error_code": "", "last_seen_sec": 0.1 },
-    { "robot_ns": "robot2", "comm_ok": true, "loc_ok": true, "camera_ok": true, "error_code": "", "last_seen_sec": 0.1 }
+    {
+      "robot_id": "",
+      "is_ready": true,
+      "severity": 0,
+      "fault_module": "",
+      "error_code": "",
+      "last_seen_sec": -1.0,
+      "recoverable": true,
+      "message": "시스템 정상 대기 중"
+    },
+    {
+      "robot_id": "robot1",
+      "is_ready": true,
+      "severity": 0,
+      "fault_module": "",
+      "error_code": "",
+      "last_seen_sec": 0.1,
+      "recoverable": true,
+      "message": ""
+    },
+    {
+      "robot_id": "robot2",
+      "is_ready": true,
+      "severity": 0,
+      "fault_module": "",
+      "error_code": "",
+      "last_seen_sec": 0.1,
+      "recoverable": true,
+      "message": ""
+    }
   ]
 }
 ```
