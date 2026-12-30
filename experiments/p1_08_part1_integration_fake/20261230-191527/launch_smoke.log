@@ -1,0 +1,57 @@
+=== NODES ===
+/robot1/trace_navigation_node
+/robot2/trace_navigation_node
+=== ACTIONS ===
+=== SERVICES (nav/validate) ===
+/navigation/validate_path
+/robot1/nav_control
+/robot2/nav_control
+=== TOPICS (robot_pose/tf) ===
+/robot1/robot_pose
+/robot1/tf
+/robot1/tf_static
+/robot2/robot_pose
+/robot2/tf
+/robot2/tf_static
+=== NODE INFO /robot1/trace_navigation_node ===
+/robot1/trace_navigation_node
+  Subscribers:
+    /robot1/amcl_pose: geometry_msgs/msg/PoseWithCovarianceStamped
+    /robot1/global_costmap/costmap: nav_msgs/msg/OccupancyGrid
+    /robot1/map: nav_msgs/msg/OccupancyGrid
+    /robot1/odom: nav_msgs/msg/Odometry
+    /robot1/tf: tf2_msgs/msg/TFMessage
+    /robot1/tf_static: tf2_msgs/msg/TFMessage
+  Publishers:
+    /parameter_events: rcl_interfaces/msg/ParameterEvent
+    /robot1/robot_pose: trace_interfaces/msg/RobotPose
+    /rosout: rcl_interfaces/msg/Log
+  Service Servers:
+    /navigation/validate_path: trace_interfaces/srv/ValidatePath
+    /robot1/nav_control: trace_interfaces/srv/NavControl
+    /robot1/trace_navigation_node/describe_parameters: rcl_interfaces/srv/DescribeParameters
+    /robot1/trace_navigation_node/get_parameter_types: rcl_interfaces/srv/GetParameterTypes
+    /robot1/trace_navigation_node/get_parameters: rcl_interfaces/srv/GetParameters
+    /robot1/trace_navigation_node/get_type_description: type_description_interfaces/srv/GetTypeDescription
+    /robot1/trace_navigation_node/list_parameters: rcl_interfaces/srv/ListParameters
+    /robot1/trace_navigation_node/set_parameters: rcl_interfaces/srv/SetParameters
+    /robot1/trace_navigation_node/set_parameters_atomically: rcl_interfaces/srv/SetParametersAtomically
+  Service Clients:
+
+  Action Servers:
+    /robot1/execute_route: trace_interfaces/action/ExecuteRoute
+  Action Clients:
+    /robot1/navigate_to_pose: nav2_msgs/action/NavigateToPose
+    /robot1/spin: nav2_msgs/action/Spin
+=== NODE INFO /robot2/trace_navigation_node ===
+Unable to find node '/robot2/trace_navigation_node'
+=== PARAMS ===
+robot1 enable_path_validator: Boolean value is: True
+robot2 enable_path_validator: Boolean value is: False
+robot1 zones_file: Node not found
+robot2 zones_file: Node not found
+=== LAUNCH STDOUT/ERR ===
+[INFO] [launch]: All log files can be found below <HOME>/.ros/log/2026-12-30-19-14-23-063567-<HOST>-179408
+[INFO] [launch]: Default logging verbosity is set to INFO
+[INFO] [navigation_node-1]: process started with pid [179412]
+[INFO] [navigation_node-2]: process started with pid [179413]
