@@ -108,11 +108,11 @@ Trace/
 - **`GuardAlert.msg`** (`/robot{1,2}/perception/guard_alert`): GUARD 5초 초과 미확인 경보(`robot_id`, `mission_id`, `is_missing`, `missing_duration_sec`, `reason`)
 - **`PerceptionStatus.msg`** (`/robot{1,2}/perception/status`, 1Hz): 비전 생존·추론 감시(`robot_id`, `mode`, `last_frame_stamp`, `last_infer_stamp`, `error_code`)
 - **`SystemHealth.msg`** (`/system/health_status`): 로봇별 및 전체(`robot_id=""`) 건전성 상태(`SEVERITY_OK/WARN/CRITICAL/UNKNOWN`, `robot_id`, `is_ready`, `fault_module`, `error_code`, `fault_since`, `last_seen_sec`, `recoverable`, `message`)
-- **`MissionUiState.msg`** (`/mission/ui_state`, `TRANSIENT_LOCAL`): UI 실시간 상태(`mission_id`, `fc_stage`, `robot1_role`, `robot2_role`, `robot1_pose`, `robot2_pose`, `has_pending_candidate`, `pending_candidate`, `waiting_departure_confirm`, `status_message`)
+- **`MissionUiState.msg`** (`/mission/ui_state`, `TRANSIENT_LOCAL`): UI 실시간 상태(`mission_id`, `fc_stage`, `robot1_role`, `robot2_role`, `robot1_pose`, `robot2_pose`, `has_pending_candidate`, `pending_candidate`, `waiting_departure_confirm`, `guard_missing`, `mission_result(RESULT_NONE=0/COMPLETED=1/NOT_FOUND=2/ABORTED=3)`, `blocked_retry_count`, `status_message`)
 
 ### 2-2. Services (`srv/` — 7종)
 
-- **`SubmitLostItem.srv`** (`/ui/submit_request`): 단일 분실물(1개) 외형(`item_type`, `color`, `features`), `selected_zones`, `selected_points`, `user_wait_pose` 제출 → `accepted`, `mission_id`
+- **`SubmitLostItem.srv`** (`/ui/submit_request`): 단일 분실물(1개) `report_id`(DB `reports` FK), 외형(`item_type`, `color`, `features`), `selected_zones`, `selected_points`, `user_wait_pose` 제출 → `accepted`, `mission_id`
 - **`ConfirmCandidate.srv`** (`/ui/confirm_candidate`): `mission_id`, `candidate_id`, `accept` (`true`=맞아요 / `false`=아니요) → `processed`
 - **`ConfirmDeparture.srv`** (`/ui/confirm_departure`): `mission_id`, `confirmed` → `started`
 - **`ControlMission.srv`** (`/ui/control_mission`): 직원 UI → 관제 미션 제어(`CMD_RESUME=0`, `CMD_ABORT=1`, `CMD_FINISH=2`)

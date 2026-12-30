@@ -13,8 +13,8 @@
 | `msg` | `GuardAlert.msg` | `/robot{1,2}/perception/guard_alert` | `RELIABLE`, `KEEP_LAST(10)` | GUARD 5초 초과 미확인 경보 |
 | `msg` | `PerceptionStatus.msg` | `/robot{1,2}/perception/status` | `RELIABLE`, `KEEP_LAST(5)` | 비전 생존·추론 상태 1Hz 발행 |
 | `msg` | `SystemHealth.msg` | `/system/health_status` | `RELIABLE`, `TRANSIENT_LOCAL` | 로봇별 + 전체(`robot_id=""`) 상태 |
-| `msg` | `MissionUiState.msg` | `/mission/ui_state` | `RELIABLE`, `TRANSIENT_LOCAL` | UI 화면·팝업·역할 상태 방송 |
-| `srv` | `SubmitLostItem.srv` | `/ui/submit_request` | 기본 Service QoS (`RELIABLE`) | 분실물(1개) 외형·장소 제출 |
+| `msg` | `MissionUiState.msg` | `/mission/ui_state` | `RELIABLE`, `TRANSIENT_LOCAL` | UI 상태·팝업·`guard_missing`·`mission_result`·`blocked_retry_count` |
+| `srv` | `SubmitLostItem.srv` | `/ui/submit_request` | 기본 Service QoS (`RELIABLE`) | 분실물(1개) `report_id`·외형·순서 장소 제출 |
 | `srv` | `ConfirmCandidate.srv` | `/ui/confirm_candidate` | 기본 Service QoS (`RELIABLE`) | 사용자 `[맞아요 / 아니요]` 응답 |
 | `srv` | `ConfirmDeparture.srv` | `/ui/confirm_departure` | 기본 Service QoS (`RELIABLE`) | GUIDE 도착 후 출발 확인 |
 | `srv` | `ControlMission.srv` | `/ui/control_mission` | 기본 Service QoS (`RELIABLE`) | 직원 UI → 관제 재개·중단·종료 |
