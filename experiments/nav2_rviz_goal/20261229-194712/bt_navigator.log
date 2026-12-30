@@ -1,0 +1,32 @@
+[INFO] [1798540944.385473543] [robot1.bt_navigator]: 
+	bt_navigator lifecycle node launched. 
+	Waiting on external lifecycle transitions to activate
+	See https://design.ros2.org/articles/node_lifecycle.html for more information.
+[INFO] [1798540944.386769542] [robot1.bt_navigator]: Creating
+[INFO] [1798540955.376486770] [robot1.bt_navigator]: Configuring
+[INFO] [1798540955.400881360] [robot1.bt_navigator]: Creating navigator id navigate_to_pose of type nav2_bt_navigator::NavigateToPoseNavigator
+[INFO] [1798540955.743000339] [robot1.bt_navigator]: Creating navigator id navigate_through_poses of type nav2_bt_navigator::NavigateThroughPosesNavigator
+[INFO] [1798540965.709415508] [robot1.bt_navigator]: Activating
+[INFO] [1798540965.938882025] [robot1.bt_navigator]: Creating bond (bt_navigator) to lifecycle manager.
+[INFO] [1798541232.268273123] [robot1.bt_navigator]: Begin navigating from current location (-2.16, 1.37) to (-2.13, 1.06)
+[INFO] [1798541235.668529214] [robot1.bt_navigator]: Goal succeeded
+[INFO] [1798541240.814819486] [robot1.bt_navigator]: Begin navigating from current location (-2.16, 1.27) to (-1.58, 1.03)
+[INFO] [1798541243.315030666] [robot1.bt_navigator]: Goal succeeded
+[INFO] [1798541248.171127820] [robot1.bt_navigator]: Begin navigating from current location (-1.77, 1.09) to (-1.19, 0.99)
+[INFO] [1798541252.661311619] [robot1.bt_navigator]: Goal succeeded
+[INFO] [1798541260.373014788] [robot1.bt_navigator]: Begin navigating from current location (-1.37, 1.01) to (-0.91, 0.45)
+[INFO] [1798541264.163313366] [robot1.bt_navigator]: Goal succeeded
+[INFO] [1798541268.549081989] [robot1.bt_navigator]: Begin navigating from current location (-1.06, 0.60) to (-1.08, 1.03)
+[INFO] [1798541271.789333556] [robot1.bt_navigator]: Goal succeeded
+[INFO] [1798541281.467290255] [robot1.bt_navigator]: Begin navigating from current location (-0.93, 0.92) to (-0.87, 0.60)
+[INFO] [1798541285.907511744] [robot1.bt_navigator]: Goal succeeded
+[INFO] [1798541293.004215356] [robot1.bt_navigator]: Begin navigating from current location (-0.85, 0.83) to (-0.67, 0.09)
+[INFO] [1798541296.194404598] [robot1.bt_navigator]: Goal succeeded
+[INFO] [1798541303.474841789] [robot1.bt_navigator]: Begin navigating from current location (-0.77, 0.29) to (-1.10, 0.67)
+[INFO] [1798541307.225083048] [robot1.bt_navigator]: Goal succeeded
+[INFO] [1798541308.878823061] [robot1.bt_navigator]: Begin navigating from current location (-1.10, 0.46) to (-2.31, 1.81)
+[INFO] [1798541319.819072216] [robot1.bt_navigator]: Goal succeeded
+[INFO] [1798541324.757704833] [robot1.bt_navigator]: Begin navigating from current location (-2.17, 1.71) to (-1.87, 4.07)
+[INFO] [1798541339.167939342] [robot1.bt_navigator]: Goal succeeded
+[INFO] [1798541360.139890104] [robot1.bt_navigator]: Begin navigating from current location (-1.88, 4.00) to (-0.46, 0.59)
+[INFO] [1798541379.740247124] [robot1.bt_navigator]: Goal succeeded
