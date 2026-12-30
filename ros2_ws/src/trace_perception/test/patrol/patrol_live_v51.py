@@ -17,6 +17,7 @@ from tf2_ros import Buffer, TransformListener
 from ultralytics import YOLOE
 
 from patrol_v51 import detect
+from patrol_wall_map import WallMap
 
 
 def decode_depth(msg):
@@ -75,6 +76,7 @@ class PatrolLive(Node):
         )
 
         self.args = args
+        self.wall_map = WallMap(args.wall_map) if args.wall_map else None
         self.model = YOLOE(args.model)
         self.bridge = CvBridge()
         self.info = None
@@ -152,10 +154,28 @@ class PatrolLive(Node):
                 "x", -pitch, degrees=True
             ).as_matrix()
 
+            wall_check = None
+
+            if self.wall_map is not None:
+                tf_map = self.tf.lookup_transform(
+                    self.args.map_frame, self.args.ground,
+                    Time.from_msg(rgb_msg.header.stamp)
+                )
+                Tmap = transform_matrix(tf_map) @ T
+
+                def wall_check(mask):
+                    return self.wall_map.overlap(depth, mask, K, Tmap)
+
             objects = detect(
                 self.model, rgb, depth,
-                K, T, self.args.device
+                K, T, self.args.device, wall_check=wall_check
             )
+
+            if self.wall_map is not None:
+                removed = sum(o["state"] == "WALL_MAP" for o in objects)
+                cv2.putText(rgb, f"Map wall removed: {removed}",
+                            (10, 50), cv2.FONT_HERSHEY_SIMPLEX,
+                            0.6, (0, 255, 255), 2)
 
             for obj in objects:
                 state = obj["state"]
@@ -210,6 +230,9 @@ if __name__ == "__main__":
                         choices=["robot1", "robot2"])
     parser.add_argument("--focal-scale", type=float, default=1280/704)
     parser.add_argument("--pitch", type=float, default=None)
+
+    parser.add_argument("--wall-map")
+    parser.add_argument("--map-frame", default="map")
 
     args = parser.parse_args()
 

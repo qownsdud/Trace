@@ -124,7 +124,7 @@ def person_state(depth, obj, persons):
     return state
 
 
-def detect(model, rgb, depth, K, T, device="cpu"):
+def detect(model, rgb, depth, K, T, device="cpu", wall_check=None):
     # depth: m 단위, RGB와 정렬된 영상
     # K: 카메라 내부 파라미터
     # T: 카메라에서 바닥 기준 좌표계로 변환하는 행렬
@@ -170,6 +170,11 @@ def detect(model, rgb, depth, K, T, device="cpu"):
             continue
 
         state = ground_state(depth, obj["mask"], K, T)
+
+        if state == "GROUND" and wall_check is not None:
+            obj["wall_overlap"] = wall_check(obj["mask"])
+            if obj["wall_overlap"] >= 0.8:
+                state = "WALL_MAP"
 
         if state == "GROUND":
             state = person_state(depth, obj, persons)
