@@ -4,5 +4,39 @@
      시험 기록 열: 번호, 시험 조건, 기대 결과, 실제 결과, 판정(통과/실패/시험 전) -->
 <section class="unit" id="member-qownsdud">
   <h2>qownsdud 개발 노트</h2>
-  <p>아직 작성한 내용이 없습니다.</p>
+  <h3>주행 제어 노드 구현하기 (P1-06)</h3>
+  <p>관제 PC의 이동·정지·경로 검증 요청을 받아 각 로봇의 Nav2에 전달하고, 로봇 위치(<code>RobotPose</code>)와 확인/미확인 구역 결과를 돌려주는 <code>trace_navigation</code> 패키지를 구현했습니다.</p>
+  <p><b>구현:</b> 완료 (<code>trace_navigation</code> 5개 모듈). <b>검증:</b> 가짜 Nav2 단위 시험 43건 통과, 실제 로봇 시험 전</p>
+  <p><b>왜 필요했나.</b> 기존 초안은 이전 인터페이스(<code>NavigateRobot</code>) 기준이었고 예외 시험 16건에서 실패가 남아 있었습니다. 또한 PC A(<code>/robot1</code>)와 PC B(<code>/robot2</code>)에 주행 노드를 나눠 실행하는 구조에 맞춰 <code>ExecuteRoute</code>, <code>NavControl</code>, <code>RobotPose</code>, <code>ValidatePath</code>를 한 패키지로 완성해야 했습니다.</p>
+  <p><b>처리 흐름.</b> 관제 요청 수신 → Goal 유효성 검사 → Nav2 이동(<code>NavigateToPose</code>) 및 재시도(<code>ABORTED</code>만) → 임무별 도착 후 관찰/옵션 회전 스캔 → 전수 완료 구역 집계(<code>verified_zones</code>/<code>unverified_zones</code>) → 결과 보고. 동시에 <code>PoseBridge</code>가 15Hz로 <code>RobotPose</code>를 발행합니다.</p>
+  <div class="scroll"><table><thead><tr><th>결정 항목</th><th>비교한 방법</th><th>선택과 이유</th></tr></thead><tbody>
+    <tr><td>예외 재시도 범위</td><td>모든 실패 재시도 vs <code>ABORTED</code>만 재시도</td><td><code>ABORTED</code>만 재시도. 결과 미상·거부·취소 실패를 재시도하면 로봇이 예기치 않게 움직일 수 있음</td></tr>
+    <tr><td>정지 확인 기준</td><td>취소 응답만 확인 vs 응답 + <code>odom</code> 속도 0 확인</td><td>취소 응답 수락과 <code>STATUS_CANCELED</code>, <code>odom</code> 속도 0 수렴을 모두 확인해야 정지 완료로 보고</td></tr>
+    <tr><td>웨이포인트 회전 스캔</td><td>항상 회전 vs 기본 끄고 옵션 폴백</td><td>좁은 입구(0.7~0.8m) 충돌 예측 실패를 막기 위해 기본 비활성, 활성화 시 <code>Spin</code> 실패는 정지 관찰로 대체</td></tr>
+    <tr><td>경로 검증 지도</td><td>정적 지도만 vs 전역 코스트맵 우선</td><td><code>global_costmap/costmap</code>(cost &lt; 99)을 우선 쓰고, 없을 때만 정적 <code>map</code>과 0.30m 여유 반경으로 대체</td></tr>
+    <tr><td>전역 서비스 중복 방지</td><td>양쪽 모두 활성 vs PC A만 활성</td><td><code>enable_path_validator</code> 스위치로 PC A(<code>true</code>)에서만 <code>/navigation/validate_path</code> 노출</td></tr>
+  </tbody></table></div>
+  <p><b>핵심 코드.</b></p>
+  <ul>
+    <li><code>nav_client_wrapper.py</code> — <code>NavClientWrapper.send_goal()</code>, <code>spin_step()</code>. 입력: 목표 <code>PoseStamped</code>, 취소 확인 함수, 피드백 함수. 출력: <code>NavCallResult</code>(결과, 오류 코드, 재시도 횟수, <code>stop_confirmed</code>). 실행 예: Nav2가 계속 <code>ABORTED</code>면 4회 전송 후 <code>BLOCKED</code>/<code>ERR_PATH_BLOCKED</code>, <code>STATUS_UNKNOWN</code>이면 재시도 없이 <code>FAILED</code> 반환.</li>
+    <li><code>route_executor.py</code> — <code>RouteExecutor.execute()</code>, <code>handle_nav_control()</code>, <code>compute_zone_summary()</code>. 입력: <code>ExecuteRoute.Goal</code> 또는 <code>NavControl</code>(<code>CMD_PAUSE</code>/<code>RESUME</code>/<code>STOP</code>). 출력: 진행 피드백, <code>verified_zones</code>/<code>unverified_zones</code>, 정지 확인 결과. 실행 예: 웨이포인트 1번 도착 후 일시정지했다 재개하면 0번을 다시 가지 않고 1번부터 이어감.</li>
+    <li><code>pose_bridge.py</code> — <code>PoseBridge.build_robot_pose()</code>. 입력: <code>TF(map→base_link)</code>, <code>amcl_pose</code> 공분산, <code>zones.yaml</code>. 출력: 15Hz <code>RobotPose</code>(<code>BEST_EFFORT</code>).</li>
+    <li><code>path_validator.py</code> — <code>validate_points_against_grid()</code>. 입력: <code>raw_points[]</code>, <code>OccupancyGrid</code>. 출력: 순서 유지 <code>valid_waypoints[]</code> 또는 실패 사유. 벽 반대편으로 튀는 스냅은 직선(Bresenham) 검사로 차단.</li>
+    <li><code>navigation_node.py</code> — <code>TraceNavigationNode</code>. <code>MultiThreadedExecutor(4)</code>로 주행 루프·제어·위치 발행·경로 검증을 동시 처리. <code>trace_params.yaml</code>에 신규 키가 없어도 내부 기본값으로 바로 실행 가능.</li>
+  </ul>
+  <p><b>막혔던 문제.</b></p>
+  <ul>
+    <li>실물 로봇 1에서 <code>amcl_pose</code>를 확인해 보니 <code>TRANSIENT_LOCAL</code>로 발행되고 정지 중에는 새 메시지가 오지 않았습니다. 일반 구독으로는 공분산을 받지 못하므로 같은 <code>TRANSIENT_LOCAL</code> QoS로 맞추었습니다.</li>
+    <li>실물 로봇 1의 <code>map→odom</code> TF가 현재 시각보다 약 1초 앞선 타임스탬프로 발행됐습니다. 오래된 TF 검사에서 정상 TF가 탈락하지 않도록 <code>-2.0초 ~ +3.0초</code> 범위를 허용했습니다.</li>
+    <li>가짜 Nav2에서 이전 초안에 없던 예외 상황(결과 미상, 취소 거부/무응답, 취소 후 속도 잔존, 늦게 수락된 목표 자동 취소, 중복 목표)을 모두 테스트해 통과시켰습니다.</li>
+  </ul>
+  <div class="scroll"><table><thead><tr><th>번호</th><th>시험 조건</th><th>기대 결과</th><th>실제 결과</th><th>판정</th></tr></thead><tbody>
+    <tr><td>NAV-UT-01~14</td><td>가짜 Nav2, <code>NavClientWrapper</code> 15개 케이스</td><td><code>ABORTED</code>만 재시도, 취소/정지 미확인 및 예외는 실패 보고</td><td>15개 모두 기대값 일치</td><td>통과</td></tr>
+    <tr><td>NAV-UT-15~19</td><td><code>PathValidator</code> 9개 케이스(코스트맵/정적 지도, 스위치)</td><td>순서 보존, 벽 너머 스냅 차단, PC A만 전역 서비스 노출</td><td>9개 모두 기대값 일치</td><td>통과</td></tr>
+    <tr><td>NAV-UT-20~23</td><td><code>PoseBridge</code> 7개 케이스(미래 TF, 공분산, 정지 중 수신)</td><td>+1초 TF 허용, 누락/고공분산 시 <code>is_localized=False</code></td><td>7개 모두 기대값 일치</td><td>통과</td></tr>
+    <tr><td>NAV-UT-24~32</td><td><code>RouteExecutor</code> 12개 케이스(순차·PAUSE/RESUME·STOP·차단·2대 동시)</td><td>인덱스 유지 재개, 전수 완료 구역만 <code>verified_zones</code>, 동시 완료</td><td>12개 모두 기대값 일치</td><td>통과</td></tr>
+    <tr><td>SMOKE-01</td><td>격리 도메인 2대 동시 기동</td><td>양쪽 액션/서비스/토픽과 단일 <code>/navigation/validate_path</code> 노출</td><td>오류·경고 0건으로 모두 준비 완료</td><td>통과</td></tr>
+    <tr><td>실물 로봇</td><td>로봇 1·2에서 <code>ExecuteRoute</code>, <code>NavControl</code>, <code>Spin</code> 실행</td><td>실제 이동·일시정지·취소 정지·도착 확인</td><td>-</td><td>시험 전</td></tr>
+  </tbody></table></div>
+  <p><b>변경 기록.</b> 2026-12-30 <code>trace_navigation</code> 패키지 5개 모듈과 가짜 Nav2 단위 시험 43건 추가. 원본 시험 기록은 저장소의 <code>experiments/p1_06_navigation_ut/20261230-180622/</code>에 있습니다.</p>
 </section>
