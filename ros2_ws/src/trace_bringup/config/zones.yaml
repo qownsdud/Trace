@@ -32,3 +32,12 @@ user_wait_zones:
   - zone_id: wait_desk
     name: "안내 데스크 앞 대기 지점"
     pose: { x: 0.0, y: 0.0, yaw: 0.0 }
+# 로봇별 도킹 전 위치: 미션을 끝낸 로봇이 도킹하기 전에 서는 곳이다.
+# 근거: 2026-12-30 로봇 1을 바닥 표시 2곳에 올려 LiDAR를 지도에 맞춘 값. 기록은 experiments/zone_points/20261230-112746/
+# 조건: 벽까지 0.4 m 이상, 두 지점 사이 0.9 m 이상(임시). yaw 0은 도크를 바라보도록 정한 값이며 측정값이 아니다.
+# 상태: 이 위치로 주행하고 도킹하는 시험은 아직 하지 않음
+dock_approach_poses:
+  - robot_ns: robot1
+    pose: { x: -0.714, y: -0.026, yaw: 0.0 }
+  - robot_ns: robot2
+    pose: { x: -0.605, y: -1.140, yaw: 0.0 }
