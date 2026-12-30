@@ -1,0 +1,38 @@
+[INFO] [1798625563.546884249] [robot1.lifecycle_manager_navigation]: Creating
+[INFO] [1798625563.548660866] [robot1.lifecycle_manager_navigation]: [34m[1mCreating and initializing lifecycle service clients[0m[0m
+[INFO] [1798625565.549293510] [robot1.lifecycle_manager_navigation]: Waiting for service controller_server/get_state...
+[INFO] [1798625567.549482954] [robot1.lifecycle_manager_navigation]: Waiting for service controller_server/get_state...
+[INFO] [1798625569.549658635] [robot1.lifecycle_manager_navigation]: Waiting for service controller_server/get_state...
+[INFO] [1798625571.549187962] [robot1.lifecycle_manager_navigation]: [34m[1mStarting managed nodes bringup...[0m[0m
+[INFO] [1798625571.549227897] [robot1.lifecycle_manager_navigation]: [34m[1mConfiguring controller_server[0m[0m
+[INFO] [1798625571.766529188] [robot1.lifecycle_manager_navigation]: [34m[1mConfiguring smoother_server[0m[0m
+[INFO] [1798625572.262981426] [robot1.lifecycle_manager_navigation]: [34m[1mConfiguring planner_server[0m[0m
+[INFO] [1798625572.420115466] [robot1.lifecycle_manager_navigation]: [34m[1mConfiguring route_server[0m[0m
+[INFO] [1798625572.494659393] [robot1.lifecycle_manager_navigation]: [34m[1mConfiguring behavior_server[0m[0m
+[INFO] [1798625572.579532957] [robot1.lifecycle_manager_navigation]: [34m[1mConfiguring velocity_smoother[0m[0m
+[INFO] [1798625572.596242796] [robot1.lifecycle_manager_navigation]: [34m[1mConfiguring collision_monitor[0m[0m
+[INFO] [1798625572.642565986] [robot1.lifecycle_manager_navigation]: [34m[1mConfiguring bt_navigator[0m[0m
+[INFO] [1798625572.800698957] [robot1.lifecycle_manager_navigation]: [34m[1mConfiguring waypoint_follower[0m[0m
+[INFO] [1798625572.836086539] [robot1.lifecycle_manager_navigation]: [34m[1mConfiguring docking_server[0m[0m
+[INFO] [1798625572.893233998] [robot1.lifecycle_manager_navigation]: [34m[1mActivating controller_server[0m[0m
+[INFO] [1798625573.251268827] [robot1.lifecycle_manager_navigation]: Server controller_server connected with bond.
+[INFO] [1798625573.251299687] [robot1.lifecycle_manager_navigation]: [34m[1mActivating smoother_server[0m[0m
+[INFO] [1798625573.357905429] [robot1.lifecycle_manager_navigation]: Server smoother_server connected with bond.
+[INFO] [1798625573.357939782] [robot1.lifecycle_manager_navigation]: [34m[1mActivating planner_server[0m[0m
+[INFO] [1798625574.563017440] [robot1.lifecycle_manager_navigation]: Server planner_server connected with bond.
+[INFO] [1798625574.563044140] [robot1.lifecycle_manager_navigation]: [34m[1mActivating route_server[0m[0m
+[INFO] [1798625576.975138173] [robot1.lifecycle_manager_navigation]: Server route_server connected with bond.
+[INFO] [1798625576.975173890] [robot1.lifecycle_manager_navigation]: [34m[1mActivating behavior_server[0m[0m
+[INFO] [1798625577.706692836] [robot1.lifecycle_manager_navigation]: Server behavior_server connected with bond.
+[INFO] [1798625577.706724208] [robot1.lifecycle_manager_navigation]: [34m[1mActivating velocity_smoother[0m[0m
+[INFO] [1798625578.176897915] [robot1.lifecycle_manager_navigation]: Server velocity_smoother connected with bond.
+[INFO] [1798625578.176932072] [robot1.lifecycle_manager_navigation]: [34m[1mActivating collision_monitor[0m[0m
+[INFO] [1798625578.285805185] [robot1.lifecycle_manager_navigation]: Server collision_monitor connected with bond.
+[INFO] [1798625578.285862270] [robot1.lifecycle_manager_navigation]: [34m[1mActivating bt_navigator[0m[0m
+[INFO] [1798625579.498702241] [robot1.lifecycle_manager_navigation]: Server bt_navigator connected with bond.
+[INFO] [1798625579.498733895] [robot1.lifecycle_manager_navigation]: [34m[1mActivating waypoint_follower[0m[0m
+[INFO] [1798625579.611613481] [robot1.lifecycle_manager_navigation]: Server waypoint_follower connected with bond.
+[INFO] [1798625579.611645195] [robot1.lifecycle_manager_navigation]: [34m[1mActivating docking_server[0m[0m
+[INFO] [1798625579.738474868] [robot1.lifecycle_manager_navigation]: Server docking_server connected with bond.
+[INFO] [1798625579.738506958] [robot1.lifecycle_manager_navigation]: [34m[1mManaged nodes are active[0m[0m
+[INFO] [1798625579.738512613] [robot1.lifecycle_manager_navigation]: [34m[1mCreating bond timer...[0m[0m

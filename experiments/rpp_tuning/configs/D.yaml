@@ -1,0 +1,12 @@
+# D: A에 더해 장애물 반영과 경로 재계획만 빠르게 한다.
+local_costmap:
+  local_costmap:
+    ros__parameters:
+      update_frequency: 8.0       # 5 -> 8 Hz. 실물 LiDAR가 약 8 Hz라 더 높여도 새 정보가 없다
+global_costmap:
+  global_costmap:
+    ros__parameters:
+      update_frequency: 3.0       # 1 -> 3 Hz. 재계획(2 Hz)보다 빨라야 매번 새 장애물을 본다
+bt_navigator:
+  ros__parameters:
+    default_nav_to_pose_bt_xml: "ros2_ws/src/trace_bringup/config/replan_2hz_smooth.xml"   # 도구가 전체 경로로 바꿔 넣는다

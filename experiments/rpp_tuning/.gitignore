@@ -1,0 +1,8 @@
+# 크기가 크거나 개인 PC 경로가 들어가는 원본은 이 PC에만 보관한다. 위치와 크기는 README에 적는다.
+bag/
+log/
+nav2.txt
+nav2.yaml
+map.txt
+record.txt
+sim.txt

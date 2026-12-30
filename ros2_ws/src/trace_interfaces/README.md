@@ -1,10 +1,10 @@
 # `trace_interfaces`
 
 - **담당 파트:** 파트 3 (공통 계약, PR 리뷰·머지 관리)
-- **역할:** TRACE 노드 간 ROS 2 커스텀 `msg` / `srv` / `action` 단일 원본 계약 정의 (**15종**)
-- **탐지 모델 기준:** `YOLOE-26n / 26s` + OPUS-MT 한→영 검색어 변환 *(기존 `docs/` 내 `Grounding DINO` 표기는 후속 문서 PR에서 일괄 최신화 예정)*
+- **역할:** TRACE 노드 간 ROS 2 커스텀 `msg` / `srv` / `action` 단일 원본 계약 정의 (**14종**)
+- **탐지 모델 기준:** `YOLOE-26n / 26s` (+ 조건부 `YOLO26s`) + OPUS-MT 한→영 검색어 변환
 
-## 인터페이스 목록 (총 15종)
+## 인터페이스 목록 (총 14종)
 
 | 구분 | 파일명 | 토픽 / 서비스 / 액션 이름 | 권장 QoS | 비고 |
 | :--- | :--- | :--- | :--- | :--- |
@@ -13,16 +13,15 @@
 | `msg` | `GuardAlert.msg` | `/robot{1,2}/perception/guard_alert` | `RELIABLE`, `KEEP_LAST(10)` | GUARD 5초 초과 미확인 경보 |
 | `msg` | `PerceptionStatus.msg` | `/robot{1,2}/perception/status` | `RELIABLE`, `KEEP_LAST(5)` | 비전 생존·추론 상태 1Hz 발행 |
 | `msg` | `SystemHealth.msg` | `/system/health_status` | `RELIABLE`, `TRANSIENT_LOCAL` | 로봇별 + 전체(`robot_id=""`) 상태 |
-| `msg` | `MissionUiState.msg` | `/mission/ui_state` | `RELIABLE`, `TRANSIENT_LOCAL` | UI 화면·팝업·역할 상태 방송 |
-| `srv` | `SubmitLostItem.srv` | `/ui/submit_request` | 기본 Service QoS (`RELIABLE`) | 분실물(1개) 외형·장소 제출 |
+| `msg` | `MissionUiState.msg` | `/mission/ui_state` | `RELIABLE`, `TRANSIENT_LOCAL` | UI 상태·팝업·`guard_missing`·`mission_result`·`blocked_retry_count` |
+| `srv` | `SubmitLostItem.srv` | `/ui/submit_request` | 기본 Service QoS (`RELIABLE`) | 분실물(1개) `report_id`·외형·순서 장소 제출 |
 | `srv` | `ConfirmCandidate.srv` | `/ui/confirm_candidate` | 기본 Service QoS (`RELIABLE`) | 사용자 `[맞아요 / 아니요]` 응답 |
 | `srv` | `ConfirmDeparture.srv` | `/ui/confirm_departure` | 기본 Service QoS (`RELIABLE`) | GUIDE 도착 후 출발 확인 |
 | `srv` | `ControlMission.srv` | `/ui/control_mission` | 기본 Service QoS (`RELIABLE`) | 직원 UI → 관제 재개·중단·종료 |
-| `srv` | `SetPerceptionMode.srv` | `/robot{1,2}/set_perception_mode` | 기본 Service QoS (`RELIABLE`) | 비전 모드·검색어·구역·거절위치 |
-| `srv` | `NavControl.srv` | `/robot{1,2}/nav_control` | 기본 Service QoS (`RELIABLE`) | 관제 → 주행 정지(`PAUSE/STOP`) |
+| `srv` | `SetPerceptionMode.srv` | `/robot{1,2}/set_perception_mode` | 기본 Service QoS (`RELIABLE`) | 비전 6모드(`0 IDLE`~`5 GUARD` 확정)·검색어·구역·거절위치 |
+| `srv` | `NavControl.srv` | `/robot{1,2}/nav_control` | 기본 Service QoS (`RELIABLE`) | 관제 → 주행 정지(`PAUSE/RESUME/STOP`) |
 | `srv` | `ValidatePath.srv` | `/navigation/validate_path` | 기본 Service QoS (`RELIABLE`) | 사용자 선택 경로 유효 검증 |
-| `action` | `ExecuteRoute.action` | `/robot{1,2}/execute_route` | 기본 Action QoS (`RELIABLE`) | 순찰·분할탐색·GUIDE 안내 주행 |
-| `action` | `SearchDb.action` | `/perception/search_db` | 기본 Action QoS (`RELIABLE`) | 과거 순찰 DB YOLOE 재추론 |
+| `action` | `ExecuteRoute.action` | `/robot{1,2}/execute_route` | 기본 Action QoS (`RELIABLE`) | 순찰·분할탐색·GUIDE 안내·도크 복귀(`TASK_RETURN_DOCK=5` 확정) |
 
 ## 기존 문서(`docs/04`) 대비 이름 대응표
 
