@@ -1,0 +1,574 @@
+[INFO] [1798606472.151027110] [robot2.controller_server]: 
+	controller_server lifecycle node launched. 
+	Waiting on external lifecycle transitions to activate
+	See https://design.ros2.org/articles/node_lifecycle.html for more information.
+[INFO] [1798606472.157817186] [robot2.controller_server]: Creating controller server
+[INFO] [1798606472.162213760] [robot2.local_costmap.local_costmap]: 
+	local_costmap lifecycle node launched. 
+	Waiting on external lifecycle transitions to activate
+	See https://design.ros2.org/articles/node_lifecycle.html for more information.
+[INFO] [1798606472.162745922] [robot2.local_costmap.local_costmap]: Creating Costmap
+[INFO] [1798606528.136039358] [robot2.controller_server]: Configuring controller interface
+[INFO] [1798606528.136146613] [robot2.controller_server]: getting progress checker plugins..
+[INFO] [1798606528.137366110] [robot2.controller_server]: getting goal checker plugins..
+[INFO] [1798606528.138341922] [robot2.controller_server]: Controller frequency set to 20.0000Hz
+[INFO] [1798606528.138444279] [robot2.local_costmap.local_costmap]: Configuring
+[INFO] [1798606528.156273829] [robot2.local_costmap.local_costmap]: Using plugin "static_layer"
+[INFO] [1798606528.161409061] [robot2.local_costmap.local_costmap]: Subscribing to the map topic (/robot2/map) with transient local durability
+[INFO] [1798606528.163593382] [robot2.local_costmap.local_costmap]: Initialized plugin "static_layer"
+[INFO] [1798606528.163606830] [robot2.local_costmap.local_costmap]: Using plugin "voxel_layer"
+[INFO] [1798606528.168471066] [robot2.local_costmap.local_costmap]: Subscribed to Topics: scan
+[INFO] [1798606528.184714940] [robot2.local_costmap.local_costmap]: Initialized plugin "voxel_layer"
+[INFO] [1798606528.184734430] [robot2.local_costmap.local_costmap]: Using plugin "inflation_layer"
+[INFO] [1798606528.186438511] [robot2.local_costmap.local_costmap]: Initialized plugin "inflation_layer"
+[INFO] [1798606528.236449944] [robot2.controller_server]: Created progress_checker : progress_checker of type nav2_controller::SimpleProgressChecker
+[INFO] [1798606528.236921994] [robot2.controller_server]: Controller Server has progress_checker  progress checkers available.
+[INFO] [1798606528.238027770] [robot2.controller_server]: Created goal checker : general_goal_checker of type nav2_controller::SimpleGoalChecker
+[INFO] [1798606528.241805468] [robot2.controller_server]: Controller Server has general_goal_checker  goal checkers available.
+[INFO] [1798606528.243499604] [robot2.controller_server]: Created controller : FollowPath of type dwb_core::DWBLocalPlanner
+[INFO] [1798606528.251392988] [robot2.controller_server]: Setting transform_tolerance to 0.100000
+[INFO] [1798606528.292048758] [robot2.controller_server]: Using critic "RotateToGoal" (dwb_critics::RotateToGoalCritic)
+[INFO] [1798606528.294682885] [robot2.controller_server]: Critic plugin initialized
+[INFO] [1798606528.294887483] [robot2.controller_server]: Using critic "Oscillation" (dwb_critics::OscillationCritic)
+[INFO] [1798606528.303034850] [robot2.controller_server]: Critic plugin initialized
+[INFO] [1798606528.303355265] [robot2.controller_server]: Using critic "BaseObstacle" (dwb_critics::BaseObstacleCritic)
+[INFO] [1798606528.303920400] [robot2.controller_server]: Critic plugin initialized
+[INFO] [1798606528.304272394] [robot2.controller_server]: Using critic "GoalAlign" (dwb_critics::GoalAlignCritic)
+[INFO] [1798606528.304964766] [robot2.controller_server]: Critic plugin initialized
+[INFO] [1798606528.305151873] [robot2.controller_server]: Using critic "PathAlign" (dwb_critics::PathAlignCritic)
+[INFO] [1798606528.306162391] [robot2.controller_server]: Critic plugin initialized
+[INFO] [1798606528.306487858] [robot2.controller_server]: Using critic "PathDist" (dwb_critics::PathDistCritic)
+[INFO] [1798606528.306925710] [robot2.controller_server]: Critic plugin initialized
+[INFO] [1798606528.307091784] [robot2.controller_server]: Using critic "GoalDist" (dwb_critics::GoalDistCritic)
+[INFO] [1798606528.307902273] [robot2.controller_server]: Critic plugin initialized
+[INFO] [1798606528.307926082] [robot2.controller_server]: Controller Server has FollowPath  controllers available.
+[INFO] [1798606529.014618946] [robot2.controller_server]: Activating
+[INFO] [1798606529.014687263] [robot2.local_costmap.local_costmap]: Activating
+[INFO] [1798606529.014705336] [robot2.local_costmap.local_costmap]: Checking transform
+[INFO] [1798606529.014786572] [robot2.local_costmap.local_costmap]: Timed out waiting for transform from base_link to odom to become available, tf error: Invalid frame ID "odom" passed to canTransform argument target_frame - frame does not exist
+[INFO] [1798606529.308135052] [robot2.local_costmap.local_costmap]: StaticLayer: Resizing static layer to 73 X 222 at 0.050000 m/pix
+[INFO] [1798606529.515133119] [robot2.local_costmap.local_costmap]: start
+[INFO] [1798606529.718844128] [robot2.controller_server]: Creating bond (controller_server) to lifecycle manager.
+[INFO] [1798606563.129027111] [robot2.controller_server]: Received a goal, begin computing control effort.
+[WARN] [1798606563.129063161] [robot2.controller_server]: No goal checker was specified in parameter 'current_goal_checker'. Server will use only plugin loaded general_goal_checker . This warning will appear once.
+[WARN] [1798606563.129076623] [robot2.controller_server]: No progress checker was specified in parameter 'current_progress_checker'. Server will use only plugin loaded progress_checker . This warning will appear once.
+[INFO] [1798606564.179290886] [robot2.controller_server]: Passing new path to controller.
+[INFO] [1798606565.229293972] [robot2.controller_server]: Passing new path to controller.
+[INFO] [1798606566.229331508] [robot2.controller_server]: Passing new path to controller.
+[INFO] [1798606567.229265916] [robot2.controller_server]: Passing new path to controller.
+[INFO] [1798606568.279281428] [robot2.controller_server]: Passing new path to controller.
+[INFO] [1798606569.329258833] [robot2.controller_server]: Passing new path to controller.
+[INFO] [1798606570.329271634] [robot2.controller_server]: Passing new path to controller.
+[INFO] [1798606571.379265686] [robot2.controller_server]: Passing new path to controller.
+[INFO] [1798606572.379278908] [robot2.controller_server]: Passing new path to controller.
+[INFO] [1798606573.429280718] [robot2.controller_server]: Passing new path to controller.
+[INFO] [1798606574.429348304] [robot2.controller_server]: Passing new path to controller.
+[INFO] [1798606575.479276399] [robot2.controller_server]: Passing new path to controller.
+[INFO] [1798606576.479274363] [robot2.controller_server]: Passing new path to controller.
+[INFO] [1798606577.529299278] [robot2.controller_server]: Passing new path to controller.
+[INFO] [1798606578.529316053] [robot2.controller_server]: Passing new path to controller.
+[INFO] [1798606579.579273225] [robot2.controller_server]: Passing new path to controller.
+[INFO] [1798606580.579288741] [robot2.controller_server]: Passing new path to controller.
+[INFO] [1798606581.629314819] [robot2.controller_server]: Passing new path to controller.
+[INFO] [1798606582.629305256] [robot2.controller_server]: Passing new path to controller.
+[INFO] [1798606583.129418361] [robot2.controller_server]: Reached the goal!
+[INFO] [1798606722.163683478] [robot2.controller_server]: Received a goal, begin computing control effort.
+[INFO] [1798606723.213968640] [robot2.controller_server]: Passing new path to controller.
+[INFO] [1798606724.213870104] [robot2.controller_server]: Passing new path to controller.
+[INFO] [1798606725.263899541] [robot2.controller_server]: Passing new path to controller.
+[INFO] [1798606726.263875306] [robot2.controller_server]: Passing new path to controller.
+[INFO] [1798606727.313862673] [robot2.controller_server]: Passing new path to controller.
+[INFO] [1798606728.313887545] [robot2.controller_server]: Passing new path to controller.
+[INFO] [1798606729.364011855] [robot2.controller_server]: Passing new path to controller.
+[INFO] [1798606730.363876979] [robot2.controller_server]: Passing new path to controller.
+[INFO] [1798606731.263975513] [robot2.controller_server]: Reached the goal!
+[INFO] [1798606928.512908398] [robot2.controller_server]: Received a goal, begin computing control effort.
+[INFO] [1798606929.563235137] [robot2.controller_server]: Passing new path to controller.
+[INFO] [1798606930.563170896] [robot2.controller_server]: Passing new path to controller.
+[INFO] [1798606931.613214277] [robot2.controller_server]: Passing new path to controller.
+[INFO] [1798606932.613224752] [robot2.controller_server]: Passing new path to controller.
+[INFO] [1798606933.663228840] [robot2.controller_server]: Passing new path to controller.
+[INFO] [1798606934.663129735] [robot2.controller_server]: Passing new path to controller.
+[INFO] [1798606935.713159364] [robot2.controller_server]: Passing new path to controller.
+[INFO] [1798606936.713330395] [robot2.controller_server]: Passing new path to controller.
+[INFO] [1798606937.763160542] [robot2.controller_server]: Passing new path to controller.
+[ERROR] [1798606938.513252853] [robot2.controller_server]: Failed to make progress
+[WARN] [1798606938.513419587] [robot2.controller_server]: [follow_path] [ActionServer] Aborting handle.
+[INFO] [1798606938.533817015] [robot2.local_costmap.local_costmap]: Received request to clear entirely the local_costmap
+[INFO] [1798606938.535434917] [robot2.controller_server]: Received a goal, begin computing control effort.
+[WARN] [1798606938.732215302] [robot2.controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 5.0885 Hz.
+[INFO] [1798606938.782467128] [robot2.controller_server]: Passing new path to controller.
+[INFO] [1798606939.782396988] [robot2.controller_server]: Passing new path to controller.
+[INFO] [1798606940.832375354] [robot2.controller_server]: Passing new path to controller.
+[INFO] [1798606941.832361139] [robot2.controller_server]: Passing new path to controller.
+[INFO] [1798606942.882500904] [robot2.controller_server]: Passing new path to controller.
+[INFO] [1798606943.882396081] [robot2.controller_server]: Passing new path to controller.
+[INFO] [1798606944.932376458] [robot2.controller_server]: Passing new path to controller.
+[INFO] [1798606945.932471817] [robot2.controller_server]: Passing new path to controller.
+[INFO] [1798606946.982393193] [robot2.controller_server]: Passing new path to controller.
+[INFO] [1798606947.982413299] [robot2.controller_server]: Passing new path to controller.
+[ERROR] [1798606948.732456616] [robot2.controller_server]: Failed to make progress
+[WARN] [1798606948.732553649] [robot2.controller_server]: [follow_path] [ActionServer] Aborting handle.
+[INFO] [1798606948.743265966] [robot2.local_costmap.local_costmap]: Received request to clear entirely the local_costmap
+[INFO] [1798606949.463418579] [robot2.controller_server]: Received a goal, begin computing control effort.
+[INFO] [1798606950.513781114] [robot2.controller_server]: Passing new path to controller.
+[INFO] [1798606951.563775631] [robot2.controller_server]: Passing new path to controller.
+[INFO] [1798606952.563757513] [robot2.controller_server]: Passing new path to controller.
+[INFO] [1798606953.563761910] [robot2.controller_server]: Passing new path to controller.
+[INFO] [1798606954.613779045] [robot2.controller_server]: Passing new path to controller.
+[INFO] [1798606955.663779013] [robot2.controller_server]: Passing new path to controller.
+[INFO] [1798606956.663764794] [robot2.controller_server]: Passing new path to controller.
+[INFO] [1798606957.713786412] [robot2.controller_server]: Passing new path to controller.
+[INFO] [1798606958.713774721] [robot2.controller_server]: Passing new path to controller.
+[ERROR] [1798606959.463968107] [robot2.controller_server]: Failed to make progress
+[WARN] [1798606959.464193481] [robot2.controller_server]: [follow_path] [ActionServer] Aborting handle.
+[INFO] [1798606959.483203159] [robot2.local_costmap.local_costmap]: Received request to clear entirely the local_costmap
+[INFO] [1798606959.484195015] [robot2.controller_server]: Received a goal, begin computing control effort.
+[INFO] [1798606959.734563508] [robot2.controller_server]: Passing new path to controller.
+[INFO] [1798606960.734616023] [robot2.controller_server]: Passing new path to controller.
+[INFO] [1798606961.784566472] [robot2.controller_server]: Passing new path to controller.
+[INFO] [1798606962.784522423] [robot2.controller_server]: Passing new path to controller.
+[INFO] [1798606963.834538451] [robot2.controller_server]: Passing new path to controller.
+[INFO] [1798606964.834539780] [robot2.controller_server]: Passing new path to controller.
+[INFO] [1798606965.884527794] [robot2.controller_server]: Passing new path to controller.
+[INFO] [1798606966.884557671] [robot2.controller_server]: Passing new path to controller.
+[INFO] [1798606967.934521552] [robot2.controller_server]: Passing new path to controller.
+[INFO] [1798606968.934520936] [robot2.controller_server]: Passing new path to controller.
+[ERROR] [1798606969.534652367] [robot2.controller_server]: Failed to make progress
+[WARN] [1798606969.534785660] [robot2.controller_server]: [follow_path] [ActionServer] Aborting handle.
+[INFO] [1798606971.793288077] [robot2.controller_server]: Received a goal, begin computing control effort.
+[INFO] [1798606972.843657179] [robot2.controller_server]: Passing new path to controller.
+[INFO] [1798606973.718554386] [robot2.local_costmap.local_costmap]: Message Filter dropping message: frame 'rplidar_link' at time 1798606973.389 for reason 'the timestamp on the message is earlier than all the data in the transform cache'
+[INFO] [1798606973.843655228] [robot2.controller_server]: Passing new path to controller.
+[INFO] [1798606974.893626368] [robot2.controller_server]: Passing new path to controller.
+[ERROR] [1798606975.349835137] [DWBLocalPlanner]: No valid trajectories out of 419! 
+[ERROR] [1798606975.349927971] [DWBLocalPlanner]: 1.00: BaseObstacle/Trajectory Hits Obstacle.
+[WARN] [1798606975.350177714] [robot2.controller_server]: Could not find a legal trajectory: No valid trajectories out of 419! 
+[ERROR] [1798606975.400328373] [DWBLocalPlanner]: No valid trajectories out of 419! 
+[ERROR] [1798606975.400379802] [DWBLocalPlanner]: 1.00: BaseObstacle/Trajectory Hits Obstacle.
+[WARN] [1798606975.400561390] [robot2.controller_server]: Could not find a legal trajectory: No valid trajectories out of 419! 
+[ERROR] [1798606975.448272227] [DWBLocalPlanner]: No valid trajectories out of 419! 
+[ERROR] [1798606975.448310577] [DWBLocalPlanner]: 1.00: BaseObstacle/Trajectory Hits Obstacle.
+[WARN] [1798606975.448444832] [robot2.controller_server]: Could not find a legal trajectory: No valid trajectories out of 419! 
+[ERROR] [1798606975.500413266] [DWBLocalPlanner]: No valid trajectories out of 419! 
+[ERROR] [1798606975.500459780] [DWBLocalPlanner]: 1.00: BaseObstacle/Trajectory Hits Obstacle.
+[WARN] [1798606975.500624064] [robot2.controller_server]: Could not find a legal trajectory: No valid trajectories out of 419! 
+[ERROR] [1798606975.548250496] [DWBLocalPlanner]: No valid trajectories out of 419! 
+[ERROR] [1798606975.548284212] [DWBLocalPlanner]: 1.00: BaseObstacle/Trajectory Hits Obstacle.
+[WARN] [1798606975.548411163] [robot2.controller_server]: Could not find a legal trajectory: No valid trajectories out of 419! 
+[ERROR] [1798606975.599552840] [DWBLocalPlanner]: No valid trajectories out of 419! 
+[ERROR] [1798606975.599593766] [DWBLocalPlanner]: 1.00: BaseObstacle/Trajectory Hits Obstacle.
+[WARN] [1798606975.599720929] [robot2.controller_server]: Could not find a legal trajectory: No valid trajectories out of 419! 
+[ERROR] [1798606975.649789333] [DWBLocalPlanner]: No valid trajectories out of 419! 
+[ERROR] [1798606975.649833254] [DWBLocalPlanner]: 1.00: BaseObstacle/Trajectory Hits Obstacle.
+[WARN] [1798606975.649976487] [robot2.controller_server]: Could not find a legal trajectory: No valid trajectories out of 419! 
+[ERROR] [1798606975.650003982] [robot2.controller_server]: Controller patience exceeded
+[WARN] [1798606975.650029784] [robot2.controller_server]: [follow_path] [ActionServer] Aborting handle.
+[INFO] [1798606975.663124933] [robot2.local_costmap.local_costmap]: Received request to clear entirely the local_costmap
+[INFO] [1798606975.663967715] [robot2.controller_server]: Received a goal, begin computing control effort.
+[ERROR] [1798606975.730170209] [DWBLocalPlanner]: No valid trajectories out of 419! 
+[ERROR] [1798606975.730249698] [DWBLocalPlanner]: 1.00: BaseObstacle/Trajectory Hits Obstacle.
+[WARN] [1798606975.730411973] [robot2.controller_server]: Could not find a legal trajectory: No valid trajectories out of 419! 
+[WARN] [1798606975.730489934] [robot2.controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 15.1075 Hz.
+[ERROR] [1798606975.734789768] [DWBLocalPlanner]: No valid trajectories out of 419! 
+[ERROR] [1798606975.734810290] [DWBLocalPlanner]: 1.00: BaseObstacle/Trajectory Hits Obstacle.
+[WARN] [1798606975.734891971] [robot2.controller_server]: Could not find a legal trajectory: No valid trajectories out of 419! 
+[ERROR] [1798606975.787431940] [DWBLocalPlanner]: No valid trajectories out of 419! 
+[ERROR] [1798606975.787482301] [DWBLocalPlanner]: 1.00: BaseObstacle/Trajectory Hits Obstacle.
+[WARN] [1798606975.787661440] [robot2.controller_server]: Could not find a legal trajectory: No valid trajectories out of 419! 
+[ERROR] [1798606975.836880102] [DWBLocalPlanner]: No valid trajectories out of 419! 
+[ERROR] [1798606975.836924207] [DWBLocalPlanner]: 1.00: BaseObstacle/Trajectory Hits Obstacle.
+[WARN] [1798606975.837057017] [robot2.controller_server]: Could not find a legal trajectory: No valid trajectories out of 419! 
+[ERROR] [1798606975.887587168] [DWBLocalPlanner]: No valid trajectories out of 419! 
+[ERROR] [1798606975.887635204] [DWBLocalPlanner]: 1.00: BaseObstacle/Trajectory Hits Obstacle.
+[WARN] [1798606975.887772740] [robot2.controller_server]: Could not find a legal trajectory: No valid trajectories out of 419! 
+[INFO] [1798606975.930607070] [robot2.controller_server]: Passing new path to controller.
+[ERROR] [1798606975.937444465] [DWBLocalPlanner]: No valid trajectories out of 419! 
+[ERROR] [1798606975.937501396] [DWBLocalPlanner]: 1.00: BaseObstacle/Trajectory Hits Obstacle.
+[WARN] [1798606975.937706212] [robot2.controller_server]: Could not find a legal trajectory: No valid trajectories out of 419! 
+[ERROR] [1798606975.984837679] [DWBLocalPlanner]: No valid trajectories out of 419! 
+[ERROR] [1798606975.984872087] [DWBLocalPlanner]: 1.00: BaseObstacle/Trajectory Hits Obstacle.
+[WARN] [1798606975.984970972] [robot2.controller_server]: Could not find a legal trajectory: No valid trajectories out of 419! 
+[ERROR] [1798606975.984991902] [robot2.controller_server]: Controller patience exceeded
+[WARN] [1798606975.985009923] [robot2.controller_server]: [follow_path] [ActionServer] Aborting handle.
+[INFO] [1798606981.043469310] [robot2.controller_server]: Received a goal, begin computing control effort.
+[ERROR] [1798606981.050573176] [DWBLocalPlanner]: No valid trajectories out of 419! 
+[ERROR] [1798606981.050656289] [DWBLocalPlanner]: 1.00: BaseObstacle/Trajectory Hits Obstacle.
+[WARN] [1798606981.050886729] [robot2.controller_server]: Could not find a legal trajectory: No valid trajectories out of 419! 
+[ERROR] [1798606981.100570089] [DWBLocalPlanner]: No valid trajectories out of 419! 
+[ERROR] [1798606981.100613711] [DWBLocalPlanner]: 1.00: BaseObstacle/Trajectory Hits Obstacle.
+[WARN] [1798606981.100742304] [robot2.controller_server]: Could not find a legal trajectory: No valid trajectories out of 419! 
+[ERROR] [1798606981.152009286] [DWBLocalPlanner]: No valid trajectories out of 419! 
+[ERROR] [1798606981.152066070] [DWBLocalPlanner]: 1.00: BaseObstacle/Trajectory Hits Obstacle.
+[WARN] [1798606981.152272581] [robot2.controller_server]: Could not find a legal trajectory: No valid trajectories out of 419! 
+[ERROR] [1798606981.199951426] [DWBLocalPlanner]: No valid trajectories out of 419! 
+[ERROR] [1798606981.199993224] [DWBLocalPlanner]: 1.00: BaseObstacle/Trajectory Hits Obstacle.
+[WARN] [1798606981.200142838] [robot2.controller_server]: Could not find a legal trajectory: No valid trajectories out of 419! 
+[ERROR] [1798606981.250562689] [DWBLocalPlanner]: No valid trajectories out of 419! 
+[ERROR] [1798606981.250625237] [DWBLocalPlanner]: 1.00: BaseObstacle/Trajectory Hits Obstacle.
+[WARN] [1798606981.250799542] [robot2.controller_server]: Could not find a legal trajectory: No valid trajectories out of 419! 
+[ERROR] [1798606981.297335781] [DWBLocalPlanner]: No valid trajectories out of 419! 
+[ERROR] [1798606981.297369443] [DWBLocalPlanner]: 1.00: BaseObstacle/Trajectory Hits Obstacle.
+[WARN] [1798606981.297480784] [robot2.controller_server]: Could not find a legal trajectory: No valid trajectories out of 419! 
+[ERROR] [1798606981.349930210] [DWBLocalPlanner]: No valid trajectories out of 419! 
+[ERROR] [1798606981.349975481] [DWBLocalPlanner]: 1.00: BaseObstacle/Trajectory Hits Obstacle.
+[WARN] [1798606981.350128507] [robot2.controller_server]: Could not find a legal trajectory: No valid trajectories out of 419! 
+[ERROR] [1798606981.350156425] [robot2.controller_server]: Controller patience exceeded
+[WARN] [1798606981.350183155] [robot2.controller_server]: [follow_path] [ActionServer] Aborting handle.
+[INFO] [1798606981.363161449] [robot2.local_costmap.local_costmap]: Received request to clear entirely the local_costmap
+[INFO] [1798606981.364403621] [robot2.controller_server]: Received a goal, begin computing control effort.
+[ERROR] [1798606981.533162792] [DWBLocalPlanner]: No valid trajectories out of 419! 
+[ERROR] [1798606981.533272994] [DWBLocalPlanner]: 1.00: BaseObstacle/Trajectory Hits Obstacle.
+[WARN] [1798606981.533492496] [robot2.controller_server]: Could not find a legal trajectory: No valid trajectories out of 419! 
+[WARN] [1798606981.533567325] [robot2.controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 5.9208 Hz.
+[ERROR] [1798606981.539994062] [DWBLocalPlanner]: No valid trajectories out of 419! 
+[ERROR] [1798606981.540030013] [DWBLocalPlanner]: 1.00: BaseObstacle/Trajectory Hits Obstacle.
+[WARN] [1798606981.540169876] [robot2.controller_server]: Could not find a legal trajectory: No valid trajectories out of 419! 
+[ERROR] [1798606981.588556481] [DWBLocalPlanner]: No valid trajectories out of 419! 
+[ERROR] [1798606981.588607433] [DWBLocalPlanner]: 1.00: BaseObstacle/Trajectory Hits Obstacle.
+[WARN] [1798606981.588776126] [robot2.controller_server]: Could not find a legal trajectory: No valid trajectories out of 419! 
+[ERROR] [1798606981.640333201] [DWBLocalPlanner]: No valid trajectories out of 419! 
+[ERROR] [1798606981.640384867] [DWBLocalPlanner]: 1.00: BaseObstacle/Trajectory Hits Obstacle.
+[WARN] [1798606981.640640286] [robot2.controller_server]: Could not find a legal trajectory: No valid trajectories out of 419! 
+[ERROR] [1798606981.689476503] [DWBLocalPlanner]: No valid trajectories out of 419! 
+[ERROR] [1798606981.689525392] [DWBLocalPlanner]: 1.00: BaseObstacle/Trajectory Hits Obstacle.
+[WARN] [1798606981.689692861] [robot2.controller_server]: Could not find a legal trajectory: No valid trajectories out of 419! 
+[ERROR] [1798606981.689729813] [robot2.controller_server]: Controller patience exceeded
+[WARN] [1798606981.689776780] [robot2.controller_server]: [follow_path] [ActionServer] Aborting handle.
+[INFO] [1798606981.723038379] [robot2.local_costmap.local_costmap]: Received request to clear entirely the local_costmap
+[INFO] [1798606982.463746075] [robot2.controller_server]: Received a goal, begin computing control effort.
+[ERROR] [1798606982.471244975] [DWBLocalPlanner]: No valid trajectories out of 419! 
+[ERROR] [1798606982.471334656] [DWBLocalPlanner]: 1.00: BaseObstacle/Trajectory Hits Obstacle.
+[WARN] [1798606982.471558147] [robot2.controller_server]: Could not find a legal trajectory: No valid trajectories out of 419! 
+[ERROR] [1798606982.520989657] [DWBLocalPlanner]: No valid trajectories out of 419! 
+[ERROR] [1798606982.521038991] [DWBLocalPlanner]: 1.00: BaseObstacle/Trajectory Hits Obstacle.
+[WARN] [1798606982.521248284] [robot2.controller_server]: Could not find a legal trajectory: No valid trajectories out of 419! 
+[ERROR] [1798606982.570402596] [DWBLocalPlanner]: No valid trajectories out of 419! 
+[ERROR] [1798606982.570461920] [DWBLocalPlanner]: 1.00: BaseObstacle/Trajectory Hits Obstacle.
+[WARN] [1798606982.570628829] [robot2.controller_server]: Could not find a legal trajectory: No valid trajectories out of 419! 
+[ERROR] [1798606982.619964818] [DWBLocalPlanner]: No valid trajectories out of 419! 
+[ERROR] [1798606982.620021280] [DWBLocalPlanner]: 1.00: BaseObstacle/Trajectory Hits Obstacle.
+[WARN] [1798606982.620228115] [robot2.controller_server]: Could not find a legal trajectory: No valid trajectories out of 419! 
+[ERROR] [1798606982.672839409] [DWBLocalPlanner]: No valid trajectories out of 419! 
+[ERROR] [1798606982.672893805] [DWBLocalPlanner]: 1.00: BaseObstacle/Trajectory Hits Obstacle.
+[WARN] [1798606982.673093905] [robot2.controller_server]: Could not find a legal trajectory: No valid trajectories out of 419! 
+[ERROR] [1798606982.720139596] [DWBLocalPlanner]: No valid trajectories out of 419! 
+[ERROR] [1798606982.720183936] [DWBLocalPlanner]: 1.00: BaseObstacle/Trajectory Hits Obstacle.
+[WARN] [1798606982.720343760] [robot2.controller_server]: Could not find a legal trajectory: No valid trajectories out of 419! 
+[ERROR] [1798606982.768403109] [DWBLocalPlanner]: No valid trajectories out of 419! 
+[ERROR] [1798606982.768447270] [DWBLocalPlanner]: 1.00: BaseObstacle/Trajectory Hits Obstacle.
+[WARN] [1798606982.768630349] [robot2.controller_server]: Could not find a legal trajectory: No valid trajectories out of 419! 
+[ERROR] [1798606982.768659673] [robot2.controller_server]: Controller patience exceeded
+[WARN] [1798606982.768690019] [robot2.controller_server]: [follow_path] [ActionServer] Aborting handle.
+[INFO] [1798606982.782874641] [robot2.local_costmap.local_costmap]: Received request to clear entirely the local_costmap
+[INFO] [1798606982.783557135] [robot2.controller_server]: Received a goal, begin computing control effort.
+[ERROR] [1798606982.931413363] [DWBLocalPlanner]: No valid trajectories out of 419! 
+[ERROR] [1798606982.931502817] [DWBLocalPlanner]: 1.00: BaseObstacle/Trajectory Hits Obstacle.
+[WARN] [1798606982.931716277] [robot2.controller_server]: Could not find a legal trajectory: No valid trajectories out of 419! 
+[WARN] [1798606982.931802564] [robot2.controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 6.7537 Hz.
+[ERROR] [1798606982.937548538] [DWBLocalPlanner]: No valid trajectories out of 419! 
+[ERROR] [1798606982.937574895] [DWBLocalPlanner]: 1.00: BaseObstacle/Trajectory Hits Obstacle.
+[WARN] [1798606982.937702770] [robot2.controller_server]: Could not find a legal trajectory: No valid trajectories out of 419! 
+[ERROR] [1798606982.986216085] [DWBLocalPlanner]: No valid trajectories out of 419! 
+[ERROR] [1798606982.986253520] [DWBLocalPlanner]: 1.00: BaseObstacle/Trajectory Hits Obstacle.
+[WARN] [1798606982.986393023] [robot2.controller_server]: Could not find a legal trajectory: No valid trajectories out of 419! 
+[ERROR] [1798606983.035556473] [DWBLocalPlanner]: No valid trajectories out of 419! 
+[ERROR] [1798606983.035585563] [DWBLocalPlanner]: 1.00: BaseObstacle/Trajectory Hits Obstacle.
+[WARN] [1798606983.035684253] [robot2.controller_server]: Could not find a legal trajectory: No valid trajectories out of 419! 
+[ERROR] [1798606983.086551433] [DWBLocalPlanner]: No valid trajectories out of 419! 
+[ERROR] [1798606983.086588523] [DWBLocalPlanner]: 1.00: BaseObstacle/Trajectory Hits Obstacle.
+[WARN] [1798606983.086742161] [robot2.controller_server]: Could not find a legal trajectory: No valid trajectories out of 419! 
+[ERROR] [1798606983.086765417] [robot2.controller_server]: Controller patience exceeded
+[WARN] [1798606983.086787141] [robot2.controller_server]: [follow_path] [ActionServer] Aborting handle.
+[INFO] [1798606988.563761995] [robot2.controller_server]: Received a goal, begin computing control effort.
+[ERROR] [1798606988.570629981] [DWBLocalPlanner]: No valid trajectories out of 419! 
+[ERROR] [1798606988.570673433] [DWBLocalPlanner]: 1.00: BaseObstacle/Trajectory Hits Obstacle.
+[WARN] [1798606988.570849836] [robot2.controller_server]: Could not find a legal trajectory: No valid trajectories out of 419! 
+[ERROR] [1798606988.621307389] [DWBLocalPlanner]: No valid trajectories out of 419! 
+[ERROR] [1798606988.621391963] [DWBLocalPlanner]: 1.00: BaseObstacle/Trajectory Hits Obstacle.
+[WARN] [1798606988.621630176] [robot2.controller_server]: Could not find a legal trajectory: No valid trajectories out of 419! 
+[ERROR] [1798606988.670789434] [DWBLocalPlanner]: No valid trajectories out of 419! 
+[ERROR] [1798606988.670848248] [DWBLocalPlanner]: 1.00: BaseObstacle/Trajectory Hits Obstacle.
+[WARN] [1798606988.671060574] [robot2.controller_server]: Could not find a legal trajectory: No valid trajectories out of 419! 
+[ERROR] [1798606988.719223227] [DWBLocalPlanner]: No valid trajectories out of 419! 
+[ERROR] [1798606988.719269529] [DWBLocalPlanner]: 1.00: BaseObstacle/Trajectory Hits Obstacle.
+[WARN] [1798606988.719451906] [robot2.controller_server]: Could not find a legal trajectory: No valid trajectories out of 419! 
+[ERROR] [1798606988.770948831] [DWBLocalPlanner]: No valid trajectories out of 419! 
+[ERROR] [1798606988.771005586] [DWBLocalPlanner]: 1.00: BaseObstacle/Trajectory Hits Obstacle.
+[WARN] [1798606988.771218250] [robot2.controller_server]: Could not find a legal trajectory: No valid trajectories out of 419! 
+[ERROR] [1798606988.820562800] [DWBLocalPlanner]: No valid trajectories out of 419! 
+[ERROR] [1798606988.820617928] [DWBLocalPlanner]: 1.00: BaseObstacle/Trajectory Hits Obstacle.
+[WARN] [1798606988.820810448] [robot2.controller_server]: Could not find a legal trajectory: No valid trajectories out of 419! 
+[ERROR] [1798606988.870784616] [DWBLocalPlanner]: No valid trajectories out of 419! 
+[ERROR] [1798606988.870835056] [DWBLocalPlanner]: 1.00: BaseObstacle/Trajectory Hits Obstacle.
+[WARN] [1798606988.871019276] [robot2.controller_server]: Could not find a legal trajectory: No valid trajectories out of 419! 
+[ERROR] [1798606988.871058469] [robot2.controller_server]: Controller patience exceeded
+[WARN] [1798606988.871100898] [robot2.controller_server]: [follow_path] [ActionServer] Aborting handle.
+[INFO] [1798606988.883184931] [robot2.local_costmap.local_costmap]: Received request to clear entirely the local_costmap
+[INFO] [1798606988.884196008] [robot2.controller_server]: Received a goal, begin computing control effort.
+[ERROR] [1798606988.931804995] [DWBLocalPlanner]: No valid trajectories out of 419! 
+[ERROR] [1798606988.931896933] [DWBLocalPlanner]: 1.00: BaseObstacle/Trajectory Hits Obstacle.
+[WARN] [1798606988.932059299] [robot2.controller_server]: Could not find a legal trajectory: No valid trajectories out of 419! 
+[ERROR] [1798606988.940767624] [DWBLocalPlanner]: No valid trajectories out of 419! 
+[ERROR] [1798606988.940808353] [DWBLocalPlanner]: 1.00: BaseObstacle/Trajectory Hits Obstacle.
+[WARN] [1798606988.940949866] [robot2.controller_server]: Could not find a legal trajectory: No valid trajectories out of 419! 
+[ERROR] [1798606988.988946249] [DWBLocalPlanner]: No valid trajectories out of 419! 
+[ERROR] [1798606988.988987369] [DWBLocalPlanner]: 1.00: BaseObstacle/Trajectory Hits Obstacle.
+[WARN] [1798606988.989123270] [robot2.controller_server]: Could not find a legal trajectory: No valid trajectories out of 419! 
+[ERROR] [1798606989.040572241] [DWBLocalPlanner]: No valid trajectories out of 419! 
+[ERROR] [1798606989.040637677] [DWBLocalPlanner]: 1.00: BaseObstacle/Trajectory Hits Obstacle.
+[WARN] [1798606989.040795959] [robot2.controller_server]: Could not find a legal trajectory: No valid trajectories out of 419! 
+[ERROR] [1798606989.089532532] [DWBLocalPlanner]: No valid trajectories out of 419! 
+[ERROR] [1798606989.089579495] [DWBLocalPlanner]: 1.00: BaseObstacle/Trajectory Hits Obstacle.
+[WARN] [1798606989.089737330] [robot2.controller_server]: Could not find a legal trajectory: No valid trajectories out of 419! 
+[ERROR] [1798606989.141654505] [DWBLocalPlanner]: No valid trajectories out of 419! 
+[ERROR] [1798606989.141710689] [DWBLocalPlanner]: 1.00: BaseObstacle/Trajectory Hits Obstacle.
+[WARN] [1798606989.141911925] [robot2.controller_server]: Could not find a legal trajectory: No valid trajectories out of 419! 
+[ERROR] [1798606989.192840397] [DWBLocalPlanner]: No valid trajectories out of 419! 
+[ERROR] [1798606989.192940324] [DWBLocalPlanner]: 1.00: BaseObstacle/Trajectory Hits Obstacle.
+[WARN] [1798606989.193207252] [robot2.controller_server]: Could not find a legal trajectory: No valid trajectories out of 419! 
+[ERROR] [1798606989.193264755] [robot2.controller_server]: Controller patience exceeded
+[WARN] [1798606989.193346886] [robot2.controller_server]: [follow_path] [ActionServer] Aborting handle.
+[INFO] [1798606989.233116529] [robot2.local_costmap.local_costmap]: Received request to clear entirely the local_costmap
+[INFO] [1798606989.463388016] [robot2.controller_server]: Received a goal, begin computing control effort.
+[ERROR] [1798606989.468730661] [DWBLocalPlanner]: No valid trajectories out of 419! 
+[ERROR] [1798606989.468792339] [DWBLocalPlanner]: 1.00: BaseObstacle/Trajectory Hits Obstacle.
+[WARN] [1798606989.468950376] [robot2.controller_server]: Could not find a legal trajectory: No valid trajectories out of 419! 
+[ERROR] [1798606989.520511183] [DWBLocalPlanner]: No valid trajectories out of 419! 
+[ERROR] [1798606989.520563635] [DWBLocalPlanner]: 1.00: BaseObstacle/Trajectory Hits Obstacle.
+[WARN] [1798606989.520758003] [robot2.controller_server]: Could not find a legal trajectory: No valid trajectories out of 419! 
+[ERROR] [1798606989.570408143] [DWBLocalPlanner]: No valid trajectories out of 419! 
+[ERROR] [1798606989.570456809] [DWBLocalPlanner]: 1.00: BaseObstacle/Trajectory Hits Obstacle.
+[WARN] [1798606989.570641476] [robot2.controller_server]: Could not find a legal trajectory: No valid trajectories out of 419! 
+[ERROR] [1798606989.619881794] [DWBLocalPlanner]: No valid trajectories out of 419! 
+[ERROR] [1798606989.619936211] [DWBLocalPlanner]: 1.00: BaseObstacle/Trajectory Hits Obstacle.
+[WARN] [1798606989.620134179] [robot2.controller_server]: Could not find a legal trajectory: No valid trajectories out of 419! 
+[ERROR] [1798606989.668854995] [DWBLocalPlanner]: No valid trajectories out of 419! 
+[ERROR] [1798606989.668893163] [DWBLocalPlanner]: 1.00: BaseObstacle/Trajectory Hits Obstacle.
+[WARN] [1798606989.669022382] [robot2.controller_server]: Could not find a legal trajectory: No valid trajectories out of 419! 
+[ERROR] [1798606989.717868356] [DWBLocalPlanner]: No valid trajectories out of 419! 
+[ERROR] [1798606989.717902428] [DWBLocalPlanner]: 1.00: BaseObstacle/Trajectory Hits Obstacle.
+[WARN] [1798606989.718025551] [robot2.controller_server]: Could not find a legal trajectory: No valid trajectories out of 419! 
+[ERROR] [1798606989.770231478] [DWBLocalPlanner]: No valid trajectories out of 419! 
+[ERROR] [1798606989.770281531] [DWBLocalPlanner]: 1.00: BaseObstacle/Trajectory Hits Obstacle.
+[WARN] [1798606989.770461329] [robot2.controller_server]: Could not find a legal trajectory: No valid trajectories out of 419! 
+[ERROR] [1798606989.770585192] [robot2.controller_server]: Controller patience exceeded
+[WARN] [1798606989.783117798] [robot2.controller_server]: [follow_path] [ActionServer] Aborting handle.
+[INFO] [1798606989.803244328] [robot2.local_costmap.local_costmap]: Received request to clear entirely the local_costmap
+[INFO] [1798606989.804093073] [robot2.controller_server]: Received a goal, begin computing control effort.
+[ERROR] [1798606989.931238374] [DWBLocalPlanner]: No valid trajectories out of 419! 
+[ERROR] [1798606989.931314716] [DWBLocalPlanner]: 1.00: BaseObstacle/Trajectory Hits Obstacle.
+[WARN] [1798606989.931522665] [robot2.controller_server]: Could not find a legal trajectory: No valid trajectories out of 419! 
+[WARN] [1798606989.931608462] [robot2.controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 7.8532 Hz.
+[ERROR] [1798606989.936630868] [DWBLocalPlanner]: No valid trajectories out of 419! 
+[ERROR] [1798606989.936655439] [DWBLocalPlanner]: 1.00: BaseObstacle/Trajectory Hits Obstacle.
+[WARN] [1798606989.936753787] [robot2.controller_server]: Could not find a legal trajectory: No valid trajectories out of 419! 
+[ERROR] [1798606989.986648047] [DWBLocalPlanner]: No valid trajectories out of 419! 
+[ERROR] [1798606989.986706705] [DWBLocalPlanner]: 1.00: BaseObstacle/Trajectory Hits Obstacle.
+[WARN] [1798606989.986864302] [robot2.controller_server]: Could not find a legal trajectory: No valid trajectories out of 419! 
+[ERROR] [1798606990.038398951] [DWBLocalPlanner]: No valid trajectories out of 419! 
+[ERROR] [1798606990.038450179] [DWBLocalPlanner]: 1.00: BaseObstacle/Trajectory Hits Obstacle.
+[WARN] [1798606990.038621361] [robot2.controller_server]: Could not find a legal trajectory: No valid trajectories out of 419! 
+[ERROR] [1798606990.084919924] [DWBLocalPlanner]: No valid trajectories out of 419! 
+[ERROR] [1798606990.084959307] [DWBLocalPlanner]: 1.00: BaseObstacle/Trajectory Hits Obstacle.
+[WARN] [1798606990.085107086] [robot2.controller_server]: Could not find a legal trajectory: No valid trajectories out of 419! 
+[ERROR] [1798606990.138578075] [DWBLocalPlanner]: No valid trajectories out of 419! 
+[ERROR] [1798606990.138644352] [DWBLocalPlanner]: 1.00: BaseObstacle/Trajectory Hits Obstacle.
+[WARN] [1798606990.138889242] [robot2.controller_server]: Could not find a legal trajectory: No valid trajectories out of 419! 
+[ERROR] [1798606990.138943360] [robot2.controller_server]: Controller patience exceeded
+[WARN] [1798606990.139020070] [robot2.controller_server]: [follow_path] [ActionServer] Aborting handle.
+[INFO] [1798607046.946386429] [robot2.controller_server]: Received a goal, begin computing control effort.
+[ERROR] [1798607046.949157736] [DWBLocalPlanner]: No valid trajectories out of 419! 
+[ERROR] [1798607046.949195474] [DWBLocalPlanner]: 1.00: BaseObstacle/Trajectory Hits Obstacle.
+[WARN] [1798607046.949324117] [robot2.controller_server]: Could not find a legal trajectory: No valid trajectories out of 419! 
+[ERROR] [1798607047.001124650] [DWBLocalPlanner]: No valid trajectories out of 419! 
+[ERROR] [1798607047.001180972] [DWBLocalPlanner]: 1.00: BaseObstacle/Trajectory Hits Obstacle.
+[WARN] [1798607047.001404595] [robot2.controller_server]: Could not find a legal trajectory: No valid trajectories out of 419! 
+[ERROR] [1798607047.053876856] [DWBLocalPlanner]: No valid trajectories out of 419! 
+[ERROR] [1798607047.053931897] [DWBLocalPlanner]: 1.00: BaseObstacle/Trajectory Hits Obstacle.
+[WARN] [1798607047.054112729] [robot2.controller_server]: Could not find a legal trajectory: No valid trajectories out of 419! 
+[ERROR] [1798607047.099279137] [DWBLocalPlanner]: No valid trajectories out of 419! 
+[ERROR] [1798607047.099312655] [DWBLocalPlanner]: 1.00: BaseObstacle/Trajectory Hits Obstacle.
+[WARN] [1798607047.099415312] [robot2.controller_server]: Could not find a legal trajectory: No valid trajectories out of 419! 
+[ERROR] [1798607047.152917541] [DWBLocalPlanner]: No valid trajectories out of 419! 
+[ERROR] [1798607047.152957356] [DWBLocalPlanner]: 1.00: BaseObstacle/Trajectory Hits Obstacle.
+[WARN] [1798607047.153126858] [robot2.controller_server]: Could not find a legal trajectory: No valid trajectories out of 419! 
+[ERROR] [1798607047.199650936] [DWBLocalPlanner]: No valid trajectories out of 419! 
+[ERROR] [1798607047.199679251] [DWBLocalPlanner]: 1.00: BaseObstacle/Trajectory Hits Obstacle.
+[WARN] [1798607047.199754654] [robot2.controller_server]: Could not find a legal trajectory: No valid trajectories out of 419! 
+[ERROR] [1798607047.250547379] [DWBLocalPlanner]: No valid trajectories out of 419! 
+[ERROR] [1798607047.250578900] [DWBLocalPlanner]: 1.00: BaseObstacle/Trajectory Hits Obstacle.
+[WARN] [1798607047.250658028] [robot2.controller_server]: Could not find a legal trajectory: No valid trajectories out of 419! 
+[ERROR] [1798607047.250674221] [robot2.controller_server]: Controller patience exceeded
+[WARN] [1798607047.250689748] [robot2.controller_server]: [follow_path] [ActionServer] Aborting handle.
+[INFO] [1798607047.266243580] [robot2.local_costmap.local_costmap]: Received request to clear entirely the local_costmap
+[INFO] [1798607047.266935115] [robot2.controller_server]: Received a goal, begin computing control effort.
+[ERROR] [1798607047.323707091] [DWBLocalPlanner]: No valid trajectories out of 419! 
+[ERROR] [1798607047.323787238] [DWBLocalPlanner]: 1.00: BaseObstacle/Trajectory Hits Obstacle.
+[WARN] [1798607047.323951848] [robot2.controller_server]: Could not find a legal trajectory: No valid trajectories out of 419! 
+[WARN] [1798607047.324008737] [robot2.controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 17.5561 Hz.
+[ERROR] [1798607047.329103935] [DWBLocalPlanner]: No valid trajectories out of 419! 
+[ERROR] [1798607047.329131877] [DWBLocalPlanner]: 1.00: BaseObstacle/Trajectory Hits Obstacle.
+[WARN] [1798607047.329274387] [robot2.controller_server]: Could not find a legal trajectory: No valid trajectories out of 419! 
+[ERROR] [1798607047.382305164] [DWBLocalPlanner]: No valid trajectories out of 419! 
+[ERROR] [1798607047.382353598] [DWBLocalPlanner]: 1.00: BaseObstacle/Trajectory Hits Obstacle.
+[WARN] [1798607047.382559908] [robot2.controller_server]: Could not find a legal trajectory: No valid trajectories out of 419! 
+[ERROR] [1798607047.432150755] [DWBLocalPlanner]: No valid trajectories out of 419! 
+[ERROR] [1798607047.432211945] [DWBLocalPlanner]: 1.00: BaseObstacle/Trajectory Hits Obstacle.
+[WARN] [1798607047.432443990] [robot2.controller_server]: Could not find a legal trajectory: No valid trajectories out of 419! 
+[ERROR] [1798607047.482855274] [DWBLocalPlanner]: No valid trajectories out of 419! 
+[ERROR] [1798607047.482932552] [DWBLocalPlanner]: 1.00: BaseObstacle/Trajectory Hits Obstacle.
+[WARN] [1798607047.483251504] [robot2.controller_server]: Could not find a legal trajectory: No valid trajectories out of 419! 
+[ERROR] [1798607047.532428673] [DWBLocalPlanner]: No valid trajectories out of 419! 
+[ERROR] [1798607047.532503725] [DWBLocalPlanner]: 1.00: BaseObstacle/Trajectory Hits Obstacle.
+[WARN] [1798607047.532709062] [robot2.controller_server]: Could not find a legal trajectory: No valid trajectories out of 419! 
+[ERROR] [1798607047.581055236] [DWBLocalPlanner]: No valid trajectories out of 419! 
+[ERROR] [1798607047.581109576] [DWBLocalPlanner]: 1.00: BaseObstacle/Trajectory Hits Obstacle.
+[WARN] [1798607047.581290200] [robot2.controller_server]: Could not find a legal trajectory: No valid trajectories out of 419! 
+[ERROR] [1798607047.581331703] [robot2.controller_server]: Controller patience exceeded
+[WARN] [1798607047.581395123] [robot2.controller_server]: [follow_path] [ActionServer] Aborting handle.
+[INFO] [1798607047.596297741] [robot2.local_costmap.local_costmap]: Received request to clear entirely the local_costmap
+[INFO] [1798607048.466337971] [robot2.controller_server]: Received a goal, begin computing control effort.
+[ERROR] [1798607048.470616630] [DWBLocalPlanner]: No valid trajectories out of 419! 
+[ERROR] [1798607048.470653197] [DWBLocalPlanner]: 1.00: BaseObstacle/Trajectory Hits Obstacle.
+[WARN] [1798607048.470753062] [robot2.controller_server]: Could not find a legal trajectory: No valid trajectories out of 419! 
+[ERROR] [1798607048.518718102] [DWBLocalPlanner]: No valid trajectories out of 419! 
+[ERROR] [1798607048.518745936] [DWBLocalPlanner]: 1.00: BaseObstacle/Trajectory Hits Obstacle.
+[WARN] [1798607048.518827791] [robot2.controller_server]: Could not find a legal trajectory: No valid trajectories out of 419! 
+[ERROR] [1798607048.571207547] [DWBLocalPlanner]: No valid trajectories out of 419! 
+[ERROR] [1798607048.571248581] [DWBLocalPlanner]: 1.00: BaseObstacle/Trajectory Hits Obstacle.
+[WARN] [1798607048.571397128] [robot2.controller_server]: Could not find a legal trajectory: No valid trajectories out of 419! 
+[ERROR] [1798607048.621624251] [DWBLocalPlanner]: No valid trajectories out of 419! 
+[ERROR] [1798607048.621664115] [DWBLocalPlanner]: 1.00: BaseObstacle/Trajectory Hits Obstacle.
+[WARN] [1798607048.621790314] [robot2.controller_server]: Could not find a legal trajectory: No valid trajectories out of 419! 
+[ERROR] [1798607048.668743909] [DWBLocalPlanner]: No valid trajectories out of 419! 
+[ERROR] [1798607048.668780765] [DWBLocalPlanner]: 1.00: BaseObstacle/Trajectory Hits Obstacle.
+[WARN] [1798607048.668862712] [robot2.controller_server]: Could not find a legal trajectory: No valid trajectories out of 419! 
+[ERROR] [1798607048.723084557] [DWBLocalPlanner]: No valid trajectories out of 419! 
+[ERROR] [1798607048.723135246] [DWBLocalPlanner]: 1.00: BaseObstacle/Trajectory Hits Obstacle.
+[WARN] [1798607048.723299172] [robot2.controller_server]: Could not find a legal trajectory: No valid trajectories out of 419! 
+[ERROR] [1798607048.774989941] [DWBLocalPlanner]: No valid trajectories out of 419! 
+[ERROR] [1798607048.775034293] [DWBLocalPlanner]: 1.00: BaseObstacle/Trajectory Hits Obstacle.
+[WARN] [1798607048.775172821] [robot2.controller_server]: Could not find a legal trajectory: No valid trajectories out of 419! 
+[ERROR] [1798607048.775199133] [robot2.controller_server]: Controller patience exceeded
+[WARN] [1798607048.775229542] [robot2.controller_server]: [follow_path] [ActionServer] Aborting handle.
+[INFO] [1798607048.786251995] [robot2.local_costmap.local_costmap]: Received request to clear entirely the local_costmap
+[INFO] [1798607048.786821574] [robot2.controller_server]: Received a goal, begin computing control effort.
+[ERROR] [1798607048.921090690] [DWBLocalPlanner]: No valid trajectories out of 419! 
+[ERROR] [1798607048.921134843] [DWBLocalPlanner]: 1.00: BaseObstacle/Trajectory Hits Obstacle.
+[WARN] [1798607048.921236461] [robot2.controller_server]: Could not find a legal trajectory: No valid trajectories out of 419! 
+[WARN] [1798607048.921275060] [robot2.controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 7.4502 Hz.
+[ERROR] [1798607048.923607347] [DWBLocalPlanner]: No valid trajectories out of 419! 
+[ERROR] [1798607048.923616276] [DWBLocalPlanner]: 1.00: BaseObstacle/Trajectory Hits Obstacle.
+[WARN] [1798607048.923684472] [robot2.controller_server]: Could not find a legal trajectory: No valid trajectories out of 419! 
+[ERROR] [1798607048.978091234] [DWBLocalPlanner]: No valid trajectories out of 419! 
+[ERROR] [1798607048.978155241] [DWBLocalPlanner]: 1.00: BaseObstacle/Trajectory Hits Obstacle.
+[WARN] [1798607048.978454038] [robot2.controller_server]: Could not find a legal trajectory: No valid trajectories out of 419! 
+[ERROR] [1798607049.030181719] [DWBLocalPlanner]: No valid trajectories out of 419! 
+[ERROR] [1798607049.030257214] [DWBLocalPlanner]: 1.00: BaseObstacle/Trajectory Hits Obstacle.
+[WARN] [1798607049.030533253] [robot2.controller_server]: Could not find a legal trajectory: No valid trajectories out of 419! 
+[ERROR] [1798607049.081448349] [DWBLocalPlanner]: No valid trajectories out of 419! 
+[ERROR] [1798607049.081605825] [DWBLocalPlanner]: 1.00: BaseObstacle/Trajectory Hits Obstacle.
+[WARN] [1798607049.081861666] [robot2.controller_server]: Could not find a legal trajectory: No valid trajectories out of 419! 
+[ERROR] [1798607049.128381542] [DWBLocalPlanner]: No valid trajectories out of 419! 
+[ERROR] [1798607049.128445573] [DWBLocalPlanner]: 1.00: BaseObstacle/Trajectory Hits Obstacle.
+[WARN] [1798607049.128706183] [robot2.controller_server]: Could not find a legal trajectory: No valid trajectories out of 419! 
+[ERROR] [1798607049.128756714] [robot2.controller_server]: Controller patience exceeded
+[WARN] [1798607049.128806615] [robot2.controller_server]: [follow_path] [ActionServer] Aborting handle.
+[INFO] [1798607049.792001926] [robot2.local_costmap.local_costmap]: Message Filter dropping message: frame 'rplidar_link' at time 1798607049.356 for reason 'the timestamp on the message is earlier than all the data in the transform cache'
+[INFO] [1798607054.906644516] [robot2.controller_server]: Received a goal, begin computing control effort.
+[INFO] [1798607055.957091525] [robot2.controller_server]: Passing new path to controller.
+[INFO] [1798607057.007092673] [robot2.controller_server]: Passing new path to controller.
+[INFO] [1798607058.007090742] [robot2.controller_server]: Passing new path to controller.
+[INFO] [1798607059.057088293] [robot2.controller_server]: Passing new path to controller.
+[INFO] [1798607060.057112172] [robot2.controller_server]: Passing new path to controller.
+[INFO] [1798607061.107081520] [robot2.controller_server]: Passing new path to controller.
+[INFO] [1798607062.107091138] [robot2.controller_server]: Passing new path to controller.
+[INFO] [1798607063.157067332] [robot2.controller_server]: Passing new path to controller.
+[INFO] [1798607064.157042224] [robot2.controller_server]: Passing new path to controller.
+[INFO] [1798607065.207099181] [robot2.controller_server]: Passing new path to controller.
+[INFO] [1798607066.207111888] [robot2.controller_server]: Passing new path to controller.
+[INFO] [1798607067.207189913] [robot2.controller_server]: Passing new path to controller.
+[INFO] [1798607067.757106023] [robot2.controller_server]: Reached the goal!
+[INFO] [1798607094.678308277] [robot2.controller_server]: Received a goal, begin computing control effort.
+[INFO] [1798607095.728565487] [robot2.controller_server]: Passing new path to controller.
+[INFO] [1798607096.728590910] [robot2.controller_server]: Passing new path to controller.
+[INFO] [1798607097.778587186] [robot2.controller_server]: Passing new path to controller.
+[INFO] [1798607098.778581945] [robot2.controller_server]: Passing new path to controller.
+[INFO] [1798607099.828579817] [robot2.controller_server]: Passing new path to controller.
+[INFO] [1798607100.828594863] [robot2.controller_server]: Passing new path to controller.
+[INFO] [1798607101.878660031] [robot2.controller_server]: Passing new path to controller.
+[INFO] [1798607102.878716627] [robot2.controller_server]: Passing new path to controller.
+[INFO] [1798607103.878587361] [robot2.controller_server]: Passing new path to controller.
+[INFO] [1798607104.928586603] [robot2.controller_server]: Passing new path to controller.
+[INFO] [1798607105.928594538] [robot2.controller_server]: Passing new path to controller.
+[INFO] [1798607106.978723472] [robot2.controller_server]: Passing new path to controller.
+[INFO] [1798607106.979206609] [robot2.controller_server]: Reached the goal!
+[INFO] [1798607157.617478392] [robot2.controller_server]: Received a goal, begin computing control effort.
+[INFO] [1798607158.667639332] [robot2.controller_server]: Passing new path to controller.
+[INFO] [1798607159.717665222] [robot2.controller_server]: Passing new path to controller.
+[INFO] [1798607160.717623523] [robot2.controller_server]: Passing new path to controller.
+[INFO] [1798607161.767672904] [robot2.controller_server]: Passing new path to controller.
+[INFO] [1798607162.767661996] [robot2.controller_server]: Passing new path to controller.
+[INFO] [1798607163.817649974] [robot2.controller_server]: Passing new path to controller.
+[INFO] [1798607164.817687275] [robot2.controller_server]: Passing new path to controller.
+[INFO] [1798607165.867659499] [robot2.controller_server]: Passing new path to controller.
+[INFO] [1798607166.867811608] [robot2.controller_server]: Passing new path to controller.
+[INFO] [1798607167.917760206] [robot2.controller_server]: Passing new path to controller.
+[INFO] [1798607168.917639677] [robot2.controller_server]: Passing new path to controller.
+[INFO] [1798607169.067762985] [robot2.controller_server]: Reached the goal!
+[INFO] [1798607191.605261129] [robot2.controller_server]: Received a goal, begin computing control effort.
+[INFO] [1798607192.655441539] [robot2.controller_server]: Passing new path to controller.
+[INFO] [1798607193.655613458] [robot2.controller_server]: Passing new path to controller.
+[INFO] [1798607194.705461052] [robot2.controller_server]: Passing new path to controller.
+[INFO] [1798607195.705444099] [robot2.controller_server]: Passing new path to controller.
+[INFO] [1798607196.755625057] [robot2.controller_server]: Passing new path to controller.
+[INFO] [1798607197.755479164] [robot2.controller_server]: Passing new path to controller.
+[INFO] [1798607198.805591126] [robot2.controller_server]: Passing new path to controller.
+[INFO] [1798607199.805476547] [robot2.controller_server]: Passing new path to controller.
+[INFO] [1798607200.855476522] [robot2.controller_server]: Passing new path to controller.
+[INFO] [1798607201.855467290] [robot2.controller_server]: Passing new path to controller.
+[INFO] [1798607202.905600749] [robot2.controller_server]: Passing new path to controller.
+[INFO] [1798607203.705639372] [robot2.controller_server]: Reached the goal!
+[INFO] [1798607216.947694099] [robot2.controller_server]: Received a goal, begin computing control effort.
+[INFO] [1798607217.997915604] [robot2.controller_server]: Passing new path to controller.
+[INFO] [1798607218.997952197] [robot2.controller_server]: Passing new path to controller.
+[INFO] [1798607220.047914077] [robot2.controller_server]: Passing new path to controller.
+[INFO] [1798607221.047921798] [robot2.controller_server]: Passing new path to controller.
+[INFO] [1798607222.098048405] [robot2.controller_server]: Passing new path to controller.
+[INFO] [1798607223.097931046] [robot2.controller_server]: Passing new path to controller.
+[INFO] [1798607224.147917706] [robot2.controller_server]: Passing new path to controller.
+[INFO] [1798607225.148061745] [robot2.controller_server]: Passing new path to controller.
+[INFO] [1798607226.147949172] [robot2.controller_server]: Passing new path to controller.
+[INFO] [1798607226.748023410] [robot2.controller_server]: Reached the goal!
+[INFO] [1798607232.152669314] [robot2.controller_server]: Received a goal, begin computing control effort.
+[INFO] [1798607233.202919529] [robot2.controller_server]: Passing new path to controller.
+[INFO] [1798607234.202874428] [robot2.controller_server]: Passing new path to controller.
+[INFO] [1798607235.252897773] [robot2.controller_server]: Passing new path to controller.
+[INFO] [1798607236.252868675] [robot2.controller_server]: Passing new path to controller.
+[INFO] [1798607237.303120484] [robot2.controller_server]: Passing new path to controller.
+[INFO] [1798607238.302865893] [robot2.controller_server]: Passing new path to controller.
+[INFO] [1798607239.352871463] [robot2.controller_server]: Passing new path to controller.
+[INFO] [1798607240.352906055] [robot2.controller_server]: Passing new path to controller.
+[INFO] [1798607240.552928958] [robot2.controller_server]: Reached the goal!
+[INFO] [1798607273.193216782] [robot2.controller_server]: Received a goal, begin computing control effort.
+[INFO] [1798607274.243571359] [robot2.controller_server]: Passing new path to controller.
+[INFO] [1798607275.243420841] [robot2.controller_server]: Passing new path to controller.
+[INFO] [1798607276.293423202] [robot2.controller_server]: Passing new path to controller.
+[INFO] [1798607277.293420793] [robot2.controller_server]: Passing new path to controller.
+[INFO] [1798607278.343539561] [robot2.controller_server]: Passing new path to controller.
+[INFO] [1798607279.343502194] [robot2.controller_server]: Passing new path to controller.
+[INFO] [1798607280.393453615] [robot2.controller_server]: Passing new path to controller.
+[INFO] [1798607281.393445413] [robot2.controller_server]: Passing new path to controller.
+[INFO] [1798607282.443443238] [robot2.controller_server]: Passing new path to controller.
+[INFO] [1798607283.443422312] [robot2.controller_server]: Passing new path to controller.
+[INFO] [1798607284.493411418] [robot2.controller_server]: Passing new path to controller.
+[INFO] [1798607284.893515843] [robot2.controller_server]: Reached the goal!
+[INFO] [1798607358.351501160] [rclcpp]: signal_handler(SIGINT/SIGTERM)
+[INFO] [1798607358.351623956] [robot2.controller_server]: Running Nav2 LifecycleNode rcl preshutdown (controller_server)
+[INFO] [1798607358.351724374] [robot2.controller_server]: Deactivating
+[INFO] [1798607358.351811955] [robot2.local_costmap.local_costmap]: Deactivating
+[INFO] [1798607358.515631069] [robot2.controller_server]: Destroying bond (controller_server) to lifecycle manager.
+[INFO] [1798607358.526047283] [robot2.controller_server]: Cleaning up
+[INFO] [1798607358.526286399] [robot2.local_costmap.local_costmap]: Cleaning up
+[INFO] [1798607358.914061969] [robot2.controller_server]: Destroying bond (controller_server) to lifecycle manager.

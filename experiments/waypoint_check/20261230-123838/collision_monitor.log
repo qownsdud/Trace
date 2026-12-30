@@ -1,0 +1,33 @@
+[INFO] [1798606472.137134909] [robot2.collision_monitor]: 
+	collision_monitor lifecycle node launched. 
+	Waiting on external lifecycle transitions to activate
+	See https://design.ros2.org/articles/node_lifecycle.html for more information.
+[INFO] [1798606528.673410902] [robot2.collision_monitor]: Configuring
+[INFO] [1798606528.685604512] [collision_monitor]: [scan]: Creating Scan
+[INFO] [1798606528.688995699] [collision_monitor]: [FootprintApproach]: Creating Polygon
+[INFO] [1798606528.689209159] [collision_monitor]: [FootprintApproach]: Polygon points are not defined. Using dynamic subscription instead.
+[INFO] [1798606528.695275806] [collision_monitor]: [FootprintApproach]: Making footprint subscriber on local_costmap/published_footprint topic
+[INFO] [1798606537.592416514] [robot2.collision_monitor]: Activating
+[INFO] [1798606537.592545682] [robot2.collision_monitor]: Creating bond (collision_monitor) to lifecycle manager.
+[ERROR] [1798606973.588693888] [getTransform]: Failed to get "rplidar_link"->"base_link" frame transform: Lookup would require extrapolation into the future.  Requested time 1798606973.385598 but the latest data is at time 1798606973.318003, when looking up transform from frame [odom] to frame [base_link]
+[WARN] [1798606973.588837843] [robot2.collision_monitor]: Robot to stop due to invalid source. Either due to data not published yet, or to lack of new data received within the sensor timeout, or if impossible to transform data to base frame
+[INFO] [1798606973.731684294] [robot2.collision_monitor]: Robot to continue normal operation
+[ERROR] [1798607049.701327258] [getTransform]: Failed to get "rplidar_link"->"base_link" frame transform: Lookup would require extrapolation into the future.  Requested time 1798607049.497766 but the latest data is at time 1798607049.322029, when looking up transform from frame [odom] to frame [base_link]
+[WARN] [1798607049.701428254] [robot2.collision_monitor]: Robot to stop due to invalid source. Either due to data not published yet, or to lack of new data received within the sensor timeout, or if impossible to transform data to base frame
+[ERROR] [1798607049.905211990] [getTransform]: Failed to get "rplidar_link"->"base_link" frame transform: Lookup would require extrapolation into the future.  Requested time 1798607049.702064 but the latest data is at time 1798607049.514163, when looking up transform from frame [odom] to frame [base_link]
+[ERROR] [1798607050.109276362] [getTransform]: Failed to get "rplidar_link"->"base_link" frame transform: Lookup would require extrapolation into the future.  Requested time 1798607049.905767 but the latest data is at time 1798607049.770116, when looking up transform from frame [odom] to frame [base_link]
+[INFO] [1798607050.251932947] [robot2.collision_monitor]: Robot to continue normal operation
+[ERROR] [1798607056.344928975] [getTransform]: Failed to get "rplidar_link"->"base_link" frame transform: Lookup would require extrapolation into the future.  Requested time 1798607056.142526 but the latest data is at time 1798607056.122367, when looking up transform from frame [odom] to frame [base_link]
+[WARN] [1798607056.344985119] [robot2.collision_monitor]: Robot to stop due to invalid source. Either due to data not published yet, or to lack of new data received within the sensor timeout, or if impossible to transform data to base frame
+[ERROR] [1798607056.547952797] [getTransform]: Failed to get "rplidar_link"->"base_link" frame transform: Lookup would require extrapolation into the future.  Requested time 1798607056.345278 but the latest data is at time 1798607056.314097, when looking up transform from frame [odom] to frame [base_link]
+[INFO] [1798607056.671140083] [robot2.collision_monitor]: Robot to continue normal operation
+[INFO] [1798607217.182853800] [robot2.collision_monitor]: Robot to approach for 1.200000 seconds away from collision
+[INFO] [1798607217.285448168] [robot2.collision_monitor]: Robot to continue normal operation
+[INFO] [1798607358.351510388] [rclcpp]: signal_handler(SIGINT/SIGTERM)
+[INFO] [1798607358.351675359] [robot2.collision_monitor]: Running Nav2 LifecycleNode rcl preshutdown (collision_monitor)
+[INFO] [1798607358.351759640] [robot2.collision_monitor]: Deactivating
+[INFO] [1798607358.351789541] [robot2.collision_monitor]: Destroying bond (collision_monitor) to lifecycle manager.
+[INFO] [1798607358.362185503] [robot2.collision_monitor]: Cleaning up
+[INFO] [1798607358.362243767] [collision_monitor]: [FootprintApproach]: Destroying Polygon
+[INFO] [1798607358.362259491] [collision_monitor]: [scan]: Destroying Scan
+[INFO] [1798607358.398060851] [robot2.collision_monitor]: Destroying bond (collision_monitor) to lifecycle manager.

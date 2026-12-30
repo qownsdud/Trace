@@ -1,0 +1,55 @@
+[INFO] [1798606472.144174209] [robot2.behavior_server]: 
+	behavior_server lifecycle node launched. 
+	Waiting on external lifecycle transitions to activate
+	See https://design.ros2.org/articles/node_lifecycle.html for more information.
+[INFO] [1798606528.565047214] [robot2.behavior_server]: Configuring
+[INFO] [1798606528.571976318] [robot2.behavior_server]: Creating behavior plugin spin of type nav2_behaviors::Spin
+[INFO] [1798606528.572978344] [robot2.behavior_server]: Creating behavior plugin backup of type nav2_behaviors::BackUp
+[INFO] [1798606528.573871098] [robot2.behavior_server]: Creating behavior plugin drive_on_heading of type nav2_behaviors::DriveOnHeading
+[INFO] [1798606528.574745796] [robot2.behavior_server]: Creating behavior plugin assisted_teleop of type nav2_behaviors::AssistedTeleop
+[INFO] [1798606528.576148514] [robot2.behavior_server]: Creating behavior plugin wait of type nav2_behaviors::Wait
+[INFO] [1798606528.586706503] [robot2.behavior_server]: Configuring spin
+[INFO] [1798606528.602229931] [robot2.behavior_server]: Configuring backup
+[INFO] [1798606528.612511362] [robot2.behavior_server]: Configuring drive_on_heading
+[INFO] [1798606528.624896551] [robot2.behavior_server]: Configuring assisted_teleop
+[INFO] [1798606528.645561666] [robot2.behavior_server]: Configuring wait
+[INFO] [1798606535.883442480] [robot2.behavior_server]: Activating
+[INFO] [1798606535.883516346] [robot2.behavior_server]: Activating spin
+[INFO] [1798606535.883534527] [robot2.behavior_server]: Activating backup
+[INFO] [1798606535.883547971] [robot2.behavior_server]: Activating drive_on_heading
+[INFO] [1798606535.883561616] [robot2.behavior_server]: Activating assisted_teleop
+[INFO] [1798606535.883575142] [robot2.behavior_server]: Activating wait
+[INFO] [1798606535.883595624] [robot2.behavior_server]: Creating bond (behavior_server) to lifecycle manager.
+[INFO] [1798606969.553985273] [robot2.behavior_server]: Running spin
+[INFO] [1798606969.554462114] [robot2.behavior_server]: Turning 1.57 for spin behavior.
+[INFO] [1798606971.754789654] [robot2.behavior_server]: spin completed successfully
+[INFO] [1798606976.003396718] [robot2.behavior_server]: Running wait
+[INFO] [1798606981.003615326] [robot2.behavior_server]: wait completed successfully
+[INFO] [1798606981.703719003] [robot2.behavior_server]: Running backup
+[WARN] [1798606981.704255081] [robot2.behavior_server]: Collision Ahead - Exiting DriveOnHeading
+[WARN] [1798606981.704329399] [robot2.behavior_server]: backup failed
+[WARN] [1798606981.704365572] [robot2.behavior_server]: [backup] [ActionServer] Aborting handle.
+[INFO] [1798606983.103417807] [robot2.behavior_server]: Running spin
+[INFO] [1798606983.103594078] [robot2.behavior_server]: Turning 1.57 for spin behavior.
+[WARN] [1798606983.503878625] [robot2.behavior_server]: Collision Ahead - Exiting Spin
+[WARN] [1798606983.503917979] [robot2.behavior_server]: spin failed
+[WARN] [1798606983.503927253] [robot2.behavior_server]: [spin] [ActionServer] Aborting handle.
+[INFO] [1798606983.523281607] [robot2.behavior_server]: Running wait
+[INFO] [1798606988.523584769] [robot2.behavior_server]: wait completed successfully
+[INFO] [1798606989.213338816] [robot2.behavior_server]: Running backup
+[WARN] [1798606989.213731411] [robot2.behavior_server]: Collision Ahead - Exiting DriveOnHeading
+[WARN] [1798606989.213788380] [robot2.behavior_server]: backup failed
+[WARN] [1798606989.213799250] [robot2.behavior_server]: [backup] [ActionServer] Aborting handle.
+[INFO] [1798607049.146670156] [robot2.behavior_server]: Running spin
+[INFO] [1798607049.146848732] [robot2.behavior_server]: Turning 1.57 for spin behavior.
+[WARN] [1798607049.847358582] [robot2.behavior_server]: Collision Ahead - Exiting Spin
+[WARN] [1798607049.847421015] [robot2.behavior_server]: spin failed
+[WARN] [1798607049.847445725] [robot2.behavior_server]: [spin] [ActionServer] Aborting handle.
+[INFO] [1798607049.866554524] [robot2.behavior_server]: Running wait
+[INFO] [1798607054.866923039] [robot2.behavior_server]: wait completed successfully
+[INFO] [1798607358.351469739] [rclcpp]: signal_handler(SIGINT/SIGTERM)
+[INFO] [1798607358.351669572] [robot2.behavior_server]: Running Nav2 LifecycleNode rcl preshutdown (behavior_server)
+[INFO] [1798607358.351766791] [robot2.behavior_server]: Deactivating
+[INFO] [1798607358.351830512] [robot2.behavior_server]: Destroying bond (behavior_server) to lifecycle manager.
+[INFO] [1798607358.362473843] [robot2.behavior_server]: Cleaning up
+[INFO] [1798607358.517952313] [robot2.behavior_server]: Destroying bond (behavior_server) to lifecycle manager.
