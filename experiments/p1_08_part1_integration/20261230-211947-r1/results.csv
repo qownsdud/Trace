@@ -1,0 +1,5 @@
+scenario_id,title,status,duration_sec,detail,metrics
+T3,단일 구역 탐색,FAIL,1.588,"피드백 순서=[0], 기대 [0, 1]; status=3: ERR_NAV_FAILED: Nav2가 목표를 거부했습니다.; verified_zones=[]","{""status"": 3, ""verified_zones"": [], ""unverified_zones"": [""zone_a""], ""feedback_indices"": [0]}"
+T4,일시정지·재개·정지,FAIL,1.164,T4a PAUSE 실패: 실행 중인 경로가 없습니다.; T4a RESUME 실패: 일시 정지 상태가 아니어서 재개할 수 없습니다.; T4a status=3: ERR_NAV_FAILED: Nav2가 목표를 거부했습니다.; T4a verified_zones=[]; T4b status=3: ERR_NAV_FAILED: Nav2가 목표를 거부했습니다.,"{""t4a_status"": 3, ""t4a_verified_zones"": [], ""t4b_stop_response_sec"": 0.021, ""t4b_status"": 3, ""t4b_unverified_zones"": [""zone_a"", ""zone_b""]}"
+T5,길안내·차단,FAIL,0.576,ESCORT status=3: ERR_NAV_FAILED: Nav2가 목표를 거부했습니다.,"{""t5a_pickup_status"": ""SKIPPED"", ""t5a_escort_status"": 3, ""t5b_status"": ""SKIPPED""}"
+T7,도크 앞 복귀·차단,FAIL,0.063,robot1: T7a status=3: ERR_NAV_FAILED: Nav2가 목표를 거부했습니다.; robot1: T7a verified_zones=[],"{""robot1_t7a_status"": 3, ""t7b_status"": ""SKIPPED""}"

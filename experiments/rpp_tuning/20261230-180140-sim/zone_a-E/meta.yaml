@@ -1,0 +1,7 @@
+label: E
+scenario: zone_a
+source: sim
+namespace: /robot1
+start: 2026-12-30 18:01:51
+commit: 9feff1e
+end: 2026-12-30 18:02:43

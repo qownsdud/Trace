@@ -15,7 +15,7 @@
 | `ADR-02` | **비전 추론 중앙 PC 오프로딩:** 객체 탐지 추론을 로봇 보드가 아닌 중앙 PC(노트북/워크스테이션)에서 수행한다. | 사전 학습 대형 모델(1안) 실행 자원을 확보하기 위함. 무선 네트워크의 압축 영상 전송 대역폭과 지연은 실장비 PoC로 검증한다(`SR-NFR-01`). |
 | `ADR-03` | **`Detector Adapter` 추상 경계 도입:** `Perception Service` 내부에 어댑터 계층을 두고 앞단에 **OPUS-MT 한→영 검색어 변환기(단어표 병용)**를 배치한다. 기준 모델은 **`YOLOE-26n / 26s`**로 확정하며, 2m 거리 탐지 목표(80%) 미달 시 도메인 조건부 파인튜닝 체크포인트를 동일 인터페이스로 교체한다. | 추론 가중치나 백엔드를 교체하더라도 상위 코디네이터·UI·내비게이션 계약을 변경하지 않도록 격리한다. |
 | `ADR-04` | **직원 승인 게이트 확장성 확보:** 교육장 모형 시연에서는 이용객 `맞아요` 확인 후 역할 전환으로 바로 진입하되, 실제 공항 확장 시 확인과 역할 전환 사이에 직원 승인 게이트(`require_staff_approval`)를 켤 수 있는 흐름으로 설계한다. | 실제 공항에서는 방치 가방 보안 확인 및 이동 허가가 이용객 화면 확인보다 우선한다는 운영 제약을 구조적으로 반영한다. |
-| `ADR-05` | **파트 간 프로세스 격리 및 코디네이터 단일 SSOT 구조:** 주행(`trace_navigation`), 비전(`trace_perception`), 코디네이터(`trace_coordinator`), 건전성 감시(`trace_monitor`), 웹 게이트웨이(`trace_ui/backend`)를 독립 ROS 2 노드로 분리한다. 런타임 미션 상태는 오직 `/trace_coordinator_node`만 갱신(Single Writer)한다. | 3개 파트가 CLI/Mock 기반으로 서로 블로킹 없이 개발·단위 테스트할 수 있게 하고, 다중 노드 간 상태 불일치를 구조적으로 차단한다. |
+| `ADR-05` | **파트 간 프로세스 격리 및 코디네이터 단일 SSOT 구조:** 주행(`trace_navigation`), 비전(`trace_perception`), 코디네이터(`trace_coordinator`), 건전성 감시(`trace_monitor`), 웹 게이트웨이(`trace_ui/backend`)를 독립 ROS 2 노드로 분리한다. 관제 PC(Central PC)에는 중앙 4개 노드 및 공용 `trace_bringup`만 실행하고, 주행 노드(`/robot{1,2}/trace_navigation_node`)는 파트 1 PC A·PC B에 대칭 분산 배치하되 `trace_interfaces` 14종 계약은 동일하게 유지한다. 런타임 미션 상태는 오직 `/trace_coordinator_node`만 갱신(Single Writer)한다. | 3개 파트가 CLI/Mock 기반으로 서로 블로킹 없이 개발·단위 테스트할 수 있게 하고, 관제 PC와 파트 1 주행 PC 간 책임을 분리하며 다중 노드 간 상태 불일치를 구조적으로 차단한다. |
 
 ---
 
@@ -28,12 +28,22 @@ flowchart TD
         StaffUI["StaffView (직원: 관제, 오류, 승인 확장)"]
     end
 
-    subgraph CentralPC["Central PC (중앙 관제·추론 5개 독립 노드)"]
+    subgraph CentralPC["Central PC (관제 PC — 중앙 4개 노드 + trace_bringup 실행)"]
+        Bringup["trace_bringup (관제 PC 공용 브링업 실행)"]
         GW["/trace_gateway_node (MOD-01 REST/WS 브리지)"]
         Coord["/trace_coordinator_node (MOD-02 FSM 단일 SSOT)"]
         Percep["/trace_perception_node (MOD-03 OPUS-MT·YOLOE·6중 검증·가림 감시)"]
-        Nav["/trace_navigation_node (MOD-04 Nav2 래핑·경로 검증·Pose 발행)"]
         Mon["/trace_health_monitor_node (MOD-05 건전성·타임아웃)"]
+    end
+
+    subgraph PCA["Part 1 PC A (/robot1 전담 — 주행 노드·AMCL·Nav2)"]
+        NavR1["/robot1/trace_navigation_node (MOD-04 · enable_path_validator=true)"]
+        R1Nav["/robot1/navigate_to_pose (Nav2) · /robot1/amcl_pose · /tf"]
+    end
+
+    subgraph PCB["Part 1 PC B (/robot2 전담 — 주행 노드·AMCL·Nav2)"]
+        NavR2["/robot2/trace_navigation_node (MOD-04 · enable_path_validator=false 대기)"]
+        R2Nav["/robot2/navigate_to_pose (Nav2) · /robot2/amcl_pose · /tf"]
     end
 
     subgraph SharedStore["MOD-06 Shared Storage (파일 시스템)"]
@@ -42,16 +52,14 @@ flowchart TD
         Logs["runtime/logs (시연·오류 로그)"]
     end
 
-    subgraph Robot1["Robot 1 (/robot1)"]
+    subgraph Robot1["Robot 1 (TB4-1 /robot1)"]
         R1Cam["/robot1/camera/rgb/compressed, /depth"]
-        R1Loc["/robot1/amcl_pose, /tf"]
-        R1Nav["/robot1/navigate_to_pose (Nav2)"]
+        R1Base["/robot1/scan, /odom, /cmd_vel"]
     end
 
-    subgraph Robot2["Robot 2 (/robot2)"]
+    subgraph Robot2["Robot 2 (TB4-2 /robot2)"]
         R2Cam["/robot2/camera/rgb/compressed, /depth"]
-        R2Loc["/robot2/amcl_pose, /tf"]
-        R2Nav["/robot2/navigate_to_pose (Nav2)"]
+        R2Base["/robot2/scan, /odom, /cmd_vel"]
     end
 
     UserUI <-->|"IF-01, IF-02 (REST / WS)"| GW
@@ -61,32 +69,38 @@ flowchart TD
     Coord -->|"IF-01 /mission/ui_state (TransientLocal)"| GW
 
     Coord -->|"IF-05 /robot{1,2}/set_perception_mode"| Percep
-    Coord <-->|"IF-05 /perception/search_db (Action)"| Percep
     Percep -->|"IF-04 /robot{1,2}/perception/detections (JPEG 1장), /guard_alert"| Coord
     Percep -->|"IF-04 /robot{1,2}/perception/status (1Hz)"| Mon
 
-    Coord <-->|"IF-06 /robot{1,2}/execute_route (Action)"| Nav
-    Coord -->|"IF-06 /robot{1,2}/nav_control, /navigation/validate_path (Srv)"| Nav
-    Nav <--> R1Nav
-    Nav <--> R2Nav
+    Coord <-->|"IF-06 /robot1/execute_route (Action)"| NavR1
+    Coord -->|"IF-06 /robot1/nav_control, /navigation/validate_path (Srv)"| NavR1
+    Coord <-->|"IF-06 /robot2/execute_route (Action)"| NavR2
+    Coord -->|"IF-06 /robot2/nav_control (Srv)"| NavR2
+    NavR1 <--> R1Nav
+    R1Nav <--> R1Base
+    NavR2 <--> R2Nav
+    R2Nav <--> R2Base
 
     R1Cam -->|"IF-03 RGB-D"| Percep
     R2Cam -->|"IF-03 RGB-D"| Percep
 
-    R1Loc -->|"TF(map->base_link) + cov"| Nav
-    R2Loc -->|"TF(map->base_link) + cov"| Nav
-    Nav -->|"IF-07 /robot{1,2}/robot_pose (10~20Hz)"| Coord
-    Nav -->|"IF-07 /robot{1,2}/robot_pose (10~20Hz)"| Percep
-    Nav -->|"IF-07 /robot{1,2}/robot_pose (10~20Hz)"| Mon
+    NavR1 -->|"IF-07 /robot1/robot_pose (10~20Hz)"| Coord
+    NavR1 -->|"IF-07 /robot1/robot_pose (10~20Hz)"| Percep
+    NavR1 -->|"IF-07 /robot1/robot_pose (10~20Hz)"| Mon
+    NavR2 -->|"IF-07 /robot2/robot_pose (10~20Hz)"| Coord
+    NavR2 -->|"IF-07 /robot2/robot_pose (10~20Hz)"| Percep
+    NavR2 -->|"IF-07 /robot2/robot_pose (10~20Hz)"| Mon
 
     Mon -->|"IF-08 /system/health_status (TransientLocal)"| Coord
     Mon -->|"IF-08 /system/health_status (TransientLocal)"| GW
 
-    Cfg -.->|"Launch 로드"| Coord
+    Cfg -.->|"관제 PC 브링업 로드"| Bringup
+    Bringup -.-> Coord
+    Bringup -.-> Percep
+    Bringup -.-> Mon
     Cfg -.->|"GET /api/zones"| GW
-    Cfg -.->|"Launch 로드"| Percep
-    Cfg -.->|"Launch 로드"| Nav
-    Cfg -.->|"Launch 로드"| Mon
+    Cfg -.->|"PC A 런치 로드"| NavR1
+    Cfg -.->|"PC B 런치 로드"| NavR2
     Percep -.->|"선택적 보조 저장"| Snap
     Coord --> Logs
 ```
@@ -95,13 +109,13 @@ flowchart TD
 
 | 노드명 (모듈) | 실행 위치 | Subscribe | Publish | Service (Server / Client) | Action (Server / Client) | 담당자 기술 자율 영역 |
 | --- | --- | --- | --- | --- | --- | --- |
-| `/trace_gateway_node` (`MOD-01`) | 중앙 PC | `/mission/ui_state`, `/system/health_status` | — | Client: `/ui/submit_request`, `/ui/confirm_candidate`, `/ui/confirm_departure`, `/ui/control_mission` | — | 웹 서버 프레임워크(FastAPI/aiohttp 등), 정적 서빙 방식, `Frontend` 프레임워크(React/Vue/Vanilla 등) |
-| `/trace_coordinator_node` (`MOD-02`) | 중앙 PC | `/robot{1,2}/perception/detections`, `/robot{1,2}/perception/guard_alert`, `/system/health_status`, `/robot{1,2}/robot_pose` | `/mission/ui_state` | Server: `/ui/submit_request`, `/ui/confirm_candidate`, `/ui/confirm_departure`, `/ui/control_mission` / Client: `/robot{1,2}/set_perception_mode`, `/robot{1,2}/nav_control`, `/navigation/validate_path` | Client: `/robot{1,2}/execute_route`, `/perception/search_db` | 1시간 순찰 스케줄러·FSM 구현 방식, 비동기 executor 구성, 관측/미해결 DB 및 로그 직렬화 포맷 |
-| `/trace_perception_node` (`MOD-03`) | 중앙 PC | `/robot{1,2}/camera/rgb/compressed`, `/robot{1,2}/camera/depth`, `/robot{1,2}/robot_pose`, `/map` | `/robot{1,2}/perception/detections`, `/robot{1,2}/perception/guard_alert`, `/robot{1,2}/perception/status` | Server: `/robot{1,2}/set_perception_mode` | Server: `/perception/search_db` | OPUS-MT 한→영 변환, `YOLOE-26n/26s` 추론 및 조건부 파인튜닝, 6중 후보 검증, Depth 중앙값 3D 역투영 |
-| `/trace_navigation_node` (`MOD-04`) | 중앙 PC | `/map`, `/robot{1,2}/amcl_pose`, `/robot{1,2}/tf` | `/robot{1,2}/robot_pose` | Server: `/robot{1,2}/nav_control`, `/navigation/validate_path` | Server: `/robot{1,2}/execute_route` / Client: `/robot{1,2}/navigate_to_pose` | Nav2 파라미터 튜닝, `local_costmap` 충돌 회피·복구 플러그인, 실제 확인 구역 기록 |
-| `/trace_health_monitor_node` (`MOD-05`) | 중앙 PC | `/robot{1,2}/robot_pose`, `/robot{1,2}/perception/status` (1Hz) | `/system/health_status` | — | — | 공분산·타임아웃 판정 기준 및 추가 진단 항목 확장 |
+| `/trace_gateway_node` (`MOD-01`) | 관제 PC (Central PC) | `/mission/ui_state`, `/system/health_status` | — | Client: `/ui/submit_request`, `/ui/confirm_candidate`, `/ui/confirm_departure`, `/ui/control_mission` | — | 웹 서버 프레임워크(FastAPI/aiohttp 등), 정적 서빙 방식, `Frontend` 프레임워크(React/Vue/Vanilla 등) |
+| `/trace_coordinator_node` (`MOD-02`) | 관제 PC (Central PC) | `/robot{1,2}/perception/detections`, `/robot{1,2}/perception/guard_alert`, `/robot{1,2}/perception/status`, `/system/health_status`, `/robot{1,2}/robot_pose` | `/mission/ui_state` | Server: `/ui/submit_request`, `/ui/confirm_candidate`, `/ui/confirm_departure`, `/ui/control_mission` / Client: `/robot{1,2}/set_perception_mode`, `/robot{1,2}/nav_control`, `/navigation/validate_path` | Client: `/robot{1,2}/execute_route` | 1시간 순찰 스케줄러·FSM 구현 방식, 비동기 executor 구성, 로컬 SQLite DB(`observations`/`found_items`/`report_contacts`) 직접 조회·저장 |
+| `/trace_perception_node` (`MOD-03`) | 관제 PC (Central PC) | `/robot{1,2}/camera/rgb/compressed`, `/robot{1,2}/camera/depth`, `/robot{1,2}/robot_pose`, `/map` | `/robot{1,2}/perception/detections`, `/robot{1,2}/perception/guard_alert`, `/robot{1,2}/perception/status` | Server: `/robot{1,2}/set_perception_mode` | — | OPUS-MT 한→영 변환, `YOLOE-26n/26s`(+조건부 `YOLO26s`) 추론 및 파인튜닝, 6중 후보 검증, Depth 중앙값 3D 역투영 |
+| `/robot{1,2}/trace_navigation_node` (`MOD-04`) | PC A (`/robot1`) · PC B (`/robot2`) 분산 | `/map`, `/robot{1,2}/amcl_pose`, `/robot{1,2}/tf` | `/robot{1,2}/robot_pose` | Server: `/robot{1,2}/nav_control`, `/navigation/validate_path` (PC A `enable_path_validator=true` 활성, PC B `false` 대기) | Server: `/robot{1,2}/execute_route` / Client: `/robot{1,2}/navigate_to_pose` | Nav2 파라미터 튜닝, `local_costmap` 충돌 회피·복구 플러그인, 실제 확인 구역 기록 |
+| `/trace_health_monitor_node` (`MOD-05`, 선택 옵션) | 관제 PC (Central PC) | `/robot{1,2}/robot_pose`, `/robot{1,2}/perception/status` (1Hz) | `/system/health_status` | — | — | 옵션 모듈: 미구동 시 `/trace_coordinator_node`가 `RobotPose`+`PerceptionStatus`로 `READY`/이상을 직접 판단하고, 구동 시 `SystemHealth`를 함께 반영 |
 
-*참고:* 프론트엔드와 게이트웨이 백엔드 간 통신은 JSON REST/WebSocket 규약만 고정하므로, 프론트엔드 담당자는 ROS 2 설치 없이 Mock 서버로 Day 1부터 병렬 개발할 수 있다.
+*참고:* 공용 `trace_bringup` 런치/브링업은 관제 PC(Central PC)에서 실행한다. 파트 1 주행 노드(`/robot1/trace_navigation_node`, `/robot2/trace_navigation_node`)와 각 로봇 AMCL·Nav2 스택은 PC A·PC B에 대칭 분산 배치하며, 전역 `/navigation/validate_path` 서비스는 중복 등록을 막기 위해 PC A에서 `enable_path_validator=true`로 단일 활성화하고 PC B는 `false` 대기(PC A 장애 시 페일오버 전환 가능)로 운용한다. `/robot{1,2}/scan`(2D LiDAR `LaserScan`)은 파트 1의 `amcl`·`local_costmap`·`global_costmap`·`collision_monitor` 전용이며 RGB 데이터를 포함하지 않는다(`/robot{1,2}/trace_navigation_node` 자체도 `/scan`을 직접 구독하지 않는다). RGB-D(`IF-03`)는 TB4 온보드 OAK-D 카메라 드라이버가 발행하고 관제 PC `/trace_perception_node`가 Discovery Server를 거쳐 직접 구독하며(PC A/B 중계 없음), 실장비 OAK-D 토픽명은 `trace_params.yaml` 템플릿으로 주입한다. 프론트엔드와 게이트웨이 백엔드 간 통신은 JSON REST/WebSocket 규약만 고정하므로, 프론트엔드 담당자는 ROS 2 설치 없이 Mock 서버로 Day 1부터 병렬 개발할 수 있다.
 
 ---
 
@@ -112,9 +126,9 @@ flowchart TD
 | `MOD-01` | UI Client & Web Gateway | `UserView` / `StaffView` + `/trace_gateway_node` | 이용객 요청 입력·번역 검색어 확인 UI, 후보 사진·`맞아요`/`아니요` 버튼, 직원 관제·오류 대시보드, Stateless REST/WS ↔ ROS 2 중계(`snapshot_jpeg` 전달 및 필요 시 보조 스냅샷 서빙) | `SR-01`, `SR-05`, `SR-08`, `SR-09` |
 | `MOD-02` | Mission Coordinator | `/trace_coordinator_node` | 미션·로봇 FSM 단일 SSOT, 2대 로봇(`/robot1`, `/robot2`) 구역·웨이포인트 분배, 후보 확인 대기(동시 팝업 차단) 및 거절 이력 관리, 대칭 역할 전환 오케스트레이션 | `SR-02`, `SR-03`, `SR-05`, `SR-06`, `SR-07`, `SR-09` |
 | `MOD-03` | Perception Service | `/trace_perception_node` | 두 로봇 전방 RGB-D 프레임 수신, OPUS-MT 한→영 검색어 변환, 6모드(`IDLE`/`PATROL`/`PATROL_PLUS_RESEARCH`/`ACTIVE_SEARCH`/`SPOT_VERIFY`/`GUARD`) 제어, `YOLOE-26n/26s` 6중 후보 검증·JPEG 전송, 5초 가림 경보, 1Hz 비전 생존 상태 발행, 과거 DB 재조회 | `SR-04`, `SR-08`, `SR-NFR-01`, `SR-NFR-02` |
-| `MOD-04` | Multi-Robot Navigation Wrapper | `/trace_navigation_node` ↔ 로봇 1·2 Nav2 | 공통 `map` 좌표계 기반 `/robot{1,2}/navigate_to_pose` 호출, 목표 취소/재시도, 경로 차단(`STATUS_BLOCKED`) 결과 정규화 | `SR-02`, `SR-03`, `SR-07`, `SR-NFR-04` |
+| `MOD-04` | Multi-Robot Navigation Wrapper | `/robot{1,2}/trace_navigation_node` (PC A·PC B 분산) ↔ 로봇 1·2 Nav2 | 공통 `map` 좌표계 기반 `/robot{1,2}/navigate_to_pose` 호출, 목표 취소/재시도, 경로 차단(`STATUS_BLOCKED`) 결과 정규화 | `SR-02`, `SR-03`, `SR-07`, `SR-NFR-04` |
 | `MOD-05` | Health & Safety Monitor | `/trace_health_monitor_node` | 로봇별 pose/카메라 수신 주기 감시, 위치 추정 공분산 이상 감시, 통신 끊김·위치 이탈 시 건전성 이벤트 발행 | `SR-09`, `SR-NFR-04`, `SR-NFR-05` |
-| `MOD-06` | Map/Zone & Snapshot Store | `trace_bringup/config` + `runtime/` | 공통 지도(`map.yaml`), 사전 등록 구역 정의(`zones.yaml`), 런타임 파라미터(`trace_params.yaml`), 후보 BBox 스냅샷 이미지 및 시연·오류 로그 보관 | `SR-01`, `SR-02`, `SR-04`, `SR-05`, `SR-NFR-03` |
+| `MOD-06` | Map/Zone & Snapshot Store | `trace_bringup` (관제 PC 공용 브링업 실행 · SSOT 설정/지도) + `runtime/` | 공통 지도(`map.yaml`), 사전 등록 구역 정의(`zones.yaml`), 런타임 파라미터(`trace_params.yaml`), 후보 BBox 스냅샷 이미지 및 시연·오류 로그 보관 | `SR-01`, `SR-02`, `SR-04`, `SR-05`, `SR-NFR-03` |
 
 ---
 
@@ -123,7 +137,7 @@ flowchart TD
 | # | 데이터 도메인 | 유일한 원본 (SSOT / Single Writer) | 저장 형태 / 전파 채널 | 읽기 전용 소비자 (Readers) | 불변·동기화 규칙 |
 | --- | --- | --- | --- | --- | --- |
 | 1 | 공통 지도 및 사전 등록 구역 | `trace_bringup/maps/map.yaml` + `trace_bringup/config/zones.yaml` | YAML 파일 (Git 관리) | 전체 노드, 브라우저 UI (`GET /api/zones`) | 노드·프론트엔드 내부에 좌표·구역명 하드코딩 금지 |
-| 2 | 런타임 설정 파라미터 | `trace_bringup/config/trace_params.yaml` | ROS 2 YAML 파라미터 파일 | 중앙 PC 5개 노드 (launch 일괄 주입) | 코드 내 임계값·토픽명 중복 상수 정의 금지 |
+| 2 | 런타임 설정 파라미터 | `trace_bringup/config/trace_params.yaml` | ROS 2 YAML 파라미터 파일 | 관제 PC 4개 노드 + PC A/B 주행 노드 (런치 일괄 주입) | 코드 내 임계값·토픽명 중복 상수 정의 금지 |
 | 3 | 미션·로봇 상태 및 세션 (`MissionSession`) | `/trace_coordinator_node` 메모리 | `/mission/ui_state` (`MissionUiState.msg`, `TransientLocal`) | `/trace_gateway_node`, 브라우저 UI | Gateway·Frontend는 상태를 자체 추론하지 않고 수신 스냅샷만 그대로 반영 |
 | 4 | 거절 후보 좌표 목록 (`rejected_points`) | `/trace_coordinator_node` | `SetPerceptionMode.srv` 요청 페이로드 | `/trace_perception_node` | Perception은 거절 목록을 독자 영구 저장하지 않고 서비스 호출로 받은 최신 목록만 사용(50~60cm 제외) |
 | 5 | 후보 스냅샷 이미지 및 승인 상태 | 이미지: `/trace_perception_node` / 승인 상태: `/trace_coordinator_node` | `DetectionEvent.msg` (`CompressedImage` JPEG 1장) / `MissionUiState.msg` | UI, Gateway | 가장 선명한 JPEG 1장 전송, `PENDING`/`ACCEPTED`/`REJECTED` 전이는 Coordinator 단독 수행 |
@@ -142,7 +156,7 @@ sequenceDiagram
     participant G as /trace_gateway_node
     participant C as /trace_coordinator_node
     participant P as /trace_perception_node
-    participant N as /trace_navigation_node
+    participant N as /robot{1,2}/trace_navigation_node (PC A/B)
     participant R1 as Robot 1 (발견 예)
     participant R2 as Robot 2 (안내 예)
 
@@ -150,10 +164,9 @@ sequenceDiagram
     G->>C: /ui/submit_request (SubmitLostItem)
     C-->>G: accepted, mission_id
 
-    opt FC-03 과거 순찰 DB 우선 조회
-        C->>P: IF-05 /perception/search_db (SearchDb Action)
-        P-->>C: found, DetectionEvent[] candidates
-        Note over C: 후보 존재 시 TASK_SPOT_VERIFY + MODE_SPOT_VERIFY로 현장 재확인
+    opt FC-03 과거 순찰·습득물 기록 우선 조회 (관제 로컬 SQLite DB 직접 조회)
+        C->>C: 로컬 SQLite(observations · found_items) 직접 SELECT 조회 -> (map_x, map_y, zone_id, image_uri)
+        Note over C: 유력 후보 존재 시 가까운 로봇 1대에 TASK_SPOT_VERIFY + MODE_SPOT_VERIFY로 현장 재확인
     end
 
     opt 사용자 지도 선택 좌표 보정 필요 시
@@ -203,21 +216,32 @@ sequenceDiagram
     participant G as /trace_gateway_node
     participant C as /trace_coordinator_node
     participant P as /trace_perception_node
-    participant N as /trace_navigation_node
+    participant N as /robot{1,2}/trace_navigation_node (PC A/B)
     participant M as /trace_health_monitor_node
 
-    alt A. 후보 거절 (아니요)
+    alt A. 후보 거절 (아니요 → 60cm 블락 + 일반 분실물 DB 기록 후 탐색 재개)
         U->>G: IF-02 decision (accept=false)
         G->>C: /ui/confirm_candidate (accept=false)
-        C->>C: rejected_points에 후보 object_pose 추가
+        C->>C: Depth + RobotPose(Odom+AMCL) 결합 후보 object_pose를 rejected_points에 추가 & 일반 분실물(found_items)로 DB 기록
         C->>P: IF-05 /robot{1,2}/set_perception_mode (MODE_ACTIVE_SEARCH + 최신 rejected_points)
         C->>N: IF-06 /robot{1,2}/nav_control (CMD_RESUME) / 잔여 웨이포인트 ExecuteRoute 재개
-    else B. 타 조 로봇 또는 장애물로 경로 차단
+    else A-2. 지정 장소 미발견 → 2단계 전체 탐색 → 최종 미발견 시 전화번호 접수 후 종료
+        N-->>C: 사용자 지정 순서 웨이포인트 전수 완료 (후보 없음)
+        C->>N: IF-06 미방문 전체 구역(zones.yaml) 비겹침 분할 ExecuteRoute(TASK_SEARCH) 자동 전환
+        N-->>C: 전체 구역 탐색 완료 (최종 미발견)
+        C->>P: IF-05 /robot{1,2}/set_perception_mode (MODE_IDLE)
+        C-->>G: /mission/ui_state (NOT_FOUND, 전화번호 입력 요청)
+        G-->>U: WS /ws/status (이용객 전화번호 입력 후 report_contacts 저장 · 미션 종료)
+    else B. 타 조 로봇 또는 장애물로 경로 차단 (도크 복귀 후 실패 · 다시 찾기 최대 3회 제한)
         N->>N: Nav2 ABORTED -> 대기 및 재시도 한도 초과
         N-->>C: IF-06 ExecuteRoute Result (STATUS_BLOCKED, unverified_zones)
-        C->>N: IF-06 /robot{1,2}/nav_control (CMD_STOP)
-        C-->>G: /mission/ui_state (FC-09, PAUSED_FAULT / ERR_PATH_BLOCKED)
-        G-->>U: WS /ws/status (담당자 확인 요청)
+        C->>N: IF-06 타 로봇 진행 중 이동 먼저 취소 (NavControl CMD_STOP / Goal Cancel)
+        C->>P: IF-05 /robot{1,2}/set_perception_mode (MODE_IDLE)
+        C->>N: IF-06 두 로봇 dock_approach_poses 도크 복귀 (TASK_RETURN_DOCK=5 확정, 충전기 앞 대기 위치 기준)
+        C-->>G: /mission/ui_state (status_message="경로가 막혀 대기 위치로 복귀 중입니다.")
+        N-->>C: 두 로봇 복귀 완료 (복귀 불가 시 현 위치 정지)
+        C-->>G: /mission/ui_state (실패 ABORTED 기록 후 자동 IDLE 전환: 3회 미만이면 [다시 찾기] 허용, 3회 초과 시 차단·전화번호/직원 안내)
+        G-->>U: WS /ws/status (3회 미만: [다시 찾기] 새 신고 가능 / 3회 초과: 재탐색 차단 및 문의 안내)
     else C. 통신·비전·위치 이상 감지
         M->>M: IF-07 RobotPose / IF-04 PerceptionStatus(1Hz) 타임아웃 또는 공분산 초과
         M-->>C: IF-08 /system/health_status (SystemHealth, SEVERITY_CRITICAL, ERR_COMM_LOST)
@@ -236,7 +260,7 @@ sequenceDiagram
 
 ## 6. 통신 인터페이스 명세 (ICD: `IF-01` ~ `IF-08` & REST/WS API)
 
-카메라 토픽 등 로봇 벤더·버전 의존 이름은 `trace_params.yaml` 파라미터로 주입한다. 커스텀 IDL의 상세 필드 정의는 [04_detailed_design.md](./04_detailed_design.md#2-ros-2-커스텀-인터페이스-상세-스키마-trace_interfaces--15종)를 단일 원본으로 삼는다.
+문서에 표기된 `/robot{1,2}/camera/rgb/compressed`, `/robot{1,2}/camera/depth`는 논리 토픽명이며, 실물 TB4 OAK-D 실제 토픽명(`ros2 topic list` 확인값) 등 로봇 벤더·버전 의존 이름은 `trace_params.yaml`의 `camera_rgb_topic_template` / `camera_depth_topic_template` 파라미터로 주입해 매핑한다. 커스텀 IDL의 상세 필드 정의는 [04_detailed_design.md](./04_detailed_design.md#2-ros-2-커스텀-인터페이스-상세-스키마-trace_interfaces--14종)를 단일 원본으로 삼는다.
 
 ### 6-1. 모듈 간 통합 인터페이스 및 QoS
 
@@ -246,9 +270,9 @@ sequenceDiagram
 | `IF-02` | UI ↔ Gateway ↔ Coordinator | `/ui/confirm_candidate` (`ConfirmCandidate.srv`), `/ui/confirm_departure` (`ConfirmDeparture.srv`), `/ui/control_mission` (`ControlMission.srv`) | Service 기본 (`RELIABLE`) | UI → Coord | `SR-05`, `SR-06`, `SR-07`, `SR-09` | `IT-02`: `REJECT` 시 거절 목록 전달·탐색 재개, `ACCEPT` 시 역할 전환, 출발 확인 및 직원 재개/중단/종료 제어 확인 |
 | `IF-03` | Robot Camera ↔ Perception | `/robot{1,2}/camera/rgb/compressed` (`CompressedImage`), `/robot{1,2}/camera/depth` (전방 RGB-D 2~3fps) | `BEST_EFFORT` (`SensorData`), `KEEP_LAST(1)` | Robot → Percep | `SR-04`, `SR-08`, `SR-NFR-01` | `IT-03`: 두 로봇의 전방 압축 RGB-D 영상이 중앙 PC에서 타임스탬프와 함께 정상 디코딩·정렬되는지 확인 |
 | `IF-04` | Perception ↔ Coordinator / Monitor | `/robot{1,2}/perception/detections` (`DetectionEvent.msg`), `/robot{1,2}/perception/guard_alert` (`GuardAlert.msg`), `/robot{1,2}/perception/status` (`PerceptionStatus.msg`, 1Hz) | `RELIABLE`, `KEEP_LAST(10)` (status: `KEEP_LAST(5)`) | Percep → Coord / Mon | `SR-04`, `SR-05`, `SR-08` | `IT-04`: 6중 검증 통과 후보 수신 시 양쪽 로봇 `PAUSE`, JPEG 팝업 표시, 5초 미확인 경보(초기 기준, 실장비 검증 후 확정), 1Hz 추론 감시 확인 |
-| `IF-05` | Coordinator ↔ Perception | `/robot{1,2}/set_perception_mode` (`SetPerceptionMode.srv`), `/perception/search_db` (`SearchDb.action`) | Service/Action 기본 (`RELIABLE`) | Coord ↔ Percep | `SR-04`, `SR-05`, `SR-06`, `SR-08` | `IT-05`: 6모드 전환, `rejected_points`·`active_zones` 동기화 및 과거 순찰 DB `SearchDb` 재추론 확인 |
+| `IF-05` | Coordinator ↔ Perception | `/robot{1,2}/set_perception_mode` (`SetPerceptionMode.srv`) *(과거 순찰 DB 조회는 관제 로컬 SQLite 직접 조회)* | Service 기본 (`RELIABLE`) | Coord ↔ Percep | `SR-04`, `SR-05`, `SR-06`, `SR-08` | `IT-05`: 비전 모드 전환, `rejected_points`·`active_zones` 동기화 확인 |
 | `IF-06` | Coordinator ↔ Navigation ↔ Nav2 | `/robot{1,2}/execute_route` (`ExecuteRoute.action`), `/robot{1,2}/nav_control` (`NavControl.srv`), `/navigation/validate_path` (`ValidatePath.srv`) | Action/Service 기본 (`RELIABLE`) | Coord ↔ Nav ↔ Nav2 | `SR-03`, `SR-06`, `SR-07`, `SR-NFR-04` | `IT-06`: 분할 탐색·`verified_zones`/`unverified_zones` 반환, `PAUSE`/`RESUME`/`STOP`, GUIDE 안전 지점(1~1.5m) 안내 확인 |
-| `IF-07` | Localization/Nav ↔ Coord / Percep / Monitor | `/robot{1,2}/robot_pose` (`RobotPose.msg`, `TF map->base_link` 10~20Hz) | `BEST_EFFORT`, `KEEP_LAST(5)` | Nav → 중앙 노드 | `SR-02`, `SR-NFR-05` | `IT-07`: 정지·주행 중 모두 공통 `map` 프레임에서 두 로봇 위치와 공분산이 끊김 없이 수신되는지 확인 |
+| `IF-07` | Localization/Nav ↔ Coord / Percep / Monitor | `/robot{1,2}/robot_pose` (`RobotPose.msg`, `TF map->base_link` 10~20Hz) | `BEST_EFFORT`, `KEEP_LAST(5)` | Nav (PC A/B) → 관제 PC 노드 | `SR-02`, `SR-NFR-05` | `IT-07`: 정지·주행 중 모두 공통 `map` 프레임에서 두 로봇 위치와 공분산이 끊김 없이 수신되는지 확인 |
 | `IF-08` | Health Monitor ↔ Coordinator / Gateway | `/system/health_status` (`SystemHealth.msg`) | `RELIABLE`, `TRANSIENT_LOCAL` | Mon → Coord / GW | `SR-09`, `SR-NFR-04`, `SR-NFR-05` | `IT-08`: 통신·위치·카메라·AI 단절 시 `severity`/`error_code` 전파 및 안전 정지·UI 경고 확인 |
 
 ### 6-2. 웹 게이트웨이 REST / WebSocket 엔드포인트 명세
@@ -256,10 +280,11 @@ sequenceDiagram
 | 엔드포인트 | 메서드 | 요청 JSON / 파라미터 | 응답 JSON (성공) | 연결 ROS 2 인터페이스 |
 | --- | --- | --- | --- | --- |
 | `/api/zones` | `GET` | 없음 | `{ "map_frame": "map", "zones": [...], "user_wait_zones": [...] }` | `zones.yaml` 직접 조회 |
-| `/api/missions` | `POST` | `{ "item_type": "가방", "color": "검정", "features": "...", "selected_zones": ["ZONE_A", "ZONE_B"] }` | `{ "accepted": true, "mission_id": "<id>", "message": "" }` | `/ui/submit_request` (`SubmitLostItem.srv`) |
+| `/api/missions` | `POST` | `{ "item_type": "가방", "color": "검정", "features": "...", "selected_zones": ["ZONE_A", "ZONE_B"] }` | `{ "accepted": true, "mission_id": "<id>", "message": "" }` | `/ui/submit_request` (`SubmitLostItem.srv`, 길 막힘 도크 복귀 후 `[다시 찾기]` 최대 3회도 본 API로 새 신고 호출 확정) |
 | `/api/candidates/{candidate_id}/decision` | `POST` | `{ "mission_id": "<id>", "accept": true \| false }` | `{ "processed": true, "message": "" }` | `/ui/confirm_candidate` (`ConfirmCandidate.srv`) |
 | `/api/missions/{mission_id}/departure` | `POST` | `{ "confirmed": true }` | `{ "started": true, "message": "" }` | `/ui/confirm_departure` (`ConfirmDeparture.srv`) |
-| `/api/missions/{mission_id}/control` | `POST` | `{ "command": "RESUME" \| "ABORT" \| "FINISH", "reason": "..." }` | `{ "success": true, "message": "" }` | `/ui/control_mission` (`ControlMission.srv`) |
+| `/api/missions/{mission_id}/contact` | `POST` | `{ "phone": "010-1234-5678" }` | `{ "saved": true, "message": "" }` | 로컬 SQLite `report_contacts` 직접 저장 (전체 탐색 미발견 결과 화면(⑥) · 길 막힘 3회 초과 시 전화번호 등록 확정) |
+| `/api/missions/{mission_id}/control` | `POST` | `{ "command": "RESUME" \| "ABORT" \| "FINISH", "reason": "..." }` | `{ "success": true, "message": "" }` | `/ui/control_mission` (`ControlMission.srv`, 직원 전용 장애 복구 제어) |
 | `/ws/status` | `WS` | 구독 연결 유지 | `MissionUiState.msg` 1:1 매핑 JSON 푸시 + `SystemHealth` 최신 상태 | `/mission/ui_state`, `/system/health_status` |
 
 ---

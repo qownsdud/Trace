@@ -1,0 +1,7 @@
+label: TEAM
+scenario: box_popup
+source: sim
+namespace: /robot1
+start: 2026-12-30 19:30:56
+commit: 9feff1e
+end: 2026-12-30 19:31:19

@@ -1,0 +1,8 @@
+# 실물 로봇 1 주행 기록. 속도 단계별 녹화(ROS bag)는 하지 않았다.
+label: E
+source: real
+namespace: /robot1
+start: 2026-12-30 19:13:13
+end: 2026-12-30 19:16:44
+commit: 9feff1e (실험 설정은 미커밋 상태)
+result: 7/7 도착, 마지막 주행은 막힘 판단 후 복구해 66.2초

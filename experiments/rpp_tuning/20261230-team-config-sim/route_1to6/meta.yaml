@@ -1,0 +1,7 @@
+label: TEAM
+scenario: route_1to6
+source: sim
+namespace: /robot1
+start: 2026-12-30 19:30:58
+commit: 9feff1e
+end: 2026-12-30 19:31:27

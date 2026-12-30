@@ -1,6 +1,7 @@
 # 사용자 UI에서 단일 분실물(1개)의 외형 설명과 지도 선택 장소/경로를 중앙 관제 노드에 제출하는 서비스 (FC-03, FC-04)
 
 # Request (요청)
+string report_id                             # Gateway가 DB reports 테이블에 신고 저장 후 발급한 신고 ID (missions.report_id FK 연동)
 string item_type                             # 분실물 종류 (예: "가방", "지갑")
 string color                                 # 분실물 색상 (예: "검정", "빨강")
 string features                              # 추가 외형 특징 (예: "검은 스트랩, 키링")

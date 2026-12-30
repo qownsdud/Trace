@@ -1,0 +1,9 @@
+# Isolated 2-robot startup smoke test (ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST, ROS_DOMAIN_ID=199)
+# /robot1: enable_path_validator:=true, /robot2: enable_path_validator:=false
+# zones_file: <repo>/ros2_ws/src/trace_bringup/config/zones.yaml
+SERVICES: ['/navigation/validate_path', '/robot1/nav_control', '/robot2/nav_control']
+TOPICS: ['/robot1/robot_pose', '/robot2/robot_pose']
+EXECUTE_ROUTE_R1_READY: True
+EXECUTE_ROUTE_R2_READY: True
+VALIDATE_PATH_READY: True
+NODE_STDERR_LOGS: (empty, zero warnings/errors)

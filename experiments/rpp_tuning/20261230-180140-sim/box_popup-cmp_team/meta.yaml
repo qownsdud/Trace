@@ -1,0 +1,7 @@
+label: cmp_team
+scenario: box_popup
+source: sim
+namespace: /robot1
+start: 2026-12-30 18:05:55
+commit: 9feff1e
+end: 2026-12-30 18:07:01

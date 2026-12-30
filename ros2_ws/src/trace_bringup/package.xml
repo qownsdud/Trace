@@ -1,0 +1,26 @@
+<?xml version="1.0"?>
+<?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
+<package format="3">
+  <!-- 다른 노드가 설정 파일을 찾을 때 쓰는 패키지 이름 -->
+  <name>trace_bringup</name>
+  <version>0.1.0</version>
+  <description>TRACE 공통 설정·지도와 관제 PC 통합 launch 패키지</description>
+  <maintainer email="trace@example.com">TRACE Team</maintainer>
+  <license>Apache-2.0</license>
+
+  <!-- 설정, 지도, launch 파일을 설치하는 빌드 도구 -->
+  <buildtool_depend>ament_cmake</buildtool_depend>
+
+  <!-- launch 파일을 실행하는 데 필요한 패키지 -->
+  <exec_depend>ament_index_python</exec_depend>
+  <exec_depend>launch</exec_depend>
+  <exec_depend>launch_ros</exec_depend>
+  <exec_depend>ros2launch</exec_depend>
+
+  <!-- 관제·비전·Monitor는 아직 ROS 패키지가 아니므로 넣지 않는다. 넣으면 빌드가 막힌다. -->
+
+  <export>
+    <!-- colcon이 ament_cmake 방식으로 빌드하게 한다 -->
+    <build_type>ament_cmake</build_type>
+  </export>
+</package>
