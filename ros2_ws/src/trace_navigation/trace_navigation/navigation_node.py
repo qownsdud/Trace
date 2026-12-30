@@ -84,7 +84,7 @@ class TraceNavigationNode(Node):
         self.declare_parameter('enable_path_validator', False)
         self.declare_parameter('nav_retry_limit', 3)
         self.declare_parameter('nav_retry_wait_sec', 2.0)
-        self.declare_parameter('nav_response_timeout_sec', 5.0)
+        self.declare_parameter('nav_response_timeout_sec', 10.0)  # 공유기 순간 지연 대비 Nav2 응답 대기 여유
         self.declare_parameter('stop_confirm_timeout_sec', 1.5)
         self.declare_parameter('verify_odom_stop', True)
         self.declare_parameter('waypoint_dwell_sec', 2.0)
@@ -92,9 +92,10 @@ class TraceNavigationNode(Node):
         self.declare_parameter('scan_yaw_steps', 4)
         self.declare_parameter('scan_step_dwell_sec', 2.0)
         self.declare_parameter('spin_time_allowance_sec', 10.0)
+        self.declare_parameter('stop_wait_timeout_sec', 12.0)  # PAUSE/STOP 정지 완료 대기 여유(nav_response_timeout_sec 이상)
         self.declare_parameter('pose_publish_hz', 15.0)
         self.declare_parameter('max_amcl_cov', 0.5)
-        self.declare_parameter('tf_stale_sec', 3.0)
+        self.declare_parameter('tf_stale_sec', 5.0)  # 공유기 짧은 지연 시 미정합 오탐 방지
         self.declare_parameter('zone_match_radius_m', 1.2)
         self.declare_parameter('validate_snap_radius_m', 0.5)
         self.declare_parameter('validate_fallback_clearance_m', 0.30)
@@ -136,6 +137,7 @@ class TraceNavigationNode(Node):
             scan_yaw_steps=_param('scan_yaw_steps'),
             scan_step_dwell_sec=_param('scan_step_dwell_sec'),
             spin_time_allowance_sec=_param('spin_time_allowance_sec'),
+            stop_wait_timeout_sec=_param('stop_wait_timeout_sec'),  # 정지 완료 대기 시간 주입
         )
         # RobotPose 발행기
         self.pose_bridge = PoseBridge(

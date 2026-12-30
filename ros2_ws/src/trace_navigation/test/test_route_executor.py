@@ -193,6 +193,35 @@ def test_tasks_without_spin(make_robot, task):
     assert robot.fake.spin_goal_count == 0
 
 
+def test_waypoint_scan_runs_only_on_zone_last_waypoint(make_robot):
+    """탐색 시 구역 최종 지점에서만 360도 회전하고 안내 임무는 회전하지 않는다."""
+    robot = make_robot()  # 격리된 테스트용 로봇 묶음 생성
+    robot.route._enable_waypoint_scan = True  # 회전 스캔 기능 활성화
+    robot.route._scan_yaw_steps = 4  # 90도씩 4단계 회전 설정
+    robot.route._scan_step_dwell_sec = 0.01  # 회전 단계별 짧은 대기
+    robot.route._waypoint_dwell_sec = 0.01  # 정지 관찰 시간 단축
+
+    # 2개 구역 × 2개 지점 = 4웨이포인트 -> 구역당 마지막 1곳씩만 회전(총 8회)
+    search_goal = _goal(
+        ['zone_a', 'zone_a', 'zone_b', 'zone_b'],
+        ExecuteRoute.Goal.TASK_SEARCH,
+    )
+    search_result = _result(robot.send(search_goal))  # 탐색 주행 실행
+    assert search_result.status == ExecuteRoute.Result.STATUS_COMPLETED  # 완료 확인
+    assert list(search_result.verified_zones) == ['zone_a', 'zone_b']  # 전 구역 확인
+    assert robot.fake.spin_goal_count == 8  # 중간 지점 제외: 2구역 × 4단계 = 8회
+
+    # 길안내(PICKUP, ESCORT)는 다중 지점이어도 회전 스캔이 0회 추가돼야 함
+    for guide_task in (
+        ExecuteRoute.Goal.TASK_GUIDE_PICKUP,
+        ExecuteRoute.Goal.TASK_GUIDE_ESCORT,
+    ):
+        guide_goal = _goal(['wait_desk', 'zone_a'], guide_task)  # 다중 지점 안내 Goal
+        guide_result = _result(robot.send(guide_goal))  # 안내 주행 실행
+        assert guide_result.status == ExecuteRoute.Result.STATUS_COMPLETED  # 완료 확인
+        assert robot.fake.spin_goal_count == 8  # 회전 횟수 증가 없음
+
+
 def test_task_return_dock_completes_immediately_without_dwell_and_rejects_invalid_type(
     make_robot,
 ):

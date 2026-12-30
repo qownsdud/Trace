@@ -137,4 +137,31 @@
     <tr><td>물리 차단·정밀 실측</td><td>통로 장애물 차단(<code>T5b</code>/<code>T7b</code>), <code>wait_desk</code> 실측, <code>NAV-Q01</code> 줄자 오차</td><td>충돌 0건·<code>STATUS_BLOCKED</code> 보고, 실측 오차 기록</td><td>-</td><td>시험 전</td></tr>
   </tbody></table></div>
   <p><b>변경 기록.</b> 2026-12-30 실물 로봇 2대 통합 시험 5회 기록(<code>experiments/p1_08_part1_integration/</code>) 추가 및 기본 RViz(<code>nav2_topdown.rviz</code>)·회전 스캔 기본 활성·타임아웃 180초·<code>wait_desk</code> 임시 좌표 반영.</p>
+
+  <h3>1차 통합 대비 회전 스캔 최적화 및 통신 지연 보완</h3>
+  <p>같은 구역의 입구·중간 지점 중복 회전을 없애고, 불안정한 공유기 환경의 짧은 지연으로 Nav2나 서비스 호출이 끊기지 않도록 타임아웃과 재시도를 보완했습니다.</p>
+  <p><b>구현:</b> 완료 (<code>route_executor.py</code>, <code>nav2.yaml</code>, <code>navigation_node.py</code>, <code>part1_integration_runner.py</code>, <code>test_route_executor.py</code>). <b>검증:</b> 오프라인 핵심 단위 테스트 47/47 통과, <code>test_part1_integration.py</code> 5/6 통과, 실물 재시험 전</p>
+  <p><b>왜 필요했나.</b> 실물 2대 통합 시험에서 방 입구와 방 안 두 곳 모두 360도 회전해 주행 시간이 불필요하게 길어졌고, 안내 임무 중 Nav2 방향 정렬과 우리 스캔이 터미널에서 구분되지 않았습니다. 또한 공용 Wi-Fi 순간 지연 때 <code>bt_navigator</code>·<code>behavior_server</code>가 <code>inactive [2]</code>로 내려가거나 응답 대기가 일찍 끊기는 현상을 완화해야 했습니다.</p>
+  <p><b>처리 흐름.</b> <code>ExecuteRoute</code> 실행 시 현재 지점이 같은 구역의 마지막 지점인지 계산 → 즉시 완료 임무(길안내·도크 복귀)와 구역 중간 지점은 로그를 남기고 회전 스캔 생략 → 구역 최종 지점에서만 360도 회전 스캔 시작. 통신 지연은 <code>nav2.yaml</code>의 TF·bond 허용 여유와 <code>navigation_node.py</code> 응답 대기 시간, <code>_call()</code> 멱등 서비스 재시도로 흡수합니다.</p>
+  <div class="scroll"><table><thead><tr><th>결정 항목</th><th>비교한 방법</th><th>선택과 이유</th></tr></thead><tbody>
+    <tr><td>360도 회전 스캔 위치</td><td>모든 웨이포인트 회전 vs 구역 최종 지점만 회전</td><td>구역 최종 지점만 회전. 같은 구역의 방 입구 등 중간 지점은 정지 관찰만 수행해 불필요한 회전 시간 제거</td></tr>
+    <tr><td>TF·bond 타임아웃 여유</td><td>기존 값 유지 vs <code>velocity_timeout</code> 유지한 채 완화</td><td><code>controller_server</code> <code>0.3→0.7s</code>, <code>behavior_server</code> <code>0.1→0.5s</code>, <code>bond_timeout</code> <code>10.0→20.0s</code>. 물리 정지 안전장치인 <code>velocity_timeout: 1.0s</code>는 그대로 유지</td></tr>
+    <tr><td>노드 응답·정지 대기</td><td><code>5.0s</code> 고정 vs <code>10.0s / 12.0s</code> 완화</td><td><code>nav_response_timeout_sec: 10.0s</code>, <code>stop_wait_timeout_sec: 12.0s</code>, <code>tf_stale_sec: 5.0s</code>로 짧은 지연 오탐 완화</td></tr>
+    <tr><td>멱등 서비스 호출</td><td>단발 호출 실패 vs 최대 2회 재시도</td><td><code>_call()</code>에서 준비 대기·응답 초과 시 <code>0.3초</code> 간격으로 최대 2회 자동 재시도</td></tr>
+  </tbody></table></div>
+  <p><b>핵심 코드.</b></p>
+  <ul>
+    <li><code>route_executor.py</code> — <code>execute()</code>에서 <code>is_zone_last</code>를 계산해 <code>_run_post_arrival()</code>에 전달. 입력: <code>zone_ids</code>, <code>index</code>. 출력: 즉시 완료·중간 지점·최종 지점 구분 로그 및 구역 최종 지점 전용 360도 회전 스캔.</li>
+    <li><code>nav2.yaml</code> — <code>transform_tolerance</code>(<code>0.7s</code>, <code>0.5s</code>) 및 <code>lifecycle_manager_navigation.bond_timeout</code>(<code>20.0s</code>) 조정.</li>
+    <li><code>navigation_node.py</code> — <code>nav_response_timeout_sec</code>(<code>10.0s</code>), <code>stop_wait_timeout_sec</code>(<code>12.0s</code>), <code>tf_stale_sec</code>(<code>5.0s</code>) 선언 및 <code>RouteExecutor</code> 주입.</li>
+    <li><code>part1_integration_runner.py</code> — <code>_call(client, request, timeout_sec=10.0, retries=2)</code> 멱등 서비스 재시도 추가.</li>
+  </ul>
+  <p><b>막혔던 문제.</b> 안내 로봇도 멈출 때마다 360도 회전하는 것처럼 보였으나 코드와 실물 로그 대조 결과 <code>TASK_GUIDE_PICKUP/ESCORT</code>의 스캔 호출은 0회였고, <code>nav2.yaml</code>의 목표 <code>yaw</code> 정렬·출발 방향 정렬 회전과 Nav2 복구 <code>&lt;Spin&gt;</code>이 원인이었습니다. 이를 즉시 구분할 수 있도록 회전 생략·시작 로그를 추가했습니다.</p>
+  <div class="scroll"><table><thead><tr><th>번호</th><th>시험 조건</th><th>기대 결과</th><th>실제 결과</th><th>판정</th></tr></thead><tbody>
+    <tr><td>SCAN-UT-01</td><td><code>test_waypoint_scan_runs_only_on_zone_last_waypoint</code> (2구역 4지점 탐색 + 다중 지점 길안내)</td><td>탐색 시 <code>Spin</code> 8회(구역당 4단계), 길안내 시 추가 0회</td><td>기대값 일치</td><td>통과</td></tr>
+    <tr><td>SW-UT-CORE</td><td>핵심 4개 모듈 단위 시험(<code>route_executor</code>, <code>nav_client_wrapper</code>, <code>pose_bridge</code>, <code>path_validator</code>)</td><td>47건 전수 통과</td><td>47/47 통과</td><td>통과</td></tr>
+    <tr><td>SW-IT-FAKE</td><td><code>test_part1_integration.py</code> 6건(가짜 하네스)</td><td>6건 전수 통과</td><td>5/6 통과(<code>T0~T7</code> 통과, <code>preflight</code> <code>T1</code> Hz 지터 1건 실패)</td><td>실패</td></tr>
+    <tr><td>실물 재시험</td><td>수정본을 PC A/B에 반영 후 공유기 지연·회전 생략 확인</td><td>중간 지점 무회전·로그 구분·지연 내성 확인</td><td>-</td><td>시험 전</td></tr>
+  </tbody></table></div>
+  <p><b>변경 기록.</b> 2026-12-30 1차 통합 준비 브랜치(<code>feat/p1-integration-prep</code>)에 구역 최종 지점 전용 회전 스캔, 판별 로그, 공유기 지연 완화 설정 및 재시도 로직 반영.</p>
 </section>
