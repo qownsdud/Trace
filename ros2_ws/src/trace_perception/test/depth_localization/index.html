@@ -1,0 +1,706 @@
+<!doctype html>
+<!-- ROS 센서와 탐지 결과를 확인하는 웹 화면이다. app.py의 영상·클릭 측정 API를 사용하고,
+     detection_view.js로 탐지 목록과 지도 표시용 자료를 만든다. 모델 미연동 상태도 구분해 표시한다. -->
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TRACE 비전 관리자</title>
+<style>
+  :root { color-scheme: dark; font: 16px system-ui, sans-serif; background: #101820; color: #e7edf4; }
+  body { margin: 0 auto; padding: 24px; max-width: 1650px; }
+  header, .views { display: flex; gap: 16px; align-items: center; }
+  header { justify-content: space-between; flex-wrap: wrap; }
+  h1 { margin: 0; font-size: 1.6rem; }
+  select { padding: 8px; font: inherit; }
+  .views { align-items: start; }
+  figure { flex: 1; min-width: 0; margin: 0; }
+  figcaption { margin-bottom: 8px; font-weight: 600; }
+  canvas { display: block; width: 100%; aspect-ratio: 1; background: #090e14; border-radius: 8px; }
+  #map { width: var(--map-width, 100%); max-width: 100%; aspect-ratio: var(--map-aspect, 1); }
+  #localization, #tf, #sensor { color: #bbc8d5; }
+  .inspection { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 24px; margin-top: 2rem; }
+  .inspection section { min-width: 0; padding: 16px; border: 1px solid #334454; border-radius: 12px; background: #141f2a; }
+  .inspection h2 { margin: 0; font-size: 1.15rem; }
+  .inspection h3 { margin-bottom: 8px; font-size: 1rem; }
+  .inspection button { font: inherit; color: inherit; background: #1e2c3b; border: 1px solid #50637a; border-radius: 7px; }
+  .inspection button:focus-visible { outline: 2px solid #9ce8f7; outline-offset: 2px; }
+  #review { padding: 6px 10px; }
+  #detection-state, .detection-meta, #detection-detail dt { color: #bbc8d5; }
+  #detection-state { margin: 12px 0; }
+  #detection-list { display: grid; gap: 6px; list-style: none; padding: 0; margin: 12px 0; }
+  #detection-list button { display: flex; align-items: center; gap: 10px; width: 100%; padding: 7px; text-align: left; cursor: pointer; }
+  #detection-list button[aria-pressed="true"] { border-color: #ffca82; background: #283444; }
+  #detection-list img { width: 54px; height: 44px; object-fit: contain; background: #090e14; border-radius: 4px; }
+  .detection-meta { display: block; margin-top: 3px; font-size: .86rem; }
+  #detection-detail dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 5px 12px; font-variant-numeric: tabular-nums; }
+  #detection-detail dd { margin: 0; overflow-wrap: anywhere; }
+  #detection-detail p { overflow-wrap: anywhere; }
+  #rgb.measure-ready { cursor: crosshair; }
+  #status { color: #a9d3fe; }
+  #calibration { overflow-wrap: anywhere; color: #bbc8d5; }
+  #measurement { min-height: 1.6em; font-variant-numeric: tabular-nums; }
+  @media (max-width: 680px) { .views { flex-wrap: wrap; } figure { flex-basis: 45%; } }
+  @media (max-width: 880px) { .inspection { grid-template-columns: 1fr; } }
+</style>
+<header>
+  <h1>TRACE 비전 관리자</h1>
+  <label>로봇 <select id="robot" aria-label="카메라 로봇"></select></label>
+  <label>정렬 모드
+    <select id="mode">
+      <option value="raw">원본 픽셀 비교</option>
+      <option value="both">RGB·Depth 왜곡 보정</option>
+      <option value="rgb">RGB 보정 → 정류된 Depth</option>
+    </select>
+  </label>
+</header>
+<p id="status" role="status">카메라 연결 대기 중</p>
+<p id="sensor"></p>
+<p id="tf"></p>
+<div class="views">
+  <figure><figcaption>RGB</figcaption><canvas id="rgb"></canvas></figure>
+  <figure><figcaption>Depth</figcaption><canvas id="depth"></canvas></figure>
+  <figure><figcaption>RGB + Depth Overlay</figcaption><canvas id="overlay"></canvas></figure>
+</div>
+<p id="measurement" aria-live="polite">RGB 영상에서 측정할 위치를 클릭하세요.</p>
+<details>
+  <summary>카메라 보정 정보</summary>
+  <p id="calibration"></p>
+</details>
+<div class="inspection">
+  <section aria-labelledby="detection-heading">
+    <header><h2 id="detection-heading">탐지 결과</h2><button id="review" type="button" hidden>탐지 영상 보기</button></header>
+    <p id="detection-state" role="status">모델 상태 확인 중</p>
+    <ul id="detection-list"></ul>
+    <div id="detection-detail"></div>
+  </section>
+  <section aria-labelledby="map-heading">
+    <h2 id="map-heading">지도 <small>(1 m 격자)</small></h2>
+    <p id="localization" role="status">Localization 대기 중</p>
+    <canvas id="map" aria-label="Map 원점, X·Y 축, 1m 격자, 로봇 및 물체 좌표"></canvas>
+  </section>
+</div>
+<script src="/detection-view.js"></script>
+<script>
+  const byId = id => document.getElementById(id);
+  const canvases = ['rgb', 'depth', 'overlay'].map(byId);
+  const mode = byId('mode');
+  const robot = byId('robot');
+  const status = byId('status');
+  const measurement = byId('measurement');
+  const prompt = 'RGB 영상에서 측정할 위치를 클릭하세요.';
+  let displayed = null;
+  let image = null;
+  let marker = null;
+  let generation = 0;
+  let changing = false;
+  let clickId = 0;
+  let mapConfig = null;
+  let mapImage = null;
+  let poses = {};
+  let selectedObject = null;
+  let detectionRows = [];
+  let detectionFrameId = null;
+  let selectedDetection = null;
+  let reviewing = false;
+  let reviewVersion = 0;
+  let reviewImage = null;
+  let reviewFrame = null;
+  const review = byId('review');
+  const robotColors = ['#29b6f6', '#b26cff'];
+
+  // 지도 좌표(m)에서 YAML 원점을 빼고 지도 회전의 반대로 돌린다.
+  // 픽셀당 미터 값으로 나눈 뒤 영상의 Y축이 아래로 증가하는 점을 반영해 세로 좌표를 뒤집는다.
+  function mapPixel(x, y) {
+    const [ox, oy, yaw] = mapConfig.origin;
+    const dx = x - ox, dy = y - oy;
+    const c = Math.cos(yaw), s = Math.sin(yaw);
+    return [(c * dx + s * dy) / mapConfig.resolution,
+            mapConfig.height - (-s * dx + c * dy) / mapConfig.resolution];
+  }
+
+  // 지도 이미지의 네 모서리를 실제 지도 좌표로 바꿔 1 m 격자를 그릴 범위를 정한다.
+  function mapBounds() {
+    const {width, height, resolution, origin: [ox, oy, yaw]} = mapConfig;
+    const c = Math.cos(yaw), s = Math.sin(yaw);
+    const corners = [[0, 0], [width, 0], [0, height], [width, height]]
+      .map(([u, v]) => [ox + resolution * (c * u - s * v), oy + resolution * (s * u + c * v)]);
+    const xs = corners.map(([x]) => x), ys = corners.map(([, y]) => y);
+    return [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+  }
+
+  // 지도에 격자, 로봇 방향, 유효한 물품 위치를 그린다. Map 좌표가 없는 탐지는 마커를 만들지 않는다.
+  function paintMap() {
+    if (!mapImage) return;
+    const canvas = byId('map');
+    const {width, height} = canvas.getBoundingClientRect();
+    if (!width || !height) return;
+    const ratio = window.devicePixelRatio || 1;
+    canvas.width = Math.round(width * ratio);
+    canvas.height = Math.round(height * ratio);
+    const context = canvas.getContext('2d');
+    context.setTransform(canvas.width / width, 0, 0, canvas.height / height, 0, 0);
+    context.imageSmoothingEnabled = false;
+    context.drawImage(mapImage, 0, 0, width, height);
+
+    function project(x, y) {
+      const [u, v] = mapPixel(x, y);
+      return [u * width / mapConfig.width, v * height / mapConfig.height];
+    }
+
+    function visible(u, v) {
+      return u >= 0 && u < width && v >= 0 && v < height;
+    }
+
+    function line(from, to, color, lineWidth = 1) {
+      context.beginPath();
+      context.moveTo(...from);
+      context.lineTo(...to);
+      context.strokeStyle = color;
+      context.lineWidth = lineWidth;
+      context.stroke();
+    }
+
+    function label(text, u, v, color, font = '11px system-ui') {
+      context.font = font;
+      const textWidth = context.measureText(text).width;
+      const x = Math.max(2, Math.min(u, width - textWidth - 2));
+      const y = Math.max(12, Math.min(v, height - 3));
+      context.strokeStyle = '#101820';
+      context.lineWidth = 3;
+      context.lineJoin = 'round';
+      context.strokeText(text, x, y);
+      context.fillStyle = color;
+      context.fillText(text, x, y);
+    }
+
+    const [xmin, xmax, ymin, ymax] = mapBounds();
+    const xColor = '#ff8b81', yColor = '#8ee4a6';
+    const grid = 'rgba(27, 48, 63, .45)';
+
+    function drawGrid(min, max, horizontal) {
+      const axisColor = horizontal ? xColor : yColor;
+      const axisMin = horizontal ? xmin : ymin;
+      const axisMax = horizontal ? xmax : ymax;
+      const world = (along, across) => horizontal ? project(along, across) : project(across, along);
+      const tick = world(0, 1), base = world(0, 0);
+      const length = Math.hypot(tick[0] - base[0], tick[1] - base[1]);
+      const normal = tick.map((coord, i) => 4 * (coord - base[i]) / length);
+      for (let n = Math.ceil(min); n <= max; n++) {
+        if (n === 0) continue;
+        line(world(n, axisMin), world(n, axisMax), grid);
+      }
+      // Leave the grid clipped to the map canvas even for a rotated image.
+      if (min <= 0 && max >= 0) {
+        const color = horizontal ? yColor : xColor;
+        line(world(0, axisMin), world(0, axisMax), '#101820', 4);
+        line(world(0, axisMin), world(0, axisMax), color, 2);
+      }
+      for (let n = Math.ceil(min); n <= max; n++) {
+        if (n === 0) continue;
+        const [u, v] = world(n, 0);
+        if (!visible(u, v)) continue;
+        line([u - normal[0], v - normal[1]], [u + normal[0], v + normal[1]], axisColor, 2);
+        label(String(n), u + 5, v + (horizontal ? 16 : -4), axisColor);
+      }
+    }
+
+    drawGrid(xmin, xmax, true);
+    drawGrid(ymin, ymax, false);
+    const [u0, v0] = project(0, 0);
+    if (visible(u0, v0)) {
+      const axisName = (x, y, name, color) => {
+        const [u, v] = project(x, y);
+        const length = Math.hypot(u - u0, v - v0);
+        const distance = Math.min(length * 0.65, 26);
+        label(name, u0 + (u - u0) * distance / length + 3,
+              v0 + (v - v0) * distance / length - 5, color, 'bold 11px system-ui');
+      };
+      axisName(1, 0, '+X', xColor);
+      axisName(0, 1, '+Y', yColor);
+      context.fillStyle = '#101820';
+      context.beginPath();
+      context.arc(u0, v0, 4, 0, 2 * Math.PI);
+      context.fill();
+      context.fillStyle = '#fff';
+      context.beginPath();
+      context.arc(u0, v0, 2.5, 0, 2 * Math.PI);
+      context.fill();
+      label('(0, 0)', u0 + 5, v0 + 16, '#fff');
+    }
+
+    const size = 6;
+    function mark(name, x, y, color, yaw) {
+      const [u, v] = project(x, y);
+      if (!visible(u, v)) return;
+      context.fillStyle = color;
+      context.strokeStyle = '#101820';
+      context.lineWidth = 1;
+      context.beginPath();
+      if (yaw === undefined) {
+        context.arc(u, v, size, 0, 2 * Math.PI);
+      } else {
+        // 로봇의 Map 회전각에서 지도 이미지 회전을 빼고, 화면 Y축 방향을 반영한 화살표 각도를 구한다.
+        const angle = mapConfig.origin[2] - yaw;
+        context.moveTo(u + 2 * size * Math.cos(angle), v + 2 * size * Math.sin(angle));
+        for (const wing of [2.45, -2.45]) {
+          context.lineTo(u + size * Math.cos(angle + wing), v + size * Math.sin(angle + wing));
+        }
+        context.closePath();
+      }
+      context.fill();
+      context.stroke();
+      const meters = value => (Math.round(value * 100) / 100).toFixed(2);
+      const coords = `X ${meters(x)}, Y ${meters(y)} m`;
+      const textY = Math.max(25, v - size);
+      label(name, u + size + 3, textY - 13, color, 'bold 12px system-ui');
+      label(coords, u + size + 3, textY, color);
+    }
+
+    Array.from(robot.options).forEach((option, index) => {
+      const pose = poses[option.value]?.pose;
+      if (pose) mark(option.value, pose.x, pose.y, robotColors[index % robotColors.length], pose.yaw);
+    });
+    for (const row of detectionRows) {
+      if (row.mapPoint) mark(row.name, ...row.mapPoint.slice(0, 2),
+                             row.index === selectedDetection ? '#ffca82' : '#83dddc');
+    }
+    if (selectedObject) mark('선택 물체', ...selectedObject.slice(0, 2), '#ffb347');
+  }
+
+  // 현재 로봇 아이콘은 최근 TF를 사용한다. 아래 물품 측정의 촬영 시각 기준 TF와 쓰임이 다르다.
+  async function pollPoses() {
+    try {
+      const response = await fetch('/poses', {signal: AbortSignal.timeout(2000)});
+      if (!response.ok) throw new Error();
+      poses = await response.json();
+      byId('localization').textContent = Object.entries(poses)
+        .map(([name, state]) => `${name} Localization (${state.frame}) · ${state.status}`).join(' | ');
+    } catch {
+      poses = {};
+      byId('localization').textContent = 'Localization 상태 수신 대기 중';
+    } finally {
+      paintMap();
+      setTimeout(pollPoses, 500);
+    }
+  }
+
+  function robotQuery() {
+    return 'robot=' + encodeURIComponent(robot.value);
+  }
+
+  // 서버가 가로로 붙여 보낸 RGB·Depth·합성 영상의 각 구간을 캔버스 세 개로 나눈다.
+  // 현재 보이는 영상과 탐지 프레임 번호가 일치할 때만 BBox와 중심을 겹쳐 그린다.
+  function paint() {
+    const visible = reviewFrame ?? displayed;
+    const source = reviewImage ?? image;
+    const overlays = visible ? detectionView.overlays(detectionRows, detectionFrameId, visible.id) : [];
+    canvases[0].classList.toggle('measure-ready', Boolean(visible));
+    canvases.forEach((canvas, index) => {
+      const context = canvas.getContext('2d');
+      if (!visible) {
+        context.clearRect(0, 0, canvas.width, canvas.height);
+        return;
+      }
+      const {width, height} = visible;
+      canvas.width = width;
+      canvas.height = height;
+      canvas.style.aspectRatio = width + ' / ' + height;
+      context.drawImage(source, index * width, 0, width, height, 0, 0, width, height);
+      if (index !== 1) {
+        for (const {index: item, overlay} of overlays) {
+          const [x1, y1, x2, y2] = overlay.bbox;
+          const active = item === selectedDetection;
+          context.strokeStyle = '#101820';
+          context.lineWidth = active ? 5 : 4;
+          context.strokeRect(x1, y1, x2 - x1, y2 - y1);
+          context.strokeStyle = active ? '#ffca82' : '#83dddc';
+          context.lineWidth = active ? 3 : 2;
+          context.strokeRect(x1, y1, x2 - x1, y2 - y1);
+          if (overlay.center) {
+            context.beginPath();
+            context.arc(...overlay.center, 4, 0, 2 * Math.PI);
+            context.fillStyle = context.strokeStyle;
+            context.fill();
+          }
+        }
+      }
+      if (!marker) return;
+      context.beginPath();
+      context.arc(marker.u + .5, marker.v + .5, 7, 0, 2 * Math.PI);
+      context.strokeStyle = '#000';
+      context.lineWidth = 4;
+      context.stroke();
+      context.strokeStyle = '#fff';
+      context.lineWidth = 2;
+      context.stroke();
+    });
+  }
+
+  // 목록에서 선택한 물품의 거리(m), 좌표, 실패 원인과 안정화 상태를 표시한다.
+  function showDetectionDetail() {
+    const detail = byId('detection-detail');
+    const row = detectionRows.find(item => item.index === selectedDetection);
+    detail.replaceChildren();
+    for (const button of byId('detection-list').querySelectorAll('button')) {
+      button.setAttribute('aria-pressed', String(Number(button.dataset.index) === selectedDetection));
+    }
+    if (!row) return;
+    const heading = document.createElement('h3');
+    heading.textContent = row.name;
+    detail.append(heading);
+    if (row.reason || row.detail || row.objectId) {
+      const info = document.createElement('p');
+      info.textContent = [row.objectId ? '객체 ID ' + row.objectId : null, row.reason, row.detail]
+        .filter(Boolean).join(' · ');
+      detail.append(info);
+    }
+    for (const [title, values] of [['원본 측정', row.raw], ['안정화 측정', row.stable]]) {
+      const caption = document.createElement('h3');
+      caption.textContent = title;
+      detail.append(caption);
+      if (values === null) {
+        const empty = document.createElement('p');
+        empty.textContent = '안정화 데이터 없음';
+        detail.append(empty);
+        continue;
+      }
+      const list = document.createElement('dl');
+      for (const [label, value] of values) {
+        const term = document.createElement('dt');
+        const definition = document.createElement('dd');
+        term.textContent = label;
+        definition.textContent = value;
+        list.append(term, definition);
+      }
+      detail.append(list);
+    }
+  }
+
+  // 각 물품의 이름·신뢰도·크롭을 목록에 넣는다. 서버에서 받은 이름은 HTML이 아닌 텍스트로 표시한다.
+  function showDetectionRows() {
+    byId('detection-list').replaceChildren(...detectionRows.map(row => {
+      const entry = document.createElement('li');
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.dataset.index = row.index;
+      if (row.cropUrl) {
+        const thumbnail = new Image();
+        thumbnail.alt = row.name + ' 크롭';
+        thumbnail.src = row.cropUrl;
+        button.append(thumbnail);
+      }
+      const text = document.createElement('span');
+      text.textContent = row.name;
+      const meta = document.createElement('small');
+      meta.className = 'detection-meta';
+      meta.textContent = '신뢰도 ' + row.score + ' · ' + row.state;
+      text.append(meta);
+      button.append(text);
+      button.addEventListener('click', () => {
+        selectedDetection = row.index;
+        showDetectionDetail();
+        paint();
+        paintMap();
+      });
+      entry.append(button);
+      return entry;
+    }));
+    showDetectionDetail();
+  }
+
+  function resetDetections(text) {
+    const detectionState = byId('detection-state');
+    if (detectionState.textContent !== text) detectionState.textContent = text;
+    if (detectionFrameId === null && !reviewing) return;
+    if (reviewFrame) {
+      clickId++;
+      marker = selectedObject = null;
+      measurement.textContent = prompt;
+    }
+    detectionRows = [];
+    detectionFrameId = selectedDetection = null;
+    reviewing = false;
+    reviewFrame = reviewImage = null;
+    reviewVersion++;
+    review.hidden = true;
+    review.textContent = '탐지 영상 보기';
+    showDetectionRows();
+    paint();
+    paintMap();
+  }
+
+  // 영상 수신과 별도로 결과를 조회한다. 로봇·보정 모드·검토 모드가 바뀌면 이전 요청의 응답을 버린다.
+  // 분석이 늦게 끝난 경우 사용자가 탐지 시점 영상 보기로 전환해 같은 프레임에 겹쳐 볼 수 있다.
+  async function pollDetections() {
+    const version = generation;
+    const requestVersion = reviewVersion;
+    const current = () => version === generation && requestVersion === reviewVersion;
+    try {
+      if (changing) return;
+      const params = new URLSearchParams({robot: robot.value});
+      if (detectionFrameId !== null && (!reviewing || reviewFrame)) params.set('after', detectionFrameId);
+      if (reviewing) params.set('include_frame', '1');
+      const response = await fetch('/detections?' + params, {signal: AbortSignal.timeout(2000)});
+      if (!response.ok) throw new Error();
+      const data = await response.json();
+      if (!current()) return;
+      if (data.state !== 'ready') {
+        const text = {
+          unconnected: '모델 미연동 · 탐지 결과 대기 중',
+          waiting: '탐지 결과 대기 중',
+          expired: '탐지 프레임이 만료되었습니다. 새 결과 대기 중'
+        };
+        resetDetections(text[data.state] ?? text.waiting);
+        return;
+      }
+      if (!data.items) return;
+      let nextImage = null;
+      if (data.frame && data.items.length) {
+        nextImage = new Image();
+        nextImage.src = 'data:image/jpeg;base64,' + data.frame.image;
+        await nextImage.decode();
+        if (!current()) return;
+      }
+      const previousId = detectionRows.find(row => row.index === selectedDetection)?.objectId;
+      detectionRows = detectionView.rows(data.items);
+      detectionFrameId = data.frame_id;
+      selectedDetection = detectionRows.find(row => previousId && row.objectId === previousId)?.index
+        ?? detectionRows[0]?.index ?? null;
+      if (reviewing && data.items.length === 0) {
+        reviewing = false;
+        review.textContent = '탐지 영상 보기';
+      }
+      if (reviewFrame?.id !== (nextImage ? data.frame.id : undefined)) {
+        clickId++;
+        marker = selectedObject = null;
+        measurement.textContent = prompt;
+      }
+      reviewFrame = nextImage ? data.frame : null;
+      reviewImage = nextImage;
+      review.hidden = data.items.length === 0;
+      byId('detection-state').textContent = data.items.length
+        ? data.items.length + '개 물품 · ' + (reviewFrame ? '탐지 시점 영상' : '실시간 영상')
+        : '이 프레임에 탐지된 물품이 없습니다.';
+      showDetectionRows();
+      paint();
+      paintMap();
+    } catch {
+      if (current()) resetDetections('탐지 결과 수신 대기 중');
+    } finally {
+      setTimeout(pollDetections, 250);
+    }
+  }
+
+  review.addEventListener('click', () => {
+    reviewing = !reviewing;
+    reviewVersion++;
+    review.textContent = reviewing ? '실시간 영상 보기' : '탐지 영상 보기';
+    reviewFrame = reviewImage = marker = selectedObject = null;
+    clickId++;
+    measurement.textContent = prompt;
+    byId('detection-state').textContent = reviewing ? '탐지 시점 영상 불러오는 중'
+      : detectionRows.length + '개 물품 · 실시간 영상';
+    paint();
+    paintMap();
+  });
+
+  function clear() {
+    displayed = image = marker = selectedObject = null;
+    reviewVersion++;
+    resetDetections('탐지 결과 대기 중');
+    paintMap();
+    clickId++;
+    measurement.textContent = prompt;
+    byId('calibration').textContent = '';
+    paint();
+  }
+
+  // RGB와 Depth의 짝이 아직 없을 때 가능한 원본 영상부터 보여 준다. 이 화면에서는 클릭 측정을 하지 않는다.
+  async function drawPreviews(data, version) {
+    const previews = await Promise.all(data.previews.map(async source => {
+      if (!source) return null;
+      const preview = new Image();
+      preview.src = 'data:image/jpeg;base64,' + source;
+      try {
+        await preview.decode();
+        return preview;
+      } catch {
+        return null;
+      }
+    }));
+    if (version !== generation) return;
+    canvases.forEach((canvas, index) => {
+      const preview = previews[index];
+      if (preview) {
+        canvas.width = preview.naturalWidth;
+        canvas.height = preview.naturalHeight;
+        canvas.style.aspectRatio = preview.naturalWidth + ' / ' + preview.naturalHeight;
+        canvas.getContext('2d').drawImage(preview, 0, 0);
+      } else {
+        const context = canvas.getContext('2d');
+        context.clearRect(0, 0, canvas.width, canvas.height);
+        context.fillStyle = '#bbc8d5';
+        context.font = '14px system-ui';
+        context.textAlign = 'center';
+        context.fillText(index === 2 ? '동기화 필요' : '영상 대기 중',
+                         canvas.width / 2, canvas.height / 2);
+      }
+    });
+  }
+
+  // 실시간 프레임과 RGB·Depth·TF 수신 상태, 매칭률, RGB−Depth 촬영 시간차(ms)를 갱신한다.
+  async function poll() {
+    const version = generation;
+    try {
+      if (changing) return;
+      const response = await fetch('/frame?' + robotQuery() + '&after=' + (displayed?.id ?? ''), {
+        signal: AbortSignal.timeout(2000)
+      });
+      const data = await response.json();
+      if (version !== generation) return;
+      if (mode.value !== data.mode && displayed) clear();
+      mode.value = data.mode;
+      byId('sensor').textContent = data.stream_receiving.map(
+        (receiving, i) => `${['RGB', 'Depth'][i]} 영상 ${receiving ? '수신 중' : '대기 중'} · CameraInfo ${data.camera_info[i] ? '수신됨' : '대기 중'}`).join(' | ');
+      byId('tf').textContent = 'TF · ' + data.tf_status;
+      const success = data.sync_success_pct == null ? '—' : data.sync_success_pct.toFixed(1) + '%';
+      const rates = `RGB ${data.fps[0]} FPS · Depth ${data.fps[1]} FPS · 동기화 성공률(5초) ${success}`;
+      if (data.status !== '연결됨') {
+        status.textContent = `${data.status} · ${rates}`;
+        if (displayed) clear();
+        const errors = data.preview_errors?.filter(Boolean) ?? [];
+        measurement.textContent = errors.length ? errors.join(' · ') :
+          '수신된 영상은 원본으로 표시됩니다. 클릭 측정은 동기화 후 가능합니다.';
+        if (data.previews) await drawPreviews(data, version);
+        return;
+      }
+      if (data.frame) {
+        const next = new Image();
+        next.src = 'data:image/jpeg;base64,' + data.frame.image;
+        await next.decode();
+        if (version !== generation) return;
+        if (displayed && (displayed.width !== data.frame.width ||
+            displayed.height !== data.frame.height)) clear();
+        if (!displayed) measurement.textContent = prompt;
+        displayed = data.frame;
+        image = next;
+        paint();
+        const intrinsics = displayed.intrinsics.map(value => value.toFixed(3)).join(', ');
+        byId('calibration').textContent =
+          `${displayed.frame} · Fx, Fy, Cx, Cy (${intrinsics}) · RGB D [${displayed.rgb_d.join(', ')}] · Depth D [${displayed.depth_d.join(', ')}]`;
+      }
+      if (displayed) {
+        status.textContent = `${rates} · 매칭 시간차(RGB − Depth) ${displayed.delta_ms.toFixed(1)} ms · 유효 Depth ${displayed.valid_pct.toFixed(1)}%`;
+      }
+    } catch {
+      if (version === generation) {
+        status.textContent = '웹 서버 연결 대기 중';
+        byId('sensor').textContent = byId('tf').textContent = '';
+        clear();
+      }
+    } finally {
+      setTimeout(poll, 70);
+    }
+  }
+
+  robot.addEventListener('change', () => {
+    generation++;
+    clear();
+    status.textContent = `${robot.value} 영상 대기 중`;
+    byId('sensor').textContent = byId('tf').textContent = '';
+  });
+
+  mode.addEventListener('change', async () => {
+    generation++;
+    changing = true;
+    mode.disabled = robot.disabled = true;
+    clear();
+    status.textContent = '정렬 모드 전환 중';
+    try {
+      await fetch('/mode?' + robotQuery(), {
+        method: 'POST', headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({mode: mode.value}), signal: AbortSignal.timeout(2000)
+      });
+    } catch {
+      status.textContent = '정렬 모드 전환 실패';
+    } finally {
+      changing = false;
+      mode.disabled = robot.disabled = false;
+    }
+  });
+
+  // 브라우저 위에서 클릭한 위치를 실제 표시 영상의 픽셀 인덱스로 바꾼다.
+  // 요청에는 프레임 ID도 보내며, 클릭이 바뀌었으면 늦게 도착한 측정 응답을 무시한다.
+  byId('rgb').addEventListener('click', async event => {
+    const visible = reviewFrame ?? displayed;
+    if (!visible) return;
+    const {id, width, height} = visible;
+    const bounds = event.currentTarget.getBoundingClientRect();
+    const u = Math.min(width - 1, Math.floor((event.clientX - bounds.left) * width / bounds.width));
+    const v = Math.min(height - 1, Math.floor((event.clientY - bounds.top) * height / bounds.height));
+    const currentClick = ++clickId;
+    marker = {u, v};
+    selectedObject = null;
+    paintMap();
+    paint();
+    measurement.textContent = `픽셀 (${u}, ${v}) 측정 중`;
+    try {
+      const response = await fetch('/measure?' + robotQuery(), {
+        method: 'POST', headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({id, u, v}), signal: AbortSignal.timeout(2000)
+      });
+      const result = await response.json();
+      if (clickId !== currentClick) return;
+      const single = result.pixel_mm === null ? '유효값 없음' : `${result.pixel_mm} mm`;
+      if (!response.ok) {
+        measurement.textContent = result.error;
+      } else if (result.median_mm === null) {
+        measurement.textContent = `(${u}, ${v}) · 단일 픽셀 ${single} · 주변 유효값 없음`;
+      } else {
+        const xyz = point => point ? '(' + point.map(value => value.toFixed(3)).join(', ') + ') m' : '대기 중';
+        const horizontal = result.horizontal_m === null ? '대기 중' : result.horizontal_m.toFixed(3) + ' m';
+        measurement.textContent =
+          `(${u}, ${v}) · 단일 픽셀 ${single} · 깊이 중앙값 ${result.median_mm} mm (${result.samples}개) · ` +
+          `카메라 직선거리 ${result.distance_m.toFixed(3)} m · 로봇 수평거리 ${horizontal} · ` +
+          `카메라 (${result.camera_frame}) ${xyz(result.xyz_m)} · Base (${result.base_frame}) ${xyz(result.base_xyz_m)} · ` +
+          `Map (${result.map_frame}) ${xyz(result.map_xyz_m)} · ${result.tf_status}`;
+        selectedObject = result.map_xyz_m;
+        paintMap();
+      }
+    } catch {
+      if (clickId === currentClick) measurement.textContent = '측정 요청 실패';
+    }
+  });
+  // 서버에서 로봇 목록과 지도 정보를 먼저 가져온 뒤 영상, 로봇 위치, 탐지 결과 조회를 시작한다.
+  async function start() {
+    try {
+      const response = await fetch('/config', {signal: AbortSignal.timeout(2000)});
+      if (!response.ok) throw new Error();
+      const config = await response.json();
+      robot.replaceChildren(...config.robots.map(name => new Option(name, name)));
+      mapConfig = config.map;
+    } catch {
+      status.textContent = '웹 서버 연결 대기 중';
+      setTimeout(start, 500);
+      return;
+    }
+    poll();
+    pollPoses();
+    pollDetections();
+    const map = new Image();
+    map.src = '/map.png';
+    try {
+      await map.decode();
+      const canvas = byId('map');
+      const aspect = mapConfig.width / mapConfig.height;
+      canvas.style.setProperty('--map-width', `min(${60 * aspect}vh, ${600 * aspect}px)`);
+      canvas.style.setProperty('--map-aspect', String(aspect));
+      mapImage = map;
+      paintMap();
+    } catch {
+      byId('map').replaceWith(document.createTextNode('지도 이미지를 불러올 수 없습니다.'));
+    }
+  }
+  start();
+</script>
+</html>
