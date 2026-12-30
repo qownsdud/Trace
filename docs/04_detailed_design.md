@@ -12,7 +12,7 @@
 Trace/
 ├── docs/                                # V-모델 기준 문서 (01~04)
 ├── runtime/                             # Git ignore 대상 (런타임 생성물)
-│   ├── snapshots/{mission_id}/          # Write-once 후보 BBox JPEG 이미지
+│   ├── snapshots/{mission_id}/          # 선택적 보조 보관용 후보 BBox JPEG 이미지
 │   └── logs/                            # 시연·실험·오류 로그
 └── ros2_ws/
     └── src/
@@ -38,7 +38,8 @@ Trace/
         ├── trace_bringup/               # [SSOT 설정 & 런치]
         │   ├── maps/                    # 공통 SLAM 맵 (map.yaml, map.pgm)
         │   ├── config/
-        │   │   ├── zones.yaml           # 구역·웨이포인트·안전 도착점·대기 지점
+        │   │   ├── zones.yaml           # 구역·웨이포인트·안전 도착점·대기 지점·도킹 전 위치
+        │   │   ├── nav2.yaml            # Nav2·Costmap·DWB·Collision Monitor 설정
         │   │   └── trace_params.yaml    # 전체 노드 파라미터 단일 원본
         │   └── launch/
         │       ├── robots_bringup.launch.py
@@ -51,9 +52,9 @@ Trace/
         ├── trace_perception/            # [파트 2] MOD-03 탐지·필터·가림 감시
         │   ├── weights/                 # Git LFS 또는 외부 경로 지정
         │   ├── trace_perception/
-        │   │   ├── prompt_normalizer.py # 한→영 프롬프트 정규화
+        │   │   ├── prompt_normalizer.py # OPUS-MT 한→영 검색어 변환
         │   │   ├── detector_base.py
-        │   │   ├── grounding_dino_detector.py
+        │   │   ├── yoloe_detector.py    # YOLOE-26n/26s 어댑터
         │   │   ├── candidate_filter.py
         │   │   ├── guard_monitor.py
         │   │   └── perception_node.py
@@ -126,43 +127,43 @@ Trace/
 
 ## 3. 엔드투엔드 코드 및 데이터 실행 흐름 (`Phase 0` ~ `Phase 4`)
 
-### Phase 0: `Boot → IDLE`
+### Phase 0: `Boot → IDLE / PATROL`
 1. `central_system.launch.py`가 `trace_params.yaml`, `zones.yaml`을 중앙 PC 5개 노드에 주입한다.
-2. `/trace_coordinator_node`가 `IDLE` 상태의 `MissionStatus`를 `/trace/mission_status`(`TransientLocal`)로 최초 발행한다.
-3. 브라우저 UI는 기동 시 `GET /api/zones`로 구역 정보를 로드하고 `WS /ws/status`로 초기 상태 스냅샷을 수신한다.
+2. `/trace_health_monitor_node`가 `/system/health_status` (`SystemHealth.msg`, `robot_id=""` 및 로봇별)로 준비 상태(`is_ready`)와 건전성을 발행한다.
+3. `/trace_coordinator_node`가 초기 `MissionUiState.msg`를 `/mission/ui_state`(`TRANSIENT_LOCAL`)로 발행하며, 대기 중에는 1시간 주기 정기 순찰(`FC-02`: `SetPerceptionMode(MODE_PATROL)` + `ExecuteRoute(TASK_PATROL)`)을 수행해 관측 DB를 축적한다.
+4. 브라우저 UI는 기동 시 `GET /api/zones`로 구역 정보를 로드하고 `WS /ws/status`로 초기 상태 스냅샷을 수신한다.
 
-### Phase 1: `IDLE → SEARCHING`
-1. `UserView`가 `POST /api/prompts/normalize`(확인 UI 활성 시) 또는 `POST /api/missions`를 호출한다.
-2. `/trace_gateway_node`가 `/trace/start_mission` 서비스를 호출하면 `/trace_coordinator_node`가 `MissionSession`을 생성한다(SSOT).
-3. `search_prompt`가 비어 있으면 `/trace/normalize_prompt`를 호출해 영문 구문(`"black bag ."`)을 채운다.
+### Phase 1: `IDLE / PATROL → DB 조회 → SEARCHING`
+1. `UserView`가 `POST /api/missions`를 호출하면 `/trace_gateway_node`가 `/ui/submit_request` (`SubmitLostItem.srv`)를 호출하고, `/trace_coordinator_node`가 `MissionSession`을 생성한다(SSOT).
+2. `FC-03` 과거 관측 DB 조회: `/perception/search_db` (`SearchDb.action`)를 호출해 후보가 반환되면 해당 위치에 `SetPerceptionMode(MODE_SPOT_VERIFY, target_point=...)` + `ExecuteRoute(TASK_SPOT_VERIFY)`를 지시해 현장 재확인으로 진입한다.
+3. 실시간 탐색으로 진입할 경우, 사용자가 지도 위에 직접 좌표를 찍었다면 `/navigation/validate_path` (`ValidatePath.srv`)로 Costmap 기준 유효 웨이포인트로 검증·보정한다.
 4. `ZoneAllocator.allocate(zones, robot_poses)`로 `/robot1`, `/robot2`에 비중복 웨이포인트 큐를 배정한다.
-5. 양쪽 로봇에 `SetDetectionMode(MODE_SEARCH, mission_id, prompt_en, rejected_poses=[])`를 호출한 뒤, `/trace/navigate_robot`(`TASK_SEARCH_WAYPOINT`) Goal을 비동기로 전송한다.
-6. 모든 웨이포인트 방문 완료 시까지 후보가 없으면 탐지를 `MODE_OFF`로 내리고 `NOT_FOUND`(`ERR_NOT_FOUND`)로 전이한다.
+5. 양쪽 로봇에 `/robot{1,2}/set_perception_mode` (`SetPerceptionMode.srv`, `MODE_ACTIVE_SEARCH`, `raw_query_ko`, `text_prompts`, `active_zones`, `rejected_points=[]`)를 호출한 뒤, `/robot{1,2}/execute_route` (`ExecuteRoute.action`, `TASK_SEARCH`) Goal을 비동기로 전송한다. 비전 노드는 `raw_query_ko`를 OPUS-MT(단어표 병용)로 영문 검색어로 변환해 추론에 사용한다.
+6. 모든 웨이포인트 방문 완료 시까지 후보가 없으면 탐지를 `MODE_IDLE`로 내리고 `NOT_FOUND`(`ERR_NOT_FOUND`)로 전이한다.
 
 ### Phase 2: `SEARCHING → WAITING_USER_CONFIRM`
-1. `/trace_perception_node`가 각 로봇 압축 영상과 최신 `/robot{1,2}/amcl_pose`를 짝지어 `GroundingDinoDetector.detect()`를 실행한다.
-2. `CandidateFilter.update()`가 `K/N` 연속 검출, BBox 흔들림, `rejected_poses` 반경 억제를 통과시키면 후보를 확정한다.
-3. BBox를 그린 JPEG을 `runtime/snapshots/{mission_id}/{candidate_id}.jpg`에 **1회 생성(Write-once)**한다.
-4. `CandidateEvent(EVENT_CANDIDATE_FOUND)`를 `/trace/candidate_event`로 발행한다.
-5. `/trace_coordinator_node`는 즉시 양쪽 로봇의 `/trace/navigate_robot` Goal을 Cancel(`R_HOLD_CANDIDATE` / `R_STOPPED` — 동시 팝업 차단)하고 탐지를 `MODE_OFF`로 전환한다.
-6. `MissionStatus(WAITING_USER_CONFIRM, active_candidate)`를 발행하면 UI에 스냅샷 확인 팝업이 열린다.
+1. `/trace_perception_node`가 각 로봇 전방 RGB-D 압축 영상과 최신 `/robot{1,2}/robot_pose` (`RobotPose.msg`)를 짝지어 `YoloeDetector.detect()`를 실행한다.
+2. `CandidateFilter.update()`가 6중 검증(5장 중 3장, 0.7~3.0m, 50cm 일치, 폭 10~80cm, 벽 너머·타 로봇·`rejected_points` 제외)을 통과시키면 후보를 확정한다.
+3. 가장 선명한 후보 JPEG 1장을 `DetectionEvent.msg`의 `snapshot_jpeg` (`CompressedImage`) 필드에 담아 `/robot{1,2}/perception/detections`로 발행한다(보조 기록이 필요할 때만 `runtime/snapshots/`에 저장).
+4. `/trace_coordinator_node`는 즉시 양쪽 로봇에 `/robot{1,2}/nav_control` (`NavControl.srv`, `CMD_PAUSE`)를 호출(발견 로봇 `R_HOLD_CANDIDATE`, 타 로봇 `R_STOPPED` — 동시 팝업 차단)하고 `SetPerceptionMode(MODE_IDLE)`로 전환한다.
+5. `MissionUiState`(`has_pending_candidate=true`, `pending_candidate=...`, `fc_stage="FC-06"`)를 발행하면 UI에 스냅샷 확인 팝업이 열린다.
 
 ### Phase 3-A: `REJECT → SEARCHING`
-1. 이용객 `아니요` 클릭 → `POST /api/candidates/{id}/decision` → `/trace/submit_decision(DECISION_REJECT)`.
-2. `/trace_coordinator_node`가 `active_candidate.map_pose`를 `MissionSession.rejected_poses`에 추가하고 `candidate_decision_status = "REJECTED"`로 갱신한다.
-3. 최신 `rejected_poses` 배열을 실어 `SetDetectionMode(MODE_SEARCH)`를 재호출하고, 양쪽 로봇의 중단된 웨이포인트부터 `/trace/navigate_robot`을 재개한다.
+1. 이용객 `아니요` 클릭 → `POST /api/candidates/{id}/decision` → `/ui/confirm_candidate` (`ConfirmCandidate.srv`, `accept=false`).
+2. `/trace_coordinator_node`가 `pending_candidate.object_pose`를 `MissionSession.rejected_points`에 추가한다.
+3. 최신 `rejected_points` 배열을 실어 `SetPerceptionMode(MODE_ACTIVE_SEARCH)`를 재호출하고, 양쪽 로봇에 `/robot{1,2}/nav_control`(`CMD_RESUME`, 또는 중단된 웨이포인트부터 `ExecuteRoute(TASK_SEARCH)` 재전송)을 호출해 탐색을 재개한다.
 
 ### Phase 3-B: `ACCEPT → ROLE_SWITCHING → GUIDING_AND_GUARDING → ARRIVED_HANDOFF`
-1. 이용객 `맞아요` 클릭 → `/trace/submit_decision(DECISION_ACCEPT)`. (`require_staff_approval=true`이면 `ControlMission(CMD_STAFF_APPROVE)` 수신 전까지 대기)
-2. `RoleSwitcher.assign_roles(finder_ns)`로 `(guard_robot, guide_robot)`을 대칭 배정한다.
-3. `guard_robot`에 `SetDetectionMode(MODE_GUARD, guard_bbox_ref)`를 호출해 현 위치 관찰을 시작한다. `GuardMonitor.tick()`이 미검출 `>= occlusion_alert_sec`를 감지하면 `EVENT_VISIBILITY_LOST`(`ERR_GUARD_VISIBILITY_LOST`)를 발행하며, 이는 **안내를 중단하지 않고 도난 단정 없는 확인 불가 알림만 전달**한다.
-4. `guide_robot`에 `SetDetectionMode(MODE_OFF)` 후 `/trace/navigate_robot(TASK_MOVE_TO_USER, user_wait_zone)`를 전송한다.
-5. 대기 지점 도착 시 `awaiting_departure_confirm=true`를 표시하고, `ControlMission(CMD_CONFIRM_DEPARTURE)` 수신 후 `TASK_GUIDE_TO_SAFE_POSE`(발견 구역 `safe_arrival_pose`)를 전송한다.
+1. 이용객 `맞아요` 클릭 → `/ui/confirm_candidate` (`ConfirmCandidate.srv`, `accept=true`). (`require_staff_approval=true` 실공항 확장 설정 시 직원 승인 게이트 통과 전까지 대기)
+2. `RoleSwitcher.assign_roles(finder_id)`로 `(guard_robot, guide_robot)`을 대칭 배정한다.
+3. `guard_robot`에 `SetPerceptionMode(MODE_GUARD, target_point=object_pose)`를 호출해 현장 관찰을 시작한다. `GuardMonitor.tick()`이 미검출 `>= occlusion_alert_sec`(초기 기준 5초, TBD)를 감지하면 `/robot{1,2}/perception/guard_alert` (`GuardAlert.msg`, `is_missing=true`)를 발행하며, 이는 **안내를 중단하지 않고 도난 단정 없는 확인 불가 알림만 전달**한다.
+4. `guide_robot`에 `SetPerceptionMode(MODE_IDLE)` 후 `/robot{1,2}/execute_route` (`TASK_GUIDE_PICKUP`, `user_wait_pose`)를 전송한다.
+5. 대기 지점 도착 시 `MissionUiState(waiting_departure_confirm=true, fc_stage="FC-07")`를 발행하고, `/ui/confirm_departure` (`ConfirmDeparture.srv`, `confirmed=true`) 수신 후 `ExecuteRoute(TASK_GUIDE_ESCORT)`(발견 구역 `safe_arrival_pose`)를 전송한다.
 6. 도착 시 `ARRIVED_HANDOFF`로 전이하고 실제 공항 기준 직원 확인·인계 연계 문구를 표시한다.
 
-### Phase 4: `Fault → PAUSED_FAULT → RESUME / ABORT`
-1. `/trace_navigation_node`가 재시도 한도 초과 후 `STATUS_BLOCKED`(`ERR_PATH_BLOCKED`)를 반환하거나, `/trace_health_monitor_node`가 `SystemHealth(comm_ok=false | loc_ok=false)`를 발행하면 활성 Goal을 Cancel하고 `PAUSED_FAULT`로 전이한다.
-2. 담당자 조치 후 `ControlMission(CMD_RESUME)` 수신 시 복귀하고, `CMD_ABORT` 수신 시 전체 탐지 `OFF` 후 `ABORTED` → `CMD_CLOSE`로 `IDLE` 복귀한다.
+### Phase 4: `Fault → PAUSED_FAULT → RESUME / ABORT / FINISH`
+1. `/trace_navigation_node`가 재시도 한도 초과 후 `ExecuteRoute` Result로 `STATUS_BLOCKED`/`STATUS_FAILED`를 반환하거나, `/trace_health_monitor_node`가 `/system/health_status` (`SystemHealth.msg`, `severity=SEVERITY_CRITICAL`)를 발행하면 양쪽 `/robot{1,2}/nav_control` (`CMD_STOP`) 및 활성 Goal Cancel을 수행하고 `PAUSED_FAULT`로 전이한다.
+2. 담당자 조치 후 `/ui/control_mission` (`ControlMission.srv`)에서 `CMD_RESUME` 수신 시 복귀하고, `CMD_ABORT` 수신 시 전체 탐지 `MODE_IDLE` 및 정지 후 `ABORTED`로, `CMD_FINISH` 수신 시 현재 미션을 정상 종료하고 `IDLE`로 복귀한다.
 
 ---
 
@@ -170,12 +171,12 @@ Trace/
 
 | ID | 패키지 / 클래스 | 주요 메서드 시그니처 | 역할 |
 | --- | --- | --- | --- |
-| `DD-CLS-01` | `trace_perception` / `PromptNormalizer`, `DetectorBase` (`YoloeDetector`) | `normalize(query_ko) -> str`, `load(weights_cfg) -> None`, `detect(image_bgr, prompt_en) -> list[Detection]` | OPUS-MT 한→영 검색어 변환 및 `YOLOE-26n/26s` 제로샷/조건부 파인튜닝 가중치를 동일 반환형(`bbox`, `label`, `score`)으로 추상화 |
-| `DD-CLS-02` | `trace_perception` / `CandidateFilter` | `update(robot_ns, detections, robot_pose, rejected_poses) -> Detection \| None`, `reset(robot_ns) -> None` | 슬라이딩 윈도우 기반 연속 검출 안정화(BBox 흔들림 억제) 및 거절 좌표 반경 억제 |
+| `DD-CLS-01` | `trace_perception` / `PromptNormalizer`, `DetectorBase` (`YoloeDetector`) | `normalize(query_ko) -> list[str]`, `load(weights_cfg) -> None`, `detect(image_bgr, text_prompts) -> list[Detection]` | OPUS-MT(단어표 병용) 한→영 검색어 변환 및 `YOLOE-26n/26s` 제로샷/조건부 파인튜닝 가중치를 동일 반환형(`bbox`, `label`, `confidence`)으로 추상화 |
+| `DD-CLS-02` | `trace_perception` / `CandidateFilter` | `update(robot_id, detections, robot_pose, rejected_points) -> Detection \| None`, `reset(robot_id) -> None` | 6중 후보 검증(5장 중 3장, 거리·크기·벽 너머·타 로봇·거절 좌표 반경 억제) 및 가장 선명한 JPEG 1장 선택 |
 | `DD-CLS-03` | `trace_coordinator` / `ZoneAllocator` | `allocate(zones, robot_poses) -> dict[str, list[Waypoint]]` | 터틀봇 2대(`/robot1`, `/robot2`)에 중복 없이 구역/웨이포인트를 분배 |
-| `DD-CLS-04` | `trace_coordinator` / `MissionStateMachine`, `RoleSwitcher` | `handle_event(event) -> list[Command]`, `assign_roles(finder_ns) -> tuple[str, str]` | 미션·로봇 FSM 전이 관리, 동시 팝업 방지, 발견 로봇 무관 2대 대칭 역할 배정 |
-| `DD-CLS-05` | `trace_perception` / `GuardMonitor` | `start_guard(robot_ns, ref_pose) -> None`, `tick(now_sec, has_detection) -> GuardEvent \| None` | 현장 관찰 중 일시 가림 디바운싱 및 도난 단정 없는 확인 불가 이벤트 생성 |
-| `DD-CLS-06` | `trace_navigation` / `NavClientWrapper`, `trace_monitor` / `HealthEvaluator` | `send_goal(robot_ns, pose) -> GoalResult`, `evaluate_health(now_sec) -> list[SystemHealth]` | Nav2 `ABORTED` 대기·재시도·차단 전이 및 heartbeat/공분산 감시 |
+| `DD-CLS-04` | `trace_coordinator` / `MissionStateMachine`, `RoleSwitcher` | `handle_event(event) -> list[Command]`, `assign_roles(finder_id) -> tuple[str, str]` | 미션·로봇 FSM 전이 관리, 동시 팝업 방지(`NavControl.CMD_PAUSE`), 발견 로봇 무관 2대 대칭 역할 배정 |
+| `DD-CLS-05` | `trace_perception` / `GuardMonitor` | `start_guard(robot_id, target_point) -> None`, `tick(now_sec, has_detection) -> GuardAlert \| None` | 현장 관찰 중 일시 가림 디바운싱 및 도난 단정 없는 `GuardAlert` 이벤트 생성 |
+| `DD-CLS-06` | `trace_navigation` / `NavClientWrapper`, `trace_monitor` / `HealthEvaluator` | `send_goal(robot_id, pose) -> GoalResult`, `handle_nav_control(cmd) -> bool`, `evaluate_health(now_sec) -> list[SystemHealth]` | `ExecuteRoute`/`NavControl` 기반 Nav2 `ABORTED` 대기·재시도·차단 정규화 및 `RobotPose`/`PerceptionStatus`(1Hz) 타임아웃·공분산 감시 |
 
 ---
 
@@ -186,58 +187,59 @@ Trace/
 ```mermaid
 stateDiagram-v2
     [*] --> IDLE
-    IDLE --> SEARCHING: start_mission
-    SEARCHING --> WAITING_USER_CONFIRM: EVENT_CANDIDATE_FOUND
+    IDLE --> SEARCHING: SubmitLostItem
+    SEARCHING --> WAITING_USER_CONFIRM: DetectionEvent
     SEARCHING --> NOT_FOUND: all_waypoints_done
-    WAITING_USER_CONFIRM --> SEARCHING: DECISION_REJECT
-    WAITING_USER_CONFIRM --> ROLE_SWITCHING: DECISION_ACCEPT
-    ROLE_SWITCHING --> GUIDING_AND_GUARDING: CMD_CONFIRM_DEPARTURE
+    WAITING_USER_CONFIRM --> SEARCHING: ConfirmCandidate(accept=false)
+    WAITING_USER_CONFIRM --> ROLE_SWITCHING: ConfirmCandidate(accept=true)
+    ROLE_SWITCHING --> GUIDING_AND_GUARDING: ConfirmDeparture(confirmed=true)
     GUIDING_AND_GUARDING --> ARRIVED_HANDOFF: guide_arrived_safe_pose
-    ARRIVED_HANDOFF --> IDLE: CMD_CLOSE
-    NOT_FOUND --> IDLE: CMD_CLOSE
+    ARRIVED_HANDOFF --> IDLE: ControlMission(CMD_FINISH)
+    NOT_FOUND --> IDLE: ControlMission(CMD_FINISH)
     SEARCHING --> PAUSED_FAULT: fault_detected
     WAITING_USER_CONFIRM --> PAUSED_FAULT: fault_detected
     ROLE_SWITCHING --> PAUSED_FAULT: fault_detected
     GUIDING_AND_GUARDING --> PAUSED_FAULT: fault_detected
-    PAUSED_FAULT --> SEARCHING: CMD_RESUME
-    PAUSED_FAULT --> ABORTED: CMD_ABORT
-    ABORTED --> IDLE: CMD_CLOSE
+    PAUSED_FAULT --> SEARCHING: ControlMission(CMD_RESUME)
+    PAUSED_FAULT --> ABORTED: ControlMission(CMD_ABORT)
+    ABORTED --> IDLE: ControlMission(CMD_FINISH)
 ```
 
-- **동시 팝업 충돌 방지 정책:** 한 로봇이 후보를 발견해 `WAITING_USER_CONFIRM`에 진입하면 발견 로봇(`R_HOLD_CANDIDATE`)과 타 로봇(`R_STOPPED`)을 모두 정지·대기시켜 팝업 경합을 막는다. `DECISION_REJECT` 수신 시 양쪽 탐색을 재개한다.
-- **실공항 확장 정책:** `require_staff_approval=true` 설정 시 `DECISION_ACCEPT` 이후 `CMD_STAFF_APPROVE` 수신 전까지 `ROLE_SWITCHING` 진입을 보류한다.
+- **동시 팝업 충돌 방지 정책:** 한 로봇이 후보를 발견해 `WAITING_USER_CONFIRM`에 진입하면 `/robot{1,2}/nav_control`(`CMD_PAUSE`)로 발견 로봇(`R_HOLD_CANDIDATE`)과 타 로봇(`R_STOPPED`)을 모두 정지·대기시켜 팝업 경합을 막는다. `ConfirmCandidate(accept=false)` 수신 시 양쪽 탐색을 재개한다.
+- **실공항 확장 정책:** `require_staff_approval=true` 설정 시 `ConfirmCandidate(accept=true)` 이후 별도 직원 승인 게이트 통과 전까지 `ROLE_SWITCHING` 진입을 보류한다.
 
 ### 5-2. 미션 FSM 상태 전이표
 
 | 현재 상태 | 이벤트 / 조건 | 내부 수행 동작 | 다음 상태 | 단위 테스트 (UT) |
 | --- | --- | --- | --- | --- |
-| `IDLE` | `start_mission` | `ZoneAllocator.allocate()`, `SetDetectionMode(MODE_SEARCH)`, 양쪽 `NavigateRobot` 전송 | `SEARCHING` | `UT-01` |
-| `SEARCHING` | `EVENT_CANDIDATE_FOUND` | 양쪽 Goal Cancel, 탐지 `MODE_OFF`, `MissionStatus(PENDING)` 발행 | `WAITING_USER_CONFIRM` | `UT-03`, `UT-04` |
-| `SEARCHING` | `all_waypoints_done` | 양쪽 탐지 `MODE_OFF`, `ERR_NOT_FOUND` 기록 및 알림 | `NOT_FOUND` | `UT-04` |
-| `WAITING_USER_CONFIRM` | `DECISION_REJECT` | `rejected_poses` 추가, 최신 목록 포함 `MODE_SEARCH` 재호출, 양쪽 탐색 재개 | `SEARCHING` | `UT-04` |
-| `WAITING_USER_CONFIRM` | `DECISION_ACCEPT` (+ 승인 통과) | `RoleSwitcher.assign_roles()`, 발견 로봇 `MODE_GUARD`, 안내 로봇 `TASK_MOVE_TO_USER` | `ROLE_SWITCHING` | `UT-05` |
-| `ROLE_SWITCHING` | `reached_user` & `CMD_CONFIRM_DEPARTURE` | 안내 로봇 `TASK_GUIDE_TO_SAFE_POSE` 전송 | `GUIDING_AND_GUARDING` | `UT-05` |
+| `IDLE` | `SubmitLostItem` | `ZoneAllocator.allocate()`, `SetPerceptionMode(MODE_ACTIVE_SEARCH)`, 양쪽 `ExecuteRoute(TASK_SEARCH)` 전송 | `SEARCHING` | `UT-01` |
+| `SEARCHING` | `DetectionEvent` | 양쪽 `NavControl(CMD_PAUSE)`, `SetPerceptionMode(MODE_IDLE)`, `MissionUiState(has_pending_candidate=true)` 발행 | `WAITING_USER_CONFIRM` | `UT-03`, `UT-04` |
+| `SEARCHING` | `all_waypoints_done` | 양쪽 `SetPerceptionMode(MODE_IDLE)`, `ERR_NOT_FOUND` 기록 및 알림 | `NOT_FOUND` | `UT-04` |
+| `WAITING_USER_CONFIRM` | `ConfirmCandidate(accept=false)` | `rejected_points` 추가, 최신 목록 포함 `MODE_ACTIVE_SEARCH` 재호출, `NavControl(CMD_RESUME)` 또는 잔여 `ExecuteRoute` 재개 | `SEARCHING` | `UT-04` |
+| `WAITING_USER_CONFIRM` | `ConfirmCandidate(accept=true)` (+ 승인 통과) | `RoleSwitcher.assign_roles()`, 발견 로봇 `MODE_GUARD`, 안내 로봇 `ExecuteRoute(TASK_GUIDE_PICKUP)` | `ROLE_SWITCHING` | `UT-05` |
+| `ROLE_SWITCHING` | `reached_user` & `ConfirmDeparture(confirmed=true)` | 안내 로봇 `ExecuteRoute(TASK_GUIDE_ESCORT)` 전송 | `GUIDING_AND_GUARDING` | `UT-05` |
 | `GUIDING_AND_GUARDING` | `guide_arrived_safe_pose` | 안내 완료 알림(직원 확인·인계 연계 문구 병기) | `ARRIVED_HANDOFF` | `UT-05` |
-| `GUIDING_AND_GUARDING` | `EVENT_VISIBILITY_LOST` | 상태 유지(안내 중단 안 함), `ERR_GUARD_VISIBILITY_LOST` 알림 발행 | `GUIDING_AND_GUARDING` | `UT-06`, `UT-07` |
-| 임의 활성 상태 | `fault_detected` (`STATUS_BLOCKED` / `SystemHealth` 이상) | 활성 Goal Cancel, 담당자 화면에 오류 코드 발행 | `PAUSED_FAULT` | `UT-08`, `UT-09` |
-| `PAUSED_FAULT` | `CMD_RESUME` / `CMD_ABORT` | 재개 시 `SEARCHING` 복귀, 중단 시 전체 탐지 `OFF` 및 정지 | `SEARCHING` / `ABORTED` | `UT-09` |
+| `GUIDING_AND_GUARDING` | `GuardAlert(is_missing=true)` | 상태 유지(안내 중단 안 함), `ERR_GUARD_VISIBILITY_LOST` 알림 발행 | `GUIDING_AND_GUARDING` | `UT-06`, `UT-07` |
+| 임의 활성 상태 | `fault_detected` (`ExecuteRoute.STATUS_BLOCKED`/`FAILED` 또는 `SystemHealth.SEVERITY_CRITICAL`) | `NavControl(CMD_STOP)` / 활성 Goal Cancel, 담당자 화면에 `error_code` 발행 | `PAUSED_FAULT` | `UT-08`, `UT-09` |
+| `PAUSED_FAULT` | `ControlMission(CMD_RESUME)` / `CMD_ABORT` | 재개 시 `SEARCHING` 복귀, 중단 시 전체 탐지 `MODE_IDLE` 및 정지 | `SEARCHING` / `ABORTED` | `UT-09` |
+| `ARRIVED_HANDOFF` / `NOT_FOUND` / `ABORTED` | `ControlMission(CMD_FINISH)` | 미션 정리 및 `MissionUiState` 초기화 | `IDLE` | `UT-09` |
 
 ### 5-3. 개별 로봇 FSM 상태 전이표
 
 | 현재 상태 | 이벤트 / 조건 | 내부 수행 동작 | 다음 상태 | 단위 테스트 (UT) |
 | --- | --- | --- | --- | --- |
-| `R_IDLE` | `cmd_search(waypoints)` | 웨이포인트 큐 적재, 첫 지점 `NavigateRobot` 전송 | `R_SEARCHING` | `UT-01` |
-| `R_SEARCHING` | `waypoint_reached` (큐 잔여) | 다음 웨이포인트 Goal 전송 | `R_SEARCHING` | `UT-01` |
-| `R_SEARCHING` | `self_candidate_found` | 현재 Goal 취소 및 정지, 현장 자세 유지 | `R_HOLD_CANDIDATE` | `UT-04` |
-| `R_SEARCHING` | `peer_candidate_found` | 현재 Goal 일시 취소 및 현 위치 대기 | `R_STOPPED` | `UT-04` |
-| `R_HOLD_CANDIDATE` | `DECISION_REJECT` | 중단된 웨이포인트 재전송 | `R_SEARCHING` | `UT-04` |
-| `R_HOLD_CANDIDATE` | `assigned_guard` | 제자리 대기, `GuardMonitor.start_guard()` 실행 | `R_GUARDING` | `UT-05`, `UT-06` |
-| `R_STOPPED` | `assigned_guide(user_zone)` | `TASK_MOVE_TO_USER` 전송 | `R_MOVING_TO_USER` | `UT-05` |
-| `R_STOPPED` | `DECISION_REJECT` | 중단된 웨이포인트 큐 재개 | `R_SEARCHING` | `UT-04` |
-| `R_MOVING_TO_USER` | `reached_user` & `CMD_CONFIRM_DEPARTURE` | `TASK_GUIDE_TO_SAFE_POSE` 전송 | `R_GUIDING_USER` | `UT-05` |
-| `R_GUIDING_USER` | `reached_safe_pose` | 정지, 도착 완료 보고 | `R_IDLE` | `UT-05` |
-| `R_SEARCHING` / `R_MOVING_TO_USER` / `R_GUIDING_USER` | `STATUS_BLOCKED` (재시도 초과) | 정지, `ERR_PATH_BLOCKED` 발행 | `R_BLOCKED` | `UT-08` |
-| 임의 상태 | `heartbeat_timeout` | 즉시 정지 명령 발행(가능 시), `ERR_COMM_LOST` 기록 | `R_COMM_LOST` | `UT-09` |
+| `R_IDLE` | `cmd_search(waypoints)` | 웨이포인트 큐 적재, `ExecuteRoute(TASK_SEARCH)` 전송 | `R_SEARCHING` | `UT-01` |
+| `R_SEARCHING` | `waypoint_reached` (큐 잔여) | 다음 웨이포인트 진행 (`ExecuteRoute` Feedback 발행) | `R_SEARCHING` | `UT-01` |
+| `R_SEARCHING` | `self_candidate_found` | `NavControl(CMD_PAUSE)`로 정지, 현장 자세 유지 | `R_HOLD_CANDIDATE` | `UT-04` |
+| `R_SEARCHING` | `peer_candidate_found` | `NavControl(CMD_PAUSE)`로 현 위치 대기 | `R_STOPPED` | `UT-04` |
+| `R_HOLD_CANDIDATE` | `ConfirmCandidate(accept=false)` | `NavControl(CMD_RESUME)` 또는 중단된 웨이포인트 재전송 | `R_SEARCHING` | `UT-04` |
+| `R_HOLD_CANDIDATE` | `assigned_guard` | 제자리 대기, `SetPerceptionMode(MODE_GUARD)` 및 `GuardMonitor.start_guard()` 실행 | `R_GUARDING` | `UT-05`, `UT-06` |
+| `R_STOPPED` | `assigned_guide(user_wait_pose)` | `ExecuteRoute(TASK_GUIDE_PICKUP)` 전송 | `R_MOVING_TO_USER` | `UT-05` |
+| `R_STOPPED` | `ConfirmCandidate(accept=false)` | `NavControl(CMD_RESUME)` 또는 중단된 웨이포인트 큐 재개 | `R_SEARCHING` | `UT-04` |
+| `R_MOVING_TO_USER` | `reached_user` & `ConfirmDeparture(confirmed=true)` | `ExecuteRoute(TASK_GUIDE_ESCORT)` 전송 | `R_GUIDING_USER` | `UT-05` |
+| `R_GUIDING_USER` | `reached_safe_pose` | 정지, 도착 완료 보고 (`verified_zones` 반영) | `R_IDLE` | `UT-05` |
+| `R_SEARCHING` / `R_MOVING_TO_USER` / `R_GUIDING_USER` | `STATUS_BLOCKED` (재시도 초과) | 정지, `unverified_zones` 및 `ERR_PATH_BLOCKED` 반환 | `R_BLOCKED` | `UT-08` |
+| 임의 상태 | `heartbeat_timeout` (`SystemHealth.SEVERITY_CRITICAL`) | 즉시 `NavControl(CMD_STOP)` 발행(가능 시), `ERR_COMM_LOST` 기록 | `R_COMM_LOST` | `UT-09` |
 
 ---
 
@@ -258,32 +260,35 @@ function allocate(zones, robot_poses):
     return assignments
 ```
 
-### 6-2. 후보 안정화 및 거절 좌표 억제 (`CandidateFilter`)
+### 6-2. 6중 후보 검증 및 거절 좌표 억제 (`CandidateFilter`)
 ```text
-function update(robot_ns, detections, robot_pose, rejected_poses):
+function update(robot_id, detections, robot_pose, rejected_points):
     valid = []
     for d in detections:
-        if d.score < params.box_threshold: continue
-        est_pose = estimate_map_pose(robot_pose, d.bbox)   # Depth 가용 시 3D 역투영, 미가용 시 로봇 pose 근사
-        if any(dist(est_pose, rej) < params.reject_suppress_radius_m for rej in rejected_poses):
+        if d.confidence < params.box_threshold: continue
+        est_point = estimate_map_point(robot_pose, d.bbox, depth)   # Depth 중앙값 3D 역투영
+        if not (0.7 <= dist_from_camera(est_point) <= 3.0): continue
+        if not (0.10 <= est_width_m(d.bbox, depth) <= 0.80): continue
+        if is_beyond_wall_or_on_peer_robot(est_point, active_zones): continue
+        if any(dist(est_point, rej) < params.reject_suppress_radius_m for rej in rejected_points):
             continue
-        valid.append((d, est_pose))
+        valid.append((d, est_point))
 
-    window[robot_ns].append(valid[0] if valid else None)
-    trim window[robot_ns] to last params.confirm_window_n
+    window[robot_id].append(valid[0] if valid else None)
+    trim window[robot_id] to last params.confirm_window_n          # 기본 5장
 
-    hits = [item for item in window[robot_ns] if item is not None]
-    if len(hits) >= params.confirm_hits_k:
-        centers = [bbox_center(item[0].bbox) for item in hits]
-        if max_pairwise_dist(centers) <= params.max_bbox_jitter_px:
-            return hits[-1]
+    hits = [item for item in window[robot_id] if item is not None]
+    if len(hits) >= params.confirm_hits_k:                         # 기본 3장
+        positions = [item[1] for item in hits]
+        if max_pairwise_dist_m(positions) <= 0.50:                 # 50cm 일치
+            return select_sharpest_jpeg(hits)                      # 가장 선명한 JPEG 1장
     return None
 ```
 
 ### 6-3. 대칭 역할 전환 (`RoleSwitcher`)
 ```text
-function assign_roles(finder_ns):
-    if finder_ns == "robot1":
+function assign_roles(finder_id):
+    if finder_id == "robot1":
         return ("robot1", "robot2")   # (guard_robot, guide_robot)
     return ("robot2", "robot1")
 ```
@@ -295,29 +300,43 @@ function tick(now_sec, has_detection):
         last_seen_sec = now_sec
         if alert_active:
             alert_active = false
-            return GuardEvent(type="VISIBILITY_RESTORED", message="물품이 다시 확인됩니다.")
+            return GuardAlert(
+                robot_id=guard_robot_id,
+                mission_id=active_mission_id,
+                is_missing=false,
+                missing_duration_sec=0.0,
+                reason=""
+            )
         return None
 
     elapsed = now_sec - last_seen_sec
     if elapsed >= params.occlusion_alert_sec and not alert_active:
         alert_active = true
-        return GuardEvent(
-            type="VISIBILITY_LOST",
-            code="ERR_GUARD_VISIBILITY_LOST",
-            message="물품이 일정 시간 화면에서 확인되지 않습니다. 가림 또는 인식 실패 가능성이 있습니다."
+        return GuardAlert(
+            robot_id=guard_robot_id,
+            mission_id=active_mission_id,
+            is_missing=true,
+            missing_duration_sec=elapsed,
+            reason="OCCLUDED_OR_NOT_DETECTED"
         )
     return None
 ```
 
-### 6-5. 경로 차단 재시도 및 통신 타임아웃 (`NavClientWrapper`, `HealthEvaluator`)
-- **경로 차단:** Nav2 Action이 `ABORTED`를 반환하면 `retry_count < nav_retry_limit` 동안 `nav_retry_wait_sec` 대기 후 동일 Goal을 재전송한다. 한도 초과 시 `STATUS_BLOCKED`(`ERR_PATH_BLOCKED`)를 반환한다.
-- **통신·위치 타임아웃:** `now_sec - last_pose_stamp[robot_ns] > heartbeat_timeout_sec`이면 `comm_ok = false`, `ERR_COMM_LOST`를 발행한다. AMCL 공분산이 `max_amcl_cov`를 초과하면 `loc_ok = false`, `ERR_LOCALIZATION_LOST`를 발행한다.
+### 6-5. 경로 차단 재시도 및 통신·비전·위치 감시 (`NavClientWrapper`, `HealthEvaluator`)
+- **경로 차단 (`ExecuteRoute` / `NavClientWrapper`):** Nav2 `NavigateToPose`가 `ABORTED`를 반환하면 `retry_count < nav_retry_limit` 동안 `nav_retry_wait_sec` 대기 후 동일 Goal을 재전송한다. 한도 초과 시 `ExecuteRoute` Result로 `STATUS_BLOCKED`(`unverified_zones` 포함)를 반환하고, Nav2 자체 오류는 `STATUS_FAILED`로 구분한다. `NavControl(CMD_PAUSE/RESUME/STOP)` 수신 시 취소 완료를 확인한 뒤 상태를 전환한다.
+- **건전성 감시 (`SystemHealth` / `HealthEvaluator`):**
+  - `RobotPose` 수신 경과 시간이 `heartbeat_timeout_sec`을 초과하면 `SystemHealth(severity=SEVERITY_CRITICAL, fault_module="comm", error_code="ERR_COMM_LOST")`.
+  - `RobotPose.position_covariance > max_amcl_cov` 또는 `is_localized == false` 지속 시 `SystemHealth(severity=SEVERITY_CRITICAL, fault_module="localization", error_code="ERR_LOCALIZATION_LOST")`.
+  - `PerceptionStatus`(1Hz)의 `last_frame_stamp` 경과 시간이 `camera_timeout_sec`을 초과하면 `fault_module="camera", error_code="ERR_CAMERA_LOST"`, `last_infer_stamp` 멈춤 또는 비전 예외 시 `fault_module="ai", error_code="ERR_DETECTOR_FAILURE"`를 발행한다.
 
 ---
 
 ## 7. 설정 파라미터 스키마 (`trace_params.yaml`) 및 오류 코드 표
 
 ### 7-1. `trace_bringup/config/trace_params.yaml` (단일 원본 스키마)
+
+> 실제 파일 `ros2_ws/src/trace_bringup/config/trace_params.yaml`은 파트 3 관리 대상이므로, 아래 최신 스키마와의 차이(`detector_weights`, RGB-D 및 신규 토픽 템플릿)는 파트 3 별도 동기화 PR에서 반영한다.
+
 ```yaml
 trace_common:
   ros__parameters:
@@ -325,8 +344,12 @@ trace_common:
     map_frame: "map"
     zones_file: "zones.yaml"
     snapshot_root_dir: "runtime/snapshots"
-    camera_topic_template: "/{ns}/camera/image_raw/compressed"
+    camera_rgb_topic_template: "/{ns}/camera/rgb/compressed"
+    camera_depth_topic_template: "/{ns}/camera/depth"
     amcl_pose_topic_template: "/{ns}/amcl_pose"
+    robot_pose_topic_template: "/{ns}/robot_pose"
+    execute_route_action_template: "/{ns}/execute_route"
+    nav_control_service_template: "/{ns}/nav_control"
     nav_action_template: "/{ns}/navigate_to_pose"
 
 trace_coordinator_node:
@@ -336,15 +359,14 @@ trace_coordinator_node:
 
 trace_perception_node:
   ros__parameters:
-    detector_weights: "IDEA-Research/grounding-dino-tiny"  # 또는 파인튜닝 체크포인트 경로
-    inference_hz_per_robot: 3.0       # TBD (PoC 측정 후 확정)
+    detector_weights: "yoloe-26s.pt"  # TBD (YOLOE-26n/26s 또는 조건부 파인튜닝 체크포인트)
+    inference_hz_per_robot: 3.0       # TBD (로봇당 목표 3fps 이상, PoC 측정 후 확정)
     box_threshold: 0.35               # TBD (PoC 측정 후 확정, 모델 간 단순 비교 금지)
-    text_threshold: 0.25              # TBD (PoC 측정 후 확정)
-    confirm_window_n: 5               # TBD (PoC 측정 후 확정)
-    confirm_hits_k: 3                 # TBD (PoC 측정 후 확정, K <= N)
-    max_bbox_jitter_px: 40.0          # TBD (PoC 측정 후 확정)
-    reject_suppress_radius_m: 0.6     # TBD (PoC 측정 후 확정)
-    occlusion_alert_sec: 5.0          # TBD (PoC 측정 후 확정)
+    confirm_window_n: 5               # TBD (6중 검증 초기 기준, PoC 측정 후 확정)
+    confirm_hits_k: 3                 # TBD (6중 검증 초기 기준, PoC 측정 후 확정, K <= N)
+    max_position_spread_m: 0.50       # TBD (6중 검증 50cm 일치 기준, PoC 측정 후 확정)
+    reject_suppress_radius_m: 0.6     # TBD (50~60cm 거절 위치 억제, PoC 측정 후 확정)
+    occlusion_alert_sec: 5.0          # TBD (초기 기준 5초, 실장비 시험 후 확정)
 
 trace_navigation_node:
   ros__parameters:
@@ -358,18 +380,20 @@ trace_health_monitor_node:
     max_amcl_cov: 0.5                 # TBD (실장비 AMCL 시험 후 확정)
 ```
 
-*주의:* 위 숫자 중 `# TBD`로 표시된 값은 스키마 예시를 위한 임시 자리값이며, 반드시 제로샷 PoC 및 실장비 시험 결과로 덮어써 확정한다.
+*주의:* 위 숫자 중 `# TBD`로 표시된 값은 스키마 예시·초기 기준을 위한 자리값이며, 반드시 제로샷 PoC 및 실장비 시험 결과로 덮어써 확정한다.
 
 ### 7-2. 오류 코드 표
 
-| 오류 코드 | 발생 조건 | 시스템 조치 | 화면 표시 원칙 |
-| --- | --- | --- | --- |
-| `ERR_NOT_FOUND` | 모든 배정 구역 탐색 완료, 확인된 후보 없음 | 미션 `NOT_FOUND` 전이, 탐지 `OFF` | 지정 구역에서 확인된 후보가 없음을 안내(유실물관리소 문의 경로 병기) |
-| `ERR_PATH_BLOCKED` | 장애물·타 조 로봇으로 Nav2 재시도 한도 초과 | 로봇 정지(`R_BLOCKED`), 미션 `PAUSED_FAULT` | 차단 발생 로봇과 담당자 확인 필요 표시 |
-| `ERR_COMM_LOST` | heartbeat 타임아웃 초과 | 안전 정지 명령 및 `R_COMM_LOST` 전이 | 마지막 수신 시간·로봇 ID 표시 |
-| `ERR_DETECTOR_FAILURE` | 추론 예외·모델 응답 지연 초과 | 탐지 중지 및 `PAUSED_FAULT` | 담당자에게 모델/추론 노드 점검 안내 |
-| `ERR_GUARD_VISIBILITY_LOST` | 현장 대기 중 `occlusion_alert_sec` 이상 미검출 | 현장 관찰 유지, 알림 이벤트 발행 | **가림·인식 실패 가능성 안내(도난 단정 금지)** |
-| `ERR_LOCALIZATION_LOST` | AMCL 공분산 임계 초과 또는 pose 수신 이상 | 로봇 정지 및 `PAUSED_FAULT` | 담당자 위치 재설정 필요 표시 |
+| 오류 코드 | 주요 채널 (`fault_module`) | 발생 조건 | 시스템 조치 | 화면 표시 원칙 |
+| --- | --- | --- | --- | --- |
+| `ERR_NOT_FOUND` | `MissionUiState` | 모든 배정 구역 탐색 완료, 확인된 후보 없음 | 미션 `NOT_FOUND` 전이, 탐지 `MODE_IDLE` | 지정 구역에서 확인된 후보가 없음을 안내(유실물관리소 문의 경로 병기) |
+| `ERR_PATH_BLOCKED` | `ExecuteRoute.STATUS_BLOCKED` (`nav`) | 장애물·타 조 로봇으로 Nav2 재시도 한도 초과 | 로봇 정지(`R_BLOCKED`), `unverified_zones` 반환, 미션 `PAUSED_FAULT` | 차단 발생 로봇과 담당자 확인 필요 표시 |
+| `ERR_NAV_FAILED` | `SystemHealth` / `ExecuteRoute.STATUS_FAILED` (`nav`) | Nav2 액션 서버 오류·비정상 주행 실패 | 로봇 정지, `unverified_zones` 반환, 미션 `PAUSED_FAULT` | 주행 오류 로봇 ID 및 담당자 점검 안내 |
+| `ERR_COMM_LOST` | `SystemHealth` (`comm`) | `RobotPose` heartbeat 타임아웃 초과 | 안전 정지(`NavControl.CMD_STOP`, 가능 시) 및 `R_COMM_LOST` 전이 | 마지막 수신 시간·로봇 ID 표시 |
+| `ERR_CAMERA_LOST` | `SystemHealth` / `PerceptionStatus` (`camera`) | `last_frame_stamp` 갱신 중단(`camera_timeout_sec` 초과) | 탐지 중지 및 `PAUSED_FAULT` | 담당자에게 카메라 연결 점검 안내 |
+| `ERR_DETECTOR_FAILURE` | `SystemHealth` / `PerceptionStatus` (`ai`) | 추론 예외·`last_infer_stamp` 응답 지연 초과 | 탐지 중지 및 `PAUSED_FAULT` | 담당자에게 모델/추론 노드 점검 안내 |
+| `ERR_GUARD_VISIBILITY_LOST` | `GuardAlert` (`is_missing=true`) | 현장 대기 중 `occlusion_alert_sec`(초기 기준 5초, TBD) 이상 미검출 | 현장 관찰 유지(안내 중단 안 함), 알림 이벤트 발행 | **가림·인식 실패 가능성 안내(도난 단정 금지)** |
+| `ERR_LOCALIZATION_LOST` | `SystemHealth` (`localization`) | AMCL 공분산 임계 초과 또는 `is_localized=false` 지속 | 로봇 정지 및 `PAUSED_FAULT` | 담당자 위치 재설정 필요 표시 |
 
 ---
 
@@ -377,13 +401,13 @@ trace_health_monitor_node:
 
 | UT ID | 대상 클래스 / 함수 | 입력 / 시나리오 | 기대 결과 | 관련 DD / SR |
 | --- | --- | --- | --- | --- |
-| `UT-01` | `ZoneAllocator.allocate` | `robot1`, `robot2` 2대 초기 위치 및 구역 4개 입력 | 두 로봇에 중복 없이 모든 웨이포인트가 전수 분배됨 | `DD-CLS-03` / `SR-03` |
-| `UT-02` | `PromptNormalizer.normalize` | 한국어 입력(예: `"검은 가방"`) 전달 | `Grounding DINO` 영문 프롬프트 규약(예: `"black bag ."`)으로 정규화됨 | `DD-CLS-01` / `SR-01`, `SR-04` |
-| `UT-03` | `CandidateFilter.update` | 연속 `N`프레임 중 `K`회 미만 검출 또는 BBox 흔들림 초과 | `None` 반환(후보 미확정); `K`회 이상 & 흔들림 이내 시 후보 반환 | `DD-CLS-02` / `SR-04`, `SR-NFR-02` |
-| `UT-04` | `CandidateFilter.update` & `MissionStateMachine` | 거절 반경 내 좌표 재검출, 반경 밖 신규 검출 | 반경 내 무시, 반경 밖만 `WAITING_USER_CONFIRM` 전이 및 거절 시 `SEARCHING` 복귀 | `DD-CLS-02`, `DD-CLS-04` / `SR-05` |
-| `UT-05` | `RoleSwitcher.assign_roles` | `finder_ns="robot1"` 및 `"robot2"` 각각 입력 | 발견 로봇이 `guard_robot`, 나머지 로봇이 `guide_robot`으로 대칭 배정됨 | `DD-CLS-04` / `SR-06`, `SR-07` |
-| `UT-06` | `GuardMonitor.tick` | 미검출 시간이 `occlusion_alert_sec` 미만 후 재검출 | 타이머 리셋, `VISIBILITY_LOST` 미발행(오알림 방지) | `DD-CLS-05` / `SR-08` |
-| `UT-07` | `GuardMonitor.tick` | 미검출 시간이 `occlusion_alert_sec` 이상 지속 | `ERR_GUARD_VISIBILITY_LOST` 1회 발행, 메시지에 도난 단정 표현 미포함 | `DD-CLS-05` / `SR-08` |
-| `UT-08` | `NavClientWrapper.send_goal` | Nav2 모의 응답 `ABORTED` 연속 반환 | `nav_retry_limit` 회 대기 후 재시도, 초과 시 `ERR_PATH_BLOCKED` 및 `R_BLOCKED` | `DD-CLS-06` / `SR-09`, `SR-NFR-04` |
-| `UT-09` | `HealthEvaluator.evaluate_health` | 특정 로봇 pose 타임스탬프가 `heartbeat_timeout_sec` 초과 | `comm_ok=false` 및 `ERR_COMM_LOST` 발행 | `DD-CLS-06` / `SR-09`, `SR-NFR-05` |
-| `UT-10` | `GroundingDinoDetector` 어댑터 계약 | 제로샷 가중치 / 파인튜닝 가중치 설정 모의 반환형 검증 | 두 설정 모두 동일 `list[Detection]` 스키마(`bbox`, `label`, `score`) 반환 | `DD-CLS-01` / `SR-04` |
+| `UT-01` | `ZoneAllocator.allocate` | `robot1`, `robot2` 2대 초기 위치 및 구역 4개 입력 *(단위 테스트용 합성 픽스처; 실제 `zones.yaml`은 3개 구역)* | 두 로봇에 중복 없이 모든 웨이포인트가 전수 분배됨 | `DD-CLS-03` / `SR-03` |
+| `UT-02` | `PromptNormalizer.normalize` | 한국어 입력(예: `"검은 가방"`) 전달 | OPUS-MT(단어표 병용) 기반 `YOLOE-26n/26s` 영문 프롬프트 목록(예: `["black bag"]`)으로 정규화됨 | `DD-CLS-01` / `SR-01`, `SR-04` |
+| `UT-03` | `CandidateFilter.update` | 연속 `N`프레임 중 `K`회 미만 검출 또는 50cm 일치·거리·폭 기준 이탈 | `None` 반환(후보 미확정); 6중 검증 통과 시 가장 선명한 후보 JPEG 반환 | `DD-CLS-02` / `SR-04`, `SR-NFR-02` |
+| `UT-04` | `CandidateFilter.update` & `MissionStateMachine` | `rejected_points` 반경 내 좌표 재검출, 반경 밖 신규 검출 | 반경 내 무시, 반경 밖만 `WAITING_USER_CONFIRM` 전이 및 거절 시 `SEARCHING` 복귀 | `DD-CLS-02`, `DD-CLS-04` / `SR-05` |
+| `UT-05` | `RoleSwitcher.assign_roles` | `finder_id="robot1"` 및 `"robot2"` 각각 입력 | 발견 로봇이 `guard_robot`, 나머지 로봇이 `guide_robot`으로 대칭 배정됨 | `DD-CLS-04` / `SR-06`, `SR-07` |
+| `UT-06` | `GuardMonitor.tick` | 미검출 시간이 `occlusion_alert_sec` 미만 후 재검출 | 타이머 리셋, `GuardAlert(is_missing=true)` 미발행(오알림 방지) | `DD-CLS-05` / `SR-08` |
+| `UT-07` | `GuardMonitor.tick` | 미검출 시간이 `occlusion_alert_sec` 이상 지속 | `GuardAlert(is_missing=true, reason="OCCLUDED_OR_NOT_DETECTED")` 1회 발행, 도난 단정 표현 미포함 | `DD-CLS-05` / `SR-08` |
+| `UT-08` | `NavClientWrapper.send_goal` | Nav2 모의 응답 `ABORTED` 연속 반환 | `nav_retry_limit` 회 대기 후 재시도, 초과 시 `STATUS_BLOCKED`(`ERR_PATH_BLOCKED`) 및 `R_BLOCKED` | `DD-CLS-06` / `SR-09`, `SR-NFR-04` |
+| `UT-09` | `HealthEvaluator.evaluate_health` | 특정 로봇 `RobotPose` 타임스탬프가 `heartbeat_timeout_sec` 초과 | `SystemHealth(severity=SEVERITY_CRITICAL, fault_module="comm", error_code="ERR_COMM_LOST")` 발행 | `DD-CLS-06` / `SR-09`, `SR-NFR-05` |
+| `UT-10` | `YoloeDetector` 어댑터 계약 | 제로샷 가중치 / 파인튜닝 가중치 설정 모의 반환형 검증 | 두 설정 모두 동일 `list[Detection]` 스키마(`bbox`, `label`, `confidence`) 반환 | `DD-CLS-01` / `SR-04` |
