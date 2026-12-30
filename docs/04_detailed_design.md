@@ -197,15 +197,19 @@ stateDiagram-v2
     GUIDING_AND_GUARDING --> ARRIVED_HANDOFF: guide_arrived_safe_pose
     ARRIVED_HANDOFF --> IDLE: ControlMission(CMD_FINISH)
     NOT_FOUND --> IDLE: ControlMission(CMD_FINISH)
-    SEARCHING --> PAUSED_FAULT: path_blocked (도크 복귀 후 재탐색 질문) / fault_detected
+    SEARCHING --> ABORTED: path_blocked (타 로봇 취소·도크 복귀 후 실패)
+    ROLE_SWITCHING --> ABORTED: path_blocked (타 로봇 취소·도크 복귀 후 실패)
+    GUIDING_AND_GUARDING --> ABORTED: path_blocked (타 로봇 취소·도크 복귀 후 실패)
+    SEARCHING --> PAUSED_FAULT: fault_detected (prev_state 저장)
     WAITING_USER_CONFIRM --> PAUSED_FAULT: fault_detected (prev_state 저장)
-    ROLE_SWITCHING --> PAUSED_FAULT: path_blocked (도크 복귀 후 재시도 질문) / fault_detected
-    GUIDING_AND_GUARDING --> PAUSED_FAULT: path_blocked (도크 복귀 후 재시도 질문) / fault_detected
+    ROLE_SWITCHING --> PAUSED_FAULT: fault_detected (prev_state 저장)
+    GUIDING_AND_GUARDING --> PAUSED_FAULT: fault_detected (prev_state 저장)
     PAUSED_FAULT --> SEARCHING: CMD_RESUME (prev=SEARCHING, 미확인 구역부터)
+    PAUSED_FAULT --> WAITING_USER_CONFIRM: CMD_RESUME (prev=WAITING_USER_CONFIRM, 후보 팝업 유지)
     PAUSED_FAULT --> ROLE_SWITCHING: CMD_RESUME (prev=ROLE_SWITCHING)
     PAUSED_FAULT --> GUIDING_AND_GUARDING: CMD_RESUME (prev=GUIDING)
     PAUSED_FAULT --> ABORTED: ControlMission(CMD_ABORT)
-    ABORTED --> IDLE: ControlMission(CMD_FINISH)
+    ABORTED --> IDLE: 두 로봇 도크 복귀 완료(자동) / ControlMission(CMD_FINISH)
 ```
 
 - **동시 팝업 충돌 방지 정책:** 한 로봇이 후보를 발견해 `WAITING_USER_CONFIRM`에 진입하면 `/robot{1,2}/nav_control`(`CMD_PAUSE`)로 발견 로봇(`R_HOLD_CANDIDATE`)과 타 로봇(`R_STOPPED`)을 모두 정지·대기시켜 팝업 경합을 막는다. `ConfirmCandidate(accept=false)` 수신 시 양쪽 탐색을 재개한다.
@@ -223,10 +227,14 @@ stateDiagram-v2
 | `ROLE_SWITCHING` | `reached_user` & `ConfirmDeparture(confirmed=true)` | 안내 로봇 `ExecuteRoute(TASK_GUIDE_ESCORT)` 전송 | `GUIDING_AND_GUARDING` | `UT-05` |
 | `GUIDING_AND_GUARDING` | `guide_arrived_safe_pose` | 안내 완료 알림(직원 확인·인계 연계 문구 병기) | `ARRIVED_HANDOFF` | `UT-05` |
 | `GUIDING_AND_GUARDING` | `GuardAlert(is_missing=true)` | 상태 유지(안내 중단 안 함), `ERR_GUARD_VISIBILITY_LOST` 알림 발행 | `GUIDING_AND_GUARDING` | `UT-06`, `UT-07` |
-| `SEARCHING` / `ROLE_SWITCHING` / `GUIDING_AND_GUARDING` | `ExecuteRoute.STATUS_BLOCKED` / `FAILED` (재시도 초과) | `prev_state` 및 `unverified_zones` 보관, 전체 탐지 `MODE_IDLE`, 로봇을 `dock_approach_poses`로 도크 복귀(복귀 불가 시 현 위치 정지) 후 `"다시 찾아보시겠습니까?"` 확인 메시지(`ERR_PATH_BLOCKED`) 발행 | `PAUSED_FAULT` | `UT-08` |
+| `SEARCHING` / `ROLE_SWITCHING` / `GUIDING_AND_GUARDING` | `ExecuteRoute.STATUS_BLOCKED` / `FAILED` (재시도 초과) | `unverified_zones` 기록, **다른 로봇의 진행 중 이동도 먼저 취소(`CMD_STOP`/Goal Cancel)**, 전체 탐지 `MODE_IDLE`, 두 로봇을 `dock_approach_poses`(충전기 앞 대기 위치)로 도크 복귀(복귀 중 `status_message` 안내, 복귀 불가 시 현 위치 정지) → 복귀 완료 시 실패 기록 후 **자동 `IDLE` 복귀** 및 `"다시 찾아보시겠습니까?"`(`[다시 찾기]` 재신고) 안내 | `ABORTED` → `IDLE` *(자동)* | `UT-08` |
 | 임의 활성 상태 | `fault_detected` (`RobotPose`/`PerceptionStatus` 타임아웃 또는 `SystemHealth.SEVERITY_CRITICAL`) | 현재 활성 상태를 `prev_state`에 저장, 양쪽 `NavControl(CMD_STOP)` / 활성 Goal Cancel, 담당자 화면에 `error_code` 발행 | `PAUSED_FAULT` | `UT-08`, `UT-09` |
-| `PAUSED_FAULT` | `ControlMission(CMD_RESUME)` / `CMD_ABORT` | `CMD_RESUME`(`[다시 찾기]`/재개): 저장된 **`prev_state`로 복귀**(`SEARCHING`이면 미확인 구역 `unverified_zones`부터 재탐색, 안내 중이면 해당 안내 Goal 재전송) / `CMD_ABORT`: 탐지 `MODE_IDLE` 및 중단 | `prev_state` / `ABORTED` | `UT-09` |
-| `ARRIVED_HANDOFF` / `NOT_FOUND` / `ABORTED` | `ControlMission(CMD_FINISH)` | 미션 정리 및 `MissionUiState` 초기화 | `IDLE` | `UT-09` |
+| `PAUSED_FAULT` | `ControlMission(CMD_RESUME)` / `CMD_ABORT` | `CMD_RESUME`: 저장된 **`prev_state`로 복귀**(`SEARCHING`: 미확인 구역 `unverified_zones`부터 재탐색, **`WAITING_USER_CONFIRM`: 대기 중이던 후보 확인 팝업(`pending_candidate`) 재표시**, `ROLE_SWITCHING`/`GUIDING_AND_GUARDING`: 해당 안내 Goal 재전송) / `CMD_ABORT`: 탐지 `MODE_IDLE` 및 중단 | `prev_state` / `ABORTED` | `UT-09` |
+| `ARRIVED_HANDOFF` / `NOT_FOUND` / `ABORTED` | `ControlMission(CMD_FINISH)` *(경로 차단 실패는 두 로봇 도크 복귀 완료 시 자동 전환)* | 미션 정리 및 `MissionUiState` 초기화 (경로 차단 실패는 직원 종료 조작 없이 자동 `IDLE` 복귀해 이용자 `[다시 찾기]` 즉시 신고 가능) | `IDLE` | `UT-09` |
+
+- **도크 복귀 파트 1 협의 사항 (TBD):**
+  - `ExecuteRoute.action`에는 현재 도크 복귀용 `TASK_*` 상수가 없으므로, 신규 상수(예: `TASK_RETURN_DOCK`) 추가 여부 및 복귀 명령 전달 방식은 파트 1과 협의해 확정한다.
+  - 현재 복귀 지점은 `zones.yaml`의 충전기 앞 대기 위치(`dock_approach_poses`) 기준이며, 실제 충전기 도킹(`/dock`)까지 연계할지 여부는 파트 1과 협의해 확정한다.
 
 ### 5-3. 개별 로봇 FSM 상태 전이표
 
@@ -242,7 +250,7 @@ stateDiagram-v2
 | `R_STOPPED` | `ConfirmCandidate(accept=false)` | `NavControl(CMD_RESUME)` 또는 중단된 웨이포인트 큐 재개 | `R_SEARCHING` | `UT-04` |
 | `R_MOVING_TO_USER` | `reached_user` & `ConfirmDeparture(confirmed=true)` | `ExecuteRoute(TASK_GUIDE_ESCORT)` 전송 | `R_GUIDING_USER` | `UT-05` |
 | `R_GUIDING_USER` | `reached_safe_pose` | 정지, 도착 완료 보고 (`verified_zones` 반영) | `R_IDLE` | `UT-05` |
-| `R_SEARCHING` / `R_MOVING_TO_USER` / `R_GUIDING_USER` | `STATUS_BLOCKED` (재시도 초과) | `unverified_zones` 및 `ERR_PATH_BLOCKED` 보고 후 코디네이터 지시에 따라 `dock_approach_poses`(도킹 전 위치)로 복귀(복귀도 차단 시 현 위치 정지 `R_BLOCKED`) | `R_IDLE` *(복귀 불가 시 `R_BLOCKED`)* | `UT-08` |
+| `R_SEARCHING` / `R_MOVING_TO_USER` / `R_GUIDING_USER` | `STATUS_BLOCKED` (재시도 초과) / 타 로봇 차단으로 인한 복귀 지시 | `unverified_zones` 및 `ERR_PATH_BLOCKED` 보고, 다른 로봇 이동도 먼저 취소한 뒤 코디네이터 지시에 따라 두 로봇 모두 `dock_approach_poses`(충전기 앞 대기 위치; 도크 복귀 `TASK_*` 및 실제 도킹 여부는 파트 1 협의 TBD)로 복귀(복귀도 차단 시 현 위치 정지 `R_BLOCKED`) | `R_IDLE` *(복귀 불가 시 `R_BLOCKED`)* | `UT-08` |
 | 임의 상태 | `heartbeat_timeout` (`SystemHealth.SEVERITY_CRITICAL`) | 즉시 `NavControl(CMD_STOP)` 발행(가능 시), `ERR_COMM_LOST` 기록 | `R_COMM_LOST` | `UT-09` |
 
 ---
@@ -392,8 +400,8 @@ trace_health_monitor_node:
 | 오류 코드 | 주요 채널 (`fault_module`) | 발생 조건 | 시스템 조치 | 화면 표시 원칙 |
 | --- | --- | --- | --- | --- |
 | `ERR_NOT_FOUND` | `MissionUiState` | 모든 배정 구역 탐색 완료, 확인된 후보 없음 | 미션 `NOT_FOUND` 전이, 탐지 `MODE_IDLE` | 지정 구역에서 확인된 후보가 없음을 안내(유실물관리소 문의 경로 병기) |
-| `ERR_PATH_BLOCKED` | `ExecuteRoute.STATUS_BLOCKED` (`nav`) | 장애물·타 조 로봇으로 Nav2 재시도 한도 초과 | 로봇 정지(`R_BLOCKED`), `unverified_zones` 반환, 미션 `PAUSED_FAULT` | 차단 발생 로봇과 담당자 확인 필요 표시 |
-| `ERR_NAV_FAILED` | `SystemHealth` / `ExecuteRoute.STATUS_FAILED` (`nav`) | Nav2 액션 서버 오류·비정상 주행 실패 | 로봇 정지, `unverified_zones` 반환, 미션 `PAUSED_FAULT` | 주행 오류 로봇 ID 및 담당자 점검 안내 |
+| `ERR_PATH_BLOCKED` | `ExecuteRoute.STATUS_BLOCKED` (`nav`) | 장애물·타 조 로봇으로 Nav2 재시도 한도 초과 | 다른 로봇 이동 선취소, 전체 탐지 `MODE_IDLE`, 두 로봇 `dock_approach_poses` 복귀(복귀 중 `status_message` 안내, 불가 시 `R_BLOCKED`), 실패(`ABORTED`) 후 **자동 `IDLE` 전환** | 복귀 중 안내 문구 표시 → 복귀 완료 시 `"경로가 막혀 대기 위치로 복귀했습니다. 다시 찾아보시겠습니까?"` 및 `[다시 찾기]` 재신고 안내 |
+| `ERR_NAV_FAILED` | `SystemHealth` / `ExecuteRoute.STATUS_FAILED` (`nav`) | Nav2 액션 서버 오류·비정상 주행 실패 | 다른 로봇 이동 선취소, 전체 탐지 `MODE_IDLE`, 두 로봇 `dock_approach_poses` 복귀(불가 시 현 위치 정지), 실패(`ABORTED`) 후 **자동 `IDLE` 전환** | 주행 오류 복귀 안내 및 `[다시 찾기]` 재신고·담당자 점검 안내 |
 | `ERR_COMM_LOST` | `SystemHealth` (`comm`) | `RobotPose` heartbeat 타임아웃 초과 | 안전 정지(`NavControl.CMD_STOP`, 가능 시) 및 `R_COMM_LOST` 전이 | 마지막 수신 시간·로봇 ID 표시 |
 | `ERR_CAMERA_LOST` | `SystemHealth` / `PerceptionStatus` (`camera`) | `last_frame_stamp` 갱신 중단(`camera_timeout_sec` 초과) | 탐지 중지 및 `PAUSED_FAULT` | 담당자에게 카메라 연결 점검 안내 |
 | `ERR_DETECTOR_FAILURE` | `SystemHealth` / `PerceptionStatus` (`ai`) | 추론 예외·`last_infer_stamp` 응답 지연 초과 | 탐지 중지 및 `PAUSED_FAULT` | 담당자에게 모델/추론 노드 점검 안내 |

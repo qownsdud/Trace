@@ -212,12 +212,16 @@ sequenceDiagram
         C->>C: rejected_points에 후보 object_pose 추가
         C->>P: IF-05 /robot{1,2}/set_perception_mode (MODE_ACTIVE_SEARCH + 최신 rejected_points)
         C->>N: IF-06 /robot{1,2}/nav_control (CMD_RESUME) / 잔여 웨이포인트 ExecuteRoute 재개
-    else B. 타 조 로봇 또는 장애물로 경로 차단
+    else B. 타 조 로봇 또는 장애물로 경로 차단 (도크 복귀 후 실패·자동 대기)
         N->>N: Nav2 ABORTED -> 대기 및 재시도 한도 초과
         N-->>C: IF-06 ExecuteRoute Result (STATUS_BLOCKED, unverified_zones)
-        C->>N: IF-06 /robot{1,2}/nav_control (CMD_STOP)
-        C-->>G: /mission/ui_state (FC-09, PAUSED_FAULT / ERR_PATH_BLOCKED)
-        G-->>U: WS /ws/status (담당자 확인 요청)
+        C->>N: IF-06 타 로봇 진행 중 이동 먼저 취소 (NavControl CMD_STOP / Goal Cancel)
+        C->>P: IF-05 /robot{1,2}/set_perception_mode (MODE_IDLE)
+        C->>N: IF-06 두 로봇 dock_approach_poses 도크 복귀 지시 (TASK_* 및 실제 도킹 여부는 파트 1 협의 TBD)
+        C-->>G: /mission/ui_state (status_message="경로가 막혀 대기 위치로 복귀 중입니다.")
+        N-->>C: 두 로봇 복귀 완료 (복귀 불가 시 현 위치 정지)
+        C-->>G: /mission/ui_state (실패 ABORTED 기록 후 자동 IDLE 전환, "다시 찾아보시겠습니까?" 안내)
+        G-->>U: WS /ws/status (복귀 완료 · [다시 찾기]로 바로 새 신고 가능)
     else C. 통신·비전·위치 이상 감지
         M->>M: IF-07 RobotPose / IF-04 PerceptionStatus(1Hz) 타임아웃 또는 공분산 초과
         M-->>C: IF-08 /system/health_status (SystemHealth, SEVERITY_CRITICAL, ERR_COMM_LOST)
