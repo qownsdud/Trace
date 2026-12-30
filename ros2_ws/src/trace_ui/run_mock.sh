@@ -20,6 +20,7 @@ if [[ ! -x .venv/bin/uvicorn ]]; then
 fi
 echo "이용객 화면: http://127.0.0.1:$port"
 echo "직원 화면:   http://127.0.0.1:$port/staff"
+echo "계정 추가:   python3 -m backend.accounts add 아이디"
 echo "끝내기:      Ctrl+C"
 # 눈으로 볼 수 있게 가상 단계 사이를 기본 3초로 둔다.
 ROS_MODE=mock TRACE_FAKE_FAULT="$fault" TRACE_FAKE_BLOCKED="$blocked" TRACE_FAKE_STEP="${TRACE_FAKE_STEP:-3}" \

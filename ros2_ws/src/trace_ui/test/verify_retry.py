@@ -6,7 +6,7 @@ from pathlib import Path
 
 from playwright.async_api import async_playwright, expect
 
-from verify_views import WAIT, browser_path, report
+from verify_views import WAIT, browser_path, report, sign_in
 
 
 async def verify(base, folder):
@@ -21,6 +21,8 @@ async def verify(base, folder):
             for page, path in ((user, "/"), (other, "/"), (staff, "/staff")):
                 page.on("pageerror", lambda error: errors.append(str(error)))
                 await page.goto(base + path)
+                if path == "/staff":
+                    await sign_in(page)
                 await expect(page.locator("#connection")).to_have_text("실시간 연결")
             user.on("request", lambda request: sent.append(request.post_data_json["command"])
                     if request.url.endswith("/control") else None)

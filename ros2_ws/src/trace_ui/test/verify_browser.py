@@ -25,8 +25,12 @@ async def verify(base, screenshot, fault):
                 page.on("pageerror", lambda error: errors.append(str(error)))
                 await page.goto(base + "/verify")
                 await expect(page.locator("#connection")).to_have_text("실시간 연결")
-                await expect(page.locator("#robots .marker")).to_have_count(2, timeout=10000)
             await staff.get_by_role("button", name="직원 화면").click()
+            await staff.get_by_label("아이디").fill("tester")
+            await staff.get_by_label("비밀번호").fill("test-pw")
+            await staff.get_by_role("button", name="로그인").click()
+            await expect(staff.locator("#robots .marker")).to_have_count(2, timeout=10000)
+            await expect(user.locator("#robots .marker")).to_have_count(0)
             await user.get_by_label("탐색 구역 A").check()
             # 정적인 화면 크기와 무관하게 지도 안쪽을 선택한다.
             image = user.locator("#map-image")

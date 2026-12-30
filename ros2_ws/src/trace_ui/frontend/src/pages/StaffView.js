@@ -1,6 +1,7 @@
 // 직원 화면. 재개·중단·종료 가능 여부는 관제가 판단하고 화면은 결과를 표시한다.
-import {api, byId, connectStatus, createMap, make, reply, robotMarkers, ROLES, SEVERITIES, shortName, showConnection}
+import {api, byId, connectStatus, createMap, make, reply, robotMarkers, ROLES, SEVERITIES, setToken, shortName, showConnection, staffPhoto}
   from "/static/api/gateway.js";
+import {login} from "/static/api/login.js";
 
 const zoneNames = new Map();
 let setMarkers = () => {};
@@ -42,7 +43,8 @@ async function loadObservations() {
     let photo = "없음";
     if (item.image_uri) {
       photo = make("img");
-      photo.src = item.image_uri;
+      const image = photo;
+      staffPhoto(item.image_uri).then((url) => { image.src = url; }).catch(() => {});
       photo.alt = item.label;
     }
     return [photo, item.label, zoneText([item.zone_id]), `${item.x.toFixed(2)}, ${item.y.toFixed(2)}`,
@@ -134,6 +136,8 @@ byId("controls").onclick = async (event) => {
 byId("words").oninput = byId("zone").onchange = () => loadObservations().catch((error) => reply(error.message, true));
 
 async function start() {
+  // 로그인에 성공하기 전에는 아무 데이터도 요청하지 않는다.
+  setToken(await login());
   const [settings, info] = await Promise.all([api("/api/zones"), api("/api/map")]);
   for (const zone of settings.zones) {
     zoneNames.set(zone.zone_id, zone.name);
@@ -149,4 +153,6 @@ async function start() {
   });
 }
 
+// 뒤로 가기로 이전 화면이 그대로 복원되면 다시 로그인하게 한다.
+addEventListener("pageshow", (event) => { if (event.persisted) location.reload(); });
 start().catch((error) => reply(error.message, true));

@@ -21,6 +21,9 @@ start_server() {
   local port
   port="$("$python" -c 'import socket; s = socket.socket(); s.bind(("127.0.0.1", 0)); print(s.getsockname()[1])')"
   address="http://127.0.0.1:$port"
+  # 시험 계정은 임시 DB에만 만든다.
+  export TRACE_ADMIN_DB="$output/data_$1/admin.sqlite3"
+  echo test-pw | "$python" -m backend.accounts add tester >/dev/null
   TRACE_UI_DATA="$output/data_$1" TRACE_PATROL_DB="$output/data_$1/patrol.sqlite3" \
     ROS_MODE=mock TRACE_FAKE_FAULT="$2" TRACE_FAKE_BLOCKED="$3" TRACE_FAKE_STEP=1 \
     "$python" -m uvicorn backend.main:app --host 127.0.0.1 --port "$port" --log-level warning \

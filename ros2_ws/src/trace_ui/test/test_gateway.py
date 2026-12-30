@@ -12,6 +12,7 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from backend import fixture  # noqa: E402
+from backend.accounts import AccountStore  # noqa: E402
 from backend.main import app  # noqa: E402
 
 BODY = {"item_type": "가방", "color": "검정", "features": "흰 키링",
@@ -28,8 +29,17 @@ def client(tmp_path, monkeypatch):
     monkeypatch.delenv("TRACE_PATROL_DB", raising=False)
     monkeypatch.setattr(fixture, "STEP_DELAY", 0.05)
     monkeypatch.setattr(fixture, "INTERVAL", 0.02)
+    monkeypatch.setenv("TRACE_ADMIN_DB", str(tmp_path / "admin.sqlite3"))
+    AccountStore(tmp_path / "admin.sqlite3").add("tester", "test-pw")
     with TestClient(app) as test_client:
+        sign_in(test_client)
         yield test_client
+
+
+# 로그인해 받은 임시 표를 이후 요청에 붙인다.
+def sign_in(client):
+    token = client.post("/api/login", json={"login_id": "tester", "password": "test-pw"}).json()["token"]
+    client.headers["Authorization"] = f"Bearer {token}"
 
 
 # 조건에 맞는 미션 상태가 될 때까지 최대 5초 기다린다.
@@ -294,6 +304,7 @@ def test_db_item_is_offered_and_removed(client):
     assert control(client, mission_id, "FINISH")
     assert client.get("/api/observations", params={"words": "laptop"}).json() == []
     with TestClient(app) as again:
+        sign_in(again)
         assert {item["label"] for item in again.get("/api/observations").json()} == {"black bag", "brown wallet"}
 
 
@@ -321,8 +332,7 @@ def test_route_order_reaches_coordinator(client):
     request = app.state.bridge.fixture.request
     assert request["selected_zones"][:2] == ["zone_b", "zone_c"]
     assert sorted(request["selected_zones"]) == ["zone_a", "zone_b", "zone_c", "zone_d"]
-    with client.websocket_connect("/ws/status") as socket:
-        route = socket.receive_json()["route"]
+    route = app.state.status.payload(staff=True)["route"]
     assert route["mission_id"] == mission_id and route["sequence"] == request["selected_zones"]
     assert route["visited"] == ["zone_b", "zone_c"]
     # Gateway를 다시 켰을 때 읽을 값도 같다.
@@ -330,7 +340,7 @@ def test_route_order_reaches_coordinator(client):
     report, = client.get("/api/reports").json()
     assert report["lost_place"] == "탐색 구역 B, 탐색 구역 C"
     client.post(f"/api/missions/{mission_id}/control", json={"command": "ABORT"})
-    assert app.state.status.payload()["route"] is None
+    assert app.state.status.payload(staff=True)["route"] is None
 
 
 # DB에 없는 물건은 순서상 첫 구역부터 찾는다.
@@ -343,3 +353,76 @@ def test_mock_follows_route_order(client):
 
 def test_point_outside_zones_is_refused(client):
     assert client.post("/api/missions", json={**BODY, "selected_points": [{"x": 9, "y": 9}]}).status_code == 422
+
+
+# 로그인하지 않으면 직원 데이터와 순찰 사진을 볼 수 없다.
+def test_staff_data_needs_login(client):
+    uri = client.get("/api/observations").json()[0]["image_uri"]
+    token = client.headers.pop("Authorization")
+    for path in ("/api/reports", "/api/observations", "/api/unresolved", uri):
+        assert client.get(path).status_code == 401
+        assert client.get(path, headers={"Authorization": "Bearer wrong"}).status_code == 401
+        assert client.get(path, headers={"Authorization": token}).status_code == 200
+    # 이용객이 쓰는 주소는 그대로 열린다.
+    for path in ("/", "/api/zones", "/api/map"):
+        assert client.get(path).status_code == 200
+
+
+@pytest.mark.parametrize("login_id, password", [("tester", "wrong"), ("none", "test-pw"), ("", ""),
+                                                ("' OR 1=1 --", "x")])
+def test_wrong_login_is_refused(client, login_id, password):
+    response = client.post("/api/login", json={"login_id": login_id, "password": password})
+    assert response.status_code == 401 and "token" not in response.json()
+
+
+# WebSocket은 임시 표를 보낸 연결에만 로봇 정보를 준다.
+def test_status_hides_staff_fields(client):
+    token = client.headers["Authorization"].removeprefix("Bearer ")
+
+    def until(socket, condition):
+        return next(frame for frame in iter(socket.receive_json, None) if condition(frame))
+
+    with client.websocket_connect("/ws/status") as socket:
+        frame = socket.receive_json()
+        assert not frame["staff"] and frame["health"] == {} and "robot1_pose" not in frame["mission"]
+        socket.send_text("wrong")
+        until(socket, lambda f: f["type"] == "login_required")
+        socket.send_text(token)
+        frame = until(socket, lambda f: f.get("staff"))
+        assert frame["mission"]["robot1_pose"] and frame["health"]["robot1"]
+        # 로그인 시간이 끝나면 같은 연결에서도 직원 정보를 더 보내지 않는다.
+        app.state.sessions.expires.clear()
+        until(socket, lambda f: f["type"] == "status" and not f["staff"])
+
+
+# 이용객은 질문을 받은 때의 답만 보낼 수 있고, 진행 중인 미션을 마음대로 끝낼 수 없다.
+def test_customer_control_is_limited(client):
+    app.state.bridge.fixture.simulate_blocked = True
+    client.headers.pop("Authorization")
+    mission_id = submit(client)
+    path = f"/api/missions/{mission_id}/control"
+    for command in ("RESUME", "ABORT", "FINISH"):
+        assert client.post(path, json={"command": command}).status_code == 401
+    wait(lambda m: m["can_retry"])
+    assert client.post(path, json={"command": "FINISH"}).status_code == 401
+    assert control(client, mission_id, "RESUME")
+    answer(client, mission_id, True)
+    wait(lambda m: m["waiting_departure_confirm"])
+    client.post(f"/api/missions/{mission_id}/departure", json={"confirmed": True})
+    wait(lambda m: m["can_retry"])
+    assert control(client, mission_id, "RESUME")
+    wait(lambda m: m["outcome"] == "ARRIVED")
+    assert control(client, mission_id, "FINISH")
+
+
+def test_accounts_store_no_plain_password(tmp_path):
+    path = tmp_path / "admin.sqlite3"
+    store = AccountStore(path)
+    assert not store.check("a", "b")
+    store.add("first", "secret-one")
+    store.add("second", "secret-two")
+    assert store.ids() == ["first", "second"] and b"secret" not in path.read_bytes()
+    store.add("first", "changed")
+    assert store.check("first", "changed") and not store.check("first", "secret-one")
+    assert store.remove("second") and not store.check("second", "secret-two")
+    assert path.stat().st_mode & 0o077 == 0

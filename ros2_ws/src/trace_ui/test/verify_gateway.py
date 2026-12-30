@@ -45,8 +45,16 @@ async def verify(base, transport, fault):
         assert invalid.status_code == 422
         print("PASS invalid zone blocked", flush=True)
 
+        # 로그인 전에는 직원 데이터와 제어가 막혀야 한다.
+        assert (await client.get("/api/reports")).status_code == 401
+        assert (await client.post("/api/login", json={"login_id": "tester", "password": "x"})).status_code == 401
+        login = await post(client, "/api/login", {"login_id": "tester", "password": "test-pw"})
+        client.headers["Authorization"] = f"Bearer {login['token']}"
+        print("PASS staff login required", flush=True)
+
         async with websockets.connect(address) as socket:
-            await wait_state(socket, lambda f: f["mission"] and f["mission"]["fc_stage"] == "FC-01"
+            await socket.send(login["token"])
+            await wait_state(socket, lambda f: f["staff"] and f["mission"] and f["mission"]["fc_stage"] == "FC-01"
                              and set(f["health"]) == {"system", "robot1", "robot2"}
                              and f["transport"] == transport, "initial mission and health for both robots")
             result = await post(client, "/api/missions", body)

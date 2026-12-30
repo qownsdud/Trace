@@ -10,13 +10,14 @@ from pathlib import Path
 import re
 from typing import Annotated, Literal
 
-from fastapi import FastAPI, HTTPException, Query, WebSocket, WebSocketDisconnect
+from fastapi import Depends, FastAPI, Header, HTTPException, Query, WebSocket, WebSocketDisconnect
 from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from PIL import Image
 from pydantic import AwareDatetime, BaseModel, Field, FiniteFloat, StringConstraints
 import yaml
 
+from .accounts import AccountStore, Sessions, account_path
 from .route import RoutePlanner, visited_zones, zone_at
 from .contract import ARRIVED_MESSAGE, BRINGUP, COMMANDS, RETRY_QUESTION, load_zones, pose_stamped
 from .store import DESCRIPTION_LIMIT, ReportStore, describe
@@ -65,6 +66,12 @@ class DepartureRequest(BaseModel):
 class ControlRequest(BaseModel):
     command: Literal["RESUME", "ABORT", "FINISH"]
     reason: str = Field(default="", max_length=200)
+
+
+# 관리자 로그인 입력이다.
+class LoginRequest(BaseModel):
+    login_id: str = Field(max_length=50)
+    password: str = Field(max_length=128)
 
 
 # 최신 미션과 로봇별 건강 상태가 재접속에서 바로 보이도록 보관한다.
@@ -120,10 +127,16 @@ class Snapshots:
             signal.set()
 
     # 두 브리지 모드가 공통으로 쓰는 WebSocket 응답이다.
-    def payload(self):
+    # 로그인하지 않은 화면에는 로봇 위치·역할, 장애 정보, 탐색 순서를 보내지 않는다.
+    def payload(self, staff=False):
+        if not staff:
+            mission = self.mission and {name: value for name, value in self.mission.items()
+                                        if not name.startswith(("robot1_", "robot2_"))}
+            return {"type": "status", "staff": False, "transport": self.mode, "mission": mission,
+                    "health": {}, "route": None}
         # 순서는 그 미션이 진행 중일 때만 보낸다.
         current = self.route and self.mission and self.route["mission_id"] == self.mission["mission_id"]
-        return {"type": "status", "transport": self.mode, "mission": self.mission, "health": self.health,
+        return {"type": "status", "staff": True, "transport": self.mode, "mission": self.mission, "health": self.health,
                 "route": self.route if current else None}
 
 
@@ -134,6 +147,8 @@ async def lifespan(app):
     data_dir = Path(os.environ.get("TRACE_UI_DATA", str(HERE.parents[3] / "runtime/logs/trace-ui-verification")))
     data_dir.mkdir(parents=True, exist_ok=True)
     app.state.reports = ReportStore(data_dir / "trace_ui.sqlite3")
+    app.state.accounts = AccountStore(account_path())
+    app.state.sessions = Sessions()
     # 관측·미해결 DB는 관제가 쓰고 Gateway는 읽기만 한다.
     patrol_path = Path(os.environ.get("TRACE_PATROL_DB", str(data_dir / "patrol.sqlite3")))
     app.state.patrol = PatrolStore(patrol_path, read_only=True)
@@ -189,6 +204,30 @@ async def service(name, values):
         raise HTTPException(504, "관제 서비스 응답 시간이 초과됐습니다.") from error
 
 
+# Authorization 헤더의 임시 표로 로그인한 직원인지 확인한다.
+def is_staff(authorization: Annotated[str, Header()] = ""):
+    return app.state.sessions.valid(authorization.removeprefix("Bearer "))
+
+
+Staff = Annotated[bool, Depends(is_staff)]
+
+
+def staff_only(staff: Staff):
+    if not staff:
+        raise HTTPException(401, "직원 로그인이 필요합니다.")
+
+
+# 맞는 계정이면 이 화면에서만 쓸 임시 표를 준다.
+@app.post("/api/login")
+def login(request: LoginRequest):
+    accounts = app.state.accounts
+    if accounts.check(request.login_id, request.password):
+        return {"token": app.state.sessions.open()}
+    if not accounts.ids():
+        raise HTTPException(401, "등록된 관리자 계정이 없습니다. 서버 PC에서 계정을 먼저 추가해 주세요.")
+    raise HTTPException(401, "아이디 또는 비밀번호가 맞지 않습니다.")
+
+
 # 이용객 화면과 직원 화면을 주소로 나눈다.
 @app.get("/", include_in_schema=False)
 def user_view():
@@ -222,18 +261,18 @@ def map_image():
     return Response(app.state.image, media_type="image/png")
 
 
-@app.get("/api/reports")
+@app.get("/api/reports", dependencies=[Depends(staff_only)])
 def reports():
     return app.state.reports.reports()
 
 
 # 순찰 관측과 미해결 요청은 조회만 제공한다. 등록과 변경은 관제가 한다.
-@app.get("/api/observations")
+@app.get("/api/observations", dependencies=[Depends(staff_only)])
 def observations(words: str = Query(default="", max_length=100), zone_id: str | None = None):
     return app.state.patrol.find_observations(words, zone_id)
 
 
-@app.get("/api/unresolved")
+@app.get("/api/unresolved", dependencies=[Depends(staff_only)])
 def unresolved():
     return app.state.patrol.find_unresolved()
 
@@ -289,15 +328,30 @@ async def departure(mission_id: Text, request: DepartureRequest):
     return await service("departure", {"mission_id": mission_id, "confirmed": request.confirmed})
 
 
+# 로그인하지 않은 이용객은 화면에서 질문을 받은 때에 그 답에 해당하는 명령만 보낼 수 있다.
+def customer_commands(mission_id):
+    mission = app.state.status.mission
+    if not mission or mission["mission_id"] != mission_id:
+        return ()
+    if mission["can_retry"]:
+        return ("RESUME", "ABORT")
+    return {"ARRIVED": ("FINISH", "ABORT"), "NOT_FOUND": ("FINISH",)}.get(mission["outcome"], ())
+
+
 @app.post("/api/missions/{mission_id}/control")
-async def control(mission_id: Text, request: ControlRequest):
+async def control(mission_id: Text, request: ControlRequest, staff: Staff):
+    if not staff and request.command not in customer_commands(mission_id):
+        raise HTTPException(401, "직원 로그인이 필요합니다.")
     return await service("control", {"mission_id": mission_id, "command": COMMANDS[request.command],
                                      "reason": request.reason})
 
 
 # 사용자 입력을 식별자로 제한하고 이미 저장된 JPEG만 전달한다.
 @app.get("/snapshots/{mission_id}/{filename}")
-def snapshot(mission_id: str, filename: str):
+def snapshot(mission_id: str, filename: str, staff: Staff):
+    # 순찰 사진은 직원만 본다. 후보 사진은 이용객이 확인해야 하므로 미션 ID를 아는 화면에 보여 준다.
+    if mission_id == "patrol":
+        staff_only(staff)
     if not (ID.fullmatch(mission_id) and filename.endswith(".jpg") and ID.fullmatch(filename[:-4])):
         raise HTTPException(404)
     path = app.state.status.folder / mission_id / filename
@@ -309,7 +363,9 @@ def snapshot(mission_id: str, filename: str):
 # 연결 직후 최신 상태를 전송하고, 이후에는 상태 갱신을 기다린다.
 @app.websocket("/ws/status")
 async def status(websocket: WebSocket):
+    # 브라우저 WebSocket에는 헤더를 넣을 수 없어 직원 화면은 연결 뒤 첫 메시지로 임시 표를 보낸다.
     await websocket.accept()
+    token = ""
     cache = app.state.status
     signal = asyncio.Event()
     signal.set()
@@ -320,9 +376,18 @@ async def status(websocket: WebSocket):
         while True:
             done, _ = await asyncio.wait({receive, update}, return_when=asyncio.FIRST_COMPLETED)
             if receive in done:
-                break
+                message = receive.result()
+                if message["type"] == "websocket.disconnect":
+                    break
+                token = message.get("text") or ""
+                if not app.state.sessions.valid(token):
+                    await websocket.send_json({"type": "login_required"})
+                receive = asyncio.create_task(websocket.receive())
+                signal.set()
+            if update not in done:
+                await update
             signal.clear()
-            await websocket.send_json(cache.payload())
+            await websocket.send_json(cache.payload(app.state.sessions.valid(token)))
             update = asyncio.create_task(signal.wait())
     except (WebSocketDisconnect, OSError):
         pass

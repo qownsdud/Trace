@@ -5,10 +5,28 @@ export const byId = (id) => document.getElementById(id);
 export const ROLES = ["대기", "순찰", "탐색", "현장 관찰", "안내"];
 export const SEVERITIES = ["정상", "경고", "중대 장애", "상태 미수신"];
 
+// 로그인한 직원의 임시 표. 이 변수에만 두므로 새로고침하면 사라진다.
+let token = "";
+export const setToken = (value) => { token = value; };
+const headers = (extra) => token ? {...extra, Authorization: `Bearer ${token}`} : extra;
+
+// 로그인 시간이 끝났거나 서버가 다시 켜졌으면 화면을 새로 열어 로그인부터 다시 한다.
+function checkLogin(denied) {
+  if (token && denied) location.reload();
+}
+
+// 로그인해야 볼 수 있는 사진을 받아 img에 넣을 주소로 바꾼다. 같은 사진은 한 번만 받는다.
+const photos = new Map();
+export function staffPhoto(uri) {
+  if (!photos.has(uri)) photos.set(uri, fetch(uri, {headers: headers({})}).then(async (response) =>
+    response.ok ? URL.createObjectURL(await response.blob()) : ""));
+  return photos.get(uri);
+}
+
 // REST 요청을 보내고 실패하면 화면에 보여 줄 문장으로 오류를 던진다.
 export async function api(path, body) {
-  const options = body === undefined ? {} : {
-    method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body),
+  const options = body === undefined ? {headers: headers({})} : {
+    method: "POST", headers: headers({"Content-Type": "application/json"}), body: JSON.stringify(body),
   };
   let response;
   try {
@@ -17,6 +35,7 @@ export async function api(path, body) {
     throw new Error("서버에 연결할 수 없습니다. 잠시 후 다시 시도해 주세요.");
   }
   const data = await response.json().catch(() => ({}));
+  checkLogin(response.status === 401);
   if (!response.ok) {
     // 입력 형식 오류는 배열로 오므로 공통 안내로 바꾼다.
     const detail = typeof data.detail === "string" ? data.detail : "입력한 내용을 확인해 주세요.";
@@ -29,8 +48,18 @@ export async function api(path, body) {
 export function connectStatus(onFrame, onConnection) {
   const protocol = location.protocol === "https:" ? "wss:" : "ws:";
   const socket = new WebSocket(`${protocol}//${location.host}/ws/status`);
-  socket.onopen = () => onConnection(true);
-  socket.onmessage = (event) => onFrame(JSON.parse(event.data));
+  socket.onopen = () => {
+    if (token) socket.send(token);
+    onConnection(true);
+  };
+  let staff = false;
+  socket.onmessage = (event) => {
+    const frame = JSON.parse(event.data);
+    checkLogin(frame.type === "login_required" || (staff && !frame.staff));
+    staff = frame.staff;
+    // 직원 화면은 로그인이 확인된 상태만 표시한다.
+    if (frame.type === "status" && (staff || !token)) onFrame(frame);
+  };
   socket.onclose = () => {
     onConnection(false);
     setTimeout(() => connectStatus(onFrame, onConnection), 1200);

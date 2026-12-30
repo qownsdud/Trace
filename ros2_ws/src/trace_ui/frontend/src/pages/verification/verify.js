@@ -9,6 +9,8 @@ let map;
 let current = null;
 let connected = false;
 let busy = false;
+let token = ""; // 직원 화면을 열 때 로그인해 받는다
+let socket;
 
 // 명령 응답과 관제 상태는 별도로 표시한다.
 function reply(message, error = false) {
@@ -18,9 +20,10 @@ function reply(message, error = false) {
 
 // 브라우저는 현재 서버의 REST와 WebSocket으로만 접근한다.
 async function api(path, body) {
-  const options = body === undefined ? {} : {
+  const auth = token ? {Authorization: "Bearer " + token} : {};
+  const options = body === undefined ? {headers: auth} : {
     method: "POST",
-    headers: {"Content-Type": "application/json"},
+    headers: {"Content-Type": "application/json", ...auth},
     body: JSON.stringify(body),
   };
   const response = await fetch(path, options);
@@ -138,14 +141,19 @@ function render(frame) {
 // 재연결 직후 Gateway가 최신 스냅샷을 보낸다.
 function connect() {
   const protocol = location.protocol === "https:" ? "wss:" : "ws:";
-  const socket = new WebSocket(protocol + "//" + location.host + "/ws/status");
+  socket = new WebSocket(protocol + "//" + location.host + "/ws/status");
   socket.onopen = () => {
     connected = true;
+    if (token) socket.send(token);
     element("connection").textContent = "실시간 연결";
     element("connection").dataset.open = true;
     refreshButtons();
   };
-  socket.onmessage = (event) => render(JSON.parse(event.data));
+  socket.onmessage = (event) => {
+    const frame = JSON.parse(event.data);
+    if (frame.type === "status") render(frame);
+    else location.reload();
+  };
   socket.onclose = () => {
     connected = false;
     current = null;
@@ -197,7 +205,14 @@ element("controls").onclick = (event) => {
   if (command && current?.mission_id) send("/api/missions/" + encodeURIComponent(current.mission_id) + "/control", {command, reason: element("reason").value});
 };
 element("show-user").onclick = () => setView(false);
-element("show-staff").onclick = () => setView(true);
+// 직원 기능은 이 화면에서도 로그인해야 쓸 수 있다.
+element("show-staff").onclick = async () => {
+  if (!token) {
+    token = await (await import("/static/api/login.js")).login();
+    if (connected) socket.send(token);
+  }
+  setView(true);
+};
 element("clear-path").onclick = () => { points.length = 0; refreshPath(); };
 element("map-image").onclick = (event) => {
   if (!map || element("user").hidden || points.length >= 100) return;

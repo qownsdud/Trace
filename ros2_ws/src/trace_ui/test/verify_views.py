@@ -17,6 +17,13 @@ def browser_path():
             or shutil.which("chromium") or None)
 
 
+# 직원 화면의 로그인 팝업을 통과한다.
+async def sign_in(page, password="test-pw"):
+    await page.get_by_label("아이디").fill("tester")
+    await page.get_by_label("비밀번호").fill(password)
+    await page.get_by_role("button", name="로그인").click()
+
+
 # 신고 폼을 채우고 제출한다.
 async def report(page, features):
     await page.get_by_label("물건 종류").fill("가방")
@@ -46,6 +53,23 @@ async def verify(base, folder):
             for page, path in ((user, "/"), (other, "/"), (staff, "/staff")):
                 page.on("pageerror", lambda error: errors.append(str(error)))
                 await page.goto(base + path)
+                if path == "/staff":
+                    dialog = page.locator("dialog.login")
+                    await expect(dialog).to_be_visible()
+                    await shot(page, "10_staff_login")
+                    # Esc, 바깥 누르기, 틀린 비밀번호, 새로고침으로는 넘어갈 수 없다.
+                    for _ in range(3):
+                        await page.keyboard.press("Escape")
+                    await page.mouse.click(5, 5)
+                    await expect(dialog).to_be_visible()
+                    await sign_in(page, "wrong")
+                    await expect(dialog).to_contain_text("맞지 않습니다")
+                    await page.reload()
+                    await expect(dialog).to_be_visible()
+                    await expect(page.locator("#observations tr")).to_have_count(0)
+                    await sign_in(page)
+                    await expect(dialog).to_have_count(0)
+                    print("PASS 로그인 팝업이 성공할 때까지 유지")
                 await expect(page.locator("#connection")).to_have_text("실시간 연결")
                 # 로봇 위치는 직원에게만 보여 준다.
                 await expect(page.locator(".zone-name")).to_have_count(4)
@@ -105,6 +129,8 @@ async def verify(base, folder):
             await expect(staff.locator(".marker.stop.added")).to_have_count(2)
             await expect(staff.locator("polyline.route")).to_have_count(1)
             await staff.reload()
+            await expect(staff.locator("dialog.login")).to_be_visible()
+            await sign_in(staff)
             await expect(staff.locator("#route")).to_have_text("(A, B, D, C)")
             print("PASS 직원 지도에 탐색 순서 표시, 새로고침 후 유지")
             await shot(staff, "2_staff_fault")

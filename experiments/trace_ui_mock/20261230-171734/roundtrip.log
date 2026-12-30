@@ -1,0 +1,17 @@
+PASS zone and map routes
+PASS invalid zone blocked
+PASS staff login required
+PASS initial mission and health for both robots
+PASS submit, SQLite lookup and single active mission
+PASS fault and health event
+PASS health returns before manual resume
+PASS first candidate
+PASS candidate JPEG
+PASS first WebSocket frame after reconnect restores current candidate
+PASS old, duplicate and mismatched candidate IDs
+PASS reject then new candidate
+PASS candidate accepted then wait for departure
+PASS departure and escort result
+PASS finish and refreshed UI state
+PASS staff abort
+PASS all gateway criteria
