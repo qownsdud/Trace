@@ -35,7 +35,7 @@ Trace/
         │   └── action/
         │       ├── ExecuteRoute.action
         │       └── SearchDb.action
-        ├── trace_bringup/               # [SSOT 설정 & 런치]
+        ├── trace_bringup/               # [SSOT 설정 & 런치 — 공용 브링업 관제 PC 실행]
         │   ├── maps/                    # 공통 SLAM 맵 (map.yaml, map.pgm)
         │   ├── config/
         │   │   ├── zones.yaml           # 구역·웨이포인트·안전 도착점·대기 지점·도킹 전 위치
@@ -44,7 +44,7 @@ Trace/
         │   └── launch/
         │       ├── robots_bringup.launch.py
         │       └── central_system.launch.py
-        ├── trace_navigation/            # [파트 1] MOD-04 Nav2 래핑 액션 서버
+        ├── trace_navigation/            # [파트 1] MOD-04 Nav2 래핑 액션 서버 (PC A·PC B 분산 실행)
         │   ├── trace_navigation/
         │   │   ├── nav_client_wrapper.py
         │   │   └── navigation_node.py
@@ -93,6 +93,8 @@ Trace/
 | 파트 2 (3명) | `trace_perception/` | `DetectionEvent.msg`, `GuardAlert.msg`, `PerceptionStatus.msg`, `SetPerceptionMode.srv`, `SearchDb.action`, `trace_params.yaml` | OPUS-MT 한→영 변환, `YOLOE-26n/26s` 추론 및 조건부 파인튜닝, 6중 후보 검증, Depth 3D 역투영 방식 |
 | 파트 3 (3명) | `trace_coordinator/`, `trace_monitor/`, `trace_ui/`, `trace_interfaces/`, `trace_bringup/launch/central_system.launch.py`, `trace_bringup/config/trace_params.yaml` | 전체 IDL 변경 PR 리뷰·머지 관리 | 웹 백엔드·프론트엔드 프레임워크(FastAPI/React 등), FSM 내부 구조, UI 디자인 시스템, 로그 저장 포맷 |
 
+> **실행 위치 원칙:** 공용 `trace_bringup` 런치/노드와 중앙 4개 노드(`gateway`, `coordinator`, `perception`, `health_monitor`)는 **관제 PC(Central PC)**에서 실행한다. 파트 1의 `/robot1/trace_navigation_node`(+ `/robot1` AMCL·Nav2)는 **PC A**, `/robot2/trace_navigation_node`(+ `/robot2` AMCL·Nav2)는 **PC B**에서 대칭 분산 실행하며, `trace_interfaces` 15종 계약은 변경하지 않는다.
+
 ---
 
 ## 2. ROS 2 커스텀 인터페이스 상세 스키마 (`trace_interfaces` — 15종)
@@ -128,10 +130,11 @@ Trace/
 ## 3. 엔드투엔드 코드 및 데이터 실행 흐름 (`Phase 0` ~ `Phase 4`)
 
 ### Phase 0: `Boot → IDLE / PATROL`
-1. `central_system.launch.py`가 `trace_params.yaml`, `zones.yaml`을 중앙 PC 5개 노드에 주입한다.
-2. `/trace_health_monitor_node`가 `/system/health_status` (`SystemHealth.msg`, `robot_id=""` 및 로봇별)로 준비 상태(`is_ready`)와 건전성을 발행한다.
-3. `/trace_coordinator_node`가 초기 `MissionUiState.msg`를 `/mission/ui_state`(`TRANSIENT_LOCAL`)로 발행하며, 대기 중에는 1시간 주기 정기 순찰(`FC-02`: `SetPerceptionMode(MODE_PATROL)` + `ExecuteRoute(TASK_PATROL)`)을 수행해 관측 DB를 축적한다.
-4. 브라우저 UI는 기동 시 `GET /api/zones`로 구역 정보를 로드하고 `WS /ws/status`로 초기 상태 스냅샷을 수신한다.
+1. **관제 PC(Central PC)**에서 `trace_bringup`(`central_system.launch.py` 등 공용 브링업)을 실행해 `trace_params.yaml`, `zones.yaml`을 중앙 4개 노드(`/trace_gateway_node`, `/trace_coordinator_node`, `/trace_perception_node`, `/trace_health_monitor_node`)에 주입한다.
+2. **파트 1 PC A(`/robot1`)·PC B(`/robot2`)**에서는 각 로봇 전담 AMCL·Nav2 스택과 `/robot{1,2}/trace_navigation_node`를 분산 기동한다(`trace_params.yaml`·`zones.yaml`·`nav2.yaml` 로드). 전역 `/navigation/validate_path` 중복 등록을 막기 위해 PC A는 `enable_path_validator:=true`, PC B는 `enable_path_validator:=false`(대기, PC A 장애 시 `true` 전환 가능)로 실행한다.
+3. `/trace_health_monitor_node`가 `/system/health_status` (`SystemHealth.msg`, `robot_id=""` 및 로봇별)로 준비 상태(`is_ready`)와 건전성을 발행한다.
+4. `/trace_coordinator_node`가 초기 `MissionUiState.msg`를 `/mission/ui_state`(`TRANSIENT_LOCAL`)로 발행하며, 대기 중에는 1시간 주기 정기 순찰(`FC-02`: `SetPerceptionMode(MODE_PATROL)` + `ExecuteRoute(TASK_PATROL)`)을 수행해 관측 DB를 축적한다.
+5. 브라우저 UI는 기동 시 `GET /api/zones`로 구역 정보를 로드하고 `WS /ws/status`로 초기 상태 스냅샷을 수신한다.
 
 ### Phase 1: `IDLE / PATROL → DB 조회 → SEARCHING`
 1. `UserView`가 `POST /api/missions`를 호출하면 `/trace_gateway_node`가 `/ui/submit_request` (`SubmitLostItem.srv`)를 호출하고, `/trace_coordinator_node`가 `MissionSession`을 생성한다(SSOT).
@@ -162,7 +165,7 @@ Trace/
 6. 도착 시 `ARRIVED_HANDOFF`로 전이하고 실제 공항 기준 직원 확인·인계 연계 문구를 표시한다.
 
 ### Phase 4: `Fault → PAUSED_FAULT → RESUME / ABORT / FINISH`
-1. `/trace_navigation_node`가 재시도 한도 초과 후 `ExecuteRoute` Result로 `STATUS_BLOCKED`/`STATUS_FAILED`를 반환하거나, `/trace_health_monitor_node`가 `/system/health_status` (`SystemHealth.msg`, `severity=SEVERITY_CRITICAL`)를 발행하면 양쪽 `/robot{1,2}/nav_control` (`CMD_STOP`) 및 활성 Goal Cancel을 수행하고 `PAUSED_FAULT`로 전이한다.
+1. `/robot{1,2}/trace_navigation_node`가 재시도 한도 초과 후 `ExecuteRoute` Result로 `STATUS_BLOCKED`/`STATUS_FAILED`를 반환하거나, `/trace_health_monitor_node`가 `/system/health_status` (`SystemHealth.msg`, `severity=SEVERITY_CRITICAL`)를 발행하면 양쪽 `/robot{1,2}/nav_control` (`CMD_STOP`) 및 활성 Goal Cancel을 수행하고 `PAUSED_FAULT`로 전이한다.
 2. 담당자 조치 후 `/ui/control_mission` (`ControlMission.srv`)에서 `CMD_RESUME` 수신 시 복귀하고, `CMD_ABORT` 수신 시 전체 탐지 `MODE_IDLE` 및 정지 후 `ABORTED`로, `CMD_FINISH` 수신 시 현재 미션을 정상 종료하고 `IDLE`로 복귀한다.
 
 ---
@@ -335,7 +338,7 @@ function tick(now_sec, has_detection):
 
 ### 7-1. `trace_bringup/config/trace_params.yaml` (단일 원본 스키마)
 
-> 실제 파일 `ros2_ws/src/trace_bringup/config/trace_params.yaml`은 파트 3 관리 대상이므로, 아래 최신 스키마와의 차이(`detector_weights`, RGB-D 및 신규 토픽 템플릿)는 파트 3 별도 동기화 PR에서 반영한다.
+> 실제 파일 `ros2_ws/src/trace_bringup/config/trace_params.yaml`은 파트 3 관리 대상이므로, 아래 최신 스키마와의 차이(`detector_weights`, `enable_path_validator`, RGB-D 및 신규 토픽 템플릿)는 파트 3 별도 동기화 PR에서 반영한다.
 
 ```yaml
 trace_common:
@@ -368,10 +371,11 @@ trace_perception_node:
     reject_suppress_radius_m: 0.6     # TBD (50~60cm 거절 위치 억제, PoC 측정 후 확정)
     occlusion_alert_sec: 5.0          # TBD (초기 기준 5초, 실장비 시험 후 확정)
 
-trace_navigation_node:
+trace_navigation_node:              # PC A(/robot1) · PC B(/robot2) 분산 노드에 적용
   ros__parameters:
-    nav_retry_limit: 3                # TBD (실장비 시험 후 확정)
-    nav_retry_wait_sec: 2.0           # TBD (실장비 시험 후 확정)
+    enable_path_validator: true     # PC A: true(전역 /navigation/validate_path 활성), PC B: false(대기·런치 오버라이드)
+    nav_retry_limit: 3              # TBD (실장비 시험 후 확정)
+    nav_retry_wait_sec: 2.0         # TBD (실장비 시험 후 확정)
 
 trace_health_monitor_node:
   ros__parameters:
