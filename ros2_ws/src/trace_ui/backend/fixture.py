@@ -5,7 +5,7 @@ import os
 from time import monotonic
 from uuid import uuid4
 
-from .contract import COMMANDS, PHOTO, header, load_zones, pose_stamped
+from .contract import COMMANDS, PHOTO, RETRY_QUESTION, header, load_zones, pose_stamped
 
 
 # 검증 중의 짧은 대기 시간과 위치는 모두 합성값이다.
@@ -42,10 +42,13 @@ def record_patrol(store, snapshots):
 # 두 로봇, 두 번째 후보, 출발 확인, 장애 복구를 재현한다.
 class CoordinatorFixture:
     # store를 주면 Coordinator 대신 미해결 요청을 기록한다.
-    def __init__(self, simulate_fault=False, store=None):
+    def __init__(self, simulate_fault=False, store=None, simulate_blocked=False):
         self.simulate_fault = simulate_fault
+        self.simulate_blocked = simulate_blocked
         self.store = store
-        self.zones = load_zones()["zones"]
+        settings = load_zones()
+        self.zones = settings["zones"]
+        self.docks = [dock["pose"] for dock in settings["dock_approach_poses"]]
         self.photo = list(PHOTO.read_bytes())
         self.reset()
 
@@ -61,6 +64,9 @@ class CoordinatorFixture:
         self.finder = 0
         self.had_fault = False
         self.fault_recovered = False
+        # 이미 길 막힘을 재현한 단계와, 재개할 때 돌아갈 직전 단계다.
+        self.blocked_phases = set()
+        self.previous = ""
 
     # 시뮬레이션 시간을 한 단계 진행한다.
     def advance(self):
@@ -72,6 +78,8 @@ class CoordinatorFixture:
                 self.phase = "fault"
                 self.had_fault = True
                 self.due = monotonic() + 2 * STEP_DELAY
+                return
+            if self.block():
                 return
             self.attempt += 1
             self.finder = 1 if self.attempt % 2 else 2
@@ -95,8 +103,21 @@ class CoordinatorFixture:
             self.phase = "departure"
         elif self.phase == "fault":
             self.fault_recovered = True
-        elif self.phase == "escort":
+        elif self.phase == "returning":
+            # 도킹 전 위치에 돌아온 뒤에 다시 찾을지 묻는다.
+            self.phase = "blocked"
+        elif self.phase == "escort" and not self.block():
             self.phase = "arrived"
+
+    # 탐색과 안내에서 길 막힘을 한 번씩 재현한다. 막혔으면 True를 돌려준다.
+    def block(self):
+        if not self.simulate_blocked or self.phase in self.blocked_phases:
+            return False
+        self.blocked_phases.add(self.phase)
+        self.previous = self.phase
+        self.phase = "returning"
+        self.due = monotonic() + STEP_DELAY
+        return True
 
     # 찾지 못한 요청은 미션이 끝난 뒤에도 남긴다.
     def keep_unresolved(self, reason):
@@ -149,6 +170,10 @@ class CoordinatorFixture:
         if command == COMMANDS["RESUME"] and self.phase == "fault" and self.fault_recovered:
             self.phase = "search"
             self.due = monotonic() + STEP_DELAY
+        elif command == COMMANDS["RESUME"] and self.phase == "blocked":
+            # 처음부터 하지 않고 막히기 직전 단계로 돌아간다.
+            self.phase = self.previous
+            self.due = monotonic() + STEP_DELAY
         elif command == COMMANDS["ABORT"]:
             # 이미 안내를 마친 물품은 미해결로 남기지 않는다.
             if self.phase != "arrived":
@@ -164,6 +189,8 @@ class CoordinatorFixture:
     def positions(self):
         places = [self.zones[0]["search_waypoints"], self.zones[1]["search_waypoints"]]
         result = [dict(place[0]) for place in places]
+        if self.phase == "blocked":
+            return [dict(dock) for dock in self.docks]
         if self.phase == "search":
             # 방 입구와 안쪽을 오가며 지도 표시가 갱신되는지 보여 준다.
             ratio = abs(monotonic() % 4 / 2 - 1)
@@ -188,6 +215,8 @@ class CoordinatorFixture:
             "escort": ("FC-07", "안내 중입니다."),
             "arrived": ("FC-07", "안내를 완료했습니다."),
             "not_found": ("FC-08", "물품을 찾지 못했습니다. 요청을 남겨 두고 다음 순찰에서 다시 찾겠습니다."),
+            "returning": ("FC-09", "경로가 막혀 로봇이 대기 위치로 돌아가고 있습니다."),
+            "blocked": ("FC-09", f"경로가 막혀 대기 위치로 복귀했습니다. {RETRY_QUESTION}"),
             "fault": ("FC-09", "가상 통신 장애로 정지했습니다. 담당자 확인을 기다립니다."),
         }[self.phase]
         if self.phase == "fault" and self.fault_recovered:
@@ -233,8 +262,8 @@ class CoordinatorFixture:
 
 # ROS 미설치 환경에서 같은 계약을 앱 내부의 가상 관제로 연결한다.
 class MockBridge:
-    def __init__(self, mission_sink, health_sink, simulate_fault, store=None):
-        self.fixture = CoordinatorFixture(simulate_fault, store)
+    def __init__(self, mission_sink, health_sink, simulate_fault, store=None, simulate_blocked=False):
+        self.fixture = CoordinatorFixture(simulate_fault, store, simulate_blocked)
         self.mission_sink = mission_sink
         self.health_sink = health_sink
         self.task = None

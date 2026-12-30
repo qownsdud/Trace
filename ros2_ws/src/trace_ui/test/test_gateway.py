@@ -24,6 +24,7 @@ def client(tmp_path, monkeypatch):
     monkeypatch.setenv("TRACE_UI_DATA", str(tmp_path))
     monkeypatch.setenv("ROS_MODE", "mock")
     monkeypatch.delenv("TRACE_FAKE_FAULT", raising=False)
+    monkeypatch.delenv("TRACE_FAKE_BLOCKED", raising=False)
     monkeypatch.delenv("TRACE_PATROL_DB", raising=False)
     monkeypatch.setattr(fixture, "STEP_DELAY", 0.05)
     monkeypatch.setattr(fixture, "INTERVAL", 0.02)
@@ -165,3 +166,47 @@ def test_reconnect_receives_current_state(client):
                                   "/snapshots/..%2F..%2Fx/a.jpg"])
 def test_only_snapshots_are_exposed(client, path):
     assert client.get(path).status_code == 404
+
+
+def control(client, mission_id, command):
+    return client.post(f"/api/missions/{mission_id}/control", json={"command": command}).json()["success"]
+
+
+# 탐색 중 막히면 탐색으로, 안내 중 막히면 안내로 돌아가야 한다.
+def test_blocked_path_resumes_previous_stage(client):
+    app.state.bridge.fixture.simulate_blocked = True
+    mission_id = submit(client)
+    moving = wait(lambda m: "돌아가고" in m["status_message"])
+    # 로봇이 돌아오는 동안에는 아직 묻지 않는다.
+    assert not moving["can_retry"]
+    question = wait(lambda m: m["can_retry"])
+    assert question["fc_stage"] == "FC-09" and not question["pending_candidate"]
+    # Monitor의 오류가 없어도 질문은 표시된다.
+    assert app.state.status.health["system"]["severity"] == 0
+    assert control(client, mission_id, "RESUME")
+    answer(client, mission_id, True)
+    wait(lambda m: m["waiting_departure_confirm"])
+    client.post(f"/api/missions/{mission_id}/departure", json={"confirmed": True})
+    wait(lambda m: m["can_retry"])
+    assert control(client, mission_id, "RESUME")
+    # 후보 확인과 출발 확인을 다시 거치지 않고 안내를 마친다.
+    mission = wait(lambda m: m["fc_stage"] == "FC-07")
+    assert not mission["waiting_departure_confirm"]
+    wait(lambda m: "완료" in m["status_message"])
+
+
+def test_blocked_path_give_up_is_kept(client):
+    app.state.bridge.fixture.simulate_blocked = True
+    mission_id = submit(client)
+    wait(lambda m: m["can_retry"])
+    assert control(client, mission_id, "ABORT")
+    wait(lambda m: m["mission_id"] == "")
+    assert client.get("/api/unresolved").json()[0]["mission_id"] == mission_id
+
+
+# 통신 장애는 회복된 뒤에도 이용객에게 재개를 묻지 않는다.
+def test_comm_fault_is_not_a_user_question(client):
+    app.state.bridge.fixture.simulate_fault = True
+    submit(client)
+    assert not wait(lambda m: m["fc_stage"] == "FC-09")["can_retry"]
+    assert not wait(lambda m: "회복" in m["status_message"])["can_retry"]

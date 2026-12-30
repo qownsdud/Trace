@@ -16,9 +16,9 @@ from .ros_bridge import state_qos
 
 # 기존 IDL의 네 서비스와 상태 두 토픽을 실제 DDS 위에서 제공한다.
 class FakeNode(Node):
-    def __init__(self, simulate_fault):
+    def __init__(self, simulate_fault, simulate_blocked=False):
         super().__init__("trace_ui_fake_fixture")
-        self.fixture = CoordinatorFixture(simulate_fault)
+        self.fixture = CoordinatorFixture(simulate_fault, simulate_blocked=simulate_blocked)
         self.mission_publisher = self.create_publisher(MissionUiState, MISSION_TOPIC, state_qos())
         self.health_publisher = self.create_publisher(SystemHealth, HEALTH_TOPIC, state_qos())
         for key, service_class in ros_services().items():
@@ -51,9 +51,10 @@ class FakeNode(Node):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--fault", action="store_true")
+    parser.add_argument("--blocked", action="store_true")
     args = parser.parse_args()
     rclpy.init()
-    node = FakeNode(args.fault)
+    node = FakeNode(args.fault, args.blocked)
     node.get_logger().info("TRACE Gateway 검증용 Fake 서비스/토픽 준비")
     try:
         rclpy.spin(node)

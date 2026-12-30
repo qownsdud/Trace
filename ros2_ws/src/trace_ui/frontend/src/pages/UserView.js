@@ -66,9 +66,12 @@ function render() {
   }
   byId("departure").hidden = !(active() && mission.waiting_departure_confirm);
 
+  // 이용객이 답할 수 있는 정지인지는 Gateway가 알려 준다.
+  byId("retry").hidden = !(active() && mission.can_retry);
+
   const allowed = connected && !busy;
   byId("submit").disabled = !allowed || !ready || Boolean(mission?.mission_id);
-  for (const id of ["accept", "reject", "depart"]) byId(id).disabled = !allowed;
+  for (const id of ["accept", "reject", "depart", "retry-search", "give-up"]) byId(id).disabled = !allowed;
   setMarkers("bot", other ? [] : robotMarkers(mission));
 }
 
@@ -127,6 +130,15 @@ for (const id of ["accept", "reject"]) byId(id).onclick = () => {
 };
 byId("depart").onclick = () => send(`/api/missions/${encodeURIComponent(mine.id)}/departure`, {confirmed: true},
   (result) => reply(result.message, !result.started));
+// 다시 찾기는 재개, 그만 찾기는 중단 명령으로 보낸다.
+function answerRetry(command, reason) {
+  send(`/api/missions/${encodeURIComponent(mine.id)}/control`, {command, reason},
+    (result) => reply(result.message, !result.success));
+}
+byId("retry-search").onclick = () => answerRetry("RESUME", "이용객이 다시 찾기 선택");
+byId("give-up").onclick = () => {
+  if (confirm("찾기를 그만할까요?")) answerRetry("ABORT", "이용객이 그만 찾기 선택");
+};
 byId("restart").onclick = () => {
   saveMine(null);
   byId("report").reset();

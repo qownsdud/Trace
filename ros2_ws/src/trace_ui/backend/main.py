@@ -17,7 +17,7 @@ from PIL import Image
 from pydantic import AwareDatetime, BaseModel, Field, FiniteFloat, StringConstraints
 import yaml
 
-from .contract import BRINGUP, COMMANDS, load_zones, pose_stamped
+from .contract import BRINGUP, COMMANDS, RETRY_QUESTION, load_zones, pose_stamped
 from .store import DESCRIPTION_LIMIT, ReportStore, describe
 
 # contract가 trace_storage 경로를 준비한 뒤에 불러온다.
@@ -99,6 +99,8 @@ class Snapshots:
                         LOGGER.exception("후보 사진 저장 실패")
                 candidate["image_uri"] = f"/snapshots/{mission_id}/{candidate_id}.jpg" if path.is_file() else None
                 mission["pending_candidate"] = candidate
+        # 이용객이 직접 답할 수 있는 정지인지 알려 준다. 통신 장애 등은 직원만 재개한다.
+        mission["can_retry"] = mission["fc_stage"] == "FC-09" and RETRY_QUESTION in mission["status_message"]
         self.mission = mission
         self.notify()
 
@@ -147,7 +149,8 @@ async def lifespan(app):
         writer = PatrolStore(patrol_path)
         record_patrol(writer, data_dir / "snapshots")
         bridge = MockBridge(app.state.status.on_mission, app.state.status.on_health,
-                            os.environ.get("TRACE_FAKE_FAULT") == "1", writer)
+                            os.environ.get("TRACE_FAKE_FAULT") == "1", writer,
+                            os.environ.get("TRACE_FAKE_BLOCKED") == "1")
     elif mode == "real":
         from .ros_bridge import ROSBridge
         bridge = ROSBridge(app.state.status.on_mission, app.state.status.on_health)
