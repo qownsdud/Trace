@@ -1,0 +1,7 @@
+scenario_id,title,status,duration_sec,detail,metrics
+T1,RobotPose 수신,PASS,1.613,수신·수렴 확인,"{""min_hz"": 10.0, ""sample_sec"": 1.5, ""robot1"": {""hz"": 12.44, ""is_localized"": true, ""zone_id"": ""zone_a"", ""position_covariance"": 0.01}, ""robot2"": {""hz"": 10.14, ""is_localized"": true, ""zone_id"": ""zone_b"", ""position_covariance"": 0.01}}"
+T2,ValidatePath,PASS,0.059,순서 보존·보정 확인,"{""input_count"": 7, ""output_count"": 7, ""max_snap_m"": 0.255, ""probe_snap_m"": 0.255}"
+T3,단일 구역 탐색,PASS,2.907,탐색 완료,"{""status"": 0, ""verified_zones"": [""zone_a""], ""unverified_zones"": []}"
+T4,일시정지·재개·정지,PASS,7.835,PAUSE/RESUME/STOP 확인,"{""t4a_status"": 0, ""t4a_verified_zones"": [""zone_a"", ""zone_b""], ""t4b_stop_response_sec"": 0.611, ""t4b_status"": 1, ""t4b_unverified_zones"": [""zone_a"", ""zone_b""]}"
+T5,길안내·차단,PASS,2.864,"길안내 완료, 차단 보고 확인","{""t5a_pickup_status"": ""SKIPPED"", ""t5a_escort_status"": 0, ""t5b_status"": 2, ""t5b_unverified_zones"": [""zone_a""]}"
+T6,2대 동시 주행,PASS,2.369,2대 완료·거리 측정,"{""robot1_status"": 0, ""robot2_status"": 0, ""min_inter_robot_dist_m"": 1.514, ""distance_samples"": 25}"

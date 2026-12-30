@@ -31,6 +31,40 @@ from trace_navigation.pose_bridge import PoseBridge
 from trace_navigation.route_executor import RouteExecutor
 
 
+def resolve_default_zones_file(anchor_file: str = __file__) -> str:
+    """`zones.yaml` 기본 경로를 패키지 share와 워크스페이스 상대 경로 순으로 탐색한다.
+
+    입력: 기준 파일 경로(`anchor_file`, 기본값 현재 모듈 `__file__`)
+    출력: 존재하는 `zones.yaml` 절대 경로 문자열(찾지 못하면 빈 문자열)
+    탐색 순서:
+    1) `get_package_share_directory('trace_bringup')/config/zones.yaml`
+    2) `anchor_file` 상위 디렉터리를 순회하며
+       `src/trace_bringup/config/zones.yaml` 또는
+       `ros2_ws/src/trace_bringup/config/zones.yaml` 존재 여부 확인
+    """
+    try:  # 1) 설치된 trace_bringup 패키지 share
+        share_file = os.path.join(
+            get_package_share_directory('trace_bringup'), 'config', 'zones.yaml')
+        if os.path.isfile(share_file):
+            return os.path.abspath(share_file)
+    except Exception:  # 패키지 미설치·환경 미설정이면 워크스페이스 탐색으로 진행
+        pass
+    relative_paths = (  # 2) 워크스페이스 기준 상대 경로 후보
+        os.path.join('src', 'trace_bringup', 'config', 'zones.yaml'),
+        os.path.join('ros2_ws', 'src', 'trace_bringup', 'config', 'zones.yaml'),
+    )
+    directory = os.path.dirname(os.path.abspath(anchor_file))  # 탐색 시작 위치
+    while True:
+        for relative in relative_paths:
+            candidate = os.path.join(directory, relative)
+            if os.path.isfile(candidate):  # 처음 찾은 파일 사용
+                return candidate
+        parent = os.path.dirname(directory)  # 한 단계 위
+        if parent == directory:  # 파일시스템 루트까지 확인
+            return ''
+        directory = parent
+
+
 class TraceNavigationNode(Node):
     """단일 로봇의 `ExecuteRoute`, `NavControl`, `RobotPose`, (선택) `ValidatePath`를 묶는 노드."""
 
@@ -77,18 +111,12 @@ class TraceNavigationNode(Node):
             """선언한 파라미터의 현재 값을 읽는다."""
             return self.get_parameter(name).value
 
-        # 구역 파일 미지정 시 trace_bringup의 zones.yaml을 찾아본다
+        # 구역 파일 미지정 시 패키지 share 또는 워크스페이스 상대 경로에서 zones.yaml을 탐색한다.
         zones_file = _param('zones_file')
         if not zones_file:
-            try:
-                candidate = os.path.join(
-                    get_package_share_directory('trace_bringup'),
-                    'config',
-                    'zones.yaml',
-                )
-                zones_file = candidate if os.path.isfile(candidate) else ''
-            except Exception as exc:  # 패키지가 없어도 기동
-                self.get_logger().warning(f'zones.yaml을 찾지 못했습니다: {exc}')
+            zones_file = resolve_default_zones_file(__file__)
+            if not zones_file:
+                self.get_logger().warning('zones.yaml을 찾지 못했습니다.')
 
         # Nav2 호출기
         self.nav_wrapper = NavClientWrapper(
@@ -148,8 +176,8 @@ class TraceNavigationNode(Node):
         )
 
     def _on_goal_request(self, goal_request: ExecuteRoute.Goal) -> GoalResponse:
-        """`ExecuteRoute` Goal 수락/거부를 판정한다."""
-        accepted, message = self.route_executor.validate_goal(goal_request)
+        """`ExecuteRoute` Goal 수락/거부를 판정하고 수락 시 원자적으로 슬롯을 예약한다."""
+        accepted, message = self.route_executor.reserve_goal(goal_request)
         if not accepted:
             self.get_logger().warning(f'ExecuteRoute 거부: {message}')
             return GoalResponse.REJECT

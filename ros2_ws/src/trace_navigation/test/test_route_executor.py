@@ -182,14 +182,38 @@ def test_task_search_dwell_and_optional_spin_fallback(make_robot):
     ExecuteRoute.Goal.TASK_SPOT_VERIFY,
     ExecuteRoute.Goal.TASK_GUIDE_PICKUP,
     ExecuteRoute.Goal.TASK_GUIDE_ESCORT,
+    ExecuteRoute.Goal.TASK_RETURN_DOCK,
 ])
 def test_tasks_without_spin(make_robot, task):
-    """현장 확인과 길안내는 회전하지 않는다."""
+    """현장 확인, 길안내, 도크 복귀는 회전하지 않는다."""
     robot = make_robot()
     robot.route._enable_waypoint_scan = True
     result = _result(robot.send(_goal(['a'], task)))
     assert result.status == ExecuteRoute.Result.STATUS_COMPLETED
     assert robot.fake.spin_goal_count == 0
+
+
+def test_task_return_dock_completes_immediately_without_dwell_and_rejects_invalid_type(
+    make_robot,
+):
+    """TASK_RETURN_DOCK(5)는 대기·회전 없이 완료되고 범위 밖 task_type(6)은 거부된다."""
+    robot = make_robot()  # 격리된 테스트용 로봇 묶음 생성
+    robot.route._waypoint_dwell_sec = 1.5  # 대기 생략 여부를 확인하기 위해 길게 설정
+    robot.route._enable_waypoint_scan = True  # 회전 스캔 생략 여부도 함께 확인
+    dock_goal = _goal(  # 도크 앞 대기 위치 복귀 Goal 생성
+        ['dock_approach'], ExecuteRoute.Goal.TASK_RETURN_DOCK)
+    accepted, reason = robot.route.validate_goal(dock_goal)  # 수락 가능 여부 검사
+    assert accepted, reason  # task_type=5는 유효하므로 수락돼야 함
+    start_time = time.monotonic()  # 실행 시작 시각 기록
+    result = _result(robot.send(dock_goal))  # 도크 복귀 주행 실행 및 결과 대기
+    elapsed_sec = time.monotonic() - start_time  # 전체 소요 시간 계산
+    assert result.status == ExecuteRoute.Result.STATUS_COMPLETED  # 정상 완료 확인
+    assert list(result.verified_zones) == ['dock_approach']  # 도크 구역 완료 기록 확인
+    assert robot.fake.spin_goal_count == 0  # 회전 스캔 미수행 확인
+    assert elapsed_sec < 0.7  # dwell(1.5초)을 건너뛰고 즉시 완료됐는지 확인
+    invalid_goal = _goal(['dock_approach'], 6)  # 허용 범위(0~5) 밖 임무 유형 생성
+    invalid_accepted, _ = robot.route.validate_goal(invalid_goal)  # 거부 여부 검사
+    assert not invalid_accepted  # task_type=6은 거부돼야 함
 
 
 def test_pause_resume_keeps_waypoint_index(make_robot):
