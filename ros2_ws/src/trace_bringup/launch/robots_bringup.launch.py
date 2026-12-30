@@ -97,6 +97,29 @@ def _build_tb4_includes(
     ]
 
 
+def _build_rviz_node(robot_ns: str, rviz_config: str) -> Node:
+    """로봇 네임스페이스별 TopDownOrtho 2D 지도 설정으로 `rviz2` 노드를 생성한다.
+
+    입력: 로봇 네임스페이스(`robot_ns`), RViz 설정 파일 절대 경로(`rviz_config`)
+    출력: `/tf`, `/tf_static`, `/initialpose`, `/goal_pose`가 리매핑된 `Node`
+    """
+    ns_clean = robot_ns.strip().strip('/')  # 앞뒤 슬래시 제거
+    return Node(
+        package='rviz2',
+        executable='rviz2',
+        name='rviz2',
+        namespace=f'/{ns_clean}',
+        output='screen',
+        arguments=['-d', rviz_config],  # TopDownOrtho 2D 지도 기본 설정 로드
+        remappings=[  # 네임스페이스별 토픽으로 격리 연결
+            ('/tf', 'tf'),
+            ('/tf_static', 'tf_static'),
+            ('/initialpose', 'initialpose'),
+            ('/goal_pose', 'goal_pose'),
+        ],
+    )
+
+
 def _parse_bool(raw_value: str, default: bool) -> bool:
     """문자열 런치 인자를 bool 값으로 변환한다(비어 있으면 기본값 반환)."""
     normalized = str(raw_value).strip().lower()
@@ -173,6 +196,8 @@ def _launch_setup(context, *args, **kwargs) -> list:
     nav2_file = LaunchConfiguration('nav2_file').perform(context).strip()
     include_loc = _parse_bool(LaunchConfiguration('include_localization').perform(context), False)
     include_nav2 = _parse_bool(LaunchConfiguration('include_nav2').perform(context), False)
+    include_rviz = _parse_bool(LaunchConfiguration('include_rviz').perform(context), False)
+    rviz_config = LaunchConfiguration('rviz_config').perform(context).strip()
     retry_limit_raw = LaunchConfiguration('nav_retry_limit').perform(context).strip()
     retry_wait_raw = LaunchConfiguration('nav_retry_wait_sec').perform(context).strip()
     dwell_raw = LaunchConfiguration('waypoint_dwell_sec').perform(context).strip()
@@ -195,7 +220,7 @@ def _launch_setup(context, *args, **kwargs) -> list:
         overrides['nav_retry_wait_sec'] = 2.0
 
     overrides['waypoint_dwell_sec'] = float(dwell_raw) if dwell_raw else 2.0
-    overrides['enable_waypoint_scan'] = _parse_bool(scan_raw, False)
+    overrides['enable_waypoint_scan'] = _parse_bool(scan_raw, True)  # 기본 360도 회전 스캔 활성화
     overrides['verify_odom_stop'] = _parse_bool(verify_stop_raw, True)
 
     # 실행 모드에 따라 대상 로봇 목록을 정한다.
@@ -231,7 +256,12 @@ def _launch_setup(context, *args, **kwargs) -> list:
             actions.append(SetEnvironmentVariable('TRACE_ROOT', trace_root))
     for ns in target_robots:  # 선택한 경우에만 로봇별 TB4 런치 추가
         actions += _build_tb4_includes(ns, include_loc, include_nav2, map_file, nav2_file)
-    return actions + nodes
+    rviz_nodes = (  # 선택한 경우에만 로봇별 TopDownOrtho RViz2 실행
+        [_build_rviz_node(ns, rviz_config) for ns in target_robots]
+        if include_rviz
+        else []
+    )
+    return actions + nodes + rviz_nodes
 
 
 def generate_launch_description() -> LaunchDescription:
@@ -241,6 +271,7 @@ def generate_launch_description() -> LaunchDescription:
     default_params = _resolve_bringup_config_path('trace_params.yaml')
     default_map = _resolve_bringup_path('maps', 'map.yaml')
     default_nav2 = _resolve_bringup_config_path('nav2.yaml')
+    default_rviz = _resolve_bringup_config_path('nav2_topdown.rviz')
     default_trace_root = os.environ.get('TRACE_ROOT') or _detect_repo_root()
 
     return LaunchDescription([
@@ -281,6 +312,16 @@ def generate_launch_description() -> LaunchDescription:
             description='Nav2 파라미터 nav2.yaml 절대 경로',
         ),
         DeclareLaunchArgument(
+            'include_rviz',
+            default_value='false',
+            description='true면 TopDownOrtho 2D 지도 설정의 rviz2를 함께 기동(기본 false)',
+        ),
+        DeclareLaunchArgument(
+            'rviz_config',
+            default_value=default_rviz,
+            description='RViz2 기본 설정 파일 절대 경로(기본 nav2_topdown.rviz)',
+        ),
+        DeclareLaunchArgument(
             'zones_file',
             default_value=default_zones,
             description='zones.yaml 절대 경로',
@@ -307,8 +348,8 @@ def generate_launch_description() -> LaunchDescription:
         ),
         DeclareLaunchArgument(
             'enable_waypoint_scan',
-            default_value='false',
-            description='웨이포인트 도착 후 단계별 회전 스캔 활성화 여부(기본 false)',
+            default_value='true',
+            description='웨이포인트 도착 후 단계별 회전 스캔 활성화 여부(기본 true)',
         ),
         DeclareLaunchArgument(
             'verify_odom_stop',

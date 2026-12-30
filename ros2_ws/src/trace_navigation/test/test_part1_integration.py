@@ -206,6 +206,27 @@ def test_robots_bringup_launch_sets_trace_root_and_dual_nodes(monkeypatch):
     assert len(actions) == 2  # TB4 include와 중복 환경 설정 없이 노드만
     assert built == [('robot1', True), ('robot2', False)]
 
+    # include_rviz=true면 로봇별 TopDownOrtho RViz2 노드가 추가되고 토픽이 리매핑된다.
+    rviz_context = LaunchContext()
+    rviz_context.launch_configurations['mode'] = 'single'
+    rviz_context.launch_configurations['robot_ns'] = 'robot1'
+    rviz_context.launch_configurations['include_rviz'] = 'true'
+    for entity in module.generate_launch_description().entities:
+        if isinstance(entity, (SetEnvironmentVariable, DeclareLaunchArgument)):
+            entity.execute(rviz_context)
+    rviz_actions = module._launch_setup(rviz_context)
+    assert len(rviz_actions) == 2  # 주행 노드 1개 + rviz2 1개
+    rviz_node = rviz_actions[-1]
+    assert rviz_node.node_executable == 'rviz2'
+    assert rviz_node._Node__node_namespace == '/robot1'
+    assert any('nav2_topdown.rviz' in str(arg) for arg in rviz_node._Node__arguments)
+    remaps = [
+        (src[0].perform(rviz_context), dst[0].perform(rviz_context))
+        for src, dst in rviz_node._Node__remappings
+    ]
+    assert ('/initialpose', 'initialpose') in remaps
+    assert ('/goal_pose', 'goal_pose') in remaps
+
 
 def test_part1_integration_runner_preflight_zero_movement(ros_context):
     """`FakePart1Harness` 위에서 `--preflight`(`T0, T1, T2`)가 주행 명령 0회로 모두 PASS한다."""

@@ -407,6 +407,7 @@ class FakePart1Harness:
             '-p', f'zones_file:={self.zones_file}',
             '-p', f'enable_path_validator:={str(enable_validator).lower()}',
             '-p', f'waypoint_dwell_sec:={self.waypoint_dwell_sec}',
+            '-p', 'scan_step_dwell_sec:=0.05',  # 기본 회전 스캔 활성 상태에서 Fake 하네스 대기 시간 단축
             '-p', f'nav_retry_limit:={self.nav_retry_limit}',
             '-p', f'nav_retry_wait_sec:={self.nav_retry_wait_sec}',
         ]
@@ -513,7 +514,7 @@ class Part1IntegrationRunner:
         guide_zone: str = 'zone_a',
         include_wait_desk: bool = False,
         test_blocked: bool = False,
-        timeout_sec: float = 45.0,
+        timeout_sec: float = 180.0,  # 기본 360도 스캔 포함 시나리오 대기 제한 시간(초)
         fake_harness: Optional[FakePart1Harness] = None,
     ):
         """러너 설정과 ROS 2 클라이언트 노드 연결을 초기화한다."""
@@ -1277,8 +1278,8 @@ def _parse_args(argv=None) -> argparse.Namespace:
     parser.add_argument(
         '--timeout-sec',
         type=float,
-        default=45.0,
-        help='각 시나리오 액션 대기 제한 시간(초, 기본: 45.0)',
+        default=180.0,
+        help='각 시나리오 액션 대기 제한 시간(초, 기본: 180.0)',
     )
     return parser.parse_args(argv)
 
