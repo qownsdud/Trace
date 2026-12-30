@@ -15,6 +15,9 @@ from time import monotonic
 
 # 신고 데이터 폴더를 비워도 계정이 남도록 그 폴더 밖에 둔다. runtime/logs는 Git에 올라가지 않는다.
 DEFAULT_PATH = Path(__file__).resolve().parents[4] / "runtime/logs/trace-ui-admin.sqlite3"
+# 회원가입에 필요한 인증코드. 저장소를 새로 받아도 유지되도록 코드에 고정했다.
+# 저장소를 볼 수 있는 사람은 누구나 알 수 있으므로 외부 접속을 열기 전에 다른 방법으로 바꿔야 한다.
+SIGNUP_CODE = "020726"
 # 화면을 계속 켜 둬도 이 시간이 지나면 다시 로그인한다(초). 근무 한 번을 넘기도록 정한 임시값이다.
 SESSION_SECONDS = 12 * 60 * 60
 
@@ -45,16 +48,23 @@ class AccountStore:
         # 이 PC의 다른 사용자가 계정 DB를 읽지 못하게 한다.
         path.chmod(0o600)
 
-    # 새 계정을 넣는다. 이미 있는 아이디면 비밀번호를 바꾼다.
+    # 새 계정을 넣는다. 이미 있는 아이디면 비밀번호를 바꾼다. 서버 PC의 명령에서만 쓴다.
     def add(self, login_id, password):
+        self.write(login_id, password, "DO UPDATE SET salt = excluded.salt, password_hash = excluded.password_hash")
+
+    # 회원가입용이다. 이미 있는 아이디는 건드리지 않고 False를 돌려준다.
+    def create(self, login_id, password):
+        return self.write(login_id, password, "DO NOTHING")
+
+    # 저장한 행이 있으면 True이다. conflict는 이 파일 안에서 정한 문장만 받는다.
+    def write(self, login_id, password, conflict):
         if not login_id or not password:
             raise ValueError("아이디와 비밀번호를 모두 입력해 주세요.")
         salt = secrets.token_bytes(16)
         with closing(sqlite3.connect(self.path)) as database, database:
-            database.execute("""
-                INSERT INTO admins VALUES (?, ?, ?, ?)
-                ON CONFLICT (login_id) DO UPDATE SET salt = excluded.salt, password_hash = excluded.password_hash
-            """, (login_id, salt, hash_password(password, salt), datetime.now(timezone.utc).isoformat()))
+            return database.execute(
+                f"INSERT INTO admins VALUES (?, ?, ?, ?) ON CONFLICT (login_id) {conflict}",
+                (login_id, salt, hash_password(password, salt), datetime.now(timezone.utc).isoformat())).rowcount > 0
 
     def remove(self, login_id):
         with closing(sqlite3.connect(self.path)) as database, database:
@@ -70,6 +80,11 @@ class AccountStore:
             row = database.execute("SELECT salt, password_hash FROM admins WHERE login_id = ?", (login_id,)).fetchone()
         salt, expected = row or (bytes(16), bytes(64))
         return hmac.compare_digest(hash_password(password, salt), expected) and row is not None
+
+
+# 회원가입 인증코드가 맞는지 확인한다.
+def check_code(code):
+    return hmac.compare_digest(code.encode(), SIGNUP_CODE.encode())
 
 
 # 로그인한 화면에 준 임시 표를 메모리에만 둔다. Gateway를 다시 켜면 모두 다시 로그인한다.

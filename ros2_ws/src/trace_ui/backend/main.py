@@ -17,7 +17,7 @@ from PIL import Image
 from pydantic import AwareDatetime, BaseModel, Field, FiniteFloat, StringConstraints
 import yaml
 
-from .accounts import AccountStore, Sessions, account_path
+from .accounts import AccountStore, Sessions, account_path, check_code
 from .route import RoutePlanner, visited_zones, zone_at
 from .contract import ARRIVED_MESSAGE, BRINGUP, COMMANDS, RETRY_QUESTION, load_zones, pose_stamped
 from .store import DESCRIPTION_LIMIT, ReportStore, describe
@@ -72,6 +72,13 @@ class ControlRequest(BaseModel):
 class LoginRequest(BaseModel):
     login_id: str = Field(max_length=50)
     password: str = Field(max_length=128)
+
+
+# 관리자 회원가입 입력이다. 비밀번호 확인은 화면에서 비교한다.
+class SignupRequest(BaseModel):
+    login_id: str = Field(min_length=1, max_length=50, pattern=r"^\S+$")
+    password: str = Field(min_length=1, max_length=128)
+    code: str = Field(max_length=50)
 
 
 # 최신 미션과 로봇별 건강 상태가 재접속에서 바로 보이도록 보관한다.
@@ -224,8 +231,18 @@ def login(request: LoginRequest):
     if accounts.check(request.login_id, request.password):
         return {"token": app.state.sessions.open()}
     if not accounts.ids():
-        raise HTTPException(401, "등록된 관리자 계정이 없습니다. 서버 PC에서 계정을 먼저 추가해 주세요.")
+        raise HTTPException(401, "등록된 관리자 계정이 없습니다. 회원가입을 먼저 해 주세요.")
     raise HTTPException(401, "아이디 또는 비밀번호가 맞지 않습니다.")
+
+
+# 인증코드가 맞을 때만 새 관리자 계정을 만든다.
+@app.post("/api/signup")
+def signup(request: SignupRequest):
+    if not check_code(request.code):
+        raise HTTPException(403, "인증코드가 맞지 않습니다.")
+    if not app.state.accounts.create(request.login_id, request.password):
+        raise HTTPException(409, "이미 사용 중인 아이디입니다.")
+    return {"login_id": request.login_id}
 
 
 # 이용객 화면과 직원 화면을 주소로 나눈다.

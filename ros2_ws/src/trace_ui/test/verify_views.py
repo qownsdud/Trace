@@ -5,8 +5,13 @@ import asyncio
 import os
 from pathlib import Path
 import shutil
+import sys
 
 from playwright.async_api import async_playwright, expect
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from backend.accounts import SIGNUP_CODE  # noqa: E402
 
 WAIT = 15000  # 상태 전환을 기다리는 최대 시간(ms)
 
@@ -67,8 +72,26 @@ async def verify(base, folder):
                     await page.reload()
                     await expect(dialog).to_be_visible()
                     await expect(page.locator("#observations tr")).to_have_count(0)
-                    await sign_in(page)
+                    # 회원가입: 비밀번호 불일치, 틀린 코드, 있는 아이디는 거절하고 성공하면 로그인으로 돌아온다.
+                    await page.get_by_role("button", name="회원가입").click()
+                    for name, confirm, code, message in (
+                            ("new-staff", "other", SIGNUP_CODE, "확인이 다릅니다"),
+                            ("new-staff", "new-pw", "000000", "인증코드가 맞지 않습니다"),
+                            ("tester", "new-pw", SIGNUP_CODE, "이미 사용 중"),
+                            ("new-staff", "new-pw", SIGNUP_CODE, "가입했습니다")):
+                        await page.get_by_label("아이디").fill(name)
+                        await page.get_by_label("비밀번호", exact=True).fill("new-pw")
+                        await page.get_by_label("비밀번호 확인").fill(confirm)
+                        await page.get_by_label("인증코드").fill(code)
+                        if code == "000000":
+                            await shot(page, "11_staff_signup")
+                        await page.get_by_role("button", name="가입하기").click()
+                        await expect(dialog).to_contain_text(message)
+                    await expect(page.get_by_label("아이디")).to_have_value("new-staff")
+                    await page.get_by_label("비밀번호").fill("new-pw")
+                    await page.get_by_role("button", name="로그인").click()
                     await expect(dialog).to_have_count(0)
+                    print("PASS 회원가입 후 새 계정으로 로그인")
                     print("PASS 로그인 팝업이 성공할 때까지 유지")
                 await expect(page.locator("#connection")).to_have_text("실시간 연결")
                 # 로봇 위치는 직원에게만 보여 준다.

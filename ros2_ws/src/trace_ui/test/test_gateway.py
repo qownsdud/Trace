@@ -12,7 +12,7 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from backend import fixture  # noqa: E402
-from backend.accounts import AccountStore  # noqa: E402
+from backend.accounts import SIGNUP_CODE, AccountStore  # noqa: E402
 from backend.main import app  # noqa: E402
 
 BODY = {"item_type": "가방", "color": "검정", "features": "흰 키링",
@@ -426,3 +426,19 @@ def test_accounts_store_no_plain_password(tmp_path):
     assert store.check("first", "changed") and not store.check("first", "secret-one")
     assert store.remove("second") and not store.check("second", "secret-two")
     assert path.stat().st_mode & 0o077 == 0
+
+
+# 인증코드가 맞고 새 아이디일 때만 가입되며, 기존 계정의 비밀번호는 바뀌지 않는다.
+def test_signup_needs_code_and_new_id(client):
+    def signup(login_id="new", password="pw", code=SIGNUP_CODE):
+        return client.post("/api/signup", json={"login_id": login_id, "password": password, "code": code}).status_code
+
+    accounts = app.state.accounts
+    assert [signup(code="000000"), signup(code=""), signup(code="가")] == [403] * 3
+    assert signup(login_id="") == signup(login_id="a b") == signup(password="") == 422
+    assert accounts.ids() == ["tester"]
+    assert signup("tester", "hacked") == 409 and accounts.check("tester", "test-pw")
+    assert signup() == 200 and accounts.check("new", "pw")
+    # 서버를 다시 켜도 계정이 남는다.
+    with TestClient(app) as again:
+        assert again.post("/api/login", json={"login_id": "new", "password": "pw"}).status_code == 200

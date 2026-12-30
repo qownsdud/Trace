@@ -5,7 +5,9 @@
 .login p {margin: 0; color: #5a6a84; font-size: 14px}
 .login label {display: block; margin: 14px 0 5px; font-weight: bold; font-size: 14px}
 .login input {width: 100%; box-sizing: border-box; padding: 11px 12px; border: 1px solid #cfd8e6; border-radius: 10px; font: inherit}
-.login .login-error {min-height: 22px; margin-top: 10px; color: #a12f22}
+.login .login-message {min-height: 22px; margin-top: 10px; color: #a12f22}
+.login .login-message[data-ok=true] {color: #14694a}
 .login button {width: 100%; margin-top: 6px; padding: 12px; border: 0; border-radius: 10px; background: #205af3; color: white; font: bold 16px Arial, "Noto Sans KR", sans-serif; cursor: pointer}
+.login .switch-form {border: 1px solid #cfd8e6; background: white; color: #16243c}
 .login button:disabled {opacity: .5}
 .login a {display: block; margin-top: 14px; color: #465775; font-size: 14px; text-align: center}

@@ -27,7 +27,7 @@ cd ros2_ws/src/trace_ui
 
 ## 관리자 계정
 
-직원 화면은 열거나 새로고침할 때마다 로그인해야 합니다. 계정은 PC마다 아래 명령으로 추가합니다. 비밀번호는 입력해도 화면에 보이지 않습니다.
+직원 화면은 열거나 새로고침할 때마다 로그인해야 합니다. 계정은 로그인 팝업의 `회원가입`에서 인증코드를 넣어 만들거나, 서버 PC에서 아래 명령으로 추가합니다. 명령에서 비밀번호는 입력해도 화면에 보이지 않습니다.
 
 ```bash
 python3 -m backend.accounts add 아이디     # 추가, 이미 있으면 비밀번호 변경
@@ -36,6 +36,7 @@ python3 -m backend.accounts remove 아이디
 ```
 
 - 계정 DB는 `runtime/logs/trace-ui-admin.sqlite3`이며 Git에 올라가지 않습니다. 위치는 `TRACE_ADMIN_DB`로 바꿀 수 있습니다. 비밀번호는 scrypt 해시로 저장합니다.
+- 회원가입 인증코드는 `backend/accounts.py`의 `SIGNUP_CODE`에 고정되어 있습니다. 저장소를 볼 수 있으면 누구나 알 수 있으므로 외부 접속을 열기 전에 바꿔야 합니다. 이미 있는 아이디로는 가입할 수 없습니다.
 - 로그인하면 받는 임시 표는 화면의 메모리에만 있고 12시간 뒤 만료됩니다. Gateway를 다시 켜도 다시 로그인합니다.
 - 로그인하지 않으면 신고·관측·미해결 조회와 직원 제어는 `401`이고, WebSocket에는 로봇 위치·역할, 장애, 탐색 순서가 오지 않습니다. 이용객은 다시 찾기, 도착, 미발견 질문에 대한 답만 제어 주소로 보낼 수 있습니다.
 - HTTPS와 비밀번호 반복 시도 제한이 없습니다. 다른 기기의 접속을 열기 전에 추가해야 합니다.
@@ -83,6 +84,7 @@ python3 -m backend.accounts remove 아이디
 | `POST /api/missions/{id}/departure` | 출발 확인 | `/ui/confirm_departure` |
 | `POST /api/missions/{id}/control` | 재개·중단·종료 | `/ui/control_mission` |
 | `POST /api/login` | 직원 로그인 | 관리자 계정 DB |
+| `POST /api/signup` | 인증코드로 직원 가입 | 관리자 계정 DB |
 | `GET /api/reports` | 신고 조회 (직원) | Gateway 신고 DB |
 | `GET /api/observations?words=&zone_id=` | 순찰 관측 조회 (직원) | [`trace_storage`](../trace_storage/README.md) 읽기 전용 |
 | `GET /api/unresolved` | 미해결 요청 조회 (직원) | `trace_storage` 읽기 전용 |
