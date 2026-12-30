@@ -11,6 +11,13 @@
 ```text
 Trace/
 ├── docs/                                # V-모델 기준 문서 (01~04)
+├── experiments/                         # 시험 기준, 기록 도구, 실험 결과 (모든 파트)
+│   ├── README.md
+│   ├── traceability.md                  # 요구사항·시험 추적표
+│   ├── criteria/                        # 파트별 시험 기준
+│   ├── templates/                       # 기록 양식
+│   ├── tools/                           # create_experiment.py, record_run.py
+│   └── <실험명>/<실행ID>/               # 실험 결과
 ├── runtime/                             # Git ignore 대상 (런타임 생성물)
 │   ├── snapshots/{mission_id}/          # 선택적 보조 보관용 후보 BBox JPEG 이미지
 │   └── logs/                            # 시연·실험·오류 로그
@@ -38,7 +45,8 @@ Trace/
         │   ├── maps/                    # 공통 SLAM 맵 (map.yaml, map.pgm)
         │   ├── config/
         │   │   ├── zones.yaml           # 구역·웨이포인트·안전 도착점·대기 지점·도킹 전 위치
-        │   │   ├── nav2.yaml            # Nav2·Costmap·DWB·Collision Monitor 설정
+        │   │   ├── nav2.yaml            # Nav2·Costmap·RPP·Collision Monitor 설정
+        │   │   ├── replan_2hz_smooth.xml # Nav2 행동 트리
         │   │   └── trace_params.yaml    # 전체 노드 파라미터 단일 원본
         │   └── launch/
         │       ├── robots_bringup.launch.py
@@ -46,7 +54,11 @@ Trace/
         ├── trace_navigation/            # [파트 1] MOD-04 Nav2 래핑 액션 서버 (PC A·PC B 분산 실행)
         │   ├── trace_navigation/
         │   │   ├── nav_client_wrapper.py
-        │   │   └── navigation_node.py
+        │   │   ├── navigation_node.py
+        │   │   ├── part1_integration_runner.py # 파트 1 통합 시험 도구
+        │   │   ├── path_validator.py
+        │   │   ├── pose_bridge.py
+        │   │   └── route_executor.py
         │   └── test/
         ├── trace_perception/            # [파트 2] MOD-03 탐지·필터·가림 감시
         │   ├── weights/                 # Git LFS 또는 외부 경로 지정
@@ -70,6 +82,13 @@ Trace/
         │   ├── trace_monitor/
         │   │   ├── health_evaluator.py
         │   │   └── health_monitor_node.py
+        │   └── test/
+        ├── trace_fakes/                 # [파트 3] 시험용 가짜 주행·비전 노드
+        │   ├── resource/                # 시험용 그림
+        │   ├── trace_fakes/
+        │   │   ├── common.py
+        │   │   ├── fake_navigation_node.py
+        │   │   └── fake_perception_node.py
         │   └── test/
         └── trace_ui/                    # [파트 3] MOD-01 backend · frontend
             ├── backend/

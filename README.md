@@ -31,7 +31,9 @@
 | --- | :---: | --- | --- |
 | **파트 1. 플랫폼·맵핑·주행** | 3명 | `trace_navigation/`, `trace_bringup/maps/`, `trace_bringup/config/zones.yaml`, `robots_bringup.launch.py` | `/robot{1,2}/trace_navigation_node` (`MOD-04`, PC A·PC B 분산) |
 | **파트 2. 비전·필터링·파인튜닝** | 3명 | `trace_perception/` | `/trace_perception_node` (`MOD-03`) |
-| **파트 3. 코디네이터·안전 감시·UI·통합** | 3명 | `trace_coordinator/`, `trace_monitor/`, `trace_ui/`, `trace_interfaces/`, `central_system.launch.py`, `trace_params.yaml` | `/trace_coordinator_node` (`MOD-02`), `/trace_health_monitor_node` (`MOD-05`), `/trace_gateway_node`·`UserView`·`StaffView` (`MOD-01`) |
+| **파트 3. 코디네이터·안전 감시·UI·통합** | 3명 | `trace_coordinator/`, `trace_monitor/`, `trace_ui/`, `trace_interfaces/`, `trace_fakes/`, `central_system.launch.py`, `trace_params.yaml` | `/trace_coordinator_node` (`MOD-02`), `/trace_health_monitor_node` (`MOD-05`), `/trace_gateway_node`·`UserView`·`StaffView` (`MOD-01`) |
+
+`experiments/`는 모든 파트가 함께 쓰며, 각자 자기 실험 폴더만 수정합니다.
 
 > **실행 위치 구분:** 관제 PC(Central PC)는 중앙 4개 노드(`/trace_gateway_node`, `/trace_coordinator_node`, `/trace_perception_node`, `/trace_health_monitor_node`)와 `trace_bringup` 공용 브링업을 실행합니다. 파트 1 주행 노드(`/robot1/trace_navigation_node`, `/robot2/trace_navigation_node`)와 각 로봇 AMCL·Nav2 스택은 PC A(`/robot1`)와 PC B(`/robot2`)에 대칭 분산 배치합니다.
 
@@ -45,7 +47,7 @@
 4. **거절 좌표(`rejected_points`):** `/trace_coordinator_node` 단독 보유 → `SetPerceptionMode.srv` 호출 시마다 전달
 5. **후보 이미지 / 승인 상태:** 비전 노드가 6중 검증 통과 후보의 가장 선명한 JPEG 1장을 `DetectionEvent.msg` (`CompressedImage`)로 전송; 승인 상태는 Coordinator 단독 전이
 6. **실시간 위치:** `TF(map -> base_link)`(AMCL 보정 + 실시간 Odom 결합) 기반 `/robot{1,2}/robot_pose` (`RobotPose.msg`, 10~20Hz)
-7. **건전성·비전 상태:** `/trace_health_monitor_node` → `/system/health_status` (`SystemHealth.msg`), 비전 생존 감시 `/robot{1,2}/perception/status` (`PerceptionStatus.msg`, 1Hz)
+7. **건전성·비전 상태:** `/trace_health_monitor_node` → `/system/health_status` (`SystemHealth.msg`), 비전 생존 감시 `/robot{1,2}/perception/status` (`PerceptionStatus.msg`, 1Hz). Monitor는 선택 기능이며, 없을 때는 `/trace_coordinator_node`가 `RobotPose`와 `PerceptionStatus`를 직접 받아 판단
 
 ---
 
@@ -54,6 +56,7 @@
 ```text
 Trace/
 ├── docs/                                # V-모델 기준 설계 문서 (01~04)
+├── experiments/                         # 시험 기준, 기록 도구, 실험 결과 (모든 파트)
 ├── runtime/                             # 런타임 생성물 (Git ignore)
 │   ├── snapshots/                       # 후보 BBox JPEG 이미지
 │   └── logs/                            # 시연·실험·오류 로그
@@ -64,7 +67,18 @@ Trace/
     ├── trace_perception/                # YOLOE-26n/26s·6중 검증·가림 감시 (파트 2)
     ├── trace_coordinator/               # 미션/로봇 FSM 단일 SSOT (파트 3)
     ├── trace_monitor/                   # 건전성·타임아웃 감시 (파트 3)
+    ├── trace_fakes/                     # 시험용 가짜 주행·비전 노드 (파트 3)
     └── trace_ui/                        # backend · frontend (파트 3)
 ```
 
-> **현재 상태:** 설계 기준선 및 폴더구조·설정 템플릿만 등록되어 있습니다. 각 파트 기술 조사 확정 후 소스코드 구현을 진행합니다.
+## 현재 상태
+
+- **main에 있는 것:** 주행 노드, 로봇·관제 launch, 가짜 주행·비전 노드, 시험 기준과 기록 도구
+- **아직 없는 것:** 관제 노드, 비전 노드, 웹(PR #15 작업 중), Monitor(선택 기능)
+- **구현과 시험의 자세한 상태:** [요구사항·시험 추적표](./experiments/traceability.md)
+
+빌드와 실행 방법은 각 README에 있습니다.
+
+- [trace_bringup](./ros2_ws/src/trace_bringup/README.md): 관제 PC launch
+- [trace_navigation](./ros2_ws/src/trace_navigation/README.md): 로봇 launch와 주행 노드
+- [trace_fakes](./ros2_ws/src/trace_fakes/README.md): 로봇 없이 시험하기
