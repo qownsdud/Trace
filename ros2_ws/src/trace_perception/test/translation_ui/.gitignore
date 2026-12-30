@@ -1,8 +1,0 @@
-.venv/
-__pycache__/
-fixed_tokenizer/
-*.pyc
-*.pt
-*.bin
-*.safetensors
-*.bak
