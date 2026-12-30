@@ -18,8 +18,8 @@
 | --- | --- | --- | --- |
 | BR | [docs/01_business_requirements.md](./docs/01_business_requirements.md) | 적용 범위, 이해관계자·보안 경계, `BR-01`~`BR-07`, 운용 시나리오, 배경 근거·가설 | `AT-01` ~ `AT-07` |
 | SR | [docs/02_system_requirements.md](./docs/02_system_requirements.md) | `SR-01`~`SR-09`, `SR-NFR-01`~`SR-NFR-05`, `YOLOE-26n/26s` 탐지 및 파인튜닝 전략, RTM | `ST-01` ~ `ST-09`, `ST-NFR-01` ~ `ST-NFR-05` |
-| HLD | [docs/03_high_level_design.md](./docs/03_high_level_design.md) | `ADR-01`~`ADR-05`, 중앙·분산 노드 구조, **SSOT 7대 원칙**, 시퀀스도, 통신 인터페이스(`trace_interfaces` 15종)·REST/WS API | `IT-01` ~ `IT-08` |
-| DD | [docs/04_detailed_design.md](./docs/04_detailed_design.md) | 전체 폴더구조, `trace_interfaces` IDL 15종, 코드·데이터 흐름(`Phase 0`~`4`), FSM, 의사코드, `trace_params.yaml` | `UT-01` ~ `UT-10` |
+| HLD | [docs/03_high_level_design.md](./docs/03_high_level_design.md) | `ADR-01`~`ADR-05`, 중앙·분산 노드 구조, **SSOT 7대 원칙**, 시퀀스도, 통신 인터페이스(`trace_interfaces` 14종)·REST/WS API | `IT-01` ~ `IT-08` |
+| DD | [docs/04_detailed_design.md](./docs/04_detailed_design.md) | 전체 폴더구조, `trace_interfaces` IDL 14종, 코드·데이터 흐름(`Phase 0`~`4`), FSM, 의사코드, `trace_params.yaml` | `UT-01` ~ `UT-10` |
 
 ---
 
@@ -58,7 +58,7 @@ Trace/
 │   ├── snapshots/                       # 후보 BBox JPEG 이미지
 │   └── logs/                            # 시연·실험·오류 로그
 └── ros2_ws/src/
-    ├── trace_interfaces/                # msg / srv / action 공통 계약 (15종)
+    ├── trace_interfaces/                # msg / srv / action 공통 계약 (14종)
     ├── trace_bringup/                   # maps, config(SSOT YAML), launch
     ├── trace_navigation/                # Nav2·Costmap 래핑 액션 서버 (파트 1)
     ├── trace_perception/                # YOLOE-26n/26s·6중 검증·가림 감시 (파트 2)

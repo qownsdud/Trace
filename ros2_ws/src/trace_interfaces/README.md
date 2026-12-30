@@ -1,10 +1,10 @@
 # `trace_interfaces`
 
 - **담당 파트:** 파트 3 (공통 계약, PR 리뷰·머지 관리)
-- **역할:** TRACE 노드 간 ROS 2 커스텀 `msg` / `srv` / `action` 단일 원본 계약 정의 (**15종**)
+- **역할:** TRACE 노드 간 ROS 2 커스텀 `msg` / `srv` / `action` 단일 원본 계약 정의 (**14종**)
 - **탐지 모델 기준:** `YOLOE-26n / 26s` (+ 조건부 `YOLO26s`) + OPUS-MT 한→영 검색어 변환
 
-## 인터페이스 목록 (총 15종)
+## 인터페이스 목록 (총 14종)
 
 | 구분 | 파일명 | 토픽 / 서비스 / 액션 이름 | 권장 QoS | 비고 |
 | :--- | :--- | :--- | :--- | :--- |
@@ -22,7 +22,6 @@
 | `srv` | `NavControl.srv` | `/robot{1,2}/nav_control` | 기본 Service QoS (`RELIABLE`) | 관제 → 주행 정지(`PAUSE/RESUME/STOP`) |
 | `srv` | `ValidatePath.srv` | `/navigation/validate_path` | 기본 Service QoS (`RELIABLE`) | 사용자 선택 경로 유효 검증 |
 | `action` | `ExecuteRoute.action` | `/robot{1,2}/execute_route` | 기본 Action QoS (`RELIABLE`) | 순찰·분할탐색·GUIDE 안내·도크 복귀(`TASK_RETURN_DOCK=5` 확정) |
-| `action` | `SearchDb.action` | `/perception/search_db` | 기본 Action QoS (`RELIABLE`) | *(미사용 전환: 관제 로컬 SQLite 직접 조회로 대체, 호환 유지)* |
 
 ## 기존 문서(`docs/04`) 대비 이름 대응표
 

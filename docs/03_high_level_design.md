@@ -15,7 +15,7 @@
 | `ADR-02` | **비전 추론 중앙 PC 오프로딩:** 객체 탐지 추론을 로봇 보드가 아닌 중앙 PC(노트북/워크스테이션)에서 수행한다. | 사전 학습 대형 모델(1안) 실행 자원을 확보하기 위함. 무선 네트워크의 압축 영상 전송 대역폭과 지연은 실장비 PoC로 검증한다(`SR-NFR-01`). |
 | `ADR-03` | **`Detector Adapter` 추상 경계 도입:** `Perception Service` 내부에 어댑터 계층을 두고 앞단에 **OPUS-MT 한→영 검색어 변환기(단어표 병용)**를 배치한다. 기준 모델은 **`YOLOE-26n / 26s`**로 확정하며, 2m 거리 탐지 목표(80%) 미달 시 도메인 조건부 파인튜닝 체크포인트를 동일 인터페이스로 교체한다. | 추론 가중치나 백엔드를 교체하더라도 상위 코디네이터·UI·내비게이션 계약을 변경하지 않도록 격리한다. |
 | `ADR-04` | **직원 승인 게이트 확장성 확보:** 교육장 모형 시연에서는 이용객 `맞아요` 확인 후 역할 전환으로 바로 진입하되, 실제 공항 확장 시 확인과 역할 전환 사이에 직원 승인 게이트(`require_staff_approval`)를 켤 수 있는 흐름으로 설계한다. | 실제 공항에서는 방치 가방 보안 확인 및 이동 허가가 이용객 화면 확인보다 우선한다는 운영 제약을 구조적으로 반영한다. |
-| `ADR-05` | **파트 간 프로세스 격리 및 코디네이터 단일 SSOT 구조:** 주행(`trace_navigation`), 비전(`trace_perception`), 코디네이터(`trace_coordinator`), 건전성 감시(`trace_monitor`), 웹 게이트웨이(`trace_ui/backend`)를 독립 ROS 2 노드로 분리한다. 관제 PC(Central PC)에는 중앙 4개 노드 및 공용 `trace_bringup`만 실행하고, 주행 노드(`/robot{1,2}/trace_navigation_node`)는 파트 1 PC A·PC B에 대칭 분산 배치하되 `trace_interfaces` 15종 계약은 동일하게 유지한다. 런타임 미션 상태는 오직 `/trace_coordinator_node`만 갱신(Single Writer)한다. | 3개 파트가 CLI/Mock 기반으로 서로 블로킹 없이 개발·단위 테스트할 수 있게 하고, 관제 PC와 파트 1 주행 PC 간 책임을 분리하며 다중 노드 간 상태 불일치를 구조적으로 차단한다. |
+| `ADR-05` | **파트 간 프로세스 격리 및 코디네이터 단일 SSOT 구조:** 주행(`trace_navigation`), 비전(`trace_perception`), 코디네이터(`trace_coordinator`), 건전성 감시(`trace_monitor`), 웹 게이트웨이(`trace_ui/backend`)를 독립 ROS 2 노드로 분리한다. 관제 PC(Central PC)에는 중앙 4개 노드 및 공용 `trace_bringup`만 실행하고, 주행 노드(`/robot{1,2}/trace_navigation_node`)는 파트 1 PC A·PC B에 대칭 분산 배치하되 `trace_interfaces` 14종 계약은 동일하게 유지한다. 런타임 미션 상태는 오직 `/trace_coordinator_node`만 갱신(Single Writer)한다. | 3개 파트가 CLI/Mock 기반으로 서로 블로킹 없이 개발·단위 테스트할 수 있게 하고, 관제 PC와 파트 1 주행 PC 간 책임을 분리하며 다중 노드 간 상태 불일치를 구조적으로 차단한다. |
 
 ---
 
@@ -260,7 +260,7 @@ sequenceDiagram
 
 ## 6. 통신 인터페이스 명세 (ICD: `IF-01` ~ `IF-08` & REST/WS API)
 
-문서에 표기된 `/robot{1,2}/camera/rgb/compressed`, `/robot{1,2}/camera/depth`는 논리 토픽명이며, 실물 TB4 OAK-D 실제 토픽명(`ros2 topic list` 확인값) 등 로봇 벤더·버전 의존 이름은 `trace_params.yaml`의 `camera_rgb_topic_template` / `camera_depth_topic_template` 파라미터로 주입해 매핑한다. 커스텀 IDL의 상세 필드 정의는 [04_detailed_design.md](./04_detailed_design.md#2-ros-2-커스텀-인터페이스-상세-스키마-trace_interfaces--15종)를 단일 원본으로 삼는다.
+문서에 표기된 `/robot{1,2}/camera/rgb/compressed`, `/robot{1,2}/camera/depth`는 논리 토픽명이며, 실물 TB4 OAK-D 실제 토픽명(`ros2 topic list` 확인값) 등 로봇 벤더·버전 의존 이름은 `trace_params.yaml`의 `camera_rgb_topic_template` / `camera_depth_topic_template` 파라미터로 주입해 매핑한다. 커스텀 IDL의 상세 필드 정의는 [04_detailed_design.md](./04_detailed_design.md#2-ros-2-커스텀-인터페이스-상세-스키마-trace_interfaces--14종)를 단일 원본으로 삼는다.
 
 ### 6-1. 모듈 간 통합 인터페이스 및 QoS
 
@@ -270,7 +270,7 @@ sequenceDiagram
 | `IF-02` | UI ↔ Gateway ↔ Coordinator | `/ui/confirm_candidate` (`ConfirmCandidate.srv`), `/ui/confirm_departure` (`ConfirmDeparture.srv`), `/ui/control_mission` (`ControlMission.srv`) | Service 기본 (`RELIABLE`) | UI → Coord | `SR-05`, `SR-06`, `SR-07`, `SR-09` | `IT-02`: `REJECT` 시 거절 목록 전달·탐색 재개, `ACCEPT` 시 역할 전환, 출발 확인 및 직원 재개/중단/종료 제어 확인 |
 | `IF-03` | Robot Camera ↔ Perception | `/robot{1,2}/camera/rgb/compressed` (`CompressedImage`), `/robot{1,2}/camera/depth` (전방 RGB-D 2~3fps) | `BEST_EFFORT` (`SensorData`), `KEEP_LAST(1)` | Robot → Percep | `SR-04`, `SR-08`, `SR-NFR-01` | `IT-03`: 두 로봇의 전방 압축 RGB-D 영상이 중앙 PC에서 타임스탬프와 함께 정상 디코딩·정렬되는지 확인 |
 | `IF-04` | Perception ↔ Coordinator / Monitor | `/robot{1,2}/perception/detections` (`DetectionEvent.msg`), `/robot{1,2}/perception/guard_alert` (`GuardAlert.msg`), `/robot{1,2}/perception/status` (`PerceptionStatus.msg`, 1Hz) | `RELIABLE`, `KEEP_LAST(10)` (status: `KEEP_LAST(5)`) | Percep → Coord / Mon | `SR-04`, `SR-05`, `SR-08` | `IT-04`: 6중 검증 통과 후보 수신 시 양쪽 로봇 `PAUSE`, JPEG 팝업 표시, 5초 미확인 경보(초기 기준, 실장비 검증 후 확정), 1Hz 추론 감시 확인 |
-| `IF-05` | Coordinator ↔ Perception | `/robot{1,2}/set_perception_mode` (`SetPerceptionMode.srv`) *(과거 순찰 DB 조회는 관제 로컬 SQLite 직접 조회로 전환; `SearchDb.action` 미사용)* | Service 기본 (`RELIABLE`) | Coord ↔ Percep | `SR-04`, `SR-05`, `SR-06`, `SR-08` | `IT-05`: 비전 모드 전환, `rejected_points`·`active_zones` 동기화 확인 |
+| `IF-05` | Coordinator ↔ Perception | `/robot{1,2}/set_perception_mode` (`SetPerceptionMode.srv`) *(과거 순찰 DB 조회는 관제 로컬 SQLite 직접 조회)* | Service 기본 (`RELIABLE`) | Coord ↔ Percep | `SR-04`, `SR-05`, `SR-06`, `SR-08` | `IT-05`: 비전 모드 전환, `rejected_points`·`active_zones` 동기화 확인 |
 | `IF-06` | Coordinator ↔ Navigation ↔ Nav2 | `/robot{1,2}/execute_route` (`ExecuteRoute.action`), `/robot{1,2}/nav_control` (`NavControl.srv`), `/navigation/validate_path` (`ValidatePath.srv`) | Action/Service 기본 (`RELIABLE`) | Coord ↔ Nav ↔ Nav2 | `SR-03`, `SR-06`, `SR-07`, `SR-NFR-04` | `IT-06`: 분할 탐색·`verified_zones`/`unverified_zones` 반환, `PAUSE`/`RESUME`/`STOP`, GUIDE 안전 지점(1~1.5m) 안내 확인 |
 | `IF-07` | Localization/Nav ↔ Coord / Percep / Monitor | `/robot{1,2}/robot_pose` (`RobotPose.msg`, `TF map->base_link` 10~20Hz) | `BEST_EFFORT`, `KEEP_LAST(5)` | Nav (PC A/B) → 관제 PC 노드 | `SR-02`, `SR-NFR-05` | `IT-07`: 정지·주행 중 모두 공통 `map` 프레임에서 두 로봇 위치와 공분산이 끊김 없이 수신되는지 확인 |
 | `IF-08` | Health Monitor ↔ Coordinator / Gateway | `/system/health_status` (`SystemHealth.msg`) | `RELIABLE`, `TRANSIENT_LOCAL` | Mon → Coord / GW | `SR-09`, `SR-NFR-04`, `SR-NFR-05` | `IT-08`: 통신·위치·카메라·AI 단절 시 `severity`/`error_code` 전파 및 안전 정지·UI 경고 확인 |

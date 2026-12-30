@@ -16,7 +16,7 @@ Trace/
 │   └── logs/                            # 시연·실험·오류 로그
 └── ros2_ws/
     └── src/
-        ├── trace_interfaces/            # [공통 계약] msg / srv / action (15종)
+        ├── trace_interfaces/            # [공통 계약] msg / srv / action (14종)
         │   ├── msg/
         │   │   ├── RobotPose.msg
         │   │   ├── DetectionEvent.msg
@@ -33,8 +33,7 @@ Trace/
         │   │   ├── NavControl.srv
         │   │   └── ValidatePath.srv
         │   └── action/
-        │       ├── ExecuteRoute.action
-        │       └── SearchDb.action
+        │       └── ExecuteRoute.action
         ├── trace_bringup/               # [SSOT 설정 & 런치 — 공용 브링업 관제 PC 실행]
         │   ├── maps/                    # 공통 SLAM 맵 (map.yaml, map.pgm)
         │   ├── config/
@@ -90,14 +89,14 @@ Trace/
 | 파트 (인원) | 쓰기 권한 패키지 | 공통 변경 협의 대상 | 담당자 기술 자율 영역 |
 | --- | --- | --- | --- |
 | 파트 1 (3명) | `trace_navigation/`, `trace_bringup/maps/`, `trace_bringup/config/zones.yaml`, `robots_bringup.launch.py` | `ExecuteRoute.action`, `NavControl.srv`, `ValidatePath.srv`, `RobotPose.msg`, `trace_params.yaml` | DDS 설정(Discovery Server 등), SLAM/AMCL/Nav2 파라미터, `local_costmap` 복구 플러그인 |
-| 파트 2 (3명) | `trace_perception/` | `DetectionEvent.msg`, `GuardAlert.msg`, `PerceptionStatus.msg`, `SetPerceptionMode.srv`, `SearchDb.action`, `trace_params.yaml` | OPUS-MT 한→영 변환, `YOLOE-26n/26s` 추론 및 조건부 파인튜닝, 6중 후보 검증, Depth 3D 역투영 방식 |
+| 파트 2 (3명) | `trace_perception/` | `DetectionEvent.msg`, `GuardAlert.msg`, `PerceptionStatus.msg`, `SetPerceptionMode.srv`, `trace_params.yaml` | OPUS-MT 한→영 변환, `YOLOE-26n/26s` 추론 및 조건부 파인튜닝, 6중 후보 검증, Depth 3D 역투영 방식 |
 | 파트 3 (3명) | `trace_coordinator/`, `trace_monitor/`, `trace_ui/`, `trace_interfaces/`, `trace_bringup/launch/central_system.launch.py`, `trace_bringup/config/trace_params.yaml` | 전체 IDL 변경 PR 리뷰·머지 관리 | 웹 백엔드·프론트엔드 프레임워크(FastAPI/React 등), FSM 내부 구조, UI 디자인 시스템, 로그 저장 포맷 |
 
-> **실행 위치 원칙:** 공용 `trace_bringup` 런치/노드와 중앙 4개 노드(`gateway`, `coordinator`, `perception`, `health_monitor`)는 **관제 PC(Central PC)**에서 실행한다. 파트 1의 `/robot1/trace_navigation_node`(+ `/robot1` AMCL·Nav2)는 **PC A**, `/robot2/trace_navigation_node`(+ `/robot2` AMCL·Nav2)는 **PC B**에서 대칭 분산 실행하며, `trace_interfaces` 15종 계약은 변경하지 않는다.
+> **실행 위치 원칙:** 공용 `trace_bringup` 런치/노드와 중앙 4개 노드(`gateway`, `coordinator`, `perception`, `health_monitor`)는 **관제 PC(Central PC)**에서 실행한다. 파트 1의 `/robot1/trace_navigation_node`(+ `/robot1` AMCL·Nav2)는 **PC A**, `/robot2/trace_navigation_node`(+ `/robot2` AMCL·Nav2)는 **PC B**에서 대칭 분산 실행하며, `trace_interfaces` 14종 계약은 변경하지 않는다.
 
 ---
 
-## 2. ROS 2 커스텀 인터페이스 상세 스키마 (`trace_interfaces` — 15종)
+## 2. ROS 2 커스텀 인터페이스 상세 스키마 (`trace_interfaces` — 14종)
 
 표준 ROS 2 IDL 유효 타입만 사용하며, 실제 원본 파일은 `ros2_ws/src/trace_interfaces/{msg,srv,action}/` 및 [trace_interfaces/README.md](../ros2_ws/src/trace_interfaces/README.md) 와 1:1 일치한다.
 
@@ -120,10 +119,10 @@ Trace/
 - **`NavControl.srv`** (`/robot{1,2}/nav_control`): 관제 → 주행 정지 제어 일원화(`CMD_PAUSE=0`, `CMD_RESUME=1`, `CMD_STOP=2`)
 - **`ValidatePath.srv`** (`/navigation/validate_path`): 사용자 선택 좌표 `raw_points` → Costmap 유효 `valid_waypoints` 변환
 
-### 2-3. Actions (`action/` — 2종)
+### 2-3. Actions (`action/` — 1종)
 
 - **`ExecuteRoute.action`** (`/robot{1,2}/execute_route`): Goal(`TASK_PATROL=0 / TASK_SEARCH=1 / TASK_SPOT_VERIFY=2 / TASK_GUIDE_PICKUP=3 / TASK_GUIDE_ESCORT=4 / TASK_RETURN_DOCK=5(도크 복귀 확정)`, `waypoints`, `zone_ids`) → Result(`STATUS_COMPLETED/CANCELED/BLOCKED/FAILED`, `verified_zones`, `unverified_zones`) + Feedback(`progress`)
-- **`SearchDb.action`** (`/perception/search_db`): *(미사용 전환 — 과거 순찰 기록 `observations` 및 `found_items` 조회는 비전 호출 대신 관제 노드가 로컬 SQLite DB를 직접 `SELECT` 조회한다)*
+  *(참고: 과거 순찰 기록 `observations` 및 `found_items` 조회는 관제 노드가 로컬 SQLite DB를 직접 `SELECT` 조회하므로 별도 DB 조회 Action을 두지 않는다)*
 
 ---
 
