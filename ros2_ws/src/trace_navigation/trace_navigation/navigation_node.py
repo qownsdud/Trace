@@ -88,7 +88,7 @@ class TraceNavigationNode(Node):
         self.declare_parameter('stop_confirm_timeout_sec', 1.5)
         self.declare_parameter('verify_odom_stop', True)
         self.declare_parameter('waypoint_dwell_sec', 2.0)
-        self.declare_parameter('enable_waypoint_scan', False)
+        self.declare_parameter('enable_waypoint_scan', True)  # 웨이포인트 도착 시 기본 360도 회전 스캔 활성화
         self.declare_parameter('scan_yaw_steps', 4)
         self.declare_parameter('scan_step_dwell_sec', 2.0)
         self.declare_parameter('spin_time_allowance_sec', 10.0)
