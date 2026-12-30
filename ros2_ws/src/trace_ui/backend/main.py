@@ -17,6 +17,7 @@ from PIL import Image
 from pydantic import AwareDatetime, BaseModel, Field, FiniteFloat, StringConstraints
 import yaml
 
+from .route import RoutePlanner, visited_zones, zone_at
 from .contract import ARRIVED_MESSAGE, BRINGUP, COMMANDS, RETRY_QUESTION, load_zones, pose_stamped
 from .store import DESCRIPTION_LIMIT, ReportStore, describe
 
@@ -72,6 +73,7 @@ class Snapshots:
         self.folder = folder
         self.mode = mode
         self.mission = None
+        self.route = None   # 마지막으로 관제에 보낸 탐색 순서
         self.health = {}
         self.subscribers = set()
 
@@ -119,7 +121,10 @@ class Snapshots:
 
     # 두 브리지 모드가 공통으로 쓰는 WebSocket 응답이다.
     def payload(self):
-        return {"type": "status", "transport": self.mode, "mission": self.mission, "health": self.health}
+        # 순서는 그 미션이 진행 중일 때만 보낸다.
+        current = self.route and self.mission and self.route["mission_id"] == self.mission["mission_id"]
+        return {"type": "status", "transport": self.mode, "mission": self.mission, "health": self.health,
+                "route": self.route if current else None}
 
 
 # 설정으로 Mock 또는 ROS DDS 브리지를 고르고 앱이 종료될 때 정리한다.
@@ -132,8 +137,9 @@ async def lifespan(app):
     # 관측·미해결 DB는 관제가 쓰고 Gateway는 읽기만 한다.
     patrol_path = Path(os.environ.get("TRACE_PATROL_DB", str(data_dir / "patrol.sqlite3")))
     app.state.patrol = PatrolStore(patrol_path, read_only=True)
-    app.state.zones = load_zones()
+    app.state.zones = load_zones(provisional=mode == "mock")
     app.state.status = Snapshots(data_dir / "snapshots", mode)
+    app.state.status.route = app.state.reports.last_route()
 
     # 브라우저에는 PGM 대신 PNG와 좌표 변환용 메타데이터를 제공한다.
     maps = BRINGUP / "maps"
@@ -142,6 +148,7 @@ async def lifespan(app):
         output = io.BytesIO()
         image.save(output, "PNG")
         app.state.image = output.getvalue()
+        app.state.planner = RoutePlanner(app.state.zones["zones"], image, metadata)
         app.state.map = {"width": image.width, "height": image.height, "origin": metadata["origin"],
                          "resolution": metadata["resolution"], "frame_id": app.state.zones["map_frame"],
                          "image_url": "/map.png"}
@@ -244,10 +251,19 @@ async def submit(request: MissionRequest):
     # 저장할 때 설명이 잘리면 다시 조회한 값이 입력과 달라지므로 먼저 알린다.
     if len(describe(request.item_type, request.color, request.features)) > DESCRIPTION_LIMIT:
         raise HTTPException(422, f"종류, 색상, 특징을 합쳐 {DESCRIPTION_LIMIT}자 이내로 적어 주세요.")
-    places = [zone_names[name] for name in request.selected_zones]
+    # 누른 좌표를 구역으로 바꾼다. 고객 화면은 방문한 순서대로 selected_zones를 보낸다.
+    zones = app.state.zones["zones"]
+    points = [(point.x, point.y) for point in request.selected_points]
+    if any(zone_at(zones, *point) is None for point in points):
+        raise HTTPException(422, "탐색 구역 밖의 지점이 있습니다. 지도 안쪽을 다시 눌러 주세요.")
+    visited = visited_zones(zones, request.selected_zones, points)
+    route = app.state.planner.plan(visited)
+    places = [zone_names[name] for name in visited]
     report = app.state.reports.save(request.item_type, request.color, request.features,
-                                    ", ".join(places) or "지도 선택 경로", request.lost_at)
+                                    ", ".join(places), request.lost_at)
     values = request.model_dump(exclude={"user_wait_zone_id", "lost_at"})
+    # 배열 순서가 곧 탐색 순서다. 관제는 이 순서로 ExecuteRoute의 waypoints와 zone_ids를 만든다.
+    values["selected_zones"] = route["sequence"]
     values["user_wait_pose"] = pose_stamped(wait[request.user_wait_zone_id])
     try:
         result = await service("submit", values)
@@ -255,6 +271,10 @@ async def submit(request: MissionRequest):
         return JSONResponse(status_code=error.status_code, content={**report, "detail": error.detail})
     if result["accepted"]:
         app.state.reports.link(report["report_id"], result["mission_id"])
+        route["mission_id"] = result["mission_id"]
+        app.state.reports.save_route(route)
+        app.state.status.route = route
+        app.state.status.notify()
     return {**report, **result}
 
 

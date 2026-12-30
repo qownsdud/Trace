@@ -146,7 +146,7 @@ def test_not_found_request_is_kept(client):
     # 미션이 끝난 뒤에도 요청이 남아 있어야 한다.
     item, = client.get("/api/unresolved").json()
     assert item["mission_id"] == mission_id and item["reason"] == "NOT_FOUND"
-    assert (item["item_type"], item["color"], item["selected_zones"]) == ("가방", "검정", ["zone_a", "zone_b"])
+    assert (item["item_type"], item["color"], item["selected_zones"]) == ("가방", "검정", ["zone_a", "zone_b", "zone_d", "zone_c"])
 
 
 def test_abort_is_kept_and_invalid_control_is_refused(client):
@@ -313,3 +313,33 @@ def test_unknown_item_is_not_found(client):
     assert wait(lambda m: m["outcome"])["outcome"] == "NOT_FOUND"
     assert control(client, mission_id, "FINISH")
     assert submit(client)
+
+
+# 누른 좌표를 구역으로 바꾸고, 계산한 순서를 관제 요청과 상태 응답에 넣는다.
+def test_route_order_reaches_coordinator(client):
+    mission_id = submit(client, selected_zones=["zone_b"], selected_points=[{"x": -2.147, "y": -1.169}])
+    request = app.state.bridge.fixture.request
+    assert request["selected_zones"][:2] == ["zone_b", "zone_c"]
+    assert sorted(request["selected_zones"]) == ["zone_a", "zone_b", "zone_c", "zone_d"]
+    with client.websocket_connect("/ws/status") as socket:
+        route = socket.receive_json()["route"]
+    assert route["mission_id"] == mission_id and route["sequence"] == request["selected_zones"]
+    assert route["visited"] == ["zone_b", "zone_c"]
+    # Gateway를 다시 켰을 때 읽을 값도 같다.
+    assert app.state.reports.last_route() == route
+    report, = client.get("/api/reports").json()
+    assert report["lost_place"] == "탐색 구역 B, 탐색 구역 C"
+    client.post(f"/api/missions/{mission_id}/control", json={"command": "ABORT"})
+    assert app.state.status.payload()["route"] is None
+
+
+# DB에 없는 물건은 순서상 첫 구역부터 찾는다.
+def test_mock_follows_route_order(client):
+    mission_id = submit(client, item_type="텀블러", selected_zones=["zone_d", "zone_c"])
+    first = answer(client, mission_id, False)
+    second = answer(client, mission_id, True, first["candidate_id"])
+    assert [first["zone_id"], second["zone_id"]] == ["zone_d", "zone_c"]
+
+
+def test_point_outside_zones_is_refused(client):
+    assert client.post("/api/missions", json={**BODY, "selected_points": [{"x": 9, "y": 9}]}).status_code == 422

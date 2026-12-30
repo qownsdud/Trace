@@ -26,6 +26,7 @@ SOURCE = Path(__file__).resolve().parents[2]
 # colcon으로 설치하지 않은 Mock 환경에서는 옆 폴더의 trace_storage를 바로 사용한다.
 sys.path.append(str(SOURCE / "trace_storage"))
 BRINGUP = Path(__file__).resolve().parents[2] / "trace_bringup"
+AREAS = Path(__file__).resolve().parents[1] / "config/zone_areas.yaml"
 PHOTO = BRINGUP.parent / "trace_perception/test/photos/black_bag/1.5m/1798532481082.jpg"
 
 
@@ -47,10 +48,17 @@ def pose_stamped(pose):
     }
 
 
-# 지도와 구역은 bringup의 설정 파일에서 읽는다.
-def load_zones():
-    with (BRINGUP / "config/zones.yaml").open(encoding="utf-8") as file:
-        return yaml.safe_load(file)
+# 지도와 구역은 bringup의 설정 파일에서 읽고, 아직 거기에 없는 구역 범위를 붙인다.
+# provisional이 True이면 측정하지 않은 임시 구역도 넣는다. Mock에서만 쓴다.
+def load_zones(provisional=False):
+    settings = yaml.safe_load((BRINGUP / "config/zones.yaml").read_text(encoding="utf-8"))
+    extra = yaml.safe_load(AREAS.read_text(encoding="utf-8"))
+    known = {zone["zone_id"] for zone in settings["zones"]}
+    if provisional:
+        settings["zones"] += [zone for zone in extra["provisional_zones"] if zone["zone_id"] not in known]
+    for zone in settings["zones"]:
+        zone.setdefault("area", extra["areas"].get(zone["zone_id"], []))
+    return settings
 
 
 # 서비스 타입은 ROS가 있는 환경에서만 불러온다.

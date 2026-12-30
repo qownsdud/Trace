@@ -2,6 +2,7 @@
 
 from contextlib import closing
 from datetime import datetime, timezone
+import json
 from pathlib import Path
 import sqlite3
 from uuid import uuid4
@@ -30,6 +31,14 @@ class ReportStore:
                     CREATE TABLE IF NOT EXISTS gateway_mission_links (
                         mission_id TEXT PRIMARY KEY,
                         report_id TEXT NOT NULL REFERENCES reports(report_id)
+                    )
+                """)
+                # 관제 상태에는 탐색 순서가 없으므로 Gateway를 다시 켜도 보이게 따로 남긴다.
+                database.execute("""
+                    CREATE TABLE IF NOT EXISTS gateway_routes (
+                        id INTEGER PRIMARY KEY,
+                        mission_id TEXT NOT NULL UNIQUE,
+                        route TEXT NOT NULL
                     )
                 """)
 
@@ -61,6 +70,18 @@ class ReportStore:
                 "INSERT INTO gateway_mission_links (report_id, mission_id) VALUES (?, ?)",
                 (report_id, mission_id),
             )
+
+    # 관제에 보낸 탐색 순서를 미션 ID와 함께 저장한다.
+    def save_route(self, route):
+        with closing(self.connect()) as database, database:
+            database.execute("INSERT INTO gateway_routes (mission_id, route) VALUES (?, ?)",
+                             (route["mission_id"], json.dumps(route)))
+
+    # 가장 최근에 보낸 탐색 순서를 돌려준다.
+    def last_route(self):
+        with closing(self.connect()) as database:
+            row = database.execute("SELECT route FROM gateway_routes ORDER BY id DESC LIMIT 1").fetchone()
+        return json.loads(row["route"]) if row else None
 
     # 직원 검증 화면에서 최근 신고와 접수된 미션 ID를 확인한다.
     def reports(self):

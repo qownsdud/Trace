@@ -56,11 +56,12 @@ def record_patrol(store, snapshots):
 # 두 로봇, 두 번째 후보, 출발 확인, 장애 복구를 재현한다.
 class CoordinatorFixture:
     # store를 주면 Coordinator 대신 관측 물품과 미해결 요청을 기록한다.
-    def __init__(self, simulate_fault=False, store=None, simulate_blocked=False):
+    # provisional은 zones.yaml에 없는 임시 구역도 쓸지 정한다.
+    def __init__(self, simulate_fault=False, store=None, simulate_blocked=False, provisional=False):
         self.simulate_fault = simulate_fault
         self.simulate_blocked = simulate_blocked
         self.store = store
-        settings = load_zones()
+        settings = load_zones(provisional)
         self.zones = settings["zones"]
         self.docks = [dock["pose"] for dock in settings["dock_approach_poses"]]
         self.wait_pose = settings["user_wait_zones"][0]["pose"]
@@ -149,20 +150,28 @@ class CoordinatorFixture:
         self.due = monotonic() + STEP_DELAY
         return True
 
+    # 요청에 담긴 순서대로 구역을 돌려준다. 요청에 없는 구역은 뒤에 둔다.
+    def ordered_zones(self):
+        order = list(self.request["selected_zones"])
+        return sorted(self.zones, key=lambda zone: order.index(zone["zone_id"])
+                      if zone["zone_id"] in order else len(order))
+
     # 다음에 보여 줄 물품을 정한다. DB에 있는 물품을 먼저, 없으면 아직 안 본 구역에서 새로 발견한다.
-    # 고객이 고른 구역 제한과 색상 비교는 재현하지 않는다.
+    # 둘 다 Gateway가 보낸 구역 순서를 따른다. 색상 비교는 재현하지 않는다.
     def plan_next(self):
         self.plan = None
         if self.kind is None or self.attempt >= MAX_CANDIDATES:
             return
         _, label, photo = self.kind
+        order = [zone["zone_id"] for zone in self.ordered_zones()]
         rows = self.store.find_observations(label) if self.store else []
+        rows.sort(key=lambda row: order.index(row["zone_id"]) if row["zone_id"] in order else len(order))
         for row in rows:
             if row["zone_id"] not in self.offered:
                 self.plan = {"label": label, "photo": photo, "zone_id": row["zone_id"], "x": row["x"], "y": row["y"]}
                 break
         else:
-            zone = next(zone for zone in self.zones if zone["zone_id"] not in self.offered)
+            zone = next(zone for zone in self.ordered_zones() if zone["zone_id"] not in self.offered)
             place = zone["search_waypoints"][1]
             self.plan = {"label": label, "photo": photo, "zone_id": zone["zone_id"], "x": place["x"], "y": place["y"]}
         # 구역 B는 로봇 2, 나머지는 로봇 1이 맡는다.
@@ -248,11 +257,12 @@ class CoordinatorFixture:
     # 이번 단계에서 두 로봇이 향할 곳을 정한다. None이면 지금 자리에 머문다.
     def targets(self):
         if self.phase == "search":
-            # 다음에 발견할 로봇은 물품 앞으로, 다른 로봇은 자기 방 입구로 간다.
-            result = [self.zones[index]["search_waypoints"][0] for index in range(2)]
+            # 다음에 발견할 로봇은 물품 앞으로, 다른 로봇은 순서상 다음 구역의 입구로 간다.
+            skip = [*self.offered, self.plan["zone_id"]] if self.plan else self.offered
+            entrances = [zone["search_waypoints"][0] for zone in self.ordered_zones() if zone["zone_id"] not in skip]
             if self.plan:
-                result[self.plan["finder"] - 1] = self.plan
-            return result
+                entrances.insert(self.plan["finder"] - 1, self.plan)
+            return (entrances + [None, None])[:2]
         if self.phase == "returning":
             return self.docks
         result = [None, None]
@@ -334,7 +344,7 @@ class CoordinatorFixture:
 # ROS 미설치 환경에서 같은 계약을 앱 내부의 가상 관제로 연결한다.
 class MockBridge:
     def __init__(self, mission_sink, health_sink, simulate_fault, store=None, simulate_blocked=False):
-        self.fixture = CoordinatorFixture(simulate_fault, store, simulate_blocked)
+        self.fixture = CoordinatorFixture(simulate_fault, store, simulate_blocked, provisional=True)
         self.mission_sink = mission_sink
         self.health_sink = health_sink
         self.task = None

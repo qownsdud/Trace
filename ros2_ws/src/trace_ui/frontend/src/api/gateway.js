@@ -66,20 +66,39 @@ export function createMap(container, info, zones, onPick) {
   container.style.setProperty("--ratio", info.width / info.height);
   container.append(image);
 
-  // map 좌표(m)를 이미지 비율(%)로 바꾼다. 이미지의 y축은 아래로 증가한다.
-  function place(node, position) {
+  // map 좌표(m)를 이미지의 칸 위치로 바꾼다. 이미지의 y축은 아래로 증가한다.
+  function pixel(position) {
     const dx = position.x - originX;
     const dy = position.y - originY;
     const column = (Math.cos(yaw) * dx + Math.sin(yaw) * dy) / info.resolution;
     const row = info.height - (Math.cos(yaw) * dy - Math.sin(yaw) * dx) / info.resolution;
+    return [column, row];
+  }
+
+  function place(node, position) {
+    const [column, row] = pixel(position);
     node.style.left = `${100 * column / info.width}%`;
     node.style.top = `${100 * row / info.height}%`;
   }
 
+  // 구역 범위와 경로 선은 지도와 같은 칸 단위의 SVG에 그린다.
+  const svg = (name) => document.createElementNS("http://www.w3.org/2000/svg", name);
+  const drawing = svg("svg");
+  drawing.setAttribute("viewBox", `0 0 ${info.width} ${info.height}`);
+  container.append(drawing);
+  function draw(shape, positions, style) {
+    const node = svg(shape);
+    node.setAttribute("points", positions.map((position) => pixel(position).join(",")).join(" "));
+    node.setAttribute("class", style);
+    drawing.append(node);
+  }
+  zones.forEach((zone, index) => zone.area.forEach(([left, bottom, right, top]) => draw("polygon",
+    [{x: left, y: bottom}, {x: right, y: bottom}, {x: right, y: top}, {x: left, y: top}], `area area${index % 4}`)));
+
   // 구역 이름은 첫 번째와 마지막 웨이포인트의 가운데에 둔다.
   for (const zone of zones) {
     const [first, last] = [zone.search_waypoints[0], zone.search_waypoints.at(-1)];
-    const label = make("span", zone.name.replace("탐색 구역 ", ""), "zone-name");
+    const label = make("span", shortName(zone.name), "zone-name");
     place(label, {x: (first.x + last.x) / 2, y: (first.y + last.y) / 2});
     container.append(label);
   }
@@ -97,15 +116,28 @@ export function createMap(container, info, zones, onPick) {
   }
 
   // 같은 종류의 표시를 새 목록으로 바꾼다. 목록의 값은 {position, text}이다.
-  return function setMarkers(kind, markers) {
+  function setMarkers(kind, markers) {
     container.querySelectorAll(`.${kind}`).forEach((node) => node.remove());
     for (const marker of markers) {
       const node = make("span", marker.text, `marker ${kind} ${marker.style || ""}`);
       place(node, marker.position);
       container.append(node);
     }
-  };
+  }
+
+  // 탐색 순서의 선과 번호를 바꾼다. route가 없으면 지운다.
+  function setRoute(route) {
+    drawing.querySelectorAll(".route").forEach((node) => node.remove());
+    if (route) draw("polyline", route.path, "route");
+    setMarkers("stop", (route?.sequence || []).map((id, index) => ({
+      position: zones.find((zone) => zone.zone_id === id).search_waypoints[0], text: index + 1,
+      style: route.visited.includes(id) ? "" : "added"})));
+  }
+  return {setMarkers, setRoute};
 }
+
+// 구역 이름에서 A, B처럼 짧은 이름만 남긴다.
+export const shortName = (name) => name.replace("탐색 구역 ", "");
 
 // 미션 상태에서 위치를 받은 로봇만 지도 표시로 바꾼다.
 export function robotMarkers(mission) {

@@ -1,9 +1,11 @@
 // 직원 화면. 재개·중단·종료 가능 여부는 관제가 판단하고 화면은 결과를 표시한다.
-import {api, byId, connectStatus, createMap, make, reply, robotMarkers, ROLES, SEVERITIES, showConnection}
+import {api, byId, connectStatus, createMap, make, reply, robotMarkers, ROLES, SEVERITIES, shortName, showConnection}
   from "/static/api/gateway.js";
 
 const zoneNames = new Map();
 let setMarkers = () => {};
+let setRoute = () => {};
+let routeKey = null; // 지도에 그려 둔 순서의 미션 ID
 let connected = false;
 let busy = false;
 let mission = null;
@@ -61,6 +63,19 @@ async function loadRequests() {
 
 const refresh = () => Promise.all([loadObservations(), loadRequests()]).catch((error) => reply(error.message, true));
 
+// Gateway가 관제에 보낸 탐색 순서를 글자와 지도에 표시한다.
+function renderRoute(route) {
+  if (routeKey === (route?.mission_id || "")) return;
+  routeKey = route?.mission_id || "";
+  const names = (ids) => ids.map((id) => shortName(zoneNames.get(id) || id));
+  byId("route").textContent = route ? `(${names(route.sequence).join(", ")})` : "진행 중인 탐색 없음";
+  const added = route ? names(route.sequence.slice(route.visited.length)) : [];
+  byId("route-info").textContent = !route ? "" : `고객 방문 순서 ${names(route.visited).join(" → ")}`
+    + (added.length ? ` · 이어서 찾을 구역 ${added.join(" → ")} (${route.compared}가지 순서 비교)` : "")
+    + ` · 예상 이동거리 ${route.distance_m.toFixed(1)} m`;
+  setRoute(route);
+}
+
 function renderButtons() {
   for (const button of byId("controls").children) button.disabled = !connected || busy || !mission?.mission_id;
 }
@@ -88,6 +103,7 @@ function render(frame) {
   const system = frame.health.system;
   byId("system").textContent = system ? `시스템: ${[SEVERITIES[system.severity], system.error_code].filter(Boolean).join(" · ")}` : "";
   setMarkers("bot", robotMarkers(mission));
+  renderRoute(frame.route);
   renderButtons();
   // 단계가 바뀔 때만 목록을 다시 읽는다.
   const key = `${mission?.mission_id}/${mission?.fc_stage}`;
@@ -123,7 +139,7 @@ async function start() {
     zoneNames.set(zone.zone_id, zone.name);
     byId("zone").add(new Option(zone.name, zone.zone_id));
   }
-  setMarkers = createMap(byId("map"), info, settings.zones);
+  ({setMarkers, setRoute} = createMap(byId("map"), info, settings.zones));
   connectStatus(render, (open) => {
     connected = open;
     // 다시 연결되면 끊긴 동안 바뀐 목록도 새로 읽는다.

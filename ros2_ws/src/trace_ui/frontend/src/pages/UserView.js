@@ -1,8 +1,10 @@
 // 이용객 화면. 단계 판단은 하지 않고 관제가 보낸 상태만 표시한다.
-import {api, byId, connectStatus, createMap, reply, showConnection} from "/static/api/gateway.js";
+import {api, byId, connectStatus, createMap, reply, shortName, showConnection} from "/static/api/gateway.js";
 
 const LIMIT = 50;         // 신고 DB의 설명 길이 제한과 같다.
-const points = [];        // 지도에서 고른 지점(map 좌표, m)
+const points = [];        // 지도에서 고른 지점(map 좌표, m)과 그 구역
+let visits = [];          // 방문한 순서대로 고른 구역 ID
+let zones = [];           // 구역 이름과 좌표 범위
 const answered = new Set(); // 이미 응답이 처리된 후보 ID
 let setMarkers = () => {};
 let ready = false;        // 구역과 지도를 받았는지
@@ -29,11 +31,28 @@ function localNow() {
   return new Date(now - now.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
 }
 
+// 누른 좌표가 들어 있는 구역을 찾는다. 신고할 때 Gateway가 같은 범위로 다시 확인한다.
+const zoneAt = ({x, y}) => zones.find((zone) => zone.area.some(([left, bottom, right, top]) =>
+  left <= x && x < right && bottom <= y && y < top));
+
+function clearVisits() {
+  points.length = 0;
+  visits = [];
+}
+
+// 지도 지점, 구역 선택, 방문 순서를 함께 맞춘다.
 function showPoints() {
+  for (const box of document.querySelectorAll("#zones input")) {
+    const order = visits.indexOf(box.value) + 1;
+    box.checked = order > 0;
+    box.parentElement.dataset.order = order || "";
+  }
   setMarkers("point", points.map((position, index) => ({position, text: index + 1})));
-  byId("points").textContent = viewing() ? "" : points.length ? `고른 지점 ${points.length}곳` : "지도를 눌러 지점을 고를 수 있습니다.";
+  byId("points").textContent = viewing() ? "" : visits.length
+    ? `방문 순서: ${visits.map((id) => shortName(zones.find((zone) => zone.zone_id === id).name)).join(" → ")}`
+      + (points.length ? ` · 고른 지점 ${points.length}곳` : "") : "지도를 눌러 지점을 고를 수 있습니다.";
   byId("clear").hidden = viewing();
-  byId("clear").disabled = !points.length;
+  byId("clear").disabled = !visits.length;
 }
 
 // 받은 상태에 맞춰 보여 줄 칸과 누를 수 있는 버튼을 정한다.
@@ -109,15 +128,14 @@ function countText() {
 
 byId("report").addEventListener("submit", (event) => {
   event.preventDefault();
-  const zones = [...document.querySelectorAll("#zones input:checked")].map((box) => box.value);
   const lostAt = new Date(byId("lost-at").value);
   if (!/\p{L}/u.test(byId("item").value)) return reply("물건 종류를 글자로 적어 주세요.", true);
-  if (!zones.length && !points.length) return reply("찾아볼 구역이나 지도 지점을 골라 주세요.", true);
+  if (!visits.length) return reply("방문한 구역이나 지도 지점을 골라 주세요.", true);
   if (lostAt > new Date()) return reply("잃어버린 시각은 현재보다 늦을 수 없습니다.", true);
   const text = description();
   send("/api/missions", {
     item_type: byId("item").value, color: byId("color").value.trim(), features: byId("features").value.trim(),
-    selected_zones: zones, selected_points: points, user_wait_zone_id: byId("wait").value,
+    selected_zones: visits, selected_points: points, user_wait_zone_id: byId("wait").value,
     lost_at: lostAt.toISOString(),
   }, (result) => {
     reply(result.message, !result.accepted);
@@ -125,7 +143,7 @@ byId("report").addEventListener("submit", (event) => {
     saveMine({id: result.mission_id, receipt: result.receipt_no, text});
     // 다음 상태가 오기 전에 종료된 것으로 보이지 않게 새 상태를 기다린다.
     if (mission?.mission_id !== result.mission_id) mission = null;
-    points.length = 0;
+    clearVisits();
     showPoints();
   });
 });
@@ -154,6 +172,7 @@ byId("give-up").onclick = () => {
 function goHome(keep, message = "") {
   saveMine(keep ? {...mine, home: true} : null);
   byId("report").reset();
+  clearVisits();
   byId("lost-at").value = localNow();
   countText();
   reply(message);
@@ -175,12 +194,12 @@ byId("received").onclick = () => finish("FINISH", "이용객이 물건을 찾음
 byId("missing").onclick = () => finish("ABORT", "도착했지만 물건이 없음", "직원이 확인할 수 있게 요청을 남겼습니다.");
 byId("reopen").onclick = () => {
   saveMine({...mine, home: false});
-  points.length = 0;
+  clearVisits();
   reply("");
   showPoints();
   render();
 };
-byId("clear").onclick = () => { points.length = 0; showPoints(); };
+byId("clear").onclick = () => { clearVisits(); showPoints(); };
 for (const id of ["item", "color", "features"]) byId(id).addEventListener("input", countText);
 // 내용을 고치기 시작하면 이전 오류 문구를 지운다.
 byId("report").addEventListener("input", () => reply(""));
@@ -189,20 +208,32 @@ async function start() {
   byId("lost-at").value = localNow();
   countText();
   const [settings, info] = await Promise.all([api("/api/zones"), api("/api/map")]);
-  for (const zone of settings.zones) {
+  zones = settings.zones;
+  for (const zone of zones) {
     const label = document.createElement("label");
     const box = Object.assign(document.createElement("input"), {type: "checkbox", value: zone.zone_id});
     box.dataset.name = zone.name;
+    // 구역을 빼면 그 구역에서 고른 지점도 함께 지운다.
+    box.onchange = () => {
+      visits = visits.filter((id) => id !== box.value);
+      if (box.checked) visits.push(box.value);
+      else points.splice(0, points.length, ...points.filter((point) => point.zone !== box.value));
+      showPoints();
+    };
     label.append(box, zone.name);
     byId("zones").append(label);
   }
   for (const wait of settings.user_wait_zones) byId("wait").add(new Option(wait.name, wait.zone_id));
-  setMarkers = createMap(byId("map"), info, settings.zones, (point) => {
+  ({setMarkers} = createMap(byId("map"), info, settings.zones, (point) => {
     // 요청을 낸 뒤에는 지점을 바꿀 수 없다. 100은 Gateway의 입력 제한이다.
     if (viewing() || points.length >= 100) return;
-    points.push(point);
+    const zone = zoneAt(point);
+    if (!zone) return reply("탐색 구역 밖입니다. 지도 안쪽을 눌러 주세요.", true);
+    reply("");
+    points.push({...point, zone: zone.zone_id});
+    if (!visits.includes(zone.zone_id)) visits.push(zone.zone_id);
     showPoints();
-  });
+  }));
   ready = true;
   showPoints();
   connectStatus((frame) => { mission = frame.mission; render(); },

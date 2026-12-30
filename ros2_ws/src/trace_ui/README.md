@@ -49,6 +49,15 @@ cd ros2_ws/src/trace_ui
 - 가상 관제는 가방·지갑·노트북·텀블러만 찾습니다. DB에 있는 물품을 먼저 보여 주고, 다른 물건은 미발견으로 끝납니다.
 - 화면 문구는 한국어만 지원합니다. `trace-demo`의 6개 언어와 연락처 입력, 직원 습득물 등록은 저장·API 합의가 필요해 옮기지 않았습니다.
 
+### 방문 구역과 탐색 순서
+
+1. 지도에서 누른 좌표를 [`config/zone_areas.yaml`](config/zone_areas.yaml)의 범위로 구역에 넣습니다. 체크한 구역과 합쳐 처음 고른 순서를 방문 순서로 봅니다.
+2. 방문한 구역을 그 순서대로 먼저 둡니다. 나머지 구역은 가능한 순서를 모두 비교해 이동거리가 가장 짧은 것을 뒤에 붙입니다. 거리는 `map.pgm`에서 벽과 0.2 m 이상 떨어진 길로 잽니다([`backend/route.py`](backend/route.py)).
+3. 전체 순서를 `/ui/submit_request`의 `selected_zones`에 담아 보냅니다. **배열 순서가 탐색 순서**이며 IDL은 바꾸지 않았습니다. 관제가 이 순서로 `ExecuteRoute`의 `waypoints`와 `zone_ids`를 만들고 두 로봇에 나눕니다.
+4. 같은 순서를 `WS /ws/status`의 `route`로 보내 직원 지도에 `(A, B, D, C)`와 번호, 예상 경로로 표시합니다.
+
+구역 범위와 구역 D는 지도 그림을 보고 정한 임시값입니다. D는 `zones.yaml`에 없어서 Mock에서만 쓰며, 파트 1이 `zones.yaml`에 넣으면 실제 모드에도 적용됩니다. `zones.yaml`의 구역에 `area`를 넣으면 그 값을 먼저 씁니다.
+
 ### REST / WebSocket
 
 | 주소 | 용도 | 연결 대상 |

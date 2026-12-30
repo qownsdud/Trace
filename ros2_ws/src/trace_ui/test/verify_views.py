@@ -48,7 +48,7 @@ async def verify(base, folder):
                 await page.goto(base + path)
                 await expect(page.locator("#connection")).to_have_text("실시간 연결")
                 # 로봇 위치는 직원에게만 보여 준다.
-                await expect(page.locator(".zone-name")).to_have_count(3)
+                await expect(page.locator(".zone-name")).to_have_count(4)
                 await expect(page.locator(".marker.bot")).to_have_count(2 if path == "/staff" else 0)
             print("PASS 두 화면 연결, 로봇 위치는 직원 화면에만 표시")
 
@@ -73,13 +73,40 @@ async def verify(base, folder):
             await expect(user.locator(".marker.point")).to_have_count(1)
             await user.get_by_role("button", name="선택 지우기").click()
             await expect(user.locator(".marker.point")).to_have_count(0)
-            await user.locator("#map img").click()
-            await shot(user, "1_user_report")
+            await expect(user.get_by_label("탐색 구역 A")).not_to_be_checked()
             print("PASS 입력 검증과 지도 지점 선택")
+
+            # 이미지 안의 비율로 지도를 누른다.
+            async def press(x, y):
+                box = await user.locator("#map img").bounding_box()
+                await user.locator("#map img").click(position={"x": box["width"] * x, "y": box["height"] * y})
+
+            # B 방 안(-0.7, 4.0)을 누르면 구역 B가 선택되고, C를 빼면 그 구역의 지점도 사라진다.
+            await press(0.70, 0.424)
+            await expect(user.get_by_label("탐색 구역 B")).to_be_checked()
+            await press(0.30, 0.89)
+            await expect(user.locator("#points")).to_contain_text("B → C · 고른 지점 2곳")
+            await user.get_by_label("탐색 구역 C").uncheck()
+            await expect(user.locator(".marker.point")).to_have_count(1)
+            await user.get_by_role("button", name="선택 지우기").click()
+            # A를 누른 뒤 B를 체크하면 A → B 순서가 된다.
+            await user.locator("#map img").click()
+            await user.get_by_label("탐색 구역 B").check()
+            await expect(user.locator("#points")).to_contain_text("방문 순서: A → B")
+            await shot(user, "1_user_report")
+            print("PASS 좌표의 구역 판정과 방문 순서")
 
             await report(user, "흰 키링")
             await expect(staff.locator("#stage")).to_have_text("FC-09", timeout=WAIT)
             await expect(staff.locator("#robots")).to_contain_text("ERR_COMM_LOST")
+            await expect(staff.locator("#route")).to_have_text("(A, B, D, C)")
+            await expect(staff.locator("#route-info")).to_contain_text("고객 방문 순서 A → B")
+            await expect(staff.locator(".marker.stop")).to_have_text(["1", "2", "3", "4"])
+            await expect(staff.locator(".marker.stop.added")).to_have_count(2)
+            await expect(staff.locator("polyline.route")).to_have_count(1)
+            await staff.reload()
+            await expect(staff.locator("#route")).to_have_text("(A, B, D, C)")
+            print("PASS 직원 지도에 탐색 순서 표시, 새로고침 후 유지")
             await shot(staff, "2_staff_fault")
             await staff.get_by_role("button", name="재개").click()
             await expect(staff.locator("#reply")).to_contain_text("사용할 수 없는 명령")
@@ -151,6 +178,8 @@ async def verify(base, folder):
             await user.get_by_role("button", name="처음 화면으로").click()
             await expect(user.locator("#submit")).to_be_enabled()
             await expect(staff.locator("#mission")).to_have_text("진행 중인 미션 없음")
+            await expect(staff.locator("#route")).to_have_text("진행 중인 탐색 없음")
+            await expect(staff.locator(".marker.stop")).to_have_count(0)
             await expect(staff.locator("#unresolved")).to_contain_text("미발견 확인")
             await shot(staff, "6_staff_unresolved")
             print("PASS 미발견 안내와 종료 후 미해결 요청 유지")
