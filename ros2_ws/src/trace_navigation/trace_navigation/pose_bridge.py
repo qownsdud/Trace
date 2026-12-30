@@ -30,20 +30,29 @@ MIN_TF_AGE_SEC = -2.0
 
 
 def load_zone_points(zones_file: str) -> List[Tuple[str, float, float]]:
-    """`zones.yaml`에서 `(zone_id, x, y)` 탐색 웨이포인트 목록을 읽어 온다.
+    """`zones.yaml`에서 `(zone_id, x, y)` 탐색·안전 도착 좌표 목록을 읽어 온다.
 
     파일 경로가 비어 있거나 파일이 없으면 예외 대신 빈 리스트를 반환한다.
+    주의:
+    - 각 zone의 `search_waypoints`와 `safe_arrival_pose`(x, y가 있는 경우)를 모두 포함한다.
+    - `dock_approach_poses`는 구역 ID 매칭 대상이 아니므로 제외한다(도크 위치는 `zone_id == ''`).
     """
     if not zones_file or not os.path.isfile(zones_file):  # 없으면 매칭 생략
         return []
     try:
-        with open(zones_file, encoding='utf-8') as stream:
-            data = yaml.safe_load(stream) or {}
-        return [
-            (str(zone['zone_id']), float(point['x']), float(point['y']))
-            for zone in data.get('zones', [])
-            for point in zone.get('search_waypoints', [])
-        ]
+        with open(zones_file, encoding='utf-8') as stream:  # 구역 파일 읽기
+            data = yaml.safe_load(stream) or {}  # 빈 파일은 빈 dict
+        points = []  # (zone_id, x, y) 누적 목록
+        for zone in data.get('zones', []):  # dock_approach_poses는 읽지 않음
+            candidates = list(zone.get('search_waypoints', []))  # 탐색 지점
+            safe = zone.get('safe_arrival_pose')  # 안전 도착 지점(없을 수 있음)
+            if isinstance(safe, dict) and 'x' in safe and 'y' in safe:  # 좌표가 있을 때만
+                candidates.append(safe)
+            points += [  # 구역 ID와 평면 좌표만 저장
+                (str(zone['zone_id']), float(point['x']), float(point['y']))
+                for point in candidates
+            ]
+        return points
     except (OSError, yaml.YAMLError, AttributeError,
             KeyError, TypeError, ValueError):  # 형식 오류는 빈 목록
         return []
@@ -102,11 +111,12 @@ class PoseBridge:
         self._has_amcl = False
         self._last_cov = -1.0
 
-        # TF Buffer 및 Listener(테스트 주입 가능)
+        # TF Buffer 및 Listener(테스트 주입 가능, node 실행기를 직접 써 GIL 경합 제거)
         self._tf_buffer = tf_buffer if tf_buffer is not None else tf2_ros.Buffer()
         self._tf_listener = None
         if tf_buffer is None:
-            self._tf_listener = tf2_ros.TransformListener(self._tf_buffer, node)
+            self._tf_listener = tf2_ros.TransformListener(
+                self._tf_buffer, node, spin_thread=False)
 
         # 실물 AMCL 발행 QoS(RELIABLE + TRANSIENT_LOCAL)에 맞춰 latched 메시지 즉시 수신
         amcl_qos = QoSProfile(

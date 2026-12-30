@@ -31,6 +31,8 @@ setup(
         'console_scripts': [
             # PC A(/robot1) · PC B(/robot2)가 동일 실행 파일로 네임스페이스만 바꿔 기동한다.
             'navigation_node = trace_navigation.navigation_node:main',
+            # 파트 1 통합 테스트(T1~T6) 실행 및 실험 기록 생성 CLI
+            'part1_integration_test = trace_navigation.part1_integration_runner:main',
         ],
     },
 )

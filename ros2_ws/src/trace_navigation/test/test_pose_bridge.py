@@ -11,7 +11,7 @@ from rclpy.qos import DurabilityPolicy, HistoryPolicy, QoSProfile, ReliabilityPo
 import tf2_ros
 from trace_interfaces.msg import RobotPose
 
-from trace_navigation.pose_bridge import PoseBridge, match_zone_id
+from trace_navigation.pose_bridge import load_zone_points, PoseBridge, match_zone_id
 
 
 @pytest.fixture
@@ -124,3 +124,25 @@ def test_transient_local_amcl_pose_received_when_stationary(node):
     assert bridge._has_amcl
     assert len(received) >= 10  # 10 Hz 이상
     assert received[-1].is_localized
+
+
+def test_load_zone_points_includes_safe_arrival_and_excludes_dock(tmp_path):
+    """`load_zone_points()`가 `safe_arrival_pose`를 포함하고 `dock_approach_poses`는 제외한다."""
+    zones_file = tmp_path / 'zones.yaml'  # 합성 좌표 파일
+    zones_file.write_text(
+        'zones:\n'
+        '  - zone_id: zone_a\n'
+        '    search_waypoints:\n'
+        '      - { x: 1.0, y: 2.0 }\n'
+        '    safe_arrival_pose: { x: 3.0, y: 4.0 }\n'
+        '  - zone_id: zone_b\n'  # safe_arrival_pose가 없는 구역
+        '    search_waypoints:\n'
+        '      - { x: 5.0, y: 6.0 }\n'
+        'dock_approach_poses:\n'
+        '  - robot_ns: robot1\n'
+        '    pose: { x: 9.0, y: 9.0 }\n',
+        encoding='utf-8')
+    points = load_zone_points(str(zones_file))
+    assert points == [
+        ('zone_a', 1.0, 2.0), ('zone_a', 3.0, 4.0), ('zone_b', 5.0, 6.0)]
+    assert match_zone_id(9.0, 9.0, points) == ''  # 도크 위치는 구역이 아님

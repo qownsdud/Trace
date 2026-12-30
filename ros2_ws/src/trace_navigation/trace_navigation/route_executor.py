@@ -5,7 +5,7 @@
 - `TASK_SEARCH`/`TASK_PATROL`: 정지 관찰(`waypoint_dwell_sec`), 옵션(`enable_waypoint_scan=True`) 시
   `Spin` + `scan_step_dwell_sec` 반복. `Spin` 실패/미가용 시 전체 실패 대신 정지 관찰로 폴백한다.
 - `TASK_SPOT_VERIFY`: 정지 관찰만 수행한다(360도 회전 없음).
-- `TASK_GUIDE_PICKUP`/`TASK_GUIDE_ESCORT`(및 도크 복귀 좌표): 도착 즉시 완료(대기·회전 없음).
+- `TASK_GUIDE_PICKUP`/`TASK_GUIDE_ESCORT`/`TASK_RETURN_DOCK`(도크 복귀 `dock_approach_poses`): 도착 즉시 완료(대기·회전 없음).
 - `CMD_PAUSE`: 진행 중인 하위 Goal/대기만 중단하고 `current_waypoint_index`를 유지한다.
 - `CMD_RESUME`: 멈춘 `current_waypoint_index`부터 재전송한다(완료된 지점 재방문 없음).
 - `CMD_STOP`: 하위 Goal 취소 및 정지 확인 후 `STATUS_CANCELED`로 종료한다.
@@ -33,6 +33,7 @@ from trace_navigation.nav_client_wrapper import (
 
 # 루트 실행기 내부 상태 상수
 STATE_IDLE = 'IDLE'
+STATE_ACCEPTED = 'ACCEPTED'  # Goal 수락 직후 execute() 진입 전 예약 상태
 STATE_RUNNING = 'RUNNING'
 STATE_PAUSING = 'PAUSING'
 STATE_PAUSED = 'PAUSED'
@@ -125,15 +126,49 @@ class RouteExecutor:
             return False, '웨이포인트가 비어 있습니다.'
         if len(goal.waypoints) != len(goal.zone_ids):  # 1:1 대응 필수
             return False, 'waypoints와 zone_ids의 개수가 다릅니다.'
-        if not (
+        if not (  # 허용된 임무 유형(0: 순찰 ~ 5: 도크 복귀) 범위 확인
             ExecuteRoute.Goal.TASK_PATROL
             <= goal.task_type
-            <= ExecuteRoute.Goal.TASK_GUIDE_ESCORT
+            <= ExecuteRoute.Goal.TASK_RETURN_DOCK
         ):
             return False, '알 수 없는 task_type입니다.'
         if any(p.header.frame_id != 'map' for p in goal.waypoints):
             return False, '모든 웨이포인트의 frame_id는 map이어야 합니다.'
         return True, '경로를 수락합니다.'
+
+    def reserve_goal(self, goal: ExecuteRoute.Goal) -> Tuple[bool, str]:
+        """`goal_callback`에서 Goal 유효성을 검사하고 원자적으로 실행 슬롯을 예약한다.
+
+        입력: `ExecuteRoute.Goal`
+        출력: `(수락 가능 여부, 한글 사유 메시지)`
+        불변조건:
+        - `self._lock` 안에서 `self._state == STATE_IDLE` 및 Goal 유효성을 확인한다.
+        - 통과 시 원자적으로 `self._state = STATE_ACCEPTED`로 전환하고
+          `_pause_requested`, `_stop_requested`, `_current_index`, `_pause_done`,
+          `_stop_done`, `_last_stop_confirmed`, `_last_stop_message`, `_active_goal_handle=None`을
+          초기화한다.
+        - 실패 시 기존 상태를 전혀 건드리지 않고 `(False, 사유)`를 반환한다.
+        """
+        accepted, message = self.validate_goal(goal)  # Goal 내용은 불변이라 락 밖에서 검사
+        if not accepted:  # 실패 시 상태를 건드리지 않음
+            return False, message
+        with self._lock:  # 상태 확인과 예약을 원자적으로 수행
+            if self._state != STATE_IDLE:  # 검사 사이에 다른 Goal이 선점
+                return False, '이미 실행 중인 경로가 있습니다.'
+            self._reset_run_state()  # 이전 실행의 플래그·이벤트 초기화
+            self._active_goal_handle = None  # execute() 진입 전
+            self._state = STATE_ACCEPTED  # 실행 슬롯 예약
+        return True, message
+
+    def _reset_run_state(self) -> None:
+        """새 경로용 플래그·인덱스·이벤트를 초기화한다(`self._lock`을 잡고 호출)."""
+        self._pause_requested = False  # 일시정지 요청
+        self._stop_requested = False  # 정지 요청
+        self._current_index = 0  # 첫 웨이포인트
+        self._pause_done.clear()  # 일시정지 완료 알림
+        self._stop_done.clear()  # 정지 완료 알림
+        self._last_stop_confirmed = True  # 정지 확인 결과
+        self._last_stop_message = ''  # 정지 미확인 사유
 
     def handle_nav_control(
         self,
@@ -220,16 +255,18 @@ class RouteExecutor:
         total = len(goal.waypoints)
         completed = set()  # 관찰까지 끝난 인덱스
         with self._lock:
-            busy = self._state != STATE_IDLE  # 동시 수락 경합 방어
-            if not busy:
+            reserved = (  # reserve_goal()이 예약했고 아직 연결된 Goal이 없는 상태
+                self._active_goal_handle is None
+                and self._state in (STATE_ACCEPTED, STATE_PAUSING, STATE_STOPPING)
+            )
+            busy = not reserved and self._state != STATE_IDLE  # 동시 실행 경합 방어
+            if reserved:  # 수락~실행 사이에 온 PAUSE/STOP 요청과 이벤트를 보존
+                self._active_goal_handle = goal_handle
+                if self._state == STATE_ACCEPTED:
+                    self._state = STATE_RUNNING
+            elif not busy:  # reserve_goal() 없이 바로 실행(validate_goal 호환)
+                self._reset_run_state()
                 self._state = STATE_RUNNING
-                self._pause_requested = False
-                self._stop_requested = False
-                self._current_index = 0
-                self._pause_done.clear()
-                self._stop_done.clear()
-                self._last_stop_confirmed = True
-                self._last_stop_message = ''
                 self._active_goal_handle = goal_handle
         if busy:  # 다른 경로의 상태는 건드리지 않음
             goal_handle.abort()
@@ -262,6 +299,10 @@ class RouteExecutor:
             index = 0
             while index < total:
                 if self._stop_requested or goal_handle.is_cancel_requested:
+                    # Nav2 전송 전 취소도 CMD_STOP과 같은 odom 기준으로 정지를 확인
+                    self._last_stop_confirmed = self._nav_wrapper.is_odom_stopped()
+                    if not self._last_stop_confirmed:  # 로봇이 아직 움직임
+                        self._last_stop_message = '취소 시점에 odom 속도가 남아 있습니다.'
                     return _finish(
                         ExecuteRoute.Result.STATUS_CANCELED, '주행이 취소됐습니다.')
                 if self._pause_requested:
@@ -325,11 +366,12 @@ class RouteExecutor:
             `'DONE'`: 관찰/스캔 완료(또는 즉시 완료 임무).
             `'CANCELED'`: 대기·회전 중 `should_cancel()`(PAUSE/STOP/외부취소)로 중단됨.
         """
-        if task_type in (
+        if task_type in (  # 길안내(3·4)와 도크 복귀(5)는 도착 즉시 관찰·회전 없이 완료
             ExecuteRoute.Goal.TASK_GUIDE_PICKUP,
             ExecuteRoute.Goal.TASK_GUIDE_ESCORT,
+            ExecuteRoute.Goal.TASK_RETURN_DOCK,
         ):
-            return 'DONE'  # 길안내는 도착 즉시 완료
+            return 'DONE'  # 정지 대기·회전 스캔 생략
         if not self._wait_dwell(self._waypoint_dwell_sec, should_cancel):
             return 'CANCELED'
         if (
