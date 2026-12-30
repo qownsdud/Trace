@@ -8,6 +8,57 @@
 - **현재 포함 파일:**
   - `config/zones.yaml`: 사전 등록 구역·웨이포인트·안전 도착점·이용객 대기 지점 템플릿
   - `config/trace_params.yaml`: 관제 PC 4개 노드 및 PC A/B 분산 주행 노드 공통/개별 파라미터 템플릿 (`# TBD` 자리값은 PoC·실장비 시험 후 확정)
+  - `launch/central_system.launch.py`: 관제 PC의 노드를 옵션으로 골라 켜는 통합 launch
 - **규약 문서:**
   - [03_high_level_design.md](../../../docs/03_high_level_design.md#4-ssot-single-source-of-truth-및-데이터-소유권-규약)
   - [04_detailed_design.md](../../../docs/04_detailed_design.md#7-설정-파라미터-스키마-trace_paramsyaml-및-오류-코드-표)
+
+## 실행 방법
+
+### 빌드
+
+저장소 최상위 폴더에서 실행합니다.
+
+```bash
+source /opt/ros/jazzy/setup.bash
+cd ros2_ws
+colcon build --packages-select trace_interfaces trace_navigation trace_bringup
+source install/setup.bash
+```
+
+### 관제 PC
+
+```bash
+# 옵션 목록 보기
+ros2 launch trace_bringup central_system.launch.py --show-args
+
+# 관제 노드 켜기 (trace_coordinator 패키지가 main에 들어온 뒤 사용)
+ros2 launch trace_bringup central_system.launch.py use_coordinator:=true
+```
+
+| 옵션 | 기본값 | 하는 일 |
+|---|---|---|
+| `use_coordinator` | `false` | 관제 노드 `/trace_coordinator_node`를 켠다 |
+| `use_perception` | `false` | 비전 노드 `/trace_perception_node`를 켠다 |
+| `use_health_monitor` | `false` | 선택 기능인 Monitor 노드 `/trace_health_monitor_node`를 켠다 |
+| `params_file` | `config/trace_params.yaml` | 켠 노드에 전달할 설정값 파일 |
+| `zones_file` | `config/zones.yaml` | 켠 노드에 전달할 구역 좌표 파일. `params_file`에 적힌 `zones_file`보다 우선한다 |
+
+- 옵션 없이 실행하면 켤 노드가 없다고 안내하고 끝납니다.
+- 켠 노드의 패키지나 실행 파일, 설정 파일이 없으면 이유를 알려 주고 노드를 하나도 켜지 않습니다.
+- `config/`의 파일을 고친 뒤에는 다시 빌드해야 기본값에 반영됩니다.
+
+### 비전을 별도 PC에서 켤 때
+
+관제 PC에서는 `use_perception`을 끈 채로 두고, 비전 PC에서 같은 launch를 실행합니다. 두 PC 모두 이 패키지를 빌드해야 합니다.
+
+```bash
+# 비전 PC (trace_perception 패키지가 main에 들어온 뒤 사용)
+ros2 launch trace_bringup central_system.launch.py use_perception:=true
+```
+
+### 아직 연결하지 않은 것
+
+- 관제, 비전, Monitor는 아직 ROS 패키지가 아니어서 켜면 오류가 납니다. 실행 파일 이름 `coordinator_node`, `perception_node`, `health_monitor_node`는 제안이며, 다르면 launch 파일의 `CENTRAL_NODES`만 고칩니다.
+- 웹 Gateway는 이 launch에 없습니다. PR #15가 병합된 뒤 후속 작업으로 연결합니다.
+- Nav2, 위치 추정, 주행 노드는 주행 PC에서 켜므로 이 launch에 넣지 않습니다.
