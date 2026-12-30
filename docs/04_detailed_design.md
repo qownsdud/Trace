@@ -122,8 +122,8 @@ Trace/
 
 ### 2-3. Actions (`action/` — 2종)
 
-- **`ExecuteRoute.action`** (`/robot{1,2}/execute_route`): Goal(`TASK_PATROL/SEARCH/SPOT_VERIFY/GUIDE_PICKUP/GUIDE_ESCORT`, `waypoints`, `zone_ids`) → Result(`STATUS_COMPLETED/CANCELED/BLOCKED/FAILED`, `verified_zones`, `unverified_zones`) + Feedback(`progress`)
-- **`SearchDb.action`** (`/perception/search_db`): Goal(`mission_id`, `item_type`, `color`, `features`) → Result(`found`, `DetectionEvent[] candidates`) + Feedback(`checked_count`, `total_count`)
+- **`ExecuteRoute.action`** (`/robot{1,2}/execute_route`): Goal(`TASK_PATROL=0 / TASK_SEARCH=1 / TASK_SPOT_VERIFY=2 / TASK_GUIDE_PICKUP=3 / TASK_GUIDE_ESCORT=4 / TASK_RETURN_DOCK=5(도크 복귀 통일 제안, 파트 1 협의 후 IDL 반영)`, `waypoints`, `zone_ids`) → Result(`STATUS_COMPLETED/CANCELED/BLOCKED/FAILED`, `verified_zones`, `unverified_zones`) + Feedback(`progress`)
+- **`SearchDb.action`** (`/perception/search_db`): *(미사용 전환 — 과거 순찰 기록 `observations` 및 `found_items` 조회는 비전 호출 대신 관제 노드가 로컬 SQLite DB를 직접 `SELECT` 조회한다)*
 
 ---
 
@@ -138,7 +138,7 @@ Trace/
 
 ### Phase 1: `IDLE / PATROL → DB 조회 → SEARCHING`
 1. `UserView`가 `POST /api/missions`를 호출하면 `/trace_gateway_node`가 `/ui/submit_request` (`SubmitLostItem.srv`)를 호출하고, `/trace_coordinator_node`가 `MissionSession`을 생성한다(SSOT).
-2. `FC-03` 과거 관측 DB 조회: `/perception/search_db` (`SearchDb.action`)를 호출해 후보가 반환되면 해당 위치에 `SetPerceptionMode(MODE_SPOT_VERIFY, target_point=...)` + `ExecuteRoute(TASK_SPOT_VERIFY)`를 지시해 현장 재확인으로 진입한다.
+2. `FC-03` 과거 관측·습득물 기록 우선 조회 (관제 로컬 SQLite 직접 조회): `/trace_coordinator_node`가 로컬 SQLite DB(`observations`, `found_items`)를 직접 `SELECT` 조회해 `(map_x, map_y, zone_id, image_uri)` 후보가 존재하면 가까운 로봇 1대에 `SetPerceptionMode(MODE_SPOT_VERIFY, target_point=...)` + `ExecuteRoute(TASK_SPOT_VERIFY)`를 지시해 현장 재확인으로 진입한다.
 3. 실시간 탐색으로 진입할 경우, 사용자가 지도 위에 직접 좌표를 찍었다면 `/navigation/validate_path` (`ValidatePath.srv`)로 Costmap 기준 유효 웨이포인트로 검증·보정한다.
 4. `ZoneAllocator.allocate(zones, robot_poses)`로 사용자가 선택한 이동 순서(`selected_zones`/`selected_points`) 기준 비중복 웨이포인트 큐를 `/robot1`, `/robot2`에 배정한다.
 5. 양쪽 로봇에 `/robot{1,2}/set_perception_mode` (`SetPerceptionMode.srv`, `MODE_ACTIVE_SEARCH`, `raw_query_ko`, `text_prompts`, `active_zones`, `rejected_points=[]`)를 호출한 뒤, `/robot{1,2}/execute_route` (`ExecuteRoute.action`, `TASK_SEARCH`) Goal을 비동기로 전송한다. 비전 노드는 `raw_query_ko`를 OPUS-MT(단어표 병용)로 영문 검색어로 변환해 추론에 사용한다.
@@ -154,7 +154,7 @@ Trace/
 
 ### Phase 3-A: `REJECT (60cm 블락 + 일반 분실물 기록) → SEARCHING`
 1. 이용객 `아니요` 클릭 → `POST /api/candidates/{id}/decision` → `/ui/confirm_candidate` (`ConfirmCandidate.srv`, `accept=false`).
-2. `/trace_coordinator_node`가 비전의 Depth 값과 주행의 Odom·AMCL 결합 위치(`RobotPose`)로 산출된 `pending_candidate.object_pose`를 **`MissionSession.rejected_points`에 추가(반경 60cm 재알림 차단)**하고, 동시에 **해당 물품의 좌표·구역·물품명·사진을 TRACE DB `found_items`(일반 분실물, `source=ROBOT`)에 기록 저장**한다.
+2. `/trace_coordinator_node`가 비전의 Depth 값과 주행의 Odom·AMCL 결합 위치(`RobotPose`)로 산출된 `pending_candidate.object_pose`를 **`MissionSession.rejected_points`에 추가(반경 60cm 재알림 차단)**하고, 동시에 **해당 물품의 좌표·구역·물품명·사진을 TRACE DB `found_items`(일반 분실물, `source=ROBOT`)에 기록 저장**한다 *(저장된 기록은 직원 화면 `유실물 현황`에 즉시 표시되며, 추후 다른 이용객이 동일 물품을 신고할 때 `FC-03` 로컬 DB 우선 조회 대상으로 활용된다)*.
 3. 최신 `rejected_points` 배열을 실어 `SetPerceptionMode(MODE_ACTIVE_SEARCH)`를 재호출하고, 양쪽 로봇에 `/robot{1,2}/nav_control`(`CMD_RESUME`)을 호출해 일시정지된 `ExecuteRoute`의 현재 웨이포인트 인덱스(`current_waypoint_index`)부터 이어서 탐색을 재개한다.
 
 ### Phase 3-B: `ACCEPT → ROLE_SWITCHING → GUIDING_AND_GUARDING → ARRIVED_HANDOFF`
@@ -166,7 +166,9 @@ Trace/
 6. 도착 시 `ARRIVED_HANDOFF`로 전이하고 실제 공항 기준 직원 확인·인계 연계 문구를 표시한다.
 
 ### Phase 4: `Path Blocked (도크 복귀 후 실패·자동 대기) & Fault → PAUSED_FAULT → RESUME / ABORT / FINISH`
-1. **길 막힘(`STATUS_BLOCKED` / `STATUS_FAILED`) → 타 로봇 이동 취소 · 도크 복귀 후 실패 및 자동 `IDLE` 복귀:** `/robot{1,2}/trace_navigation_node`가 재시도 한도 초과 후 `ExecuteRoute` Result로 `STATUS_BLOCKED`(`unverified_zones` 포함) 또는 `STATUS_FAILED`를 반환하면, 코디네이터는 **다른 로봇의 진행 중 이동도 먼저 취소(`CMD_STOP` / Goal Cancel)**하고 전체 탐지를 `SetPerceptionMode(MODE_IDLE)`로 해제한 뒤 두 로봇을 `zones.yaml`의 충전기 앞 대기 위치(`dock_approach_poses`)로 복귀 주행시킨다 *(복귀 중 `MissionUiState.status_message`로 안내, 복귀 경로도 막힌 경우 현 위치 즉시 정지; 도크 복귀용 `TASK_*` 및 실제 도킹 연계 여부는 파트 1 협의 TBD)*. 두 로봇 복귀 완료 시 실패(`ABORTED`)를 기록하고 **직원 `CMD_FINISH` 없이 자동 `IDLE`로 전환**하며 `"경로가 막혀 대기 위치로 복귀했습니다. 다시 찾아보시겠습니까?"`를 안내해 이용자가 `[다시 찾기]`(`SubmitLostItem`)로 즉시 재신고할 수 있게 한다.
+1. **길 막힘(`STATUS_BLOCKED` / `STATUS_FAILED`) → 타 로봇 이동 취소 · 도크 복귀 후 실패 및 자동 `IDLE` 복귀 (`[다시 찾기]` 최대 3회 제한):** `/robot{1,2}/trace_navigation_node`가 재시도 한도 초과 후 `ExecuteRoute` Result로 `STATUS_BLOCKED`(`unverified_zones` 포함) 또는 `STATUS_FAILED`를 반환하면, 코디네이터는 **다른 로봇의 진행 중 이동도 먼저 취소(`CMD_STOP` / Goal Cancel)**하고 전체 탐지를 `SetPerceptionMode(MODE_IDLE)`로 해제한 뒤 두 로봇을 `zones.yaml`의 충전기 앞 대기 위치(`dock_approach_poses`)로 복귀 주행시킨다 *(복귀 중 `MissionUiState.status_message`로 안내, 복귀 경로도 막힌 경우 현 위치 즉시 정지; 도크 복귀 작업명은 `TASK_RETURN_DOCK=5` 통일 제안, 실제 충전 도킹 연계 여부는 파트 1 협의)*. 두 로봇 복귀 완료 시 실패(`ABORTED`)를 기록하고 **직원 `CMD_FINISH` 없이 자동 `IDLE`로 전환**한다.
+   - **누적 길 막힘 `[다시 찾기]` 횟수 `< max_path_blocked_retries`(최대 3회):** `"경로가 막혀 대기 위치로 복귀했습니다. 다시 찾아보시겠습니까?"`를 안내하고 이용자가 `[다시 찾기]`(`SubmitLostItem` 새 신고)로 재탐색할 수 있게 한다.
+   - **3회 초과 시:** `[다시 찾기]` 버튼을 비활성화하고 `"경로 차단이 반복되어 탐색을 중단합니다. 전화번호를 남기거나 직원에게 문의해 주세요."` 안내 후 종료(`IDLE`)한다.
 2. **통신·위치·비전 중대 장애(`PAUSED_FAULT`) 진입:** `RobotPose`·`PerceptionStatus` 수신 타임아웃(또는 `use_health_monitor=true` 시 `SystemHealth.severity == SEVERITY_CRITICAL`)이 감지되면 장애 직전 활성 상태(`prev_state`: `SEARCHING` / `WAITING_USER_CONFIRM` / `ROLE_SWITCHING` / `GUIDING_AND_GUARDING`)를 저장한 뒤 양쪽 `/robot{1,2}/nav_control` (`CMD_STOP`) 및 활성 Goal Cancel을 수행하고 `PAUSED_FAULT`로 전이한다.
 3. **장애 복구 재개 또는 종료(`/ui/control_mission`, `ControlMission.srv`):** 담당자 조치 후 `CMD_RESUME` 수신 시 저장된 **`prev_state`로 복귀**(`SEARCHING`: 미확인 구역 `unverified_zones`부터 재탐색, `WAITING_USER_CONFIRM`: 대기 중이던 후보 확인 팝업 유지, `ROLE_SWITCHING` / `GUIDING_AND_GUARDING`: 해당 안내 Goal 재전송)하며, `CMD_ABORT` 수신 시 전체 탐지 `MODE_IDLE` 및 정지 후 `ABORTED`로, `CMD_FINISH` 수신 시 미션을 정리하고 `IDLE`로 복귀한다.
 
@@ -233,13 +235,18 @@ stateDiagram-v2
 | `ROLE_SWITCHING` | `reached_user` & `ConfirmDeparture(confirmed=true)` | 안내 로봇 `ExecuteRoute(TASK_GUIDE_ESCORT)` 전송 | `GUIDING_AND_GUARDING` | `UT-05` |
 | `GUIDING_AND_GUARDING` | `guide_arrived_safe_pose` | 안내 완료 알림(직원 확인·인계 연계 문구 병기) | `ARRIVED_HANDOFF` | `UT-05` |
 | `GUIDING_AND_GUARDING` | `GuardAlert(is_missing=true)` | 상태 유지(안내 중단 안 함), `ERR_GUARD_VISIBILITY_LOST` 알림 발행 | `GUIDING_AND_GUARDING` | `UT-06`, `UT-07` |
-| `SEARCHING` / `ROLE_SWITCHING` / `GUIDING_AND_GUARDING` | `ExecuteRoute.STATUS_BLOCKED` / `FAILED` (재시도 초과) | `unverified_zones` 기록, **다른 로봇의 진행 중 이동도 먼저 취소(`CMD_STOP`/Goal Cancel)**, 전체 탐지 `MODE_IDLE`, 두 로봇을 `dock_approach_poses`(충전기 앞 대기 위치)로 도크 복귀(복귀 중 `status_message` 안내, 복귀 불가 시 현 위치 정지) → 복귀 완료 시 실패 기록 후 **자동 `IDLE` 복귀** 및 `"다시 찾아보시겠습니까?"`(`[다시 찾기]` 재신고) 안내 | `ABORTED` → `IDLE` *(자동)* | `UT-08` |
+| `SEARCHING` / `ROLE_SWITCHING` / `GUIDING_AND_GUARDING` | `ExecuteRoute.STATUS_BLOCKED` / `FAILED` (재시도 초과) | `unverified_zones` 기록, **다른 로봇의 진행 중 이동도 먼저 취소(`CMD_STOP`/Goal Cancel)**, 전체 탐지 `MODE_IDLE`, 두 로봇을 `dock_approach_poses`로 도크 복귀(`TASK_RETURN_DOCK=5` 통일 제안, 복귀 중 `status_message` 안내, 불가 시 현 위치 정지) → 실패 기록 후 **자동 `IDLE` 복귀** (`blocked_retry_count < 3`이면 `[다시 찾기]` 새 신고 허용, **3회 초과 시 `[다시 찾기]` 차단 및 전화번호·직원 문의 안내**) | `ABORTED` → `IDLE` *(자동)* | `UT-08` |
 | 임의 활성 상태 | `fault_detected` (`RobotPose`/`PerceptionStatus` 타임아웃 또는 `SystemHealth.SEVERITY_CRITICAL`) | 현재 활성 상태를 `prev_state`에 저장, 양쪽 `NavControl(CMD_STOP)` / 활성 Goal Cancel, 담당자 화면에 `error_code` 발행 | `PAUSED_FAULT` | `UT-08`, `UT-09` |
 | `PAUSED_FAULT` | `ControlMission(CMD_RESUME)` / `CMD_ABORT` | `CMD_RESUME`: 저장된 **`prev_state`로 복귀**(`SEARCHING`: 미확인 구역 `unverified_zones`부터 재탐색, **`WAITING_USER_CONFIRM`: 대기 중이던 후보 확인 팝업(`pending_candidate`) 재표시**, `ROLE_SWITCHING`/`GUIDING_AND_GUARDING`: 해당 안내 Goal 재전송) / `CMD_ABORT`: 탐지 `MODE_IDLE` 및 중단 | `prev_state` / `ABORTED` | `UT-09` |
 | `ARRIVED_HANDOFF` / `NOT_FOUND` / `ABORTED` | `ControlMission(CMD_FINISH)` *(경로 차단 실패는 두 로봇 도크 복귀 완료 시 자동 전환)* | 미션 정리 및 `MissionUiState` 초기화 (경로 차단 실패는 직원 종료 조작 없이 자동 `IDLE` 복귀해 이용자 `[다시 찾기]` 즉시 신고 가능) | `IDLE` | `UT-09` |
 
-- **도크 복귀 파트 1 협의 사항 (TBD):**
-  - `ExecuteRoute.action`에는 현재 도크 복귀용 `TASK_*` 상수가 없으므로, 신규 상수(예: `TASK_RETURN_DOCK`) 추가 여부 및 복귀 명령 전달 방식은 파트 1과 협의해 확정한다.
+- **상황별 화면 버튼 및 ROS 2 동작 구분 (UI·관제 합의 기준):**
+  - 후보 팝업에서 내 물건이 아닐 때: **`[아니오]`** (`ConfirmCandidate(accept=false)`) → 60cm 블락 + `found_items` 저장 후 멈춘 지점부터 탐색 계속
+  - 길 막힘 도크 복귀 후: **`[다시 찾기]`** (`SubmitLostItem` 새 신고, **최대 3회 제한**; 3회 초과 시 차단 및 전화번호/직원 문의 안내)
+  - 2단계 전체 탐색까지 미발견 시: **`[전화번호 등록 후 종료]`** (`report_contacts` 저장 후 `IDLE` 복귀)
+  - 통신·위치 장애 정지(`PAUSED_FAULT`) 후: 직원 전용 **`[재개]`** (`ControlMission(CMD_RESUME)`) → `prev_state` 복귀
+- **도크 복귀 파트 1 협의 사항:**
+  - `ExecuteRoute.action`에 도크 복귀용 상수로 **`TASK_RETURN_DOCK = 5`** 를 추가하는 통일안을 파트 1과 최종 확인 후 반영한다.
   - 현재 복귀 지점은 `zones.yaml`의 충전기 앞 대기 위치(`dock_approach_poses`) 기준이며, 실제 충전기 도킹(`/dock`)까지 연계할지 여부는 파트 1과 협의해 확정한다.
 
 ### 5-3. 개별 로봇 FSM 상태 전이표
@@ -383,6 +390,7 @@ trace_common:
 trace_coordinator_node:
   ros__parameters:
     use_health_monitor: false         # false: RobotPose+PerceptionStatus로 자체 READY/이상 판정, true: SystemHealth 병행
+    max_path_blocked_retries: 3       # 길 막힘 도크 복귀 후 이용객 [다시 찾기] 최대 허용 횟수 (3회 초과 시 차단·문의 안내)
     require_staff_approval: false     # 교육장 시연 false, 실공항 확장 true
     require_departure_confirm: true   # 이용객 출발 버튼 확인 여부
 
@@ -421,7 +429,7 @@ trace_health_monitor_node:
 | 오류 코드 | 주요 채널 (`fault_module`) | 발생 조건 | 시스템 조치 | 화면 표시 원칙 |
 | --- | --- | --- | --- | --- |
 | `ERR_NOT_FOUND` | `MissionUiState` | 1단계 지정 구역 및 2단계 공항 전체 구역 탐색 완료, 확인된 후보 없음 | 미션 `NOT_FOUND` 전이, 탐지 `MODE_IDLE`, 이용객 전화번호(`report_contacts`) 저장 후 종료 | 전체 구역에서 확인된 후보가 없음을 안내하고 이용객 전화번호 입력 후 종료(유실물관리소 문의 경로 병기) |
-| `ERR_PATH_BLOCKED` | `ExecuteRoute.STATUS_BLOCKED` (`nav`) | 장애물·타 조 로봇으로 Nav2 재시도 한도 초과 | 다른 로봇 이동 선취소, 전체 탐지 `MODE_IDLE`, 두 로봇 `dock_approach_poses` 복귀(복귀 중 `status_message` 안내, 불가 시 `R_BLOCKED`), 실패(`ABORTED`) 후 **자동 `IDLE` 전환** | 복귀 중 안내 문구 표시 → 복귀 완료 시 `"경로가 막혀 대기 위치로 복귀했습니다. 다시 찾아보시겠습니까?"` 및 `[다시 찾기]` 재신고 안내 |
+| `ERR_PATH_BLOCKED` | `ExecuteRoute.STATUS_BLOCKED` (`nav`) | 장애물·타 조 로봇으로 Nav2 재시도 한도 초과 | 다른 로봇 이동 선취소, 전체 탐지 `MODE_IDLE`, 두 로봇 `dock_approach_poses` 복귀(`TASK_RETURN_DOCK=5`, 불가 시 `R_BLOCKED`), 실패(`ABORTED`) 후 **자동 `IDLE` 전환** | 복귀 중 안내 → 3회 미만 시 `"다시 찾아보시겠습니까?"` (`[다시 찾기]` 최대 3회), 3회 초과 시 차단 및 전화번호·직원 문의 안내 |
 | `ERR_NAV_FAILED` | `SystemHealth` / `ExecuteRoute.STATUS_FAILED` (`nav`) | Nav2 액션 서버 오류·비정상 주행 실패 | 다른 로봇 이동 선취소, 전체 탐지 `MODE_IDLE`, 두 로봇 `dock_approach_poses` 복귀(불가 시 현 위치 정지), 실패(`ABORTED`) 후 **자동 `IDLE` 전환** | 주행 오류 복귀 안내 및 `[다시 찾기]` 재신고·담당자 점검 안내 |
 | `ERR_COMM_LOST` | `SystemHealth` (`comm`) | `RobotPose` heartbeat 타임아웃 초과 | 안전 정지(`NavControl.CMD_STOP`, 가능 시) 및 `R_COMM_LOST` 전이 | 마지막 수신 시간·로봇 ID 표시 |
 | `ERR_CAMERA_LOST` | `SystemHealth` / `PerceptionStatus` (`camera`) | `last_frame_stamp` 갱신 중단(`camera_timeout_sec` 초과) | 탐지 중지 및 `PAUSED_FAULT` | 담당자에게 카메라 연결 점검 안내 |
