@@ -182,6 +182,21 @@ ROS_MODE=mock TRACE_FAKE_FAULT=1 python3 -m uvicorn backend.main:app --host 127.
 
 같은 PC의 브라우저에서 `http://127.0.0.1:3105/verify`를 엽니다. 고객 화면에서 구역 선택과 탐색 요청, 직원 화면에서 상태와 재개·중단·종료를 확인합니다. 두 역할의 기능이 한곳에 있어 직원, 관리자 순서로 두 번 로그인합니다. `TRACE_FAKE_FAULT=1`을 사용하면 탐색 중 가상 장애와 복구가 한 번 발생하고 직원의 재개 명령을 기다립니다. 검증 DB와 후보 사진은 기본적으로 `runtime/logs/trace-ui-verification/`에 저장됩니다. `TRACE_UI_DATA`로 별도의 테스트 경로를 지정할 수 있습니다.
 
+## 실제 로봇 연결
+
+로봇 토픽이 보이는 터미널(도메인, Discovery 서버를 설정한 곳)에서 실행합니다.
+
+```bash
+./run_real.sh --check    # 어떤 토픽이 오는지만 확인
+./run_real.sh            # 확인한 뒤 화면 실행 (기본 포트 3105)
+```
+
+- 메시지가 없거나 예전 것이면 `trace_interfaces`를 빌드합니다.
+- 카메라는 `trace_params.yaml`의 이름을 먼저 찾고, 없으면 로봇이 보내는 RGB 압축 이미지 토픽을 씁니다. 다르면 `TRACE_CAMERA_TOPIC`으로 정합니다. 켠 뒤에는 바뀌지 않으므로 카메라를 먼저 켭니다.
+- 신고 기록은 `runtime/logs/trace-ui-real/`에 Mock과 따로 저장합니다. 계정과 인증코드는 같이 씁니다.
+- 관제 노드가 없어도 위치·경로·카메라는 보입니다. **관제 노드가 켜져 있을 때 이용객 화면에서 신고하면 실제 로봇이 움직일 수 있습니다.**
+- 시험용 ROS 노드로만 확인했고 실제 로봇과는 연결하지 않았습니다.
+
 ## ROS2 Fake 연동
 
 Jazzy를 불러온 후 `ros2_ws`에서 `colcon build --packages-select trace_interfaces`를 실행합니다. 두 터미널에서 같은 빌드의 `install/setup.bash`를 불러오고 `ros2_ws/src/trace_ui`로 이동합니다. Fake 테스트에는 실물 시험과 별도의 ROS 도메인과 Discovery 설정을 사용합니다.
