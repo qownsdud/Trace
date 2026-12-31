@@ -33,6 +33,8 @@ setup(
             'navigation_node = trace_navigation.navigation_node:main',
             # 파트 1 통합 테스트(T1~T6) 실행 및 실험 기록 생성 CLI
             'part1_integration_test = trace_navigation.part1_integration_runner:main',
+            # 공유 커버리지 격자 기반 동적 전역 바닥 탐색 노드
+            'coverage_search_node = trace_navigation.coverage_coordinator_node:main',
         ],
     },
 )

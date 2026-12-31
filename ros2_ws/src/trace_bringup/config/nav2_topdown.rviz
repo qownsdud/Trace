@@ -115,6 +115,34 @@ Visualization Manager:
         Reliability Policy: Reliable
         Value: local_costmap/costmap
       Value: false
+    # 공유 커버리지 격자 실시간 탐색 현황 (coverage_search_node 실행 시 표시)
+    - Alpha: 0.45
+      Class: rviz_default_plugins/Map
+      Color Scheme: map
+      Draw Behind: false
+      Enabled: true
+      Name: Coverage Map
+      Topic:
+        Depth: 1
+        Durability Policy: Transient Local
+        History Policy: Keep Last
+        Reliability Policy: Reliable
+        Value: /navigation/coverage_map
+      Value: true
+    # 전역 코스트맵 (Wi-Fi 부하 완화를 위해 기본 비활성, 필요 시 체크박스 클릭)
+    - Alpha: 0.45
+      Class: rviz_default_plugins/Map
+      Color Scheme: costmap
+      Draw Behind: false
+      Enabled: false
+      Name: Global Costmap
+      Topic:
+        Depth: 1
+        Durability Policy: Transient Local
+        History Policy: Keep Last
+        Reliability Policy: Reliable
+        Value: global_costmap/costmap
+      Value: false
     # TF 좌표축 표시
     - Class: rviz_default_plugins/TF
       Enabled: true
@@ -149,6 +177,15 @@ Visualization Manager:
         History Policy: Keep Last
         Reliability Policy: Reliable
         Value: goal_pose
+    # 좌표 확인용 Publish Point (/clicked_point)
+    - Class: rviz_default_plugins/PublishPoint
+      Single click: true
+      Topic:
+        Depth: 5
+        Durability Policy: Volatile
+        History Policy: Keep Last
+        Reliability Policy: Reliable
+        Value: /clicked_point
   Value: true
   Views:
     Current:
