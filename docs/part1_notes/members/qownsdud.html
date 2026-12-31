@@ -164,4 +164,30 @@
     <tr><td>실물 재시험</td><td>수정본을 PC A/B에 반영 후 공유기 지연·회전 생략 확인</td><td>중간 지점 무회전·로그 구분·지연 내성 확인</td><td>-</td><td>시험 전</td></tr>
   </tbody></table></div>
   <p><b>변경 기록.</b> 2026-12-30 1차 통합 준비 브랜치(<code>feat/p1-integration-prep</code>)에 구역 최종 지점 전용 회전 스캔, 판별 로그, 공유기 지연 완화 설정 및 재시도 로직 반영.</p>
+
+  <h3>로봇 PC 원클릭 내비게이션 스택 브링업 추가</h3>
+  <p>터틀봇 접속 후 명령 한 줄로 <code>Localization → (3초 대기) → RViz 2D → 수동 2D Pose Estimate 대기 → (2.5초 안정화) → Nav2</code>를 순차 기동하는 <code>robot_nav_stack.launch.py</code>와 대기 헬퍼 <code>wait_initial_pose.py</code>를 추가했습니다.</p>
+  <p><b>구현:</b> 완료 (<code>robot_nav_stack.launch.py</code>, <code>wait_initial_pose.py</code>, <code>test_robot_nav_stack.py</code>, <code>CMakeLists.txt</code>, <code>nav2_topdown.rviz</code>, <code>README.md</code>). <b>검증:</b> 오프라인 <code>pytest</code> 4/4 통과 및 <code>robots_bringup.launch.py</code> 회귀 1/1 통과(총 5/5), 실물 로봇 시험 전</p>
+  <p><b>왜 필요했나.</b> 기존에는 PC A/B에서 Localization·RViz·2D Pose 지정·Nav2를 각각 따로 켜야 했고, 동시에 켜면 <code>map_server</code>/<code>amcl</code> 준비 전에 Nav2가 올라와 <code>bt_navigator</code>가 <code>inactive [2]</code>로 떨어질 위험이 있었습니다. 주행 노드(<code>trace_navigation_node</code>)는 옵션을 바꿔 별도 실행할 수 있도록 이 런치에서 제외했습니다.</p>
+  <p><b>처리 흐름.</b> 필수 파일(<code>map.yaml</code>, 내부 <code>.pgm</code>, <code>nav2.yaml</code>, <code>rviz</code>, <code>replan_2hz_smooth.xml</code>) 사전 검증 및 <code>TRACE_ROOT</code> 자동 설정 → <code>t=0s</code> Localization 기동 → <code>t=3.0s</code> TopDownOrtho 2D RViz2 및 <code>wait_initial_pose.py</code> 실행 → AMCL 준비(<code>count_subscribers &gt;= 2</code>) 및 사용자 <code>2D Pose Estimate</code> 1회 수신 → <code>2.5s</code> TF 안정화 후 <code>exit 0</code> → <code>OnProcessExit(returncode == 0)</code>일 때만 <code>nav2.launch.py</code> 기동.</p>
+  <div class="scroll"><table><thead><tr><th>결정 항목</th><th>비교한 방법</th><th>선택과 이유</th></tr></thead><tbody>
+    <tr><td>주행 노드 포함 여부</td><td>일괄 기동 vs 별도 터미널 분리</td><td>분리 유지. 시험 시 <code>enable_waypoint_scan</code> 등 옵션을 자주 바꿔 재실행하므로 내비게이션 스택과 분리</td></tr>
+    <tr><td>Nav2 기동 시점</td><td>고정 시간 대기만 vs 수동 2D Pose 수신 이벤트</td><td><code>wait_initial_pose.py</code> + <code>OnProcessExit</code> 기본 채택. <code>Ctrl+C</code> 중단(<code>exit 130</code>) 시 Nav2 미기동 보장, <code>wait_for_initial_pose:=false</code>로 고정 대기 전환 가능</td></tr>
+    <tr><td>필수 파일 오류 처리</td><td>기동 중 늦은 실패 vs 기동 전 즉시 검증</td><td><code>_validate_files()</code>에서 <code>map.yaml</code>/<code>.pgm</code>/<code>nav2.yaml</code>/<code>rviz</code>를 먼저 확인해 한글 오류로 즉시 중단</td></tr>
+  </tbody></table></div>
+  <p><b>핵심 코드.</b></p>
+  <ul>
+    <li><code>wait_initial_pose.py</code> — <code>InitialPoseWaiter</code>, <code>parse_args()</code>, <code>main()</code>. 입력: <code>--robot-ns</code>, <code>--post-pose-delay-sec</code>(기본 <code>2.5</code>), <code>--amcl-wait-timeout-sec</code>(기본 <code>30.0</code>). 출력: 정상 완료 <code>0</code>, 중단 <code>130</code>.</li>
+    <li><code>robot_nav_stack.launch.py</code> — <code>_validate_files()</code>, <code>_build_localization_include()</code>, <code>_build_nav2_include()</code>, <code>_build_rviz_node()</code>, <code>_launch_setup()</code>.</li>
+    <li><code>nav2_topdown.rviz</code> — <code>Global Costmap</code> 토글(기본 꺼짐) 및 <code>Publish Point</code>(<code>/clicked_point</code>) 툴 추가.</li>
+  </ul>
+  <p><b>막혔던 문제.</b> 초기 구현에서 <code>wait_initial_pose.py</code>가 자신의 구독까지 세어 <code>count_subscribers &gt;= 1</code>이 AMCL 없이도 즉시 통과하는 결함이 발견되었습니다. 조건을 <code>&gt;= 2</code>(자신 + AMCL)로 수정하고 테스트에 가짜 AMCL 구독자를 넣어 검증했습니다.</p>
+  <div class="scroll"><table><thead><tr><th>번호</th><th>시험 조건</th><th>기대 결과</th><th>실제 결과</th><th>판정</th></tr></thead><tbody>
+    <tr><td>BRING-UT-01</td><td>없는 <code>map.yaml</code>·<code>.pgm</code>·<code>nav2.yaml</code>·<code>rviz</code> 입력</td><td>한글 <code>RuntimeError</code> 발생</td><td>기대값 일치</td><td>통과</td></tr>
+    <tr><td>BRING-UT-02</td><td>수동 대기 모드 구성 및 <code>returncode=130</code> 종료 콜백</td><td>주행 노드 미포함, 비정상 종료 시 <code>[]</code> 반환</td><td>기대값 일치</td><td>통과</td></tr>
+    <tr><td>BRING-UT-03</td><td><code>wait_for_initial_pose:=false</code>, <code>nav2_fixed_delay_sec:=7.5</code></td><td>고정 <code>TimerAction</code>으로 Nav2 구성</td><td>기대값 일치</td><td>통과</td></tr>
+    <tr><td>BRING-IT-01</td><td>격리 도메인 실제 <code>wait_initial_pose.py</code> 서브프로세스 + <code>/robot1/initialpose</code> 발행</td><td>안정화 대기 후 <code>exit 0</code></td><td>기대값 일치</td><td>통과</td></tr>
+    <tr><td>실물 로봇</td><td>PC A/B에서 <code>robot_nav_stack.launch.py</code> 원클릭 실행</td><td>RViz 2D Pose 지정 후 Nav2 자동 활성</td><td>-</td><td>시험 전</td></tr>
+  </tbody></table></div>
+  <p><b>변경 기록.</b> 2026-12-31 원클릭 내비게이션 스택 브링업(<code>robot_nav_stack.launch.py</code>, <code>wait_initial_pose.py</code>) 및 단위·통신 테스트 4종 추가, <code>CMakeLists.txt</code>·<code>nav2_topdown.rviz</code>·<code>README.md</code> 갱신.</p>
 </section>
