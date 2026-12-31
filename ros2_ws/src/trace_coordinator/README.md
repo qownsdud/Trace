@@ -38,12 +38,20 @@
 | 중단, 종료 | `COO-F06` | 일부 | `CMD_ABORT` 직후 `CMD_FINISH`를 접수할 수 있으며, 진행 중인 정지 요청을 공유. 경로 실패 상태의 `CMD_ABORT`는 `ABORTED`로 미해결 DB에 저장. 미발견 상태의 `CMD_ABORT`는 결과와 DB 기록을 유지하고 정지만 다시 확인. 중단 시 이미 실패한 정지 응답이 있으면 두 로봇에 STOP을 다시 보내고, 먼저 접수된 종료 요청과 이전 경로의 수락 문제는 유지. 두 로봇의 정지 확인 뒤에만 `IDLE` 전환. 정지 실패 후 같은 미션으로 `CMD_FINISH` 재요청 가능. `CMD_RESUME`과 틀린 미션·후보 ID는 거부 |
 | 정기 순찰 | `COO-F02` | **없음** | 스케줄러와 `TASK_PATROL` 명령이 없음 |
 | 과거 기록 조회와 현장 확인 | `COO-F09` | **없음** | 신고를 받으면 바로 탐색 |
-| 못 찾았을 때 | `COO-F10` | 일부 | 배정된 모든 로봇의 액션이 `STATUS_SUCCEEDED`로 끝나고 각 결과가 `STATUS_COMPLETED`이며 미확인 구역이 없으면 `RESULT_NOT_FOUND`를 발행하고 미해결 DB에 `NOT_FOUND`로 저장. 후보 확인 중에는 완료 여부만 기록하고, 거절 후 남은 경로가 없을 때 판정. `CMD_FINISH`로 종료 |
+| 못 찾았을 때 | `COO-F10` | 구현됨(실물 미검증) | 지정 구역을 모두 확인해도 후보가 없으면 `zones.yaml`의 지정하지 않은 구역을 두 로봇에 겹치지 않게 나눠 한 번만 더 탐색(`FC-05`). 남은 구역이 없거나 확대 탐색까지 모두 확인하면 `RESULT_NOT_FOUND`를 발행하고 미해결 DB에 `NOT_FOUND`로 저장. 후보 확인 중에는 확대와 판정을 미루고, 거절 후 남은 경로가 없을 때 진행. `CMD_FINISH`로 종료 |
 | 길 막힘, 주행 실패 | `COO-F07` | 일부 | 탐색·픽업·에스코트 중 `STATUS_BLOCKED`, `STATUS_FAILED`, Goal 거절, 액션 서버 미준비 또는 액션 자체의 실패 시 `RESULT_ABORTED`와 사유를 발행. 두 로봇에 `CMD_STOP` 및 비전 `MODE_IDLE` 요청 후 `CMD_FINISH`로 종료. 출발 확인 때 안내 Goal을 보내지 못하면 `started=false`와 사유를 응답. 정지를 다시 실패해도 화면에는 최초 종료 사유와 이번 실패만 표시 |
 | 신호 끊김 정지와 재개 | `COO-F08` | **없음** | 접수한 미션 진행 중에 위치나 비전이 끊겨도 자동으로 멈추지 않음 |
 | 끝난 뒤 복귀 | - | **없음** | 안내나 중단 뒤 로봇은 그 자리에 섬 |
 | 사용자 지정 좌표 보정 | `NAV-F05` | **없음** | `/navigation/validate_path`를 부르지 않음 |
 | 직원 승인 | `ADR-04` | **없음** | `require_staff_approval` 값만 읽음 |
+
+### 확대 탐색과 구역 확인
+
+- 탐색 경로는 액션이 `STATUS_SUCCEEDED`, 결과가 `STATUS_COMPLETED`이고, 배정한 구역이 모두 `verified_zones`에 있으며 `unverified_zones`가 비어야 정상 완료입니다. 하나라도 다르면 미발견이 아니라 경로 실패(`RESULT_ABORTED`)입니다.
+- 관제는 미션 동안 지도 전체 구역을 확인(`verified_zones`)과 미확인(`unverified_zones`)으로 나눠 보관합니다. 탐색이 실패하면 `status_message`에 미확인 구역 ID를 적습니다. 실패로 함께 멈춘 로봇의 구역은 결과를 반영하지 않으므로 미확인에 남습니다. `MissionUiState`에는 구역 목록 필드가 없어 따로 발행하지 않습니다.
+- 확대 탐색은 지정 구역이 모두 끝난 뒤에 시작합니다. 남은 구역이 하나면 로봇 1만 보내고 로봇 2는 `ROLE_IDLE`, `MODE_IDLE`로 둡니다. 거절한 후보 좌표는 확대 탐색에도 비전에 보냅니다.
+- 확대 탐색 중 발견한 후보의 확인·거절·역할 전환은 지정 구역 탐색과 같습니다.
+- 지정 구역 탐색에서 경로가 실패하면 확대하지 않고 종료합니다.
 
 `use_health_monitor=true`이면 준비 완료와 신고 접수에 시스템 모니터의 준비 상태도 필요합니다. `require_ready_before_submit=false`이면 바로 `IDLE`에서 시작하며 신고에서 준비 검사를 건너뜁니다.
 
@@ -60,7 +68,7 @@ Goal 수락 응답의 대기 기한은 전송 후 `stop_response_timeout_sec`(�
 실물로 시험할 때 알아 둘 것입니다.
 
 - **신고가 `accepted=true`여도 로봇이 움직인다는 뜻은 아닙니다.** 서버 가용성은 접수 직전 조회 결과입니다. `require_ready_before_submit=false`이면 신고는 접수하며 배정된 로봇의 주행 서버가 없으면 주행 실패로 종료합니다.
-- 미발견과 경로 실패 시 `status_message`에 사유가 표시됩니다. 현재 미션 ID로 `/ui/control_mission`에 `CMD_FINISH`를 보내고 두 로봇의 정지가 확인되면 다음 신고를 받습니다. 확대 탐색, 탐색 재시도와 도크 복귀는 구현 범위 밖입니다.
+- 미발견과 경로 실패 시 `status_message`에 사유가 표시됩니다. 현재 미션 ID로 `/ui/control_mission`에 `CMD_FINISH`를 보내고 두 로봇의 정지가 확인되면 다음 신고를 받습니다. 실패한 구역의 탐색 재시도와 도크 복귀는 구현 범위 밖입니다.
 - **현재 웹 화면은 경로 실패(`mission_result=3`) 뒤에 `CMD_FINISH`를 보내지 않습니다.** [UI 설명](../trace_ui/README.md)은 길 막힘 뒤 관제가 자동으로 대기로 돌아간다고 가정하며, 관리자 화면의 `종료` 버튼도 비활성입니다. 관제는 `CMD_FINISH`를 받을 때까지 새 신고를 거절하므로, UI 파트와 맞추기 전에는 관리자 권한의 `/api/missions/{mission_id}/control` 호출이나 `/ui/control_mission` 서비스로 종료해야 합니다.
 - 미션 진행 중 위치나 통신이 끊겨도 스스로 멈추지 않으므로 로봇 옆에 즉시 멈출 사람이 있어야 합니다.
 - 비전에 보내는 `text_prompts`에 신고 문구가 그대로 들어갑니다. 영어로 바꾸지 않습니다.
@@ -107,6 +115,10 @@ pytest ros2_ws/src/trace_coordinator/test -v
 `test_detection_zone.py`는 ROS 실행기와 통신 없이 구역 A·B·C의 빈 ID 탐지가 해당 구역의 `safe_arrival_pose`로 이어지고 순찰 DB 저장 요청에 같은 구역이 쓰이는지 확인합니다. 탐색 피드백 대체와 판정 실패 시 안내 차단도 시험합니다.
 
 `test_route_terminal.py`는 ROS 실행기와 통신 없이 경로 실패와 Goal 거절·서버 미준비, 배정 경로의 정상 완료, 후보 확인 중 완료와 거절 뒤 미발견, 양쪽 정지와 종료를 확인합니다. 중단된 액션이 기본 결과값을 반환해도 미발견으로 저장하지 않는지 시험합니다.
+
+`test_expanded_search.py`는 ROS 실행기와 통신 없이 구역 확대와 비중복 배정, 중복 Goal 방지, 확대 중 후보 수락·거절, 주행 실패와 미확인 구역, 최종 미발견을 확인합니다.
+
+`test_expanded_search_integration.py`는 가짜 노드로 확대 탐색 중 발견, 미발견, 주행 실패를 확인합니다. ROS 통합 시험이므로 외부 스크립트에서 실행합니다.
 
 `test_fakes_integration.py`는 가짜 노드로 안내 완료, 거절 후 중단, 도착 후 물건 없음의 세 흐름을 확인합니다. 구역 A의 기본 가짜 주행 시간은 두 지점에 각 2초로, 가짜 비전의 5초 탐지보다 짧습니다. 후보 확인 흐름에서는 로봇 1의 지점당 시간을 시험에서만 4초로 설정합니다. 이 변경의 ROS 통합 시험은 외부 스크립트에서 실행합니다.
 

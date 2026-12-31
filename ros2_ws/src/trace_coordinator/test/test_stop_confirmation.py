@@ -49,6 +49,11 @@ class CoordinatorHarness:
         self._finish_requested = False
         self._route_tokens = dict.fromkeys(ROBOTS)
         self._pending_goals = {}  # 수락 대기 토큰과 기한을 보관한다.
+        self.expansion_zones = []  # 직접 만든 시험 상태에는 확대할 구역이 없다.
+        self.search_expanded = False
+        self.verified_zones = []
+        self.unverified_zones = []
+        self.rejected_points = []
 
     # 정의된 관제 메서드를 이 시험 객체에 바인딩한다.
     def __getattr__(self, name):

@@ -20,6 +20,8 @@ def deliver_result(node, robot, task, status, *, goal_status=GoalStatus.STATUS_S
     token = object()  # 각 결과에 현재 경로 식별자를 붙인다.
     node._route_tokens[robot] = token
     result = ExecuteRoute.Result(status=status)
+    if task == ExecuteRoute.Goal.TASK_SEARCH and status == ExecuteRoute.Result.STATUS_COMPLETED:
+        result.verified_zones = node.robot_assigned_zones[robot]  # 실제 주행 노드처럼 확인 구역을 담는다.
     future = Future()
     future.set_result(SimpleNamespace(status=goal_status, result=result))
     node._on_route_result(robot, node.mission_id, task, token, future)
