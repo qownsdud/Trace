@@ -54,7 +54,7 @@ controller_server:
       desired_linear_vel: 0.26                           # 최고 속도(m/s), 이전 DWB와 같음
       lookahead_dist: 0.4                                # 따라갈 점까지 거리(m)
       use_velocity_scaled_lookahead_dist: false          # 속도에 따라 위 거리를 바꾸지 않음
-      transform_tolerance: 0.3                           # 위치 신호 지연 허용(s)
+      transform_tolerance: 0.7                           # 공유기 순간 지연 시 TF 오차 허용 여유 확대(s)
       min_approach_linear_velocity: 0.05                 # 도착 직전 최저 속도(m/s)
       approach_velocity_scaling_dist: 0.4                # 도착 0.4 m 전부터 감속
       use_collision_detection: true                      # 앞이 막히면 정지. 끄지 않는다
@@ -204,7 +204,7 @@ behavior_server:
     global_frame: map
     local_frame: odom
     robot_base_frame: base_link
-    transform_tolerance: 0.1
+    transform_tolerance: 0.5  # 공유기 순간 지연 시 Spin 스캔·복구 실패 방지(s)
     simulate_ahead_time: 2.0
     max_rotational_vel: 1.0
     min_rotational_vel: 0.4
@@ -318,4 +318,4 @@ docking_server:
 
 lifecycle_manager_navigation:
   ros__parameters:
-    bond_timeout: 10.0
+    bond_timeout: 20.0  # 공유기 순간 튐으로 bt_navigator·behavior_server가 inactive로 내려가는 현상 완화(s)

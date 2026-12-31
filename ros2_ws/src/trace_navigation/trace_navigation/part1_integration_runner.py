@@ -599,14 +599,20 @@ class Part1IntegrationRunner:
         if self._owns_rclpy:
             rclpy.try_shutdown()
 
-    def _call(self, client, request, timeout_sec: float = 10.0):
-        """서비스를 호출해 응답을 반환한다(미가용·시간 초과 시 RuntimeError)."""
-        if not client.wait_for_service(timeout_sec=5.0):
-            raise RuntimeError(f'서비스를 찾지 못했습니다: {client.srv_name}')
-        future = client.call_async(request)
-        if not _wait_for(future.done, timeout_sec):
-            raise RuntimeError(f'서비스 응답 시간 초과: {client.srv_name}')
-        return future.result()
+    def _call(self, client, request, timeout_sec: float = 10.0, retries: int = 2):
+        """멱등 서비스를 호출해 응답을 반환한다(일시 통신 지연 시 최대 retries회 재시도)."""
+        last_error = ''  # 마지막 실패 사유 저장
+        for attempt in range(retries + 1):  # 최초 시도 1회 + 재시도 retries회
+            if not client.wait_for_service(timeout_sec=5.0):  # 서비스 준비 대기
+                last_error = f'서비스를 찾지 못했습니다: {client.srv_name}'
+            else:
+                future = client.call_async(request)  # 비동기 서비스 요청 전송
+                if _wait_for(future.done, timeout_sec):  # 지정 시간 내 응답 확인
+                    return future.result()  # 응답 수신 성공 시 즉시 반환
+                last_error = f'서비스 응답 시간 초과: {client.srv_name}'
+            if attempt < retries:  # 남은 재시도가 있으면 짧게 대기 후 재호출
+                time.sleep(0.3)
+        raise RuntimeError(last_error)  # 모든 시도 실패 시 마지막 오류 전달
 
     def _nav_control(self, robot: str, command: int):
         """`NavControl` 명령을 보내고 응답을 반환한다."""
