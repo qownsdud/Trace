@@ -1,0 +1,4 @@
+[INFO] [1798644739.787530603] [trace_ui_fake_fixture]: TRACE Gateway 검증용 Fake 서비스/토픽 준비
+[INFO] [1798644745.593668736] [trace_ui_fake_fixture]: 신고 ID 3c15a767cf78408881a03656b1523d78 접수: True
+[INFO] [1798644745.648872897] [trace_ui_fake_fixture]: 신고 ID 36ae7590c7d14f4f81cf7f3ef62f20d3 접수: False
+[INFO] [1798644754.056063617] [trace_ui_fake_fixture]: 신고 ID aa026669e3f34878b492e7261b8244e0 접수: True
