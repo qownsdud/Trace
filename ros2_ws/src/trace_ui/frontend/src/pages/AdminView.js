@@ -94,7 +94,7 @@ function robotCard(number, frame) {
   row("주행", !nav ? "정보 없음" : !nav.active ? "정지 (주행 명령 없음)" : !nav.total ? "주행 중"
     : `${zone(nav.zone_id) || "지정 위치"}(으)로 이동 · 지점 ${nav.index + 1}/${nav.total} · 완료 ${Math.round(100 * (nav.progress ?? 0))}%`);
   // 도킹 중에는 위치가 오지 않을 수 있어 구역 대신 Docked로 표시한다.
-  row("현재 구역", docked ? "Docked (도킹됨)" : pose ? zone(pose.zone_id) || "광장 (탐색 구역 밖)" : lost ? `${Math.round(robot.last_seen_sec)}초 전부터 위치 없음` : "정보 없음", !docked && !pose && lost);
+  row("현재 구역", docked ? "Docked (도킹됨)" : pose ? zone(pose.zone_id) || "광장 (탐색 구역 밖)" : lost ? `${robot.after_undock ? "도크에서 나온 뒤 " : ""}${Math.round(robot.last_seen_sec)}초${robot.after_undock ? "째" : " 전부터"} 위치 없음` : "정보 없음", !docked && !pose && lost);
   // 로봇이 직접 보낸 위치가 없으면 관제가 보낸 위치라도 보여 준다.
   const known = frame.mission?.[`robot${number}_pose`];
   const relayed = known?.header.frame_id ? known.pose.position : null;

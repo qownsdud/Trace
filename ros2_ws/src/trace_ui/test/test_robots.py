@@ -31,7 +31,7 @@ def cache(clock):
 
 def test_nothing_received_is_not_normal(cache):
     assert cache.payload()["robot1"] == {"pose": None, "last_seen_sec": None, "nav": None, "plan": None, "vision": None,
-                                         "docked": None}
+                                         "docked": None, "after_undock": False}
 
 
 # 위치가 끊기면 마지막 값을 지금 상태처럼 보여 주지 않는다.
@@ -54,6 +54,38 @@ def test_docked_without_pose(cache, clock):
     assert cache.one("robot2")["docked"] is None
     clock[0] += robots.DOCK_TIMEOUT
     assert cache.one("robot1")["docked"] is None
+
+
+# 위치가 없는 시간은 도킹된 때가 아니라 도크에서 나온 때부터 센다.
+@pytest.mark.parametrize("had_pose", [True, False])
+def test_lost_time_starts_after_undock(cache, clock, had_pose):
+    if had_pose:
+        cache.put("robot1", "pose", POSE)
+    for _ in range(850):
+        clock[0] += 1
+        cache.put("robot1", "dock", True)
+    clock[0] += 1
+    cache.put("robot1", "dock", False)
+    assert cache.one("robot1")["last_seen_sec"] == 0 and cache.one("robot1")["after_undock"]
+    for _ in range(7):
+        clock[0] += 1
+        cache.put("robot1", "dock", False)
+    assert cache.one("robot1")["last_seen_sec"] == 7 and cache.one("robot1")["docked"] is False
+    # 위치가 다시 왔다가 끊기면 마지막 위치부터 센다.
+    cache.put("robot1", "pose", POSE)
+    clock[0] += 5
+    lost = cache.one("robot1")
+    assert lost["last_seen_sec"] == 5 and not lost["after_undock"]
+
+
+# 도킹 신호가 끊긴 채 나왔으면 마지막으로 도킹을 확인한 때부터 센다.
+def test_lost_time_without_undock_signal(cache, clock):
+    cache.put("robot1", "pose", POSE)
+    clock[0] += 850
+    cache.put("robot1", "dock", True)
+    clock[0] += robots.DOCK_TIMEOUT + 2
+    lost = cache.one("robot1")
+    assert lost["docked"] is None and lost["last_seen_sec"] == robots.DOCK_TIMEOUT + 2
 
 
 # 로봇이 보낸 구역을 먼저 쓰고, 비어 있으면 지도 범위로 정한다.

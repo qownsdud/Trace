@@ -40,10 +40,15 @@ class Robots:
     def __init__(self, zones):
         self.zones = zones
         self.values = {robot: {} for robot in ROBOTS}
+        self.undocked = {}  # 로봇별로 도크에서 나온 시각. 도킹 중에는 마지막으로 도킹을 확인한 시각이다.
 
     # kind는 pose, nav, plan, vision, dock 중 하나다.
     def put(self, robot, kind, value):
-        self.values[robot][kind] = (value, monotonic())
+        now = monotonic()
+        # 도킹 신호가 끊긴 채 나와도 시간이 맞도록, 도킹 중에도 계속 고치고 나온 순간에 멈춘다.
+        if kind == "dock" and (value or self.values[robot].get(kind, (False, now))[0]):
+            self.undocked[robot] = now
+        self.values[robot][kind] = (value, now)
 
     # 오래된 값은 지금 상태처럼 보이지 않게 None으로 돌려준다.
     def fresh(self, robot, kind, timeout=TIMEOUT):
@@ -52,7 +57,11 @@ class Robots:
 
     def one(self, robot):
         pose = self.fresh(robot, "pose")
-        seen = self.values[robot].get("pose")
+        seen = self.values[robot].get("pose", (None, None))[1]
+        # 도킹 중에는 위치가 오지 않는 것이 정상이므로, 위치가 없는 시간은 도크에서 나온 때부터 센다.
+        left = self.undocked.get(robot)
+        after_undock = left is not None and (seen is None or left > seen)
+        since = left if after_undock else seen
         # 주행 상태는 바뀔 때만 오므로 시각으로 거르지 않는다. 같은 노드가 보내는 위치가 끊기면 믿지 않는다.
         nav = self.values[robot].get("nav", (None, 0.0))[0] if pose else None
         plan = self.fresh(robot, "plan")
@@ -62,7 +71,8 @@ class Robots:
         if pose:
             # RobotPose는 구역 지점에서 1.2 m를 넘으면 빈 값을 보내므로 지도 범위로 채운다.
             pose = {**pose, "zone_id": pose["zone_id"] or zone_at(self.zones, pose["x"], pose["y"])}
-        return {"pose": pose, "last_seen_sec": round(monotonic() - seen[1], 1) if seen else None,
+        return {"pose": pose, "last_seen_sec": None if since is None else round(monotonic() - since, 1),
+                "after_undock": after_undock,
                 "nav": nav, "plan": plan, "vision": self.fresh(robot, "vision"),
                 # 도킹 중에는 위치가 오지 않아도 정상이다. 모르면 None이다.
                 "docked": self.fresh(robot, "dock", DOCK_TIMEOUT)}
