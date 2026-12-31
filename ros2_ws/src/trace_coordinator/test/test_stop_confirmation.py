@@ -3,14 +3,15 @@
 from concurrent.futures import Future
 from types import SimpleNamespace
 from threading import Lock
-from unittest.mock import Mock
+from unittest.mock import MagicMock, Mock
 
 from builtin_interfaces.msg import Time
 from geometry_msgs.msg import Point, PoseStamped
 import pytest
 
 from trace_coordinator.coordinator_node import (
-    ControlMission, ExecuteRoute, MissionUiState, NavControl, ROBOTS, TraceCoordinatorNode,
+    ControlMission, DetectionEvent, ExecuteRoute, MissionUiState, NavControl, ROBOTS,
+    SubmitLostItem, TraceCoordinatorNode,
 )
 
 
@@ -323,3 +324,53 @@ def test_finish_recovers_from_missing_goal_response(monkeypatch):
     handle.get_result_async.assert_not_called()
     assert node.mission_id == 'next'
     assert node.state == 'SEARCHING'
+
+
+# 기능: 신고 직후 후보가 들어와도 두 탐색 Goal이 후보 확인으로 인해 빠지지 않는지 검증한다.
+# 입력: 두 구역 신고와 첫 잠금 해제 직후 도착하는 후보. 출력: 없음(전송 횟수와 재개 검증).
+def test_submit_sends_both_search_goals_before_early_candidate():
+    node = CoordinatorHarness('IDLE')
+    node.zones_config = {
+        'zone_order': ['zone_a', 'zone_b'],
+        'wait_zone_order': [],
+        'zones': {
+            'zone_a': {'search_waypoints': [{'x': 1.0, 'y': 0.0, 'yaw': 0.0}]},
+            'zone_b': {'search_waypoints': [{'x': 2.0, 'y': 0.0, 'yaw': 0.0}]},
+        },
+    }
+    node.store.record_observation.return_value = ('observation', 'created')
+    for robot in ROBOTS:
+        node.route_cli[robot].send_goal_async.return_value = Future()
+        node.nav_ctrl_cli[robot].call_async.side_effect = lambda request: Future()
+
+    # 잠금이 실제로 풀린 직후 후보를 처리하여 스레드나 대기 시간에 의존하지 않는다.
+    lock = node._lock
+    candidate = DetectionEvent(candidate_id='early', robot_id='robot1', zone_id='zone_a')
+
+    def release_and_detect(*exc_info):
+        lock.__exit__(*exc_info)
+        if not candidate.mission_id:
+            candidate.mission_id = node.mission_id
+            node._on_detection('robot1', candidate)
+
+    node._lock = MagicMock()
+    node._lock.__enter__.side_effect = lock.__enter__
+    node._lock.__exit__.side_effect = release_and_detect
+
+    request = SubmitLostItem.Request(item_type='bag', selected_zones=['zone_a', 'zone_b'])
+    assert node._srv_submit(request, SubmitLostItem.Response()).accepted
+    assert node.state == 'WAITING_USER_CONFIRM'
+    assert node._srv_confirm_candidate(
+        SimpleNamespace(accept=False, mission_id=node.mission_id, candidate_id='early'),
+        SimpleNamespace(),
+    ).processed
+    for robot, zone in zip(ROBOTS, ('zone_a', 'zone_b')):
+        client = node.route_cli[robot]
+        client.send_goal_async.assert_called_once()
+        goal = client.send_goal_async.call_args.args[0]
+        assert goal.task_type == ExecuteRoute.Goal.TASK_SEARCH
+        assert list(goal.zone_ids) == [zone]
+        commands = [
+            call.args[0].command for call in node.nav_ctrl_cli[robot].call_async.call_args_list
+        ]
+        assert commands == [NavControl.Request.CMD_PAUSE, NavControl.Request.CMD_RESUME]

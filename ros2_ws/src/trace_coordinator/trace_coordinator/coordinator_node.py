@@ -12,6 +12,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable  # 잠금 해제 후 실행할 콜백 등록 함수의 타입이다.
 from dataclasses import dataclass, field  # 두 로봇 정지 요청의 진행 상태를 묶는다.
 import math  # 정지 응답 제한 시간이 유한한지 검사한다.
 import os  # 환경변수(TRACE_PATROL_DB) 기본값을 읽는다.
@@ -568,47 +569,67 @@ class TraceCoordinatorNode(Node):
             robot_id, mission_id, ExecuteRoute.Goal.TASK_GUIDE_PICKUP, waypoints, zone_ids,
         )
 
-    # 기능: 현재 단계에서만 주행 Goal을 전송하고 콜백에 경로별 식별자를 넘긴다.
-    # 주의: 요청 전송까지 잠금으로 보호하여 중단이 먼저 접수되면 새 Goal이 나가지 않는다.
+    # 기능: 현재 단계의 주행 Goal을 보내고 잠금을 푼 뒤 수락 콜백을 연결한다.
+    # 입력: 로봇·미션·작업과 경로. 출력: 없음.
     def _send_route_goal(
         self, robot_id: str, goal_mission_id: str, task_type: int,
         waypoints: list[PoseStamped], zone_ids: list[str],
     ) -> None:
+        with self._lock:
+            register_response = self._send_route_goal_locked(
+                robot_id, goal_mission_id, task_type, waypoints, zone_ids,
+            )
+        if register_response is not None:
+            register_response()
+
+    # 기능: 현재 미션과 단계에 맞으면 주행 Goal을 전송한다.
+    # 입력: 로봇·미션·작업과 경로. 출력: 전송 성공 시 수락 콜백을 연결하는 함수.
+    # 주의: 잠금 안에서 요청만 전송한다. 반환한 함수는 잠금 밖에서 호출한다.
+    def _send_route_goal_locked(
+        self, robot_id: str, goal_mission_id: str, task_type: int,
+        waypoints: list[PoseStamped], zone_ids: list[str],
+    ) -> Callable[[], None] | None:
         expected_state = {
             ExecuteRoute.Goal.TASK_SEARCH: 'SEARCHING',
             ExecuteRoute.Goal.TASK_GUIDE_PICKUP: 'ROLE_SWITCHING',
             ExecuteRoute.Goal.TASK_GUIDE_ESCORT: 'GUIDING_AND_GUARDING',
         }[task_type]
+        if (
+            goal_mission_id != self.mission_id
+            or self.state != expected_state
+            or self._stop_batch is not None
+        ):
+            return None
         cli = self.route_cli[robot_id]
+        if not cli.server_is_ready():
+            self.get_logger().warn(f'[관제] /{robot_id}/execute_route 액션 서버 미준비')
+            return None
+
+        # 현재 미션의 경로 메시지를 구성한다.
         goal = ExecuteRoute.Goal()
         goal.mission_id = goal_mission_id
         goal.task_type = task_type
         goal.waypoints = waypoints
         goal.zone_ids = zone_ids
-        with self._lock:
-            if (
-                goal_mission_id != self.mission_id
-                or self.state != expected_state
-                or self._stop_batch is not None
-            ):
-                return
-            if not cli.server_is_ready():
-                self.get_logger().warn(f'[관제] /{robot_id}/execute_route 액션 서버 미준비')
-                return
-            token = object()  # 미션과 작업 종류가 같아도 경로마다 새 값을 쓴다.
-            self._route_tokens[robot_id] = token
-            self.robot_route_done[robot_id] = False
-            try:
-                future = cli.send_goal_async(goal)
-            except Exception as exc:  # noqa: BLE001
-                self.robot_route_done[robot_id] = True
-                self.get_logger().error(f'[관제] {robot_id} ExecuteRoute 전송 예외: {exc}')
-                return
-            # 응답이 유실돼도 종료용 STOP 재시도를 계속 막지 않도록 대기 기한을 둔다.
-            self._pending_goals[token] = time.monotonic() + self.stop_response_timeout_sec
-        future.add_done_callback(
-            lambda f: self._on_goal_response(robot_id, goal_mission_id, task_type, token, f)
-        )
+        token = object()  # 미션과 작업 종류가 같아도 경로마다 새 값을 쓴다.
+        self._route_tokens[robot_id] = token
+        self.robot_route_done[robot_id] = False
+        try:
+            future = cli.send_goal_async(goal)
+        except Exception as exc:  # noqa: BLE001
+            self.robot_route_done[robot_id] = True
+            self.get_logger().error(f'[관제] {robot_id} ExecuteRoute 전송 예외: {exc}')
+            return None
+        # 응답이 유실돼도 종료용 STOP 재시도를 계속 막지 않도록 대기 기한을 둔다.
+        self._pending_goals[token] = time.monotonic() + self.stop_response_timeout_sec
+
+        # 완료된 Future는 콜백을 즉시 실행할 수 있으므로 잠금 해제 후에 연결한다.
+        def register_response() -> None:
+            future.add_done_callback(
+                lambda f: self._on_goal_response(robot_id, goal_mission_id, task_type, token, f)
+            )
+
+        return register_response
 
     # 기능: 응답이 여전히 해당 로봇의 현재 미션 및 경로에 속하는지 확인한다.
     def _is_current_route_locked(self, robot_id: str, mission_id: str, token: object) -> bool:
@@ -862,7 +883,7 @@ class TraceCoordinatorNode(Node):
         req: SubmitLostItem.Request,
         res: SubmitLostItem.Response,
     ) -> SubmitLostItem.Response:
-        robot_tasks: list[tuple[str, list[PoseStamped], list[str]]] = []
+        register_responses: list[Callable[[], None]] = []  # 잠금을 푼 뒤 연결할 수락 콜백이다.
         mission_id = ''
         raw_query_ko = ''
         text_prompts: list[str] = []
@@ -944,14 +965,18 @@ class TraceCoordinatorNode(Node):
             self.mission_result = MissionUiState.RESULT_NONE
             self.status_message = '두 로봇이 구역을 나누어 탐색 중입니다.'
 
-            # 배정된 로봇만 탐색 역할과 웨이포인트 작업을 준비한다.
+            # 후보 처리나 중단이 끼어들기 전에 배정된 로봇의 탐색 Goal을 전송한다.
             for robot in ROBOTS:
                 zones = assignments[robot]
                 if zones:
                     self.robot_roles[robot] = MissionUiState.ROLE_SEARCH
                     self.robot_route_done[robot] = False
                     waypoints, zone_ids = self._build_search_waypoints(zones)
-                    robot_tasks.append((robot, waypoints, zone_ids))
+                    register_response = self._send_route_goal_locked(
+                        robot, mission_id, ExecuteRoute.Goal.TASK_SEARCH, waypoints, zone_ids,
+                    )
+                    if register_response is not None:
+                        register_responses.append(register_response)
                     self._call_set_perception_mode(
                         robot, SetPerceptionMode.Request.MODE_ACTIVE_SEARCH,
                         mission_id=mission_id, raw_query_ko=raw_query_ko,
@@ -964,15 +989,9 @@ class TraceCoordinatorNode(Node):
             # 탐색 시작 상태를 UI에 즉시 발행한다.
             self._publish_ui_state_locked()
 
-        # 전송 시점에도 현재 미션이 탐색 중인지 확인한 뒤 TASK_SEARCH를 보낸다.
-        for robot, waypoints, zone_ids in robot_tasks:
-            self._send_route_goal(
-                robot,
-                mission_id,
-                ExecuteRoute.Goal.TASK_SEARCH,
-                waypoints,
-                zone_ids,
-            )
+        # 응답이 이미 도착했더라도 수락 콜백은 잠금 밖에서 실행되도록 연결한다.
+        for register_response in register_responses:
+            register_response()
 
         self.get_logger().info(
             f'[관제] 미션 접수({mission_id}, report={self.report_id}) -> 배정: '

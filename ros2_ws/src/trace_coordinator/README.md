@@ -29,7 +29,7 @@
 |---|---|---|---|
 | 준비 완료 판단 | `COO-F11` | 구현됨 | 두 로봇의 `is_localized=true`와 `PerceptionStatus`가 3초 안에 모두 오면 `BOOT → IDLE`. 로그에 `FC-01 READY 달성` |
 | 신고 접수와 구역 배정 | `COO-F01` | 구현됨 | 신고 순서대로 로봇 1, 로봇 2, 로봇 1에 번갈아 배정. 로봇과 구역의 거리는 보지 않음 |
-| 탐색 명령 | `IT-06` | 구현됨 | 배정된 로봇에 `MODE_ACTIVE_SEARCH`와 `TASK_SEARCH` |
+| 탐색 명령 | `IT-06` | 구현됨 | 신고 접수와 같은 잠금 구간에서 배정된 로봇에 `TASK_SEARCH`와 `MODE_ACTIVE_SEARCH`를 요청. 후보 처리는 두 탐색 Goal 요청을 보낸 뒤 가능하며, Goal 수락 콜백은 잠금 밖에서 연결 |
 | 후보 발견 | `COO-F03` | 구현됨 | 두 로봇 `CMD_PAUSE`, 화면에 사진, 순찰 DB에 관측 저장 |
 | 후보 거절 | `COO-F04` | 일부 | 거절 좌표를 비전에 다시 보내고 `CMD_RESUME`. `found_items`에는 저장하지 않음(관측 기록만 남음) |
 | 후보 수락 | `COO-Q01` | 구현됨 | 발견 로봇 `GUARD`, 다른 로봇 `GUIDE`. 두 로봇의 `CMD_STOP` 성공 응답을 확인한 뒤 안내 로봇이 대기 지점으로 이동 |
@@ -89,7 +89,7 @@ source ros2_ws/install/setup.bash
 pytest ros2_ws/src/trace_coordinator/test -v
 ```
 
-`test_stop_confirmation.py`는 ROS 실행기와 통신 없이 가짜 Future로 양쪽 정지 확인, 응답 시간 초과, 정지 응답 대기 중 가림 알림 유지, 수락 응답 유실 후 종료 재시도, 늦은 액션 콜백을 확인합니다.
+`test_stop_confirmation.py`는 ROS 실행기와 통신 없이 가짜 Future로 양쪽 정지 확인, 응답 시간 초과, 정지 응답 대기 중 가림 알림 유지, 수락 응답 유실 후 종료 재시도, 늦은 액션 콜백, 신고 직후 후보 발견·거절 시 두 탐색 Goal 유지와 재개 요청을 확인합니다.
 
 `test_fakes_integration.py`는 가짜 노드로 안내 완료, 거절 후 중단, 도착 후 물건 없음의 세 흐름을 확인합니다. 이 변경의 ROS 통합 시험은 외부 스크립트에서 실행합니다.
 
