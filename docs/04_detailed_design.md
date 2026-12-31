@@ -10,13 +10,13 @@
 
 ```text
 Trace/
-├── docs/                                # V-모델 기준 문서 (01~04)
+├── docs/                                # V-모델 기준 문서 (01~04), 통합 실행 안내 (05)
 ├── experiments/                         # 시험 기준, 기록 도구, 실험 결과 (모든 파트)
 │   ├── README.md
 │   ├── traceability.md                  # 요구사항·시험 추적표
 │   ├── criteria/                        # 파트별 시험 기준
 │   ├── templates/                       # 기록 양식
-│   ├── tools/                           # create_experiment.py, record_run.py
+│   ├── tools/                           # create_experiment.py, record_run.py, fix_pose.py
 │   └── <실험명>/<실행ID>/               # 실험 결과
 ├── runtime/                             # Git ignore 대상 (런타임 생성물)
 │   ├── snapshots/{mission_id}/          # 선택적 보조 보관용 후보 BBox JPEG 이미지
@@ -46,13 +46,20 @@ Trace/
         │   ├── config/
         │   │   ├── zones.yaml           # 구역·웨이포인트·안전 도착점·대기 지점·도킹 전 위치
         │   │   ├── nav2.yaml            # Nav2·Costmap·RPP·Collision Monitor 설정
+        │   │   ├── nav2_topdown.rviz    # 로봇별 RViz 화면 설정
+        │   │   ├── coverage_params.yaml # 커버리지 탐색 설정 (파트 1 시험)
         │   │   ├── replan_2hz_smooth.xml # Nav2 행동 트리
         │   │   └── trace_params.yaml    # 전체 노드 파라미터 단일 원본
+        │   ├── scripts/
+        │   │   └── wait_initial_pose.py # 초기 위치를 받을 때까지 Nav2 시작을 미룸
         │   └── launch/
-        │       ├── robots_bringup.launch.py
+        │       ├── robot_nav_stack.launch.py # 로봇별 위치 추정 → Nav2
+        │       ├── robots_bringup.launch.py  # 로봇별 주행 노드
         │       └── central_system.launch.py
         ├── trace_navigation/            # [파트 1] MOD-04 Nav2 래핑 액션 서버 (PC A·PC B 분산 실행)
         │   ├── trace_navigation/
+        │   │   ├── coverage_coordinator_node.py # 커버리지 탐색 (파트 1 시험, 관제와 별개)
+        │   │   ├── coverage_grid.py
         │   │   ├── nav_client_wrapper.py
         │   │   ├── navigation_node.py
         │   │   ├── part1_integration_runner.py # 파트 1 통합 시험 도구
@@ -72,11 +79,8 @@ Trace/
         │   └── test/
         ├── trace_coordinator/           # [파트 3] MOD-02 미션/로봇 FSM 단일 SSOT
         │   ├── trace_coordinator/
-        │   │   ├── models.py
-        │   │   ├── zone_allocator.py
-        │   │   ├── role_switcher.py
-        │   │   ├── mission_fsm.py
-        │   │   └── coordinator_node.py
+        │   │   ├── zone_loader.py       # zones.yaml 읽기, 구역 배정
+        │   │   └── coordinator_node.py  # 상태 전이, 역할 전환, 통신
         │   └── test/
         ├── trace_monitor/               # [파트 3] MOD-05 건전성·타임아웃 감시
         │   ├── trace_monitor/
@@ -90,17 +94,25 @@ Trace/
         │   │   ├── fake_navigation_node.py
         │   │   └── fake_perception_node.py
         │   └── test/
+        ├── trace_storage/               # [파트 3] 순찰 관측·미해결 요청 SQLite 라이브러리
+        │   ├── trace_storage/
+        │   │   ├── schema.sql
+        │   │   └── store.py             # PatrolStore
+        │   └── test/
         └── trace_ui/                    # [파트 3] MOD-01 backend · frontend
             ├── backend/
-            │   ├── schemas.py
-            │   ├── ros_bridge.py
-            │   └── gateway_node.py
+            │   ├── main.py              # FastAPI 서버 (REST/WS)
+            │   ├── ros_bridge.py        # ROS 2 연결 (ROS_MODE=real)
+            │   ├── fixture.py           # 가상 관제 (ROS_MODE=mock)
+            │   ├── contract.py, route.py, store.py, accounts.py
+            │   └── schema.sql, seed.sql
             └── frontend/
                 └── src/
                     ├── api/             # REST/WS 클라이언트 (Mock 전환 가능)
                     └── pages/
                         ├── UserView.*   # 이용객 화면 (요청, 후보 확인, 상태)
-                        └── StaffView.*  # 직원 화면 (관제, 오류, 승인 확장)
+                        ├── StaffView.*  # 공항 직원 화면 (유실물, 신고)
+                        └── AdminView.*  # 로봇 관리자 화면 (위치, 장애, 재개·중단·종료)
 ```
 
 ### 1-1. 패키지별 수정 권한(Git 충돌 방지) 및 담당자 자율 범위
@@ -109,7 +121,7 @@ Trace/
 | --- | --- | --- | --- |
 | 파트 1 (3명) | `trace_navigation/`, `trace_bringup/maps/`, `trace_bringup/config/zones.yaml`, `robots_bringup.launch.py` | `ExecuteRoute.action`, `NavControl.srv`, `ValidatePath.srv`, `RobotPose.msg`, `trace_params.yaml` | DDS 설정(Discovery Server 등), SLAM/AMCL/Nav2 파라미터, `local_costmap` 복구 플러그인 |
 | 파트 2 (3명) | `trace_perception/` | `DetectionEvent.msg`, `GuardAlert.msg`, `PerceptionStatus.msg`, `SetPerceptionMode.srv`, `trace_params.yaml` | OPUS-MT 한→영 변환, `YOLOE-26n/26s` 추론 및 조건부 파인튜닝, 6중 후보 검증, Depth 3D 역투영 방식 |
-| 파트 3 (3명) | `trace_coordinator/`, `trace_monitor/`, `trace_ui/`, `trace_interfaces/`, `trace_fakes/`, `trace_bringup/launch/central_system.launch.py`, `trace_bringup/config/trace_params.yaml` | 전체 IDL 변경 PR 리뷰·머지 관리 | 웹 백엔드·프론트엔드 프레임워크(FastAPI/React 등), FSM 내부 구조, UI 디자인 시스템, 로그 저장 포맷 |
+| 파트 3 (3명) | `trace_coordinator/`, `trace_monitor/`, `trace_ui/`, `trace_interfaces/`, `trace_fakes/`, `trace_storage/`, `trace_bringup/launch/central_system.launch.py`, `trace_bringup/config/trace_params.yaml` | 전체 IDL 변경 PR 리뷰·머지 관리 | 웹 백엔드·프론트엔드 프레임워크(FastAPI/React 등), FSM 내부 구조, UI 디자인 시스템, 로그 저장 포맷 |
 
 `experiments/`는 모든 파트가 함께 쓰며, 각자 자기 실험 폴더만 수정합니다.
 
@@ -160,7 +172,7 @@ Trace/
 1. `UserView`가 `POST /api/missions`를 호출하면 `/trace_gateway_node`가 `/ui/submit_request` (`SubmitLostItem.srv`)를 호출하고, `/trace_coordinator_node`가 `MissionSession`을 생성한다(SSOT).
 2. `FC-03` 과거 관측·습득물 기록 우선 조회 (관제 로컬 SQLite 직접 조회): `/trace_coordinator_node`가 로컬 SQLite DB(`observations`, `found_items`)를 직접 `SELECT` 조회해 `(map_x, map_y, zone_id, image_uri)` 후보가 존재하면 가까운 로봇 1대에 `SetPerceptionMode(MODE_SPOT_VERIFY, target_point=...)` + `ExecuteRoute(TASK_SPOT_VERIFY)`를 지시해 현장 재확인으로 진입한다.
 3. 실시간 탐색으로 진입할 경우, 사용자가 지도 위에 직접 좌표를 찍었다면 `/navigation/validate_path` (`ValidatePath.srv`)로 Costmap 기준 유효 웨이포인트로 검증·보정한다.
-4. `ZoneAllocator.allocate(zones, robot_poses)`로 사용자가 선택한 이동 순서(`selected_zones`/`selected_points`) 기준 비중복 웨이포인트 큐를 `/robot1`, `/robot2`에 배정한다.
+4. `split_zones_in_order()`로 사용자가 선택한 이동 순서(`selected_zones`/`selected_points`) 기준 비중복 웨이포인트 큐를 `/robot1`, `/robot2`에 배정한다.
 5. 양쪽 로봇에 `/robot{1,2}/set_perception_mode` (`SetPerceptionMode.srv`, `MODE_ACTIVE_SEARCH`, `raw_query_ko`, `text_prompts`, `active_zones`, `rejected_points=[]`)를 호출한 뒤, `/robot{1,2}/execute_route` (`ExecuteRoute.action`, `TASK_SEARCH`) Goal을 비동기로 전송한다. 비전 노드는 `raw_query_ko`를 OPUS-MT(단어표 병용)로 영문 검색어로 변환해 추론에 사용한다.
 6. **1단계 지정 경로 미발견 → 2단계 전체 탐색(Full Search) 자동 전환:** 사용자가 지정한 이동 순서 웨이포인트를 모두 방문했는데도 후보를 찾지 못하면 바로 종료하지 않고 `zones.yaml`의 미방문 잔여 전체 구역을 두 로봇에 비중복 분배해 2단계 전체 탐색(`ExecuteRoute(TASK_SEARCH)`)을 자동 수행한다.
 7. **최종 미발견(`NOT_FOUND`) 및 전화번호 접수 후 종료:** 전체 구역 탐색까지 모두 완료했으나 확인된 후보가 없으면 탐지를 `MODE_IDLE`로 내리고 `NOT_FOUND`(`ERR_NOT_FOUND`)로 전이하며, UI에 이용객 전화번호 입력 화면을 표시해 연락처(`report_contacts`)와 미발견 이력을 저장한 뒤 미션을 종료한다.
@@ -179,7 +191,7 @@ Trace/
 
 ### Phase 3-B: `ACCEPT → ROLE_SWITCHING → GUIDING_AND_GUARDING → ARRIVED_HANDOFF`
 1. 이용객 `맞아요` 클릭 → `/ui/confirm_candidate` (`ConfirmCandidate.srv`, `accept=true`). (`require_staff_approval=true` 실공항 확장 설정 시 직원 승인 게이트 통과 전까지 대기)
-2. `RoleSwitcher.assign_roles(finder_id)`로 `(guard_robot, guide_robot)`을 대칭 배정한다.
+2. 발견 로봇을 기준으로 `(guard_robot, guide_robot)`을 대칭 배정한다.
 3. `guard_robot`에 `SetPerceptionMode(MODE_GUARD, target_point=object_pose)`를 호출해 현장 관찰을 시작한다. `GuardMonitor.tick()`이 미검출 `>= occlusion_alert_sec`(초기 기준 5초, TBD)를 감지하면 `/robot{1,2}/perception/guard_alert` (`GuardAlert.msg`, `is_missing=true`)를 발행하며, 이는 **안내를 중단하지 않고 도난 단정 없는 확인 불가 알림만 전달**한다.
 4. `guide_robot`에 `SetPerceptionMode(MODE_IDLE)` 후 `/robot{1,2}/execute_route` (`TASK_GUIDE_PICKUP`, `user_wait_pose`)를 전송한다.
 5. 대기 지점 도착 시 `MissionUiState(waiting_departure_confirm=true, fc_stage="FC-07")`를 발행하고, `/ui/confirm_departure` (`ConfirmDeparture.srv`, `confirmed=true`) 수신 후 `ExecuteRoute(TASK_GUIDE_ESCORT)`(발견 구역 `safe_arrival_pose`)를 전송한다.
@@ -200,8 +212,8 @@ Trace/
 | --- | --- | --- | --- |
 | `DD-CLS-01` | `trace_perception` / `PromptNormalizer`, `DetectorBase` (`YoloeDetector`) | `normalize(query_ko) -> list[str]`, `load(weights_cfg) -> None`, `detect(image_bgr, text_prompts) -> list[Detection]` | OPUS-MT(단어표 병용) 한→영 검색어 변환 및 `YOLOE-26n/26s` 제로샷/조건부 파인튜닝 가중치를 동일 반환형(`bbox`, `label`, `confidence`)으로 추상화 |
 | `DD-CLS-02` | `trace_perception` / `CandidateFilter` | `update(robot_id, detections, robot_pose, rejected_points) -> Detection \| None`, `reset(robot_id) -> None` | 6중 후보 검증(5장 중 3장, 거리·크기·벽 너머·타 로봇·거절 좌표 반경 억제) 및 가장 선명한 JPEG 1장 선택 |
-| `DD-CLS-03` | `trace_coordinator` / `ZoneAllocator` | `allocate(zones, robot_poses) -> dict[str, list[Waypoint]]` | 터틀봇 2대(`/robot1`, `/robot2`)에 중복 없이 구역/웨이포인트를 분배 |
-| `DD-CLS-04` | `trace_coordinator` / `MissionStateMachine`, `RoleSwitcher` | `handle_event(event) -> list[Command]`, `assign_roles(finder_id) -> tuple[str, str]` | 미션·로봇 FSM 전이 관리, 동시 팝업 방지(`NavControl.CMD_PAUSE`), 발견 로봇 무관 2대 대칭 역할 배정 |
+| `DD-CLS-03` | `trace_coordinator` / `zone_loader.py` *(설계 이름 `ZoneAllocator`)* | `split_zones_in_order(selected_zones, valid_zone_order, robots) -> dict[str, list[str]]` | 신고 순서를 유지하며 터틀봇 2대(`/robot1`, `/robot2`)에 구역을 중복 없이 번갈아 분배 |
+| `DD-CLS-04` | `trace_coordinator` / `TraceCoordinatorNode` *(설계 이름 `MissionStateMachine`, `RoleSwitcher`를 한 클래스로 구현)* | `_srv_submit`, `_on_detection`, `_srv_confirm_candidate`, `_srv_confirm_departure`, `_on_route_result`, `_srv_control_mission` | 미션·로봇 FSM 전이 관리, 동시 팝업 방지(`NavControl.CMD_PAUSE`), 발견 로봇 무관 2대 대칭 역할 배정 |
 | `DD-CLS-05` | `trace_perception` / `GuardMonitor` | `start_guard(robot_id, target_point) -> None`, `tick(now_sec, has_detection) -> GuardAlert \| None` | 현장 관찰 중 일시 가림 디바운싱 및 도난 단정 없는 `GuardAlert` 이벤트 생성 |
 | `DD-CLS-06` | `trace_navigation` / `NavClientWrapper`, `trace_monitor` / `HealthEvaluator` | `send_goal(robot_id, pose) -> GoalResult`, `handle_nav_control(cmd) -> bool`, `evaluate_health(now_sec) -> list[SystemHealth]` | `ExecuteRoute`/`NavControl` 기반 Nav2 `ABORTED` 대기·재시도·차단 정규화 및 `RobotPose`/`PerceptionStatus`(1Hz) 타임아웃·공분산 감시 |
 
@@ -246,7 +258,7 @@ stateDiagram-v2
 
 | 현재 상태 | 이벤트 / 조건 | 내부 수행 동작 | 다음 상태 | 단위 테스트 (UT) |
 | --- | --- | --- | --- | --- |
-| `IDLE` | `SubmitLostItem` | `ZoneAllocator.allocate()`, `SetPerceptionMode(MODE_ACTIVE_SEARCH)`, 양쪽 `ExecuteRoute(TASK_SEARCH)` 전송 | `SEARCHING` | `UT-01` |
+| `IDLE` | `SubmitLostItem` | `split_zones_in_order()`, `SetPerceptionMode(MODE_ACTIVE_SEARCH)`, 양쪽 `ExecuteRoute(TASK_SEARCH)` 전송 | `SEARCHING` | `UT-01` |
 | `SEARCHING` | `DetectionEvent` | 양쪽 `NavControl(CMD_PAUSE)`, `SetPerceptionMode(MODE_IDLE)`, `MissionUiState(has_pending_candidate=true)` 발행 | `WAITING_USER_CONFIRM` | `UT-03`, `UT-04` |
 | `SEARCHING` | `selected_waypoints_done` (1단계 지정 장소 미발견) | `zones.yaml`의 미방문 잔여 전체 구역을 R1·R2에 비중복 분할해 **2단계 전체 탐색(`ExecuteRoute(TASK_SEARCH)`) 자동 전환** | `SEARCHING` *(전체 탐색)* | `UT-01`, `UT-04` |
 | `SEARCHING` | `all_full_zones_done` (2단계 전체 탐색 완료, 후보 없음) | 양쪽 `SetPerceptionMode(MODE_IDLE)`, `ERR_NOT_FOUND` 기록, UI에 **이용객 전화번호 입력 요청 → `report_contacts` 저장 후 종료** | `NOT_FOUND` | `UT-04` |
@@ -286,24 +298,57 @@ stateDiagram-v2
 | `R_SEARCHING` / `R_MOVING_TO_USER` / `R_GUIDING_USER` | `STATUS_BLOCKED` (재시도 초과) / 타 로봇 차단으로 인한 복귀 지시 | `unverified_zones` 및 `ERR_PATH_BLOCKED` 보고, 다른 로봇 이동도 먼저 취소한 뒤 코디네이터 지시에 따라 두 로봇 모두 `dock_approach_poses`(충전기 앞 대기 위치, `ExecuteRoute(TASK_RETURN_DOCK=5)` 확정)로 복귀(복귀도 차단 시 현 위치 정지 `R_BLOCKED`) | `R_IDLE` *(복귀 불가 시 `R_BLOCKED`)* | `UT-08` |
 | 임의 상태 | `heartbeat_timeout` (`SystemHealth.SEVERITY_CRITICAL`) | 즉시 `NavControl(CMD_STOP)` 발행(가능 시), `ERR_COMM_LOST` 기록 | `R_COMM_LOST` | `UT-09` |
 
+### 5-4. 관제 노드 구현 상태
+
+2026-12-31 main의 `trace_coordinator`(1차 구현, #27) 기준이다. 5-1~5-3절은 목표 설계이며 아래와 다르다. 기능별 자세한 상태는 [trace_coordinator README](../ros2_ws/src/trace_coordinator/README.md#구현-범위)에 있다.
+
+```mermaid
+stateDiagram-v2
+    [*] --> BOOT
+    BOOT --> IDLE: 두 로봇의 위치와 비전 신호 수신
+    IDLE --> SEARCHING: SubmitLostItem
+    SEARCHING --> WAITING_USER_CONFIRM: DetectionEvent
+    WAITING_USER_CONFIRM --> SEARCHING: ConfirmCandidate(accept=false)
+    WAITING_USER_CONFIRM --> ROLE_SWITCHING: ConfirmCandidate(accept=true)
+    ROLE_SWITCHING --> GUIDING_AND_GUARDING: 픽업 도착 후 ConfirmDeparture
+    GUIDING_AND_GUARDING --> ARRIVED_HANDOFF: 안전 도착 지점 도착
+    ARRIVED_HANDOFF --> IDLE: CMD_FINISH
+    SEARCHING --> ABORTED: CMD_ABORT
+    WAITING_USER_CONFIRM --> ABORTED: CMD_ABORT
+    ROLE_SWITCHING --> ABORTED: CMD_ABORT
+    GUIDING_AND_GUARDING --> ABORTED: CMD_ABORT
+    ARRIVED_HANDOFF --> ABORTED: CMD_ABORT
+    ABORTED --> IDLE: CMD_FINISH
+```
+
+| 설계 | 지금의 구현 |
+| --- | --- |
+| `NOT_FOUND`, 2단계 전체 탐색 | 없음. 탐색이 끝나도 `SEARCHING`에 머물며 `CMD_ABORT`와 `CMD_FINISH`로 끝낸다 |
+| 길 막힘 뒤 도크 앞 복귀와 자동 `IDLE` | 없음. `STATUS_BLOCKED`, `STATUS_FAILED`를 받아도 상태가 바뀌지 않는다 |
+| `PAUSED_FAULT`, `CMD_RESUME` | 없음. 신호가 끊겨도 멈추지 않고 `CMD_RESUME`은 거부한다 |
+| 정기 순찰(`FC-02`), 과거 기록 조회(`FC-03`), 재탐색(`FC-08`) | 없음 |
+| 거절 물품을 `found_items`에 저장 | 없음. `trace_storage`의 관측 기록만 남는다 |
+| 개별 로봇 FSM(5-3절) | 별도 상태로 두지 않고 역할(`ROLE_*`)과 경로 완료 여부로 관리한다 |
+
 ---
 
 ## 6. 핵심 알고리즘 의사코드
 
-### 6-1. 구역·웨이포인트 분배 (`ZoneAllocator`)
+### 6-1. 구역·웨이포인트 분배 (`split_zones_in_order`)
 ```text
-function allocate(zones, robot_poses):
-    robots = ["robot1", "robot2"]
-    assignments = { r: [] for r in robots }
-    unassigned = copy(zones)
-    while unassigned is not empty:
-        for r in robots:
-            if unassigned is empty: break
-            nearest = argmin(unassigned, key = z -> dist(robot_poses[r], z.search_waypoints[0]))
-            assignments[r].extend(nearest.search_waypoints)
-            remove nearest from unassigned
+function split_zones_in_order(selected_zones, valid_zone_order):
+    source = selected_zones if not empty else valid_zone_order
+    ordered = remove duplicates and unknown zones from source, keep order
+    assignments = { "robot1": [], "robot2": [] }
+    for i, zone in enumerate(ordered):
+        robot = "robot1" if i is even else "robot2"
+        assignments[robot].append(zone)
     return assignments
 ```
+
+- 예: `[zone_a, zone_b, zone_c]`면 로봇 1이 `zone_a`, `zone_c`, 로봇 2가 `zone_b`를 맡는다.
+- 로봇의 현재 위치는 쓰지 않는다. 처음 설계는 가까운 구역부터 배정했으나, 이용객이 지나온 순서를 지키도록 바뀌었다.
+- 웹은 고르지 않은 구역도 뒤에 붙여 전체 구역을 보낸다(`trace_ui/backend/route.py`). 그래서 웹으로 신고하면 두 로봇이 함께 움직인다. 구역 하나만 보내려면 `/ui/submit_request`를 직접 호출한다.
 
 ### 6-2. 6중 후보 검증 및 거절 좌표 억제 (`CandidateFilter`)
 ```text
@@ -442,6 +487,10 @@ trace_health_monitor_node:
     max_amcl_cov: 0.5                 # TBD (실장비 AMCL 시험 후 확정)
 ```
 
+관제 노드가 실제로 읽는 파라미터는 `zones_file`, `patrol_db_path`, `require_staff_approval`(미사용), `require_departure_confirm`, `use_health_monitor`, `require_ready_before_submit`, `ui_state_publish_hz`다. `max_path_blocked_retries`는 아직 읽지 않는다. `trace_params.yaml`에는 이 중 `require_staff_approval`, `require_departure_confirm`만 있고 나머지는 코드의 기본값을 쓴다.
+
+*주의:* `trace_common`은 노드 이름이 아니므로 이 항목의 값은 어느 노드에도 전달되지 않는다. 모든 노드에 적용하려면 `/**`로 바꿔야 한다. 지금은 launch가 `zones_file`을 따로 전달한다.
+
 *주의:* 위 숫자 중 `# TBD`로 표시된 값은 스키마 예시·초기 기준을 위한 자리값이며, 반드시 제로샷 PoC 및 실장비 시험 결과로 덮어써 확정한다.
 
 ### 7-2. 오류 코드 표
@@ -463,11 +512,11 @@ trace_health_monitor_node:
 
 | UT ID | 대상 클래스 / 함수 | 입력 / 시나리오 | 기대 결과 | 관련 DD / SR |
 | --- | --- | --- | --- | --- |
-| `UT-01` | `ZoneAllocator.allocate` | `robot1`, `robot2` 2대 초기 위치 및 구역 4개 입력 *(단위 테스트용 합성 픽스처; 실제 `zones.yaml`은 3개 구역)* | 두 로봇에 중복 없이 모든 웨이포인트가 전수 분배됨 | `DD-CLS-03` / `SR-03` |
+| `UT-01` | `split_zones_in_order` | 순서가 있는 구역 목록, 중복·미등록 구역 포함 | 두 로봇에 중복 없이 모든 유효 구역이 신고 순서대로 번갈아 분배됨 | `DD-CLS-03` / `SR-03` |
 | `UT-02` | `PromptNormalizer.normalize` | 한국어 입력(예: `"검은 가방"`) 전달 | OPUS-MT(단어표 병용) 기반 `YOLOE-26n/26s` 영문 프롬프트 목록(예: `["black bag"]`)으로 정규화됨 | `DD-CLS-01` / `SR-01`, `SR-04` |
 | `UT-03` | `CandidateFilter.update` | 연속 `N`프레임 중 `K`회 미만 검출 또는 50cm 일치·거리·폭 기준 이탈 | `None` 반환(후보 미확정); 6중 검증 통과 시 가장 선명한 후보 JPEG 반환 | `DD-CLS-02` / `SR-04`, `SR-NFR-02` |
 | `UT-04` | `CandidateFilter.update` & `MissionStateMachine` | `rejected_points` 반경 내 좌표 재검출, 반경 밖 신규 검출 | 반경 내 무시, 반경 밖만 `WAITING_USER_CONFIRM` 전이 및 거절 시 `SEARCHING` 복귀 | `DD-CLS-02`, `DD-CLS-04` / `SR-05` |
-| `UT-05` | `RoleSwitcher.assign_roles` | `finder_id="robot1"` 및 `"robot2"` 각각 입력 | 발견 로봇이 `guard_robot`, 나머지 로봇이 `guide_robot`으로 대칭 배정됨 | `DD-CLS-04` / `SR-06`, `SR-07` |
+| `UT-05` | `TraceCoordinatorNode` 후보 수락 *(설계 이름 `RoleSwitcher`)* | `finder_id="robot1"` 및 `"robot2"` 각각 입력 | 발견 로봇이 `guard_robot`, 나머지 로봇이 `guide_robot`으로 대칭 배정됨 | `DD-CLS-04` / `SR-06`, `SR-07` |
 | `UT-06` | `GuardMonitor.tick` | 미검출 시간이 `occlusion_alert_sec` 미만 후 재검출 | 타이머 리셋, `GuardAlert(is_missing=true)` 미발행(오알림 방지) | `DD-CLS-05` / `SR-08` |
 | `UT-07` | `GuardMonitor.tick` | 미검출 시간이 `occlusion_alert_sec` 이상 지속 | `GuardAlert(is_missing=true, reason="OCCLUDED_OR_NOT_DETECTED")` 1회 발행, 도난 단정 표현 미포함 | `DD-CLS-05` / `SR-08` |
 | `UT-08` | `NavClientWrapper.send_goal` | Nav2 모의 응답 `ABORTED` 연속 반환 | `nav_retry_limit` 회 대기 후 재시도, 초과 시 `STATUS_BLOCKED`(`ERR_PATH_BLOCKED`) 및 `R_BLOCKED` | `DD-CLS-06` / `SR-09`, `SR-NFR-04` |

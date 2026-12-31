@@ -15,11 +15,13 @@
 | `IT-03` | 로봇 카메라 ↔ Perception | 파트 2 | 두 로봇의 RGB-D 영상이 중앙 PC에서 촬영 시각과 함께 디코딩되고 정렬된다 | 두 로봇의 카메라 토픽 이름 확정 |
 | `IT-04` | Perception ↔ Coordinator | 파트 2, 파트 3 관제·웹 | 후보 하나에 두 로봇이 모두 `CMD_PAUSE`를 받고 사진이 화면에 보인다. 가림 경보와 1Hz 추론 상태도 수신된다 | `PER-F05`, `PER-F07`, `PER-F08`, `COO-F03`, `UIG-F03`, `UIG-F08` 확인 |
 | `IT-05` | Coordinator ↔ Perception | 파트 2, 파트 3 관제 | `SetPerceptionMode`의 여섯 모드가 적용되고 `rejected_points`와 `active_zones`가 전달된다 | `PER-F04`, `PER-F06` 확인 |
-| `IT-06` | Coordinator ↔ Navigation ↔ Nav2 | 파트 1, 파트 3 관제 | 배정한 구역을 방문하고 `verified_zones`, `unverified_zones`가 실제와 같다. 일시 정지, 재개, 정지, 안내 이동, 도크 앞 복귀가 된다 | `NAV-F02`~`NAV-F04` 확인. 안내 이동은 대기 지점 좌표 확정, 도크 앞 복귀(`NAV-F08`)는 구현됨, 가상 시험 통과([파트 1 기록](../p1_08_part1_integration_fake/20261230-201811/README.md)), 실물 전 |
+| `IT-06` | Coordinator ↔ Navigation ↔ Nav2 | 파트 1, 파트 3 관제 | 배정한 구역을 방문하고 `verified_zones`, `unverified_zones`가 실제와 같다. 일시 정지, 재개, 정지, 안내 이동, 도크 앞 복귀가 된다 | `NAV-F02`~`NAV-F04` 확인. 안내 이동은 대기 지점 좌표 확정, 도크 앞 복귀(`NAV-F08`)는 실물 2대 각 1회 완료([파트 1 실물 시험](../p1_08_part1_integration/20261230-215335-dual-scan/README.md)), 관제의 복귀 명령은 구현 전 |
 | `IT-07` | Navigation ↔ Coordinator·Perception | 파트 1, 파트 2, 파트 3 관제 | 정지와 주행 중 모두 두 로봇의 `RobotPose`가 `map` 기준으로 끊기지 않고 수신된다 | `NAV-F01` 확인 |
 | `IT-08` | Monitor ↔ Coordinator·Gateway | 파트 3 | 미실행 (Monitor는 선택 기능, 구현 후 시험). 없을 때의 정지와 화면 표시는 `COO-Q02`와 `UIG-F05`에서 확인 | Monitor 구현 뒤 |
 
 인수 시험은 `AT-01`~`AT-04`를 `SYS-Q01`에서, `AT-05`와 `AT-06`의 화면 확인을 `IT-01`, `IT-02`에서 봅니다. `AT-07`은 `NAV-Q02`, `COO-Q02`, `PER-F07` 결과로 봅니다. `AT-05`의 업무 효과는 여기서 판단하지 않습니다.
+
+현재 상태(2026-12-31): `IT-01`과 `IT-06`의 일부(신고 → 배정 → 실물 이동)를 `hybrid`로 예비 확인했습니다([기록](../system_hybrid_check/20261231-154822-4b09/README.md)). 켜는 방법은 [통합 실행 안내](../../docs/05_integration_guide.md)에 있습니다.
 
 ## 진행 순서
 

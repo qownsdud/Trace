@@ -5,6 +5,8 @@
 > **상위 문서:** [02_system_requirements.md](./02_system_requirements.md)  
 > **짝 문서:** [04_detailed_design.md](./04_detailed_design.md) (폴더구조·커스텀 IDL·코드 흐름·FSM·파라미터)
 
+> **구현과의 차이 (2026-12-31):** 이 문서는 목표 설계다. 관제 노드는 1차 구현이라 순찰, 과거 기록 조회, 미발견 처리, 길 막힘 복귀, 신호 끊김 정지가 아직 없다. 현재 구현은 [04 상세 설계 5-4절](./04_detailed_design.md#5-4-관제-노드-구현-상태), 함께 켜는 방법은 [05 통합 실행 안내](./05_integration_guide.md)를 본다.
+
 ---
 
 ## 1. 주요 아키텍처 결정 (`ADR-01` ~ `ADR-05`)
@@ -114,6 +116,8 @@ flowchart TD
 | `/trace_perception_node` (`MOD-03`) | 관제 PC (Central PC) | `/robot{1,2}/camera/rgb/compressed`, `/robot{1,2}/camera/depth`, `/robot{1,2}/robot_pose`, `/map` | `/robot{1,2}/perception/detections`, `/robot{1,2}/perception/guard_alert`, `/robot{1,2}/perception/status` | Server: `/robot{1,2}/set_perception_mode` | — | OPUS-MT 한→영 변환, `YOLOE-26n/26s`(+조건부 `YOLO26s`) 추론 및 파인튜닝, 6중 후보 검증, Depth 중앙값 3D 역투영 |
 | `/robot{1,2}/trace_navigation_node` (`MOD-04`) | PC A (`/robot1`) · PC B (`/robot2`) 분산 | `/map`, `/robot{1,2}/amcl_pose`, `/robot{1,2}/tf` | `/robot{1,2}/robot_pose` | Server: `/robot{1,2}/nav_control`, `/navigation/validate_path` (PC A `enable_path_validator=true` 활성, PC B `false` 대기) | Server: `/robot{1,2}/execute_route` / Client: `/robot{1,2}/navigate_to_pose` | Nav2 파라미터 튜닝, `local_costmap` 충돌 회피·복구 플러그인, 실제 확인 구역 기록 |
 | `/trace_health_monitor_node` (`MOD-05`, 선택 옵션) | 관제 PC (Central PC) | `/robot{1,2}/robot_pose`, `/robot{1,2}/perception/status` (1Hz) | `/system/health_status` | — | — | 옵션 모듈: 미구동 시 `/trace_coordinator_node`가 `RobotPose`+`PerceptionStatus`로 `READY`/이상을 직접 판단하고, 구동 시 `SystemHealth`를 함께 반영 |
+
+*시험용 배치:* 노드가 도는 PC가 달라도 토픽 이름은 같으므로, 시험할 때는 관제 PC 한 대에서 두 로봇의 AMCL·Nav2·주행 노드까지 켤 수 있다. 이때 PC A·PC B에서는 같은 노드를 끈다. 2026-12-31 통합 확인은 이 배치로 했다.
 
 *참고:* 공용 `trace_bringup` 런치/브링업은 관제 PC(Central PC)에서 실행한다. 파트 1 주행 노드(`/robot1/trace_navigation_node`, `/robot2/trace_navigation_node`)와 각 로봇 AMCL·Nav2 스택은 PC A·PC B에 대칭 분산 배치하며, 전역 `/navigation/validate_path` 서비스는 중복 등록을 막기 위해 PC A에서 `enable_path_validator=true`로 단일 활성화하고 PC B는 `false` 대기(PC A 장애 시 페일오버 전환 가능)로 운용한다. `/robot{1,2}/scan`(2D LiDAR `LaserScan`)은 파트 1의 `amcl`·`local_costmap`·`global_costmap`·`collision_monitor` 전용이며 RGB 데이터를 포함하지 않는다(`/robot{1,2}/trace_navigation_node` 자체도 `/scan`을 직접 구독하지 않는다). RGB-D(`IF-03`)는 TB4 온보드 OAK-D 카메라 드라이버가 발행하고 관제 PC `/trace_perception_node`가 Discovery Server를 거쳐 직접 구독하며(PC A/B 중계 없음), 실장비 OAK-D 토픽명은 `trace_params.yaml` 템플릿으로 주입한다. 프론트엔드와 게이트웨이 백엔드 간 통신은 JSON REST/WebSocket 규약만 고정하므로, 프론트엔드 담당자는 ROS 2 설치 없이 Mock 서버로 Day 1부터 병렬 개발할 수 있다.
 
@@ -285,6 +289,7 @@ sequenceDiagram
 | `/api/missions/{mission_id}/departure` | `POST` | `{ "confirmed": true }` | `{ "started": true, "message": "" }` | `/ui/confirm_departure` (`ConfirmDeparture.srv`) |
 | `/api/missions/{mission_id}/contact` | `POST` | `{ "phone": "010-1234-5678" }` | `{ "saved": true, "message": "" }` | 로컬 SQLite `report_contacts` 직접 저장 (전체 탐색 미발견 결과 화면(⑥) · 길 막힘 3회 초과 시 전화번호 등록 확정) |
 | `/api/missions/{mission_id}/control` | `POST` | `{ "command": "RESUME" \| "ABORT" \| "FINISH", "reason": "..." }` | `{ "success": true, "message": "" }` | `/ui/control_mission` (`ControlMission.srv`, 직원 전용 장애 복구 제어) |
+| 로그인, 가입, 신고 목록, 유실물, 관측, 미해결 요청 | - | - | - | 직원·관리자 화면용. 형식은 [trace_ui README](../ros2_ws/src/trace_ui/README.md#rest--websocket) 참조 |
 | `/ws/status` | `WS` | 구독 연결 유지 | `MissionUiState.msg` 1:1 매핑 JSON 푸시 + `SystemHealth` 최신 상태 | `/mission/ui_state`, `/system/health_status` |
 
 ---
@@ -304,7 +309,7 @@ zones:
       - { x: 0.0, y: 0.0, yaw: 0.0 }   # 방 입구·안 실측 좌표는 zones.yaml 원본 참조
     safe_arrival_pose: { x: 0.0, y: 0.0, yaw: 0.0 }
 user_wait_zones:
-  # 임시 좌표: 대기 지점은 아직 정하거나 측정하지 않았으므로 주행에 사용하지 않는다.
+  # 임시 좌표: 도킹 전 위치 두 곳의 중간값으로 정했고 현장에서 재지 않았다. 값은 zones.yaml 원본 참조
   - zone_id: wait_desk
     name: "안내 데스크 앞 대기 지점"
     pose: { x: 0.0, y: 0.0, yaw: 0.0 }
