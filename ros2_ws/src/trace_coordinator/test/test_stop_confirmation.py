@@ -197,6 +197,37 @@ def test_abort_during_role_switch_prevents_pickup():
     assert node.state == 'IDLE'
 
 
+# 기능: 한 로봇의 정지가 실패한 뒤 ABORT가 두 로봇에 다시 STOP을 보내는지 확인한다.
+# 입력: 후보 수락 또는 종료에서 시작한 정지. 출력: 없음(요청 횟수와 상태 검증).
+@pytest.mark.parametrize('finish_first', [False, True])
+def test_abort_retries_stops_after_partial_failure(finish_first):
+    node = CoordinatorHarness()
+    old_first, old_second = node.prepare_stops()
+    finish = ControlMission.Request.CMD_FINISH
+    if finish_first:
+        assert node.control(finish).success
+    else:
+        assert node.accept_candidate().processed
+    old_second.set_result(SimpleNamespace(success=False, message='정지 미확인'))
+
+    first, second = node.prepare_stops()
+    assert node.control(ControlMission.Request.CMD_ABORT).success
+    # 이미 접수된 종료는 유지하고, ABORT 직후의 종료는 새 정지 요청을 공유한다.
+    if not finish_first:
+        assert node.control(finish).success
+    for client in node.nav_ctrl_cli.values():
+        assert client.call_async.call_count == 2
+        assert client.call_async.call_args.args[0].command == NavControl.Request.CMD_STOP
+
+    # 교체된 요청의 응답이 새 정지 확인을 대신할 수 없다.
+    old_first.set_result(SimpleNamespace(success=True))
+    second.set_result(SimpleNamespace(success=True))
+    assert node.state == 'ABORTED'
+    first.set_result(SimpleNamespace(success=True))
+    assert node.state == 'IDLE'
+    node.route_cli['robot2'].send_goal_async.assert_not_called()
+
+
 # 기능: 정지 확인 중 늦게 수락된 이전 Goal을 취소하고 새 정지 확인을 요구한다.
 def test_finish_requires_fresh_stop_after_late_goal_acceptance():
     node = CoordinatorHarness()

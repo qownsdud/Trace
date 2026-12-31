@@ -1190,8 +1190,17 @@ class TraceCoordinatorNode(Node):
                 self.guard_missing = False
                 self.robot_roles = {robot: MissionUiState.ROLE_IDLE for robot in ROBOTS}
                 self.status_message = '미션을 중단했습니다. 두 로봇의 정지를 확인하고 있습니다.'
-                if self._stop_batch is None:
+                previous_batch = self._stop_batch
+                # 실패한 로봇도 즉시 다시 정지시키고 이미 접수된 종료 요청은 유지한다.
+                if previous_batch is None or any(previous_batch.replies.values()):
                     batch_to_send = self._begin_stop_locked()
+                    if previous_batch is not None:
+                        # 이전 경로의 수락 문제는 STOP 요청을 교체해도 유지한다.
+                        batch_to_send.goal_overlap_error = previous_batch.goal_overlap_error
+                        # 교체된 요청은 더 이상 관제의 정지 확인에 쓰지 않는다.
+                        for robot, future in previous_batch.futures.items():
+                            if robot not in previous_batch.replies:
+                                self.nav_ctrl_cli[robot].remove_pending_request(future)
                 for robot in ROBOTS:
                     self._call_set_perception_mode(robot, SetPerceptionMode.Request.MODE_IDLE)
                 self._publish_ui_state_locked()
