@@ -9,6 +9,7 @@ from builtin_interfaces.msg import Time
 from geometry_msgs.msg import Point, PoseStamped
 import pytest
 
+from trace_coordinator.detection_zone import load_detection_areas
 from trace_coordinator.coordinator_node import (
     ControlMission, DetectionEvent, ExecuteRoute, MissionUiState, NavControl, ROBOTS,
     SubmitLostItem, TraceCoordinatorNode,
@@ -30,6 +31,8 @@ class CoordinatorHarness:
         self.get_clock = Mock()
         self.get_clock.return_value.now.return_value.to_msg.return_value = Time()
         self.map_frame = 'map'
+        self._detection_areas = load_detection_areas()  # 실제 관제와 같은 임시 범위를 쓴다.
+        self._search_zones = dict.fromkeys(ROBOTS, '')  # 기본적으로 피드백을 받기 전이다.
         self.zones_config = {'wait_zone_order': ['wait_desk']}
         self.user_wait_pose = PoseStamped()
         self.raw_query_ko = ''

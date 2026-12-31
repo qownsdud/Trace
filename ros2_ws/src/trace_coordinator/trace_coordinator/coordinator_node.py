@@ -53,6 +53,10 @@ from trace_interfaces.srv import (  # 관제가 제공·호출하는 공통 서�
 )
 from trace_storage import PatrolStore  # 팀 공용 순찰 관측·미해결 SQLite 저장소다.
 
+from trace_coordinator.detection_zone import (  # 임시 범위를 읽고 탐지 구역을 판정한다.
+    load_detection_areas,
+    resolve_detection_zone,
+)
 from trace_coordinator.zone_loader import (  # zones.yaml 로딩과 순서 분배 유틸리티다.
     load_zones_config,
     make_pose_stamped,
@@ -129,6 +133,7 @@ class TraceCoordinatorNode(Node):
         self.zones_file_path = resolve_zones_file(zones_param)
         self.zones_config = load_zones_config(self.zones_file_path)
         self.map_frame: str = self.zones_config['map_frame']
+        self._detection_areas = load_detection_areas()  # 지도 기준 임시 구역 범위다.
 
         # 공용 PatrolStore(쓰기 가능)를 연다. 경로가 비어 있으면 환경변수·기본 경로를 쓴다.
         db_param = str(self.get_parameter('patrol_db_path').value or '').strip()
@@ -150,6 +155,7 @@ class TraceCoordinatorNode(Node):
         self.mission_id = ''
         # 미션 중 같은 로봇의 이전 경로도 구별하고 수락 대기 중인 목표를 추적한다.
         self._route_tokens: dict[str, object | None] = dict.fromkeys(ROBOTS)
+        self._search_zones = dict.fromkeys(ROBOTS, '')  # 현재 탐색 경로의 로봇별 피드백이다.
         self._pending_goals: dict[object, float] = {}  # Goal별 수락 대기 마감 시각이다.
         self._stop_batch: StopBatch | None = None
         self._finish_requested = False
@@ -615,7 +621,16 @@ class TraceCoordinatorNode(Node):
         self._route_tokens[robot_id] = token
         self.robot_route_done[robot_id] = False
         try:
-            future = cli.send_goal_async(goal)
+            if task_type == ExecuteRoute.Goal.TASK_SEARCH:
+                self._search_zones[robot_id] = ''  # 새 탐색은 첫 피드백을 기다린다.
+                future = cli.send_goal_async(
+                    goal,
+                    feedback_callback=lambda msg: self._on_search_feedback(
+                        robot_id, goal_mission_id, token, msg.feedback.current_zone_id,
+                    ),
+                )
+            else:
+                future = cli.send_goal_async(goal)  # 안내 경로의 피드백은 구역 판정에 쓰지 않는다.
         except Exception as exc:  # noqa: BLE001
             self.robot_route_done[robot_id] = True
             self.get_logger().error(f'[관제] {robot_id} ExecuteRoute 전송 예외: {exc}')
@@ -634,6 +649,16 @@ class TraceCoordinatorNode(Node):
     # 기능: 응답이 여전히 해당 로봇의 현재 미션 및 경로에 속하는지 확인한다.
     def _is_current_route_locked(self, robot_id: str, mission_id: str, token: object) -> bool:
         return mission_id == self.mission_id and token is self._route_tokens[robot_id]
+
+    # 기능: 진행 중인 탐색 경로의 최근 구역을 저장한다.
+    # 입력: 로봇·미션·경로 식별자와 피드백 구역. 출력: 없음.
+    def _on_search_feedback(self, robot_id: str, mission_id: str, token: object, zone_id: str) -> None:
+        with self._lock:
+            if (
+                self._is_current_route_locked(robot_id, mission_id, token)
+                and not self.robot_route_done[robot_id]
+            ):
+                self._search_zones[robot_id] = zone_id  # 유효한 등록 구역인지는 판정할 때 확인한다.
 
     # 기능: 이전 Goal이 뒤늦게 수락되면 취소하고 현재 Goal의 결과만 구독한다.
     def _on_goal_response(self, robot_id: str, goal_mission_id: str, task_type: int, token, fut) -> None:
@@ -686,10 +711,10 @@ class TraceCoordinatorNode(Node):
     # 입력: guide_robot, mission_id, target_zone_id. 출력: 없음.
     def _start_escort_move(self, guide_robot: str, mission_id: str, target_zone_id: str) -> None:
         zones = self.zones_config['zones']
-        # 발견된 구역이 zones.yaml에 있으면 해당 구역의 방 밖 안전 도착 지점을, 없으면 첫 구역을 사용한다.
-        zone_key = target_zone_id if target_zone_id in zones else self.zones_config['zone_order'][0]
+        if target_zone_id not in zones:
+            return  # 구역을 판정하지 못한 후보는 수락 단계에서 사유를 표시한다.
         safe_pose = make_pose_stamped(
-            zones[zone_key]['safe_arrival_pose'],
+            zones[target_zone_id]['safe_arrival_pose'],
             frame_id=self.map_frame,
             stamp=self.get_clock().now().to_msg(),
         )
@@ -698,7 +723,7 @@ class TraceCoordinatorNode(Node):
             mission_id,
             ExecuteRoute.Goal.TASK_GUIDE_ESCORT,
             [safe_pose],
-            [zone_key],
+            [target_zone_id],
         )
 
     # -----------------------------------------------------------------
@@ -740,6 +765,16 @@ class TraceCoordinatorNode(Node):
             if msg.mission_id != self.mission_id:
                 return
 
+            # 메시지의 좌표계가 지도일 때만 물품 좌표를 구역 범위와 비교한다.
+            map_xy = (
+                (msg.object_pose.x, msg.object_pose.y)
+                if msg.header.frame_id == self.map_frame else None
+            )
+            msg.zone_id = resolve_detection_zone(
+                msg.zone_id, map_xy, self._search_zones[robot_id],
+                self.zones_config['zones'], self._detection_areas,
+            )  # 판정값을 후보에 보관해 관측 저장과 안내에 함께 쓴다.
+
             # PatrolStore 제약 조건(label 비공백, confidence 0~1)을 안전하게 맞춘다.
             label = (msg.label or '').strip() or self.request_item_type or 'unknown'
             confidence = max(0.0, min(1.0, float(msg.confidence)))
@@ -770,6 +805,8 @@ class TraceCoordinatorNode(Node):
             self.fc_stage = 'FC-06'
             self.pending_candidate = msg
             self.status_message = f'{robot_id}가 후보({label})를 발견했습니다. 사진을 확인해 주세요.'
+            if not msg.zone_id:
+                self.status_message += ' 물품 구역을 확인할 수 없어 안내할 수 없습니다.'
             for robot in ROBOTS:
                 self._call_set_perception_mode(robot, SetPerceptionMode.Request.MODE_IDLE)
             self._publish_ui_state_locked()
@@ -954,6 +991,7 @@ class TraceCoordinatorNode(Node):
             self.state = 'SEARCHING'
             self.fc_stage = 'FC-04'
             self.robot_assigned_zones = assignments
+            self._search_zones = dict.fromkeys(ROBOTS, '')  # 이전 미션의 피드백을 지운다.
             self.rejected_points = []
             self.pending_candidate = None
             self.current_observation_id = None
@@ -1027,6 +1065,13 @@ class TraceCoordinatorNode(Node):
                 return res
 
             cand = self.pending_candidate
+            if req.accept and not cand.zone_id:
+                # 출발 확인 여부와 관계없이 목적지를 알 수 없는 후보는 픽업도 시작하지 않는다.
+                res.processed = False
+                res.message = '물품 구역을 확인할 수 없어 안내할 수 없습니다.'
+                self.status_message = res.message
+                self._publish_ui_state_locked()
+                return res  # 후보를 유지하므로 거절하거나 미션을 중단할 수 있다.
             self.pending_candidate = None
             mission_id = self.mission_id
             raw_query_ko = self.raw_query_ko
@@ -1264,6 +1309,7 @@ class TraceCoordinatorNode(Node):
         self.raw_query_ko = ''
         self.selected_zones = []
         self.robot_assigned_zones = {robot: [] for robot in ROBOTS}
+        self._search_zones = dict.fromkeys(ROBOTS, '')  # 끝난 미션의 피드백을 지운다.
         self.robot_route_done = {robot: True for robot in ROBOTS}
         self.rejected_points = []
         self.pending_candidate = None

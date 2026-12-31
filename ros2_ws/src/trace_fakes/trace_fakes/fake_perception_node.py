@@ -78,6 +78,7 @@ class FakePerceptionNode(Node):
         self.declare_parameter('has_item', False)
         # 물품이 있는 구역이다.
         self.declare_parameter('item_zone', 'zone_a')
+        self.declare_parameter('omit_zone_id', False)  # 탐지 메시지의 구역 누락을 재현한다.
         # 정하지 않으면 item_zone의 방 안 좌표를 쓴다. 정수로 적은 값도 받는다.
         self.declare_parameter('item_position', None, ParameterDescriptor(dynamic_typing=True))
         # 후보에 넣을 물품 이름이다.
@@ -229,7 +230,10 @@ class FakePerceptionNode(Node):
         message.object_pose.x = float(position[0])  # 지도 x(m)
         message.object_pose.y = float(position[1])  # 지도 y(m)
         message.object_pose.z = float(position[2]) if len(position) == 3 else 0.0  # 높이(m)
-        message.zone_id = self.get_parameter('item_zone').value  # 물품 구역
+        message.zone_id = (
+            '' if self.get_parameter('omit_zone_id').value
+            else self.get_parameter('item_zone').value
+        )  # 구역 누락 옵션은 메시지에만 적용한다.
         message.snapshot_jpeg.header = message.header  # 사진에도 같은 시각을 쓴다.
         message.snapshot_jpeg.format = 'jpeg'  # 사진 형식
         message.snapshot_jpeg.data = self._image  # 시험용 그림

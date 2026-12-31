@@ -30,10 +30,10 @@
 | 준비 완료 판단 | `COO-F11` | 구현됨 | 두 로봇의 `is_localized=true`와 `PerceptionStatus`가 3초 안에 모두 오면 `BOOT → IDLE`. 로그에 `FC-01 READY 달성` |
 | 신고 접수와 구역 배정 | `COO-F01` | 구현됨 | 신고 순서대로 로봇 1, 로봇 2, 로봇 1에 번갈아 배정. 로봇과 구역의 거리는 보지 않음 |
 | 탐색 명령 | `IT-06` | 구현됨 | 신고 접수와 같은 잠금 구간에서 배정된 로봇에 `TASK_SEARCH`와 `MODE_ACTIVE_SEARCH`를 요청. 후보 처리는 두 탐색 Goal 요청을 보낸 뒤 가능하며, Goal 수락 콜백은 잠금 밖에서 연결 |
-| 후보 발견 | `COO-F03` | 구현됨 | 두 로봇 `CMD_PAUSE`, 화면에 사진, 순찰 DB에 관측 저장 |
+| 후보 발견 | `COO-F03` | 구현됨 | 두 로봇 `CMD_PAUSE`, 화면에 사진 표시, 순찰 DB에 판정 구역과 관측 저장 |
 | 후보 거절 | `COO-F04` | 일부 | 거절 좌표를 비전에 다시 보내고 `CMD_RESUME`. `found_items`에는 저장하지 않음(관측 기록만 남음) |
 | 후보 수락 | `COO-Q01` | 구현됨 | 발견 로봇 `GUARD`, 다른 로봇 `GUIDE`. 두 로봇의 `CMD_STOP` 성공 응답을 확인한 뒤 안내 로봇이 대기 지점으로 이동 |
-| 출발 확인과 안내 | `COO-F05` | 구현됨 | 확인 뒤 발견 구역의 `safe_arrival_pose`로 이동, 도착하면 `mission_result=1` |
+| 출발 확인과 안내 | `COO-F05` | 구현됨 | 확인 뒤 판정 구역의 `safe_arrival_pose`로 이동, 도착하면 `mission_result=1`. 구역을 판정할 수 없으면 사유를 표시하고 픽업과 안내를 시작하지 않음 |
 | 현장 가림 알림 | `IT-04` | 구현됨 | 후보 수락 후 정지 응답 대기 중에도 현재 미션의 지킴이 알림을 `guard_missing`과 화면 문구에 반영함. 정지 성공을 확인한 뒤 안내를 시작함 |
 | 중단, 종료 | `COO-F06` | 일부 | `CMD_ABORT` 직후 `CMD_FINISH`를 접수할 수 있으며, 진행 중인 정지 요청을 공유. 중단 시 이미 실패한 정지 응답이 있으면 두 로봇에 STOP을 다시 보내고, 먼저 접수된 종료 요청과 이전 경로의 수락 문제는 유지. 두 로봇의 정지 확인 뒤에만 `IDLE` 전환. 정지 실패 후 같은 미션으로 `CMD_FINISH` 재요청 가능. `CMD_RESUME`과 틀린 미션·후보 ID는 거부 |
 | 정기 순찰 | `COO-F02` | **없음** | 스케줄러와 `TASK_PATROL` 명령이 없음 |
@@ -44,6 +44,10 @@
 | 끝난 뒤 복귀 | - | **없음** | 안내나 중단 뒤 로봇은 그 자리에 섬 |
 | 사용자 지정 좌표 보정 | `NAV-F05` | **없음** | `/navigation/validate_path`를 부르지 않음 |
 | 직원 승인 | `ADR-04` | **없음** | `require_staff_approval` 값만 읽음 |
+
+탐지 구역은 `zones.yaml`에 등록된 `DetectionEvent.zone_id`, 지도 좌표계의 `object_pose`, 발견 로봇의 현재 탐색 경로에서 받은 마지막 `ExecuteRoute` 피드백의 `current_zone_id` 순으로 판정합니다. 판정하지 못한 관측의 DB 구역 값은 `unknown`이며, 화면에 사유를 표시하고 후보 거절이나 미션 중단을 기다립니다.
+
+[구역 범위](trace_coordinator/zone_areas.yaml)는 [웹의 구역 범위](../trace_ui/config/zone_areas.yaml)에서 A~C를 가져온 임시값입니다. 지도 벽 위치와 입구 웨이포인트를 기준으로 정했으며 현장 실측과 파트 1 확인은 이루어지지 않았습니다. 단위는 지도 좌표 m이고, 웹과 같은 방식으로 사각형의 왼쪽·아래 경계는 포함하고 오른쪽·위 경계는 제외합니다. 안내 목표는 `zones.yaml`의 기존 `safe_arrival_pose`를 사용합니다.
 
 정지 서비스가 없거나 호출이 실패하거나 기한이 지나면 `/mission/ui_state.status_message`에 사유를 발행하고 추가 이동을 막습니다. 후보 수락 중 정지에 실패한 미션은 `CMD_ABORT` 뒤 `CMD_FINISH`로 종료할 수 있습니다. 종료 요청의 `success=true`는 요청 접수를 뜻합니다. `/mission/ui_state`의 미션 ID가 비면 종료가 완료된 것입니다. 이전 미션·경로의 액션 응답과 결과는 현재 경로 상태에 반영하지 않으며, 늦게 수락된 이전 Goal에는 취소 요청을 보냅니다. 현재 미션에서 정지 확인이 끝날 때까지 이전 Goal의 수락 여부를 확인하지 못했거나, 정지 확인 중 이전 Goal이 수락되거나 수락 응답에서 오류가 나면 정지를 다시 확인해야 합니다.
 
@@ -81,6 +85,8 @@ ros2 launch trace_bringup central_system.launch.py \
   scenario:=robot1_finds
 ```
 
+가짜 비전 노드에 ROS 파라미터 `omit_zone_id:=true`를 설정하면 실제 비전과 같이 빈 구역 ID를 보냅니다. 기본값은 `false`이며, `item_zone`은 탐색 구역과 후보 좌표를 고르는 데 계속 사용합니다.
+
 ## 자동 시험
 
 ```bash
@@ -90,6 +96,8 @@ pytest ros2_ws/src/trace_coordinator/test -v
 ```
 
 `test_stop_confirmation.py`는 ROS 실행기와 통신 없이 가짜 Future로 양쪽 정지 확인, 응답 시간 초과, 일부 정지 실패 후 중단 시 두 로봇에 STOP 재전송, 정지 응답 대기 중 가림 알림 유지, 수락 응답 유실 후 종료 재시도, 늦은 액션 콜백, 신고 직후 후보 발견·거절 시 두 탐색 Goal 유지와 재개 요청을 확인합니다.
+
+`test_detection_zone.py`는 ROS 실행기와 통신 없이 구역 A·B·C의 빈 ID 탐지가 해당 구역의 `safe_arrival_pose`로 이어지고 순찰 DB 저장 요청에 같은 구역이 쓰이는지 확인합니다. 탐색 피드백 대체와 판정 실패 시 안내 차단도 시험합니다.
 
 `test_fakes_integration.py`는 가짜 노드로 안내 완료, 거절 후 중단, 도착 후 물건 없음의 세 흐름을 확인합니다. 이 변경의 ROS 통합 시험은 외부 스크립트에서 실행합니다.
 

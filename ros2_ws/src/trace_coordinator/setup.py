@@ -10,6 +10,7 @@ setup(
     name=package_name,  # 패키지 이름
     version='0.1.0',  # package.xml과 동일한 버전
     packages=find_packages(exclude=['test']),  # 시험 폴더는 설치 대상에서 제외한다.
+    package_data={package_name: ['zone_areas.yaml']},  # 임시 구역 범위를 함께 설치한다.
     data_files=[
         # ROS 2 ament 인덱스에 패키지를 등록한다.
         ('share/ament_index/resource_index/packages', ['resource/' + package_name]),
