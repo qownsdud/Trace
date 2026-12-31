@@ -1,0 +1,20 @@
+# 중앙 관제 노드가 각 로봇의 AI 비전 인식 모드, 검색어, 탐색 구역, 거절 위치 목록을 설정하는 서비스 (FC-02 ~ FC-09)
+uint8 MODE_IDLE = 0                          # 추론 비활성 및 해제 (FC-09)
+uint8 MODE_PATROL = 1                        # 정기 순찰 중 지정 물품 기록 모드 (FC-02)
+uint8 MODE_PATROL_PLUS_RESEARCH = 2          # 정기 순찰 + 미해결 요청 YOLOE 병행 재탐색 모드 (FC-08)
+uint8 MODE_ACTIVE_SEARCH = 3                 # 실시간 YOLOE-26n/26s 외형 기반 분할 탐색 모드 (FC-04, FC-05)
+uint8 MODE_SPOT_VERIFY = 4                   # 과거 DB/재탐색 후보 위치 현재 존재 재확인 모드 (FC-03, FC-08)
+uint8 MODE_GUARD = 5                         # 수락된 물건 기준점 현장 관찰 모드 (5초 미확인 시 경보, FC-07)
+
+# Request (요청)
+uint8 mode                                   # 전환할 비전 동작 모드 (MODE_* 상수 사용)
+string mission_id                            # 현재 활성 미션 ID (순찰 시 "")
+string raw_query_ko                          # 한글 분실물 설명 (예: "검은 가방" -> 비전에서 OPUS-MT로 영문 변환)
+string[] text_prompts                        # 사전 변환된 영문 프롬프트 목록 병용 (예: ["black bag"])
+string[] active_zones                        # 현재 탐색 구역 ID 목록 (벽 너머 오탐 제외 필터용)
+geometry_msgs/Point[] rejected_points        # 사용자가 거절한 물품 지도 좌표 목록 (50~60cm 이내 재알림 제외용)
+geometry_msgs/Point target_point             # SPOT_VERIFY 또는 GUARD 시 관찰할 물건 기준점 좌표 (X, Y, Z)
+---
+# Response (응답)
+bool success                                 # 비전 모드 및 필터 파라미터 적용 성공 여부
+string message                               # 적용 결과 또는 오류 상세 문구

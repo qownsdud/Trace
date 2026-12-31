@@ -1,0 +1,66 @@
+# 파트 1 개발 노트를 검사하고, main에 합쳐지면 GitHub Pages에 배포한다.
+name: 파트 1 개발 노트
+
+on:
+  # main에 노트가 합쳐지면 배포한다.
+  push:
+    branches: [main]
+    paths: ['docs/part1_notes/**', '.github/workflows/part1-notes.yml']
+  # PR에서는 배포하지 않고 검사만 한다.
+  pull_request:
+    branches: [main]
+  # Pages를 켠 뒤 직접 실행할 수 있게 한다.
+  workflow_dispatch:
+
+# 기본 권한은 저장소 읽기만 허용한다.
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # PR에서 바뀐 파일을 비교하려면 이전 커밋도 필요하다.
+          fetch-depth: 0
+      # 담당자가 파트 1 코드만 바꾸고 노트를 빠뜨리면 경고한다. 합치기를 막지는 않는다.
+      - name: 노트 갱신 여부 확인
+        if: github.event_name == 'pull_request'
+        env:
+          AUTHOR: ${{ github.event.pull_request.user.login }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          # 등록된 담당자가 아니면 검사하지 않는다.
+          case "$AUTHOR" in baeksewoong|qownsdud|angry-cat55) ;; *) exit 0 ;; esac
+          # 이 PR에서 바뀐 파일 목록을 구한다.
+          changed=$(git diff --name-only "$BASE...HEAD")
+          # 파트 1 코드가 바뀌었는데 자기 노트가 그대로면 경고를 표시한다.
+          if grep -qE '^ros2_ws/src/(trace_navigation/|trace_bringup/(maps/|config/(zones|nav2)\.yaml|launch/robots_bringup))' <<< "$changed" \
+            && ! grep -qxF "docs/part1_notes/members/$AUTHOR.html" <<< "$changed"; then
+            echo "::warning::파트 1 코드가 바뀌었지만 $AUTHOR 개발 노트가 갱신되지 않았습니다."
+          fi
+      # 노트를 한 페이지로 합치고 내부 IP와 Wi-Fi 이름을 검사한다.
+      - name: 페이지 만들기
+        run: python3 docs/part1_notes/build.py _site
+      # main에서만 배포할 파일을 올린다.
+      - uses: actions/upload-pages-artifact@v3
+        if: github.ref == 'refs/heads/main'
+        with:
+          path: _site
+
+  deploy:
+    # main에서 페이지를 만든 뒤에만 배포한다.
+    if: github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-latest
+    # Pages 배포에 필요한 권한만 추가한다.
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

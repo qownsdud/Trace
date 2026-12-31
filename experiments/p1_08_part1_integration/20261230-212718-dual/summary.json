@@ -1,0 +1,259 @@
+{
+  "meta": {
+    "run_id": "20261230-212719",
+    "started_at": "2026-12-30T21:27:19+09:00",
+    "mode": "real_robot",
+    "command": "part1_integration_runner --robots robot1,robot2 --scenarios T0,T1,T2,T3,T4,T5,T6,T7 --output-dir <REPO_ROOT>/experiments/p1_08_part1_integration/20261230-212718-dual",
+    "settings": {
+      "robots": "robot1,robot2",
+      "scenarios": "T0,T1,T2,T3,T4,T5,T6,T7",
+      "preflight": false,
+      "zones_file": "",
+      "zone_primary": "zone_a",
+      "zone_secondary": "zone_b",
+      "guide_zone": "zone_a",
+      "include_wait_desk": false,
+      "test_blocked": false,
+      "fake_harness": false,
+      "output_dir": "<REPO_ROOT>/experiments/p1_08_part1_integration/20261230-212718-dual",
+      "timeout_sec": 45.0
+    },
+    "zones_file": "<REPO_ROOT>/ros2_ws/install/trace_bringup/share/trace_bringup/config/zones.yaml",
+    "zones_config": {
+      "map_frame": "map",
+      "zones": [
+        {
+          "zone_id": "zone_a",
+          "name": "탐색 구역 A",
+          "search_waypoints": [
+            {
+              "x": -2.21,
+              "y": 2.88,
+              "yaw": 1.347
+            },
+            {
+              "x": -2.068,
+              "y": 4.066,
+              "yaw": -2.934
+            }
+          ],
+          "safe_arrival_pose": {
+            "x": -2.64,
+            "y": 2.93,
+            "yaw": -0.456
+          }
+        },
+        {
+          "zone_id": "zone_b",
+          "name": "탐색 구역 B",
+          "search_waypoints": [
+            {
+              "x": -0.517,
+              "y": 2.398,
+              "yaw": 1.662
+            },
+            {
+              "x": -0.621,
+              "y": 4.513,
+              "yaw": -1.34
+            }
+          ],
+          "safe_arrival_pose": {
+            "x": -1.084,
+            "y": 2.229,
+            "yaw": -1.414
+          }
+        },
+        {
+          "zone_id": "zone_c",
+          "name": "탐색 구역 C",
+          "search_waypoints": [
+            {
+              "x": -2.169,
+              "y": 0.023,
+              "yaw": -1.096
+            },
+            {
+              "x": -2.147,
+              "y": -1.169,
+              "yaw": 1.564
+            }
+          ],
+          "safe_arrival_pose": {
+            "x": -2.49,
+            "y": 0.13,
+            "yaw": -0.084
+          }
+        }
+      ],
+      "user_wait_zones": [
+        {
+          "zone_id": "wait_desk",
+          "name": "안내 데스크 앞 대기 지점",
+          "pose": {
+            "x": 0.0,
+            "y": 0.0,
+            "yaw": 0.0
+          }
+        }
+      ],
+      "dock_approach_poses": [
+        {
+          "robot_ns": "robot1",
+          "pose": {
+            "x": -0.714,
+            "y": -0.026,
+            "yaw": 0.0
+          }
+        },
+        {
+          "robot_ns": "robot2",
+          "pose": {
+            "x": -0.605,
+            "y": -1.14,
+            "yaw": 0.0
+          }
+        }
+      ]
+    },
+    "platform": "Linux-7.0.0-44-generic-x86_64-with-glibc2.39",
+    "ros_distro": "jazzy",
+    "ros_domain_id": "6",
+    "git_branch": "main",
+    "git_commit": "8f4f020564dae03cc5200f0b05876dd8afb3e060",
+    "git_uncommitted": "M docs/part1_notes/members/qownsdud.html\n M ros2_ws/src/trace_bringup/launch/robots_bringup.launch.py\n M ros2_ws/src/trace_navigation/test/test_part1_integration.py\n?? docs/diagrams/\n?? docs/p1_05_prompts/\n?? experiments/p1_08_part1_integration/\n?? ros2_ws/src/trace_bringup/config/nav2_topdown.rviz",
+    "finished_at": "2026-12-30T21:29:57+09:00"
+  },
+  "counts": {
+    "PASS": 7,
+    "FAIL": 1,
+    "SKIPPED": 0
+  },
+  "results": [
+    {
+      "scenario_id": "T0",
+      "title": "무주행 사전 점검",
+      "status": "PASS",
+      "duration_sec": 1.407,
+      "detail": "서버·위치 준비 확인",
+      "metrics": {
+        "validate_path": true,
+        "robot1": {
+          "execute_route": true,
+          "nav_control": true,
+          "navigate_to_pose": true,
+          "pose_received": true,
+          "is_localized": true,
+          "position_covariance": 0.0689
+        },
+        "robot2": {
+          "execute_route": true,
+          "nav_control": true,
+          "navigate_to_pose": true,
+          "pose_received": true,
+          "is_localized": true,
+          "position_covariance": 0.2082
+        }
+      }
+    },
+    {
+      "scenario_id": "T1",
+      "title": "RobotPose 수신",
+      "status": "PASS",
+      "duration_sec": 2.824,
+      "detail": "수신·수렴 확인",
+      "metrics": {
+        "min_hz": 10.0,
+        "sample_sec": 2.0,
+        "robot1": {
+          "hz": 14.95,
+          "is_localized": true,
+          "zone_id": "",
+          "position_covariance": 0.0689
+        },
+        "robot2": {
+          "hz": 14.63,
+          "is_localized": true,
+          "zone_id": "",
+          "position_covariance": 0.2082
+        }
+      }
+    },
+    {
+      "scenario_id": "T2",
+      "title": "ValidatePath",
+      "status": "PASS",
+      "duration_sec": 0.213,
+      "detail": "순서 보존·보정·지도 밖 거부 확인",
+      "metrics": {
+        "input_count": 6,
+        "output_count": 6,
+        "max_snap_m": 0.0,
+        "out_of_map_valid": false
+      }
+    },
+    {
+      "scenario_id": "T3",
+      "title": "단일 구역 탐색",
+      "status": "PASS",
+      "duration_sec": 26.931,
+      "detail": "탐색 완료",
+      "metrics": {
+        "status": 0,
+        "verified_zones": [
+          "zone_a"
+        ],
+        "unverified_zones": [],
+        "feedback_indices": [
+          0,
+          1
+        ]
+      }
+    },
+    {
+      "scenario_id": "T4",
+      "title": "실행 오류",
+      "status": "FAIL",
+      "duration_sec": 45.864,
+      "detail": "RuntimeError: robot1: 45.0초 안에 결과가 오지 않았습니다.",
+      "metrics": {}
+    },
+    {
+      "scenario_id": "T5",
+      "title": "길안내·차단",
+      "status": "PASS",
+      "duration_sec": 21.548,
+      "detail": "길안내 완료, T5b 차단 시험은 SKIPPED",
+      "metrics": {
+        "t5a_pickup_status": "SKIPPED",
+        "t5a_escort_status": 0,
+        "t5b_status": "SKIPPED"
+      }
+    },
+    {
+      "scenario_id": "T6",
+      "title": "2대 동시 주행",
+      "status": "PASS",
+      "duration_sec": 33.481,
+      "detail": "2대 완료·거리 측정",
+      "metrics": {
+        "robot1_status": 0,
+        "robot2_status": 0,
+        "min_inter_robot_dist_m": 1.276,
+        "distance_samples": 365
+      }
+    },
+    {
+      "scenario_id": "T7",
+      "title": "도크 앞 복귀·차단",
+      "status": "PASS",
+      "duration_sec": 25.315,
+      "detail": "도크 앞 복귀 완료, T7b 차단 시험은 SKIPPED",
+      "metrics": {
+        "robot1_t7a_status": 0,
+        "robot2_t7a_status": 0,
+        "t7b_status": "SKIPPED"
+      }
+    }
+  ]
+}

@@ -1,0 +1,39 @@
+[INFO] [1798625563.540937924] [robot1.planner_server]: 
+	planner_server lifecycle node launched. 
+	Waiting on external lifecycle transitions to activate
+	See https://design.ros2.org/articles/node_lifecycle.html for more information.
+[INFO] [1798625563.542130332] [robot1.planner_server]: Creating
+[INFO] [1798625563.544361587] [robot1.global_costmap.global_costmap]: 
+	global_costmap lifecycle node launched. 
+	Waiting on external lifecycle transitions to activate
+	See https://design.ros2.org/articles/node_lifecycle.html for more information.
+[INFO] [1798625563.544693716] [robot1.global_costmap.global_costmap]: Creating Costmap
+[INFO] [1798625572.263156647] [robot1.planner_server]: Configuring
+[INFO] [1798625572.263177337] [robot1.global_costmap.global_costmap]: Configuring
+[INFO] [1798625572.292910398] [robot1.global_costmap.global_costmap]: Using plugin "static_layer"
+[INFO] [1798625572.296858364] [robot1.global_costmap.global_costmap]: Subscribing to the map topic (/robot1/map) with transient local durability
+[INFO] [1798625572.298075705] [robot1.global_costmap.global_costmap]: Initialized plugin "static_layer"
+[INFO] [1798625572.298089857] [robot1.global_costmap.global_costmap]: Using plugin "obstacle_layer"
+[INFO] [1798625572.308164394] [robot1.global_costmap.global_costmap]: Subscribed to Topics: scan
+[INFO] [1798625572.318855522] [robot1.global_costmap.global_costmap]: Initialized plugin "obstacle_layer"
+[INFO] [1798625572.318875450] [robot1.global_costmap.global_costmap]: Using plugin "inflation_layer"
+[INFO] [1798625572.319944871] [robot1.global_costmap.global_costmap]: Initialized plugin "inflation_layer"
+[INFO] [1798625572.384308554] [robot1.planner_server]: Created global planner plugin GridBased of type nav2_navfn_planner::NavfnPlanner
+[INFO] [1798625572.384331744] [robot1.planner_server]: Configuring plugin GridBased of type NavfnPlanner
+[INFO] [1798625572.385194177] [robot1.planner_server]: Planner Server has GridBased  planners available.
+[INFO] [1798625572.736563612] [robot1.global_costmap.global_costmap]: StaticLayer: Resizing costmap to 73 X 222 at 0.050000 m/pix
+[INFO] [1798625573.358346895] [robot1.planner_server]: Activating
+[INFO] [1798625573.358373440] [robot1.global_costmap.global_costmap]: Activating
+[INFO] [1798625573.358378819] [robot1.global_costmap.global_costmap]: Checking transform
+[INFO] [1798625573.358427123] [robot1.global_costmap.global_costmap]: Timed out waiting for transform from base_link to map to become available, tf error: Lookup would require extrapolation into the past.  Requested time 1798625573.295141 but the earliest data is at time 1798625573.413268, when looking up transform from frame [base_link] to frame [map]
+[INFO] [1798625573.858636012] [robot1.global_costmap.global_costmap]: start
+[INFO] [1798625574.209523047] [robot1.planner_server]: Activating plugin GridBased of type NavfnPlanner
+[INFO] [1798625574.210397488] [robot1.planner_server]: Creating bond (planner_server) to lifecycle manager.
+[INFO] [1798625574.508619155] [robot1.global_costmap.global_costmap]: Message Filter dropping message: frame 'rplidar_link' at time 1798625574.190 for reason 'the timestamp on the message is earlier than all the data in the transform cache'
+[INFO] [1798625764.061457035] [robot1.global_costmap.global_costmap]: Received request to clear entirely the global_costmap
+[WARN] [1798625785.241524729] [robot1.planner_server]: GridBased plugin failed to plan from (-2.62, 2.59) to (-2.07, 4.07): "Failed to create plan with tolerance of: 0.500000"
+[WARN] [1798625785.241572419] [robot1.planner_server]: [compute_path_to_pose] [ActionServer] Aborting handle.
+[INFO] [1798625785.260833394] [robot1.global_costmap.global_costmap]: Received request to clear entirely the global_costmap
+[WARN] [1798625785.532078871] [robot1.planner_server]: GridBased plugin failed to plan from (-2.60, 2.66) to (-2.07, 4.07): "Failed to create plan with tolerance of: 0.500000"
+[WARN] [1798625785.532119111] [robot1.planner_server]: [compute_path_to_pose] [ActionServer] Aborting handle.
+[INFO] [1798625795.584147891] [robot1.global_costmap.global_costmap]: Received request to clear entirely the global_costmap

@@ -1,0 +1,30 @@
+<?xml version="1.0"?>
+<?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
+<package format="3">
+  <name>trace_interfaces</name>
+  <version>0.1.0</version>
+  <description>TRACE 공항 분실물 순찰·탐색·안내 시스템 ROS 2 공통 인터페이스 패키지 (msg, srv, action)</description>
+  <maintainer email="trace@example.com">TRACE Team</maintainer>
+  <license>Apache-2.0</license>
+
+  <!-- ROS 2 인터페이스 생성을 위한 ament_cmake 빌드 도구 -->
+  <buildtool_depend>ament_cmake</buildtool_depend>
+
+  <!-- .msg / .srv / .action 코드 자동 생성기 및 런타임 -->
+  <build_depend>rosidl_default_generators</build_depend>
+  <exec_depend>rosidl_default_runtime</exec_depend>
+
+  <!-- 인터페이스 내부에서 참조하는 ROS 2 표준 메시지 패키지 -->
+  <depend>builtin_interfaces</depend>
+  <depend>std_msgs</depend>
+  <depend>geometry_msgs</depend>
+  <depend>sensor_msgs</depend>
+  <depend>action_msgs</depend>
+
+  <!-- 인터페이스 전용 패키지 그룹 등록 -->
+  <member_of_group>rosidl_interface_packages</member_of_group>
+
+  <export>
+    <build_type>ament_cmake</build_type>
+  </export>
+</package>

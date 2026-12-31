@@ -1,0 +1,10 @@
+2026-12-30 11:30:25
+samples pose 40 scan 23 odom 58
+AMCL x -0.645 y -1.240 yaw -172.5 deg | spread x 0.000 y 0.000
+age map odom -0.78 s
+age odom base_link 0.05 s
+odom speed max 0.0 0.0
+points 557 at AMCL mean err 0.052 m, within10cm 87%
+LiDAR fit x -0.605 y -1.140 yaw -178.0 deg, err 0.006 m, within10cm 99%, diff 0.108 m
+AMCL nearest wall 0.72 m at (-0.67, -1.96)
+fit nearest wall 0.82 m at (-0.62, -1.96)

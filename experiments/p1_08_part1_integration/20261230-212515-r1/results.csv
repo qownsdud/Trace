@@ -1,0 +1,5 @@
+scenario_id,title,status,duration_sec,detail,metrics
+T3,단일 구역 탐색,PASS,28.539,탐색 완료,"{""status"": 0, ""verified_zones"": [""zone_a""], ""unverified_zones"": [], ""feedback_indices"": [0, 1]}"
+T4,실행 오류,FAIL,46.511,RuntimeError: robot1: 45.0초 안에 결과가 오지 않았습니다.,{}
+T5,길안내·차단,PASS,22.04,"길안내 완료, T5b 차단 시험은 SKIPPED","{""t5a_pickup_status"": ""SKIPPED"", ""t5a_escort_status"": 0, ""t5b_status"": ""SKIPPED""}"
+T7,도크 앞 복귀·차단,PASS,14.666,"도크 앞 복귀 완료, T7b 차단 시험은 SKIPPED","{""robot1_t7a_status"": 0, ""t7b_status"": ""SKIPPED""}"

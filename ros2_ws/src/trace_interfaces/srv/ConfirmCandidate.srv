@@ -1,0 +1,10 @@
+# 사용자 UI에서 후보 사진에 대해 [맞아요(ACCEPT) / 아니요(REJECT)] 응답을 중앙 관제 노드로 전달하는 서비스 (FC-06, FC-08)
+
+# Request (요청)
+string mission_id                            # 응답 대상 미션 ID (오래된 이벤트 필터링용)
+string candidate_id                          # 응답 대상 후보 고유 ID (중복 클릭 방지용)
+bool accept                                  # true: 내 분실물이 맞아요(ACCEPT), false: 아니요(REJECT)
+---
+# Response (응답)
+bool processed                               # 정상 처리 여부 (중복 클릭이나 만료된 후보면 false)
+string message                               # 처리 결과 안내 문구

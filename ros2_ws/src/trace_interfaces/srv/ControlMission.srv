@@ -1,0 +1,14 @@
+# 직원·관제 UI(trace_ui)에서 중앙 미션 관제 노드(trace_coordinator)로 미션 재개·중단·종료를 명령하는 서비스 (FC-09)
+# 서비스명: /ui/control_mission
+uint8 CMD_RESUME = 0                         # 장애 복구 확인 후 일시 중단된 미션 재개 (FC-09)
+uint8 CMD_ABORT = 1                          # 복구 불가 또는 담당자 판단에 의한 미션 강제 중단 (FC-09)
+uint8 CMD_FINISH = 2                         # 담당자 확인 후 현재 미션 정상 종료 및 FC-01 복귀
+
+# Request (요청)
+string mission_id                            # 제어 대상 활성 미션 ID
+uint8 command                                # 제어 명령 코드 (CMD_* 상수 사용)
+string reason                                # 담당자 제어 사유 로그용
+---
+# Response (응답)
+bool success                                 # 명령 수락 및 상태 전환 성공 여부
+string message                               # 처리 결과 또는 거절 사유 안내 문구

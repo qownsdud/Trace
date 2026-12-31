@@ -1,0 +1,9 @@
+PASS zone and map routes
+PASS invalid zone blocked
+PASS staff login required
+PASS initial mission and health for both robots
+PASS blocked mission 0 returns to idle
+PASS blocked mission 1 returns to idle
+PASS blocked mission 2 returns to idle
+PASS blocked mission 3 returns to idle
+PASS path blocked, retry count and contact after limit

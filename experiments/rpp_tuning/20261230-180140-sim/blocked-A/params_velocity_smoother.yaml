@@ -1,0 +1,38 @@
+[37;1m2026-12-30 18:09:30.230 [31;1m[[37;1mRTPS_TRANSPORT_SHM[31;1m Error] [37mFailed init_port fastrtps_port7058: open_and_lock_file failed[34;1m -> Function [36mopen_port_internal[m
+/robot1/velocity_smoother:
+  ros__parameters:
+    /bond_disable_heartbeat_timeout: true
+    autostart_node: false
+    bond_heartbeat_period: 0.1
+    deadband_velocity:
+    - 0.0
+    - 0.0
+    - 0.0
+    enable_stamped_cmd_vel: true
+    feedback: OPEN_LOOP
+    max_accel:
+    - 2.5
+    - 0.0
+    - 3.2
+    max_decel:
+    - -2.5
+    - 0.0
+    - -3.2
+    max_velocity:
+    - 0.26
+    - 0.0
+    - 1.0
+    min_velocity:
+    - -0.26
+    - 0.0
+    - -1.0
+    odom_duration: 0.1
+    odom_topic: odom
+    scale_velocities: false
+    smoothing_frequency: 20.0
+    stamp_smoothed_velocity_with_smoothing_time: false
+    start_type_description_service: true
+    use_realtime_priority: false
+    use_sim_time: false
+    velocity_timeout: 1.0
+

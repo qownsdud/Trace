@@ -1,0 +1,63 @@
+:root {
+  font-family: system-ui, "Noto Sans KR", sans-serif;
+  color: #16233b;
+  background: #f5f7fb;
+  line-height: 1.5;
+  --blue: #304fd2;
+  --line: #dce2ee;
+  --muted: #54637c;
+}
+* {box-sizing: border-box}
+[hidden] {display: none !important}
+body {margin: 0}
+.wrap {width: min(1120px, calc(100% - 40px)); margin: auto}
+.header {background: white; border-bottom: 1px solid var(--line)}
+.top {min-height: 64px; display: flex; justify-content: space-between; align-items: center; gap: 12px}
+.brand {color: inherit; text-decoration: none; font-weight: 850; letter-spacing: .125em}
+.brand span {font-weight: 600; letter-spacing: 0; margin-left: 10px; color: var(--muted)}
+.connection {display: flex; align-items: center; flex-wrap: wrap; justify-content: flex-end; gap: 10px; font-size: .8rem; color: var(--muted)}
+#connection {padding: 5px 10px; background: #ebeff7; border-radius: 20px}
+#connection[data-open=true] {background: #e3f4eb; color: #156648}
+h1 {margin: 27px 0 15px; font-size: clamp(24px, 4vw, 36px); letter-spacing: -.045em}
+.status {display: flex; gap: 15px; align-items: baseline; padding: 14px 17px; color: white; background: #223665; border-radius: 12px}
+.status p {margin: 0; flex-shrink: 0; color: #dbe4ff; font-size: .85rem; font-weight: 700}
+.status small {display: block; color: #dbe4ff; overflow-wrap: anywhere; font-size: .7rem}
+.switch {display: flex; gap: 8px; margin: 17px 0 12px}
+.switch button[aria-pressed=true] {background: #dee6ff; color: #223dba; border-color: #bdccff}
+.layout {display: grid; grid-template-columns: minmax(0, .92fr) minmax(0, 1.08fr); gap: 16px; align-items: start}
+.card {margin: 0 0 12px; padding: 18px; background: white; border: 1px solid var(--line); border-radius: 12px}
+h2 {font-size: 1.05rem; margin: 0 0 13px}
+.fields, .robot-list {display: grid; grid-template-columns: 1fr 1fr; gap: 10px}
+label {display: grid; gap: 4px; margin-bottom: 12px; font-size: .86rem; font-weight: 650}
+input, select, button {font: inherit}
+input, select {padding: 8px 9px; background: white; border: 1px solid #c9d3e5; border-radius: 6px; min-width: 0; width: 100%; color: #16233b}
+button {border: 1px solid #c9d3e5; background: white; color: #16233b; padding: 7px 12px; border-radius: 7px; font-weight: 650; cursor: pointer}
+button:hover:not(:disabled) {border-color: #5073de}
+button:disabled {opacity: .48; cursor: not-allowed}
+button.primary {background: var(--blue); border-color: var(--blue); color: white}
+:focus-visible {outline: 2px solid #315cf0; outline-offset: 2px}
+fieldset {border: 0; padding: 0; margin: 0 0 11px}
+legend {padding: 0; margin: 0 0 5px; font-size: .86rem; font-weight: 650}
+.zones, .button-row {display: flex; gap: 7px; flex-wrap: wrap; align-items: center}
+.zones label {display: flex; align-items: center; gap: 4px; margin: 0; padding: 4px 7px; border: 1px solid var(--line); border-radius: 5px; font-weight: 500}
+.zones input {width: auto}
+#photo {display: block; width: 100%; height: 170px; object-fit: contain; background: #edf0f7; border-radius: 7px}
+.map {width: min(100%, 440px, calc(var(--map-aspect, 1) * 530px)); margin-inline: auto; position: relative; background: #edf2f9; border: 1px solid var(--line); border-radius: 6px; overflow: hidden}
+.map img {width: 100%; height: auto; display: block; cursor: crosshair; image-rendering: pixelated}
+.overlay {position: absolute; inset: 0; pointer-events: none}
+.marker {position: absolute; transform: translate(-50%, -50%); display: grid; place-items: center; min-width: 24px; height: 24px; color: white; background: #304fd2; border: 2px solid white; border-radius: 20px; font-size: .74rem; font-weight: 750; box-shadow: 0 0 0 1px #20336770}
+.marker.r2 {background: #137b70}
+.marker.path {background: #834eaa; min-width: 18px; height: 18px; font-size: .62rem}
+.map-tools {margin-top: 8px; display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: .77rem; color: var(--muted)}
+.map-tools button {font-size: inherit}
+.robot-list p {margin: 0; padding: 9px; background: #f3f6fc; border-radius: 7px; font-size: .81rem; overflow-wrap: anywhere}
+.health, .reply, .reports {font-size: .86rem; color: var(--muted)}
+.health {margin: 10px 0 0}
+.health[data-error=true], .reply[data-error=true] {color: #a32d23}
+.reports {padding-left: 20px; overflow-wrap: anywhere}
+.reports li+li {margin-top: 7px}
+@media (max-width: 760px) {
+  .layout {grid-template-columns: 1fr}
+  .status {flex-wrap: wrap}
+  .wrap {width: calc(100% - 24px)}
+}

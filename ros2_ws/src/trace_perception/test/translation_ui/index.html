@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="ko">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1">
+
+    <title>TRACE</title>
+
+    <style>
+        * { box-sizing: border-box; }
+
+        body {
+            margin: 0;
+            background: #edf2f5;
+            font-family: sans-serif;
+            color: #182830;
+        }
+
+        main {
+            max-width: 580px;
+            margin: 60px auto;
+            background: white;
+            padding: 30px;
+            border-radius: 20px;
+        }
+
+        h1 { color: #087b80; }
+
+        label {
+            display: block;
+            font-weight: bold;
+            margin-top: 20px;
+        }
+
+        textarea, input, button {
+            width: 100%;
+            padding: 15px;
+            margin-top: 10px;
+            border-radius: 10px;
+            font-size: 16px;
+        }
+
+        textarea, input {
+            border: 1px solid #cbd5df;
+        }
+
+        button {
+            background: #087b80;
+            color: white;
+            border: none;
+            cursor: pointer;
+        }
+
+        button:disabled {
+            opacity: 0.5;
+        }
+
+        #status {
+            color: #536575;
+        }
+
+        @media (max-width: 620px) {
+            main {
+                margin: 20px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+<main>
+
+    <h1>TRACE</h1>
+    <h2>분실물 찾기</h2>
+
+    <label for="korean">물품의 특징</label>
+
+    <textarea id="korean" rows="4"
+        placeholder="예: 검은색 가방"></textarea>
+
+    <button id="translate"
+            onclick="translatePrompt()">
+        AI 번역
+    </button>
+
+    <label for="english">영문 검색어</label>
+
+    <input id="english"
+           placeholder="번역 결과">
+
+    <button onclick="confirmPrompt()">
+        검색어 확정
+    </button>
+
+    <p id="status" role="status"></p>
+
+</main>
+
+<script>
+const korean = document.getElementById("korean");
+const english = document.getElementById("english");
+const status = document.getElementById("status");
+const button = document.getElementById("translate");
+
+korean.addEventListener("input", () => {
+    english.value = "";
+    status.textContent = "";
+});
+
+async function translatePrompt() {
+
+    const query = korean.value.trim();
+
+    if (!query) {
+        status.textContent = "검색어를 입력하세요.";
+        return;
+    }
+
+    button.disabled = true;
+    status.textContent = "AI 번역 중...";
+
+    try {
+        const response = await fetch(
+            "/api/prompts/normalize",
+            {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({
+                    query_text: query
+                })
+            }
+        );
+
+        if (!response.ok) {
+            throw new Error("서버 응답 오류");
+        }
+
+        const data = await response.json();
+
+        if (query !== korean.value.trim()) {
+            status.textContent = "입력이 변경되었습니다.";
+            return;
+        }
+
+        english.value = data.accepted
+            ? data.normalized_prompt
+            : "";
+
+        status.textContent = data.message;
+
+    } catch (error) {
+
+        status.textContent = error.message;
+
+    } finally {
+
+        button.disabled = false;
+    }
+}
+
+async function confirmPrompt() {
+
+    try {
+        const response = await fetch(
+            "/api/prompts/confirm",
+            {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({
+                    prompt_en: english.value
+                })
+            }
+        );
+
+        if (!response.ok) {
+            throw new Error("검색어 확정 실패");
+        }
+
+        const data = await response.json();
+
+        status.textContent =
+            "모델에 전달할 검색어: " + data.prompt_en;
+
+    } catch (error) {
+
+        status.textContent = error.message;
+    }
+}
+</script>
+
+</body>
+</html>

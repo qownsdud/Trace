@@ -1,0 +1,31 @@
+<?xml version="1.0"?>
+<?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
+<package format="3">
+  <name>trace_navigation</name>
+  <version>0.1.0</version>
+  <description>TRACE 파트 1 분산 주행 제어 노드 패키지 (ExecuteRoute, NavControl, RobotPose, ValidatePath)</description>
+  <maintainer email="trace@example.com">TRACE Part 1</maintainer>
+  <license>Apache-2.0</license>
+
+  <!-- Python 패키지 빌드 도구 -->
+  <buildtool_depend>ament_python</buildtool_depend>
+
+  <!-- ROS 2 런타임 및 인터페이스 의존성 -->
+  <exec_depend>rclpy</exec_depend>
+  <exec_depend>action_msgs</exec_depend>
+  <exec_depend>builtin_interfaces</exec_depend>
+  <exec_depend>geometry_msgs</exec_depend>
+  <exec_depend>nav_msgs</exec_depend>
+  <exec_depend>nav2_msgs</exec_depend>
+  <exec_depend>std_msgs</exec_depend>
+  <exec_depend>tf2_ros</exec_depend>
+  <exec_depend>trace_interfaces</exec_depend>
+  <exec_depend>python3-yaml</exec_depend>
+
+  <!-- 단위 테스트 도구 -->
+  <test_depend>python3-pytest</test_depend>
+
+  <export>
+    <build_type>ament_python</build_type>
+  </export>
+</package>

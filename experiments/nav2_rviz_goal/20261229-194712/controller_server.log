@@ -1,0 +1,142 @@
+[INFO] [1798540944.399013138] [robot1.controller_server]: 
+	controller_server lifecycle node launched. 
+	Waiting on external lifecycle transitions to activate
+	See https://design.ros2.org/articles/node_lifecycle.html for more information.
+[INFO] [1798540944.402168411] [robot1.controller_server]: Creating controller server
+[INFO] [1798540944.404378881] [robot1.local_costmap.local_costmap]: 
+	local_costmap lifecycle node launched. 
+	Waiting on external lifecycle transitions to activate
+	See https://design.ros2.org/articles/node_lifecycle.html for more information.
+[INFO] [1798540944.404658864] [robot1.local_costmap.local_costmap]: Creating Costmap
+[INFO] [1798540950.977748330] [robot1.controller_server]: Configuring controller interface
+[INFO] [1798540950.977769413] [robot1.controller_server]: getting progress checker plugins..
+[INFO] [1798540950.978135074] [robot1.controller_server]: getting goal checker plugins..
+[INFO] [1798540950.978342072] [robot1.controller_server]: Controller frequency set to 20.0000Hz
+[INFO] [1798540950.978376071] [robot1.local_costmap.local_costmap]: Configuring
+[INFO] [1798540951.000876612] [robot1.local_costmap.local_costmap]: Using plugin "static_layer"
+[INFO] [1798540951.004670090] [robot1.local_costmap.local_costmap]: Subscribing to the map topic (/robot1/map) with transient local durability
+[INFO] [1798540951.006127354] [robot1.local_costmap.local_costmap]: Initialized plugin "static_layer"
+[INFO] [1798540951.006150682] [robot1.local_costmap.local_costmap]: Using plugin "voxel_layer"
+[INFO] [1798540951.031922932] [robot1.local_costmap.local_costmap]: Subscribed to Topics: scan
+[INFO] [1798540951.047530452] [robot1.local_costmap.local_costmap]: Initialized plugin "voxel_layer"
+[INFO] [1798540951.047550419] [robot1.local_costmap.local_costmap]: Using plugin "inflation_layer"
+[INFO] [1798540951.054758078] [robot1.local_costmap.local_costmap]: Initialized plugin "inflation_layer"
+[INFO] [1798540951.137530471] [robot1.controller_server]: Created progress_checker : progress_checker of type nav2_controller::SimpleProgressChecker
+[INFO] [1798540951.138115725] [robot1.controller_server]: Controller Server has progress_checker  progress checkers available.
+[INFO] [1798540951.138879916] [robot1.controller_server]: Created goal checker : general_goal_checker of type nav2_controller::SimpleGoalChecker
+[INFO] [1798540951.141502715] [robot1.controller_server]: Controller Server has general_goal_checker  goal checkers available.
+[INFO] [1798540951.143713543] [robot1.controller_server]: Created controller : FollowPath of type dwb_core::DWBLocalPlanner
+[INFO] [1798540951.149774732] [robot1.controller_server]: Setting transform_tolerance to 0.100000
+[INFO] [1798540951.242580658] [robot1.controller_server]: Using critic "RotateToGoal" (dwb_critics::RotateToGoalCritic)
+[INFO] [1798540951.250271945] [robot1.controller_server]: Critic plugin initialized
+[INFO] [1798540951.250476132] [robot1.controller_server]: Using critic "Oscillation" (dwb_critics::OscillationCritic)
+[INFO] [1798540951.252166222] [robot1.controller_server]: Critic plugin initialized
+[INFO] [1798540951.252314739] [robot1.controller_server]: Using critic "BaseObstacle" (dwb_critics::BaseObstacleCritic)
+[INFO] [1798540951.254573200] [robot1.controller_server]: Critic plugin initialized
+[INFO] [1798540951.254757506] [robot1.controller_server]: Using critic "GoalAlign" (dwb_critics::GoalAlignCritic)
+[INFO] [1798540951.265685481] [robot1.controller_server]: Critic plugin initialized
+[INFO] [1798540951.265882645] [robot1.controller_server]: Using critic "PathAlign" (dwb_critics::PathAlignCritic)
+[INFO] [1798540951.268115649] [robot1.controller_server]: Critic plugin initialized
+[INFO] [1798540951.268324028] [robot1.controller_server]: Using critic "PathDist" (dwb_critics::PathDistCritic)
+[INFO] [1798540951.268628865] [robot1.controller_server]: Critic plugin initialized
+[INFO] [1798540951.268775454] [robot1.controller_server]: Using critic "GoalDist" (dwb_critics::GoalDistCritic)
+[INFO] [1798540951.271324544] [robot1.controller_server]: Critic plugin initialized
+[INFO] [1798540951.271349600] [robot1.controller_server]: Controller Server has FollowPath  controllers available.
+[INFO] [1798540953.084057368] [robot1.local_costmap.local_costmap]: StaticLayer: Resizing static layer to 73 X 222 at 0.050000 m/pix
+[INFO] [1798540955.914966378] [robot1.controller_server]: Activating
+[INFO] [1798540955.914990437] [robot1.local_costmap.local_costmap]: Activating
+[INFO] [1798540955.914994569] [robot1.local_costmap.local_costmap]: Checking transform
+[INFO] [1798540955.915079525] [robot1.local_costmap.local_costmap]: start
+[INFO] [1798540956.117377872] [robot1.controller_server]: Creating bond (controller_server) to lifecycle manager.
+[INFO] [1798541232.289102940] [robot1.controller_server]: Received a goal, begin computing control effort.
+[WARN] [1798541232.289146586] [robot1.controller_server]: No goal checker was specified in parameter 'current_goal_checker'. Server will use only plugin loaded general_goal_checker . This warning will appear once.
+[WARN] [1798541232.289159380] [robot1.controller_server]: No progress checker was specified in parameter 'current_progress_checker'. Server will use only plugin loaded progress_checker . This warning will appear once.
+[INFO] [1798541233.339475507] [robot1.controller_server]: Passing new path to controller.
+[INFO] [1798541234.339322417] [robot1.controller_server]: Passing new path to controller.
+[INFO] [1798541235.389320217] [robot1.controller_server]: Passing new path to controller.
+[INFO] [1798541235.639392370] [robot1.controller_server]: Reached the goal!
+[INFO] [1798541240.835754465] [robot1.controller_server]: Received a goal, begin computing control effort.
+[INFO] [1798541241.885952496] [robot1.controller_server]: Passing new path to controller.
+[INFO] [1798541242.885961615] [robot1.controller_server]: Passing new path to controller.
+[INFO] [1798541243.285994032] [robot1.controller_server]: Reached the goal!
+[INFO] [1798541248.181765507] [robot1.controller_server]: Received a goal, begin computing control effort.
+[INFO] [1798541249.231982177] [robot1.controller_server]: Passing new path to controller.
+[INFO] [1798541250.231979809] [robot1.controller_server]: Passing new path to controller.
+[INFO] [1798541251.282012136] [robot1.controller_server]: Passing new path to controller.
+[INFO] [1798541252.282039784] [robot1.controller_server]: Passing new path to controller.
+[INFO] [1798541252.632062784] [robot1.controller_server]: Reached the goal!
+[INFO] [1798541260.383838081] [robot1.controller_server]: Received a goal, begin computing control effort.
+[INFO] [1798541261.434219060] [robot1.controller_server]: Passing new path to controller.
+[INFO] [1798541262.434084705] [robot1.controller_server]: Passing new path to controller.
+[INFO] [1798541263.484146811] [robot1.controller_server]: Passing new path to controller.
+[INFO] [1798541264.134209802] [robot1.controller_server]: Reached the goal!
+[INFO] [1798541268.559683702] [robot1.controller_server]: Received a goal, begin computing control effort.
+[INFO] [1798541269.609836955] [robot1.controller_server]: Passing new path to controller.
+[INFO] [1798541270.609946761] [robot1.controller_server]: Passing new path to controller.
+[INFO] [1798541271.659838055] [robot1.controller_server]: Passing new path to controller.
+[INFO] [1798541271.759878433] [robot1.controller_server]: Reached the goal!
+[INFO] [1798541281.478220216] [robot1.controller_server]: Received a goal, begin computing control effort.
+[INFO] [1798541282.528380519] [robot1.controller_server]: Passing new path to controller.
+[INFO] [1798541283.578374276] [robot1.controller_server]: Passing new path to controller.
+[INFO] [1798541284.578373337] [robot1.controller_server]: Passing new path to controller.
+[INFO] [1798541285.578372189] [robot1.controller_server]: Passing new path to controller.
+[INFO] [1798541285.878529225] [robot1.controller_server]: Reached the goal!
+[INFO] [1798541293.015018628] [robot1.controller_server]: Received a goal, begin computing control effort.
+[INFO] [1798541294.065189476] [robot1.controller_server]: Passing new path to controller.
+[INFO] [1798541295.065186963] [robot1.controller_server]: Passing new path to controller.
+[INFO] [1798541296.115191377] [robot1.controller_server]: Passing new path to controller.
+[INFO] [1798541296.165208629] [robot1.controller_server]: Reached the goal!
+[INFO] [1798541303.495445882] [robot1.controller_server]: Received a goal, begin computing control effort.
+[INFO] [1798541304.545632778] [robot1.controller_server]: Passing new path to controller.
+[INFO] [1798541305.545645744] [robot1.controller_server]: Passing new path to controller.
+[INFO] [1798541306.595729016] [robot1.controller_server]: Passing new path to controller.
+[INFO] [1798541307.195631067] [robot1.controller_server]: Reached the goal!
+[INFO] [1798541308.889585420] [robot1.controller_server]: Received a goal, begin computing control effort.
+[INFO] [1798541309.939742196] [robot1.controller_server]: Passing new path to controller.
+[INFO] [1798541310.939782333] [robot1.controller_server]: Passing new path to controller.
+[INFO] [1798541311.989799298] [robot1.controller_server]: Passing new path to controller.
+[INFO] [1798541312.989787827] [robot1.controller_server]: Passing new path to controller.
+[INFO] [1798541313.989736939] [robot1.controller_server]: Passing new path to controller.
+[INFO] [1798541315.039869076] [robot1.controller_server]: Passing new path to controller.
+[INFO] [1798541316.039741931] [robot1.controller_server]: Passing new path to controller.
+[INFO] [1798541317.089789654] [robot1.controller_server]: Passing new path to controller.
+[INFO] [1798541318.089849372] [robot1.controller_server]: Passing new path to controller.
+[INFO] [1798541319.139738081] [robot1.controller_server]: Passing new path to controller.
+[INFO] [1798541319.789816239] [robot1.controller_server]: Reached the goal!
+[INFO] [1798541324.778588755] [robot1.controller_server]: Received a goal, begin computing control effort.
+[INFO] [1798541325.828875945] [robot1.controller_server]: Passing new path to controller.
+[INFO] [1798541326.828848280] [robot1.controller_server]: Passing new path to controller.
+[INFO] [1798541327.878754094] [robot1.controller_server]: Passing new path to controller.
+[INFO] [1798541328.878748558] [robot1.controller_server]: Passing new path to controller.
+[INFO] [1798541329.928797966] [robot1.controller_server]: Passing new path to controller.
+[INFO] [1798541330.928782144] [robot1.controller_server]: Passing new path to controller.
+[INFO] [1798541331.978832464] [robot1.controller_server]: Passing new path to controller.
+[INFO] [1798541333.028749485] [robot1.controller_server]: Passing new path to controller.
+[INFO] [1798541334.028809135] [robot1.controller_server]: Passing new path to controller.
+[INFO] [1798541335.028783333] [robot1.controller_server]: Passing new path to controller.
+[INFO] [1798541336.078894012] [robot1.controller_server]: Passing new path to controller.
+[INFO] [1798541337.078784035] [robot1.controller_server]: Passing new path to controller.
+[INFO] [1798541338.128880440] [robot1.controller_server]: Passing new path to controller.
+[INFO] [1798541339.128808346] [robot1.controller_server]: Passing new path to controller.
+[INFO] [1798541339.128947574] [robot1.controller_server]: Reached the goal!
+[INFO] [1798541360.160569120] [robot1.controller_server]: Received a goal, begin computing control effort.
+[INFO] [1798541361.210735802] [robot1.controller_server]: Passing new path to controller.
+[INFO] [1798541362.260738558] [robot1.controller_server]: Passing new path to controller.
+[INFO] [1798541363.260737985] [robot1.controller_server]: Passing new path to controller.
+[INFO] [1798541364.310764460] [robot1.controller_server]: Passing new path to controller.
+[INFO] [1798541365.310743817] [robot1.controller_server]: Passing new path to controller.
+[INFO] [1798541366.360757556] [robot1.controller_server]: Passing new path to controller.
+[INFO] [1798541367.360743491] [robot1.controller_server]: Passing new path to controller.
+[INFO] [1798541368.360740759] [robot1.controller_server]: Passing new path to controller.
+[INFO] [1798541369.410743966] [robot1.controller_server]: Passing new path to controller.
+[INFO] [1798541370.410748378] [robot1.controller_server]: Passing new path to controller.
+[INFO] [1798541371.460769428] [robot1.controller_server]: Passing new path to controller.
+[INFO] [1798541372.460708808] [robot1.controller_server]: Passing new path to controller.
+[INFO] [1798541373.460762564] [robot1.controller_server]: Passing new path to controller.
+[INFO] [1798541374.510731661] [robot1.controller_server]: Passing new path to controller.
+[INFO] [1798541375.510742461] [robot1.controller_server]: Passing new path to controller.
+[INFO] [1798541376.560752032] [robot1.controller_server]: Passing new path to controller.
+[INFO] [1798541377.560746021] [robot1.controller_server]: Passing new path to controller.
+[INFO] [1798541378.610758148] [robot1.controller_server]: Passing new path to controller.
+[INFO] [1798541379.610735665] [robot1.controller_server]: Passing new path to controller.
+[INFO] [1798541379.710765575] [robot1.controller_server]: Reached the goal!

@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TRACE | 직원 화면</title>
+<link rel="stylesheet" href="/static/pages/style.css">
+<script type="module" src="/static/pages/StaffView.js"></script>
+</head>
+<body>
+<header>
+  <strong>TRACE</strong>
+  <nav aria-label="화면 선택"><a href="/">이용객</a><a href="/staff" aria-current="page">직원</a></nav>
+  <span id="connection" role="status">연결 대기</span>
+</header>
+<main>
+  <!-- 공항 직원용. 로봇 상태와 제어는 관리자 화면에만 둔다. -->
+  <section id="status" class="card status" aria-live="polite">
+    <b id="stage">연결 중</b><p><span id="message">탐색 상태를 기다리고 있습니다.</span></p>
+  </section>
+  <section id="ending" class="card notice" hidden>
+    <p>이용객의 답을 기다리고 있습니다. 이용객이 답하지 않고 떠났다면 요청을 마쳐 주세요. 그래야 다음 신고를 받을 수 있습니다.</p>
+    <button id="finish" type="button">요청 마치기</button>
+  </section>
+  <p id="reply" role="status"></p>
+  <div class="columns">
+    <div class="stack">
+  <section class="card">
+    <div class="head"><h2>유실물 현황</h2>
+      <input id="words" type="search" maxlength="100" placeholder="물품명이나 장소" aria-label="물품명이나 장소 검색">
+      <select id="source" aria-label="등록 구분"><option value="">전체</option><option value="STAFF">직원 등록</option><option value="ROBOT">로봇 발견</option></select></div>
+    <div class="scroll"><table><thead><tr><th>사진<th>물품<th>구분<th>장소<th>발견 시각<th>세부 정보</tr></thead><tbody id="items"></tbody></table></div>
+  </section>
+  <section class="card">
+    <h2>습득물 등록</h2>
+    <form id="item-form" autocomplete="off">
+      <div class="fields">
+        <div><label for="item-description">물품 설명</label><input id="item-description" maxlength="100" required placeholder="예) 검정 우산, 나무 손잡이"></div>
+        <div><label for="item-place">발견 장소</label><input id="item-place" maxlength="50" required placeholder="예) 2번 출구 앞"></div>
+        <div><label for="item-time">발견 시각</label><input id="item-time" type="datetime-local" required></div>
+        <div><label for="item-team">담당 소속</label><input id="item-team" maxlength="50" required placeholder="예) 안내팀"></div>
+        <div><label for="item-pickup">수령 장소</label><input id="item-pickup" maxlength="50" required placeholder="예) 1층 유실물관리소"></div>
+        <div><label for="item-photo">사진 (선택)</label><input id="item-photo" type="file" accept="image/jpeg,image/png"></div>
+      </div>
+      <button id="item-save" class="primary">습득물 등록</button>
+      <p id="item-reply" role="status"></p>
+    </form>
+  </section>
+    </div>
+    <section class="card" aria-label="지도">
+      <h2>로봇이 발견한 위치</h2>
+      <div id="map" class="map"></div>
+      <p class="hint">주황색 점은 로봇이 발견한 물품의 위치입니다.</p>
+    </section>
+  </div>
+  <section class="card">
+    <h2>미해결 요청</h2>
+    <div class="scroll"><table><thead><tr><th>물품<th>구역<th>사유<th>등록<th>재탐색<th>연락처</tr></thead><tbody id="unresolved"></tbody></table></div>
+  </section>
+  <section class="card">
+    <h2>최근 신고</h2>
+    <div class="scroll"><table><thead><tr><th>물품<th>장소<th>분실 시각<th>접수번호<th>연락처</tr></thead><tbody id="reports"></tbody></table></div>
+  </section>
+</main>
+</body>
+</html>

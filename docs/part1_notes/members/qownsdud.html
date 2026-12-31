@@ -1,0 +1,140 @@
+<!-- qownsdud 담당자만 수정한다. 바깥 section과 id는 그대로 둔다.
+     개발 단위마다 h3 제목을 추가하고 다음 순서로 적는다.
+     한 줄 요약 → 구현/검증 상태 → 왜 필요했나 → 처리 흐름 → 방법 비교표 → 핵심 코드(파일명, 함수, 입력, 출력, 실행 예) → 막혔던 문제 → 시험 기록 → 변경 기록
+     시험 기록 열: 번호, 시험 조건, 기대 결과, 실제 결과, 판정(통과/실패/시험 전) -->
+<section class="unit" id="member-qownsdud">
+  <h2>qownsdud 개발 노트</h2>
+  <h3>주행 제어 노드 구현하기 (P1-06)</h3>
+  <p>관제 PC의 이동·정지·경로 검증 요청을 받아 각 로봇의 Nav2에 전달하고, 로봇 위치(<code>RobotPose</code>)와 확인/미확인 구역 결과를 돌려주는 <code>trace_navigation</code> 패키지를 구현했습니다.</p>
+  <p><b>구현:</b> 완료 (<code>trace_navigation</code> 5개 모듈). <b>검증:</b> 가짜 Nav2 단위 시험 43건 통과, 실제 로봇 시험 전</p>
+  <p><b>왜 필요했나.</b> 기존 초안은 이전 인터페이스(<code>NavigateRobot</code>) 기준이었고 예외 시험 16건에서 실패가 남아 있었습니다. 또한 PC A(<code>/robot1</code>)와 PC B(<code>/robot2</code>)에 주행 노드를 나눠 실행하는 구조에 맞춰 <code>ExecuteRoute</code>, <code>NavControl</code>, <code>RobotPose</code>, <code>ValidatePath</code>를 한 패키지로 완성해야 했습니다.</p>
+  <p><b>처리 흐름.</b> 관제 요청 수신 → Goal 유효성 검사 → Nav2 이동(<code>NavigateToPose</code>) 및 재시도(<code>ABORTED</code>만) → 임무별 도착 후 관찰/옵션 회전 스캔 → 전수 완료 구역 집계(<code>verified_zones</code>/<code>unverified_zones</code>) → 결과 보고. 동시에 <code>PoseBridge</code>가 15Hz로 <code>RobotPose</code>를 발행합니다.</p>
+  <div class="scroll"><table><thead><tr><th>결정 항목</th><th>비교한 방법</th><th>선택과 이유</th></tr></thead><tbody>
+    <tr><td>예외 재시도 범위</td><td>모든 실패 재시도 vs <code>ABORTED</code>만 재시도</td><td><code>ABORTED</code>만 재시도. 결과 미상·거부·취소 실패를 재시도하면 로봇이 예기치 않게 움직일 수 있음</td></tr>
+    <tr><td>정지 확인 기준</td><td>취소 응답만 확인 vs 응답 + <code>odom</code> 속도 0 확인</td><td>취소 응답 수락과 <code>STATUS_CANCELED</code>, <code>odom</code> 속도 0 수렴을 모두 확인해야 정지 완료로 보고</td></tr>
+    <tr><td>웨이포인트 회전 스캔</td><td>항상 회전 vs 기본 끄고 옵션 폴백</td><td>좁은 입구(0.7~0.8m) 충돌 예측 실패를 막기 위해 기본 비활성, 활성화 시 <code>Spin</code> 실패는 정지 관찰로 대체</td></tr>
+    <tr><td>경로 검증 지도</td><td>정적 지도만 vs 전역 코스트맵 우선</td><td><code>global_costmap/costmap</code>(cost &lt; 99)을 우선 쓰고, 없을 때만 정적 <code>map</code>과 0.30m 여유 반경으로 대체</td></tr>
+    <tr><td>전역 서비스 중복 방지</td><td>양쪽 모두 활성 vs PC A만 활성</td><td><code>enable_path_validator</code> 스위치로 PC A(<code>true</code>)에서만 <code>/navigation/validate_path</code> 노출</td></tr>
+  </tbody></table></div>
+  <p><b>핵심 코드.</b></p>
+  <ul>
+    <li><code>nav_client_wrapper.py</code> — <code>NavClientWrapper.send_goal()</code>, <code>spin_step()</code>. 입력: 목표 <code>PoseStamped</code>, 취소 확인 함수, 피드백 함수. 출력: <code>NavCallResult</code>(결과, 오류 코드, 재시도 횟수, <code>stop_confirmed</code>). 실행 예: Nav2가 계속 <code>ABORTED</code>면 4회 전송 후 <code>BLOCKED</code>/<code>ERR_PATH_BLOCKED</code>, <code>STATUS_UNKNOWN</code>이면 재시도 없이 <code>FAILED</code> 반환.</li>
+    <li><code>route_executor.py</code> — <code>RouteExecutor.execute()</code>, <code>handle_nav_control()</code>, <code>compute_zone_summary()</code>. 입력: <code>ExecuteRoute.Goal</code> 또는 <code>NavControl</code>(<code>CMD_PAUSE</code>/<code>RESUME</code>/<code>STOP</code>). 출력: 진행 피드백, <code>verified_zones</code>/<code>unverified_zones</code>, 정지 확인 결과. 실행 예: 웨이포인트 1번 도착 후 일시정지했다 재개하면 0번을 다시 가지 않고 1번부터 이어감.</li>
+    <li><code>pose_bridge.py</code> — <code>PoseBridge.build_robot_pose()</code>. 입력: <code>TF(map→base_link)</code>, <code>amcl_pose</code> 공분산, <code>zones.yaml</code>. 출력: 15Hz <code>RobotPose</code>(<code>BEST_EFFORT</code>).</li>
+    <li><code>path_validator.py</code> — <code>validate_points_against_grid()</code>. 입력: <code>raw_points[]</code>, <code>OccupancyGrid</code>. 출력: 순서 유지 <code>valid_waypoints[]</code> 또는 실패 사유. 벽 반대편으로 튀는 스냅은 직선(Bresenham) 검사로 차단.</li>
+    <li><code>navigation_node.py</code> — <code>TraceNavigationNode</code>. <code>MultiThreadedExecutor(4)</code>로 주행 루프·제어·위치 발행·경로 검증을 동시 처리. <code>trace_params.yaml</code>에 신규 키가 없어도 내부 기본값으로 바로 실행 가능.</li>
+  </ul>
+  <p><b>막혔던 문제.</b></p>
+  <ul>
+    <li>실물 로봇 1에서 <code>amcl_pose</code>를 확인해 보니 <code>TRANSIENT_LOCAL</code>로 발행되고 정지 중에는 새 메시지가 오지 않았습니다. 일반 구독으로는 공분산을 받지 못하므로 같은 <code>TRANSIENT_LOCAL</code> QoS로 맞추었습니다.</li>
+    <li>실물 로봇 1의 <code>map→odom</code> TF가 현재 시각보다 약 1초 앞선 타임스탬프로 발행됐습니다. 오래된 TF 검사에서 정상 TF가 탈락하지 않도록 <code>-2.0초 ~ +3.0초</code> 범위를 허용했습니다.</li>
+    <li>가짜 Nav2에서 이전 초안에 없던 예외 상황(결과 미상, 취소 거부/무응답, 취소 후 속도 잔존, 늦게 수락된 목표 자동 취소, 중복 목표)을 모두 테스트해 통과시켰습니다.</li>
+  </ul>
+  <div class="scroll"><table><thead><tr><th>번호</th><th>시험 조건</th><th>기대 결과</th><th>실제 결과</th><th>판정</th></tr></thead><tbody>
+    <tr><td>NAV-UT-01~14</td><td>가짜 Nav2, <code>NavClientWrapper</code> 15개 케이스</td><td><code>ABORTED</code>만 재시도, 취소/정지 미확인 및 예외는 실패 보고</td><td>15개 모두 기대값 일치</td><td>통과</td></tr>
+    <tr><td>NAV-UT-15~19</td><td><code>PathValidator</code> 9개 케이스(코스트맵/정적 지도, 스위치)</td><td>순서 보존, 벽 너머 스냅 차단, PC A만 전역 서비스 노출</td><td>9개 모두 기대값 일치</td><td>통과</td></tr>
+    <tr><td>NAV-UT-20~23</td><td><code>PoseBridge</code> 7개 케이스(미래 TF, 공분산, 정지 중 수신)</td><td>+1초 TF 허용, 누락/고공분산 시 <code>is_localized=False</code></td><td>7개 모두 기대값 일치</td><td>통과</td></tr>
+    <tr><td>NAV-UT-24~32</td><td><code>RouteExecutor</code> 12개 케이스(순차·PAUSE/RESUME·STOP·차단·2대 동시)</td><td>인덱스 유지 재개, 전수 완료 구역만 <code>verified_zones</code>, 동시 완료</td><td>12개 모두 기대값 일치</td><td>통과</td></tr>
+    <tr><td>SMOKE-01</td><td>격리 도메인 2대 동시 기동</td><td>양쪽 액션/서비스/토픽과 단일 <code>/navigation/validate_path</code> 노출</td><td>오류·경고 0건으로 모두 준비 완료</td><td>통과</td></tr>
+    <tr><td>실물 로봇</td><td>로봇 1·2에서 <code>ExecuteRoute</code>, <code>NavControl</code>, <code>Spin</code> 실행</td><td>실제 이동·일시정지·취소 정지·도착 확인</td><td>-</td><td>시험 전</td></tr>
+  </tbody></table></div>
+  <p><b>변경 기록.</b> 2026-12-30 <code>trace_navigation</code> 패키지 5개 모듈과 가짜 Nav2 단위 시험 43건 추가. 원본 시험 기록은 저장소의 <code>experiments/p1_06_navigation_ut/20261230-180622/</code>에 있습니다.</p>
+
+  <h3>파트 1 분산 실행 런치 및 통합 시험 도구 구현하기 (P1-07·P1-08 사전 준비)</h3>
+  <p>실물 로봇 투입 전에 PC A/B 한 줄 기동 런치, 수락-실행 경계 정지 경합 방어, T1~T6 통합 시험 및 결과 기록 CLI를 구현하고 가짜 Nav2 환경에서 전수 확인했습니다.</p>
+  <p><b>구현:</b> 완료 (<code>robots_bringup.launch.py</code>, <code>STATE_ACCEPTED</code> 예약, <code>part1_integration_runner.py</code>). <b>검증:</b> 단위·통합 시험 47/47 통과, <code>mode:=dual</code> 런치 스모크 통과, 가짜 Nav2 T1~T6 6/6 통과, 실제 로봇 시험 전</p>
+  <p><b>왜 필요했나.</b> 기존에는 런치 파일이 비어 있어 <code>zones.yaml</code>과 네임스페이스별 TF 리매핑을 매번 손으로 지정해야 했고, Goal 수락 직후 실행 진입 전 짧은 틈에 <code>CMD_STOP</code>이 들어오는 경합 방어가 남아 있었습니다. 또한 현장에서 T1~T6를 반복 실행·기록하려면 수동 YAML 전송 대신 자동화된 시험 도구가 필요했습니다.</p>
+  <p><b>처리 흐름.</b> <code>robots_bringup.launch.py</code>가 설정 파일(<code>trace_params.yaml</code>, <code>zones.yaml</code>)을 읽어 로봇별 <code>trace_navigation_node</code>를 네임스페이스와 TF 리매핑으로 기동 → <code>reserve_goal()</code>이 <code>STATE_ACCEPTED</code>로 슬롯을 원자 예약해 중복 Goal과 조기 정지 경합을 차단 → <code>part1_integration_test</code>가 T1~T6를 순차 실행하고 <code>results.csv</code>, <code>summary.json</code>, <code>README.md</code>를 저장합니다.</p>
+  <div class="scroll"><table><thead><tr><th>결정 항목</th><th>비교한 방법</th><th>선택과 이유</th></tr></thead><tbody>
+    <tr><td>Goal 수락~실행 경합</td><td><code>execute()</code> 진입 시 무조건 상태 초기화 vs <code>STATE_ACCEPTED</code> 예약 상태 도입</td><td><code>STATE_ACCEPTED</code> 예약. 수락 직후 들어온 <code>CMD_PAUSE</code>/<code>CMD_STOP</code> 플래그를 보존하고 중복 Goal을 원자적으로 거부함</td></tr>
+    <tr><td>설정·구역 파일 탐색</td><td>패키지 share만 조회 vs share 우선 + 워크스페이스 상대 경로 폴백</td><td>폴백 탐색 추가. <code>trace_bringup</code>이 아직 ROS 2 패키지로 빌드되지 않은 상태에서도 바로 기동 가능</td></tr>
+    <tr><td>네임스페이스 파라미터 주입</td><td><code>parameters=[params_file]</code> 직접 전달 vs YAML 섹션 파싱 후 dict 주입</td><td>dict 주입. <code>trace_params.yaml</code>에 <code>/**</code> 와일드카드가 없어 <code>/robot1</code> 아래에서 파라미터가 무시되는 문제를 방지</td></tr>
+    <tr><td>T2 점유 셀 검증 좌표</td><td>실물·가짜 모두 <code>(2.0, 2.0)</code> 추가 vs 가짜 환경에서만 추가</td><td>가짜 환경에서만 추가. 실물 지도 범위는 <code>x ≤ 0.407m</code>라서 <code>(2.0, 2.0)</code>을 보내면 지도 밖 오류가 발생함</td></tr>
+  </tbody></table></div>
+  <p><b>핵심 코드.</b></p>
+  <ul>
+    <li><code>route_executor.py</code> — <code>reserve_goal()</code>, <code>execute()</code>. 입력: <code>ExecuteRoute.Goal</code>. 출력: 수락 여부 또는 최종 <code>ExecuteRoute.Result</code>. <code>STATE_ACCEPTED</code>/<code>STATE_PAUSING</code>/<code>STATE_STOPPING</code> 상태에서 <code>_active_goal_handle</code>이 비어 있으면 조기 제어 플래그를 덮어쓰지 않고 보존합니다.</li>
+    <li><code>navigation_node.py</code> — <code>resolve_default_zones_file()</code>. 입력: 기준 파일 경로. 출력: 존재하는 <code>zones.yaml</code> 절대 경로. <code>_on_goal_request()</code>는 이제 <code>reserve_goal()</code>을 호출합니다.</li>
+    <li><code>robots_bringup.launch.py</code> — <code>mode:=single|dual</code>, <code>robot_ns</code>, <code>enable_path_validator:=auto|true|false</code> 인자를 받아 <code>/tf→tf</code>, <code>/tf_static→tf_static</code> 리매핑으로 노드를 기동합니다.</li>
+    <li><code>part1_integration_runner.py</code> — <code>FakePart1Harness</code>, <code>Part1IntegrationRunner</code>, <code>write_artifacts()</code>. 실행 예: <code>ros2 run trace_navigation part1_integration_test --fake-harness --output-dir &lt;폴더&gt;</code>. 개인 경로는 저장 시 <code>&lt;REPO_ROOT&gt;</code>/<code>&lt;HOME&gt;</code>으로 비식별화합니다.</li>
+  </ul>
+  <p><b>막혔던 문제.</b></p>
+  <ul>
+    <li>가짜 하네스에서 10,000셀 costmap을 0.5초마다 재발행하자 Python GIL 경합으로 <code>RobotPose</code> 발행 주기가 약 6~8Hz로 떨어졌습니다. <code>TRANSIENT_LOCAL</code> 특성을 활용해 최초 1회만 발행하도록 바꾸고 실행기 스레드를 8개로 조정해 10Hz 이상으로 복구했습니다.</li>
+    <li>T2의 점유 셀 시험 좌표 <code>(2.0, 2.0)</code>이 실물 지도(<code>x: -3.243 ~ +0.407m</code>) 바깥임을 확인해 <code>fake_harness</code> 모드에서만 추가하도록 분리했습니다.</li>
+  </ul>
+  <div class="scroll"><table><thead><tr><th>번호</th><th>시험 조건</th><th>기대 결과</th><th>실제 결과</th><th>판정</th></tr></thead><tbody>
+    <tr><td>RACE-01</td><td><code>reserve_goal()</code> 직후 <code>execute()</code> 전 <code>CMD_STOP</code></td><td>Nav2 전송 0회, <code>STATUS_CANCELED</code>, <code>CMD_STOP</code> 성공</td><td>기대값 일치</td><td>통과</td></tr>
+    <tr><td>RACE-02</td><td>8개 스레드 동시 <code>reserve_goal()</code></td><td>1건만 수락, 나머지 7건 거부</td><td>기대값 일치</td><td>통과</td></tr>
+    <tr><td>LAUNCH-01</td><td><code>robots_bringup.launch.py mode:=dual</code></td><td>양쪽 노드, 단일 <code>/navigation/validate_path</code>, <code>/tf</code> 리매핑, 경고 0건</td><td><code>robot1: True</code>, <code>robot2: False</code>, 경고 0건</td><td>통과</td></tr>
+    <tr><td>T1~T6 (Fake)</td><td><code>part1_integration_test --fake-harness</code></td><td>6개 시나리오 모두 <code>PASS</code> 및 기록 파일 3종 생성</td><td>6/6 통과 (합성 결과: robot1 12.44Hz, robot2 10.14Hz, T4b 정지응답 0.611s, T6 최단거리 1.514m)</td><td>통과</td></tr>
+    <tr><td>T1~T6 (실물)</td><td>실물 로봇 1·2에서 동일 CLI 실행</td><td>실제 주행·일시정지·재개·정지·차단·2대 동시 완료</td><td>-</td><td>시험 전</td></tr>
+  </tbody></table></div>
+  <p><b>변경 기록.</b> 2026-12-30 런치 파일, 예약 상태 경합 방어, 통합 시험 CLI(<code>part1_integration_test</code>) 및 테스트 4건 추가(전체 47/47 통과). 가짜 환경 통합 시험 기록은 저장소의 <code>experiments/p1_08_part1_integration_fake/20261230-191527/</code>에 있습니다.</p>
+
+  <h3>도크 복귀 임무(TASK_RETURN_DOCK=5) 반영하기 (PR #16 후속)</h3>
+  <p>최신 <code>main</code>(PR #16)에 추가된 <code>ExecuteRoute.Goal.TASK_RETURN_DOCK = 5</code>(경로 차단 시 <code>dock_approach_poses</code>로 복귀)를 주행 실행기가 수락하고 도착 즉시 완료하도록 수정했습니다.</p>
+  <p><b>구현:</b> 완료 (<code>route_executor.py</code>, <code>test_route_executor.py</code>, <code>README.md</code>). <b>검증:</b> <code>trace_navigation</code> 단위 시험 45/45 통과, 실제 로봇 시험 전</p>
+  <p><b>왜 필요했나.</b> 기존 <code>validate_goal()</code>이 <code>task_type</code>을 <code>0~4</code>까지만 허용해 도크 복귀 명령(<code>5</code>)이 거절되는 상태였습니다. 또한 도크 복귀는 길안내(<code>3·4</code>)와 마찬가지로 도착 후 정지 대기나 회전 스캔 없이 바로 완료되어야 합니다.</p>
+  <p><b>처리 흐름.</b> <code>validate_goal()</code>에서 <code>0~5</code> 범위만 수락(<code>6</code> 이상 거부) → 목표 지점(<code>dock_approach_poses</code>) 이동 완료 → <code>_run_post_arrival()</code>에서 <code>3·4·5</code>는 대기·회전 없이 <code>'DONE'</code> 반환 → <code>STATUS_COMPLETED</code> 보고.</p>
+  <p><b>핵심 코드.</b></p>
+  <ul>
+    <li><code>route_executor.py</code> — <code>validate_goal()</code> 허용 상한을 <code>TASK_GUIDE_ESCORT</code>에서 <code>TASK_RETURN_DOCK</code>으로 변경, <code>_run_post_arrival()</code> 즉시 완료 분기에 <code>TASK_RETURN_DOCK</code> 추가.</li>
+    <li><code>test_route_executor.py</code> — <code>test_tasks_without_spin</code>에 <code>TASK_RETURN_DOCK(5)</code> 추가 및 <code>test_task_return_dock_completes_immediately_without_dwell_and_rejects_invalid_type</code> 추가.</li>
+  </ul>
+  <div class="scroll"><table><thead><tr><th>번호</th><th>시험 조건</th><th>기대 결과</th><th>실제 결과</th><th>판정</th></tr></thead><tbody>
+    <tr><td>NAV-UT-33</td><td><code>TASK_RETURN_DOCK(5)</code>, <code>waypoint_dwell_sec=1.5</code>, 회전 스캔 활성</td><td>수락 후 대기·회전 없이 0.7초 미만 내 <code>STATUS_COMPLETED</code></td><td><code>verified_zones=['dock_approach']</code>, 회전 0회, 즉시 완료</td><td>통과</td></tr>
+    <tr><td>NAV-UT-34</td><td>범위 밖 <code>task_type=6</code>으로 <code>validate_goal()</code> 호출</td><td>Goal 거부(<code>False</code>)</td><td>기대값 일치</td><td>통과</td></tr>
+    <tr><td>실물 로봇</td><td>실물 로봇 1·2에서 <code>TASK_RETURN_DOCK(5)</code> → <code>dock_approach_poses</code></td><td>도착 즉시 관찰·회전 없이 완료</td><td>-</td><td>시험 전</td></tr>
+  </tbody></table></div>
+  <p><b>변경 기록.</b> 2026-12-30 PR #16·#17 기준 최신 <code>main</code> 반영 및 <code>TASK_RETURN_DOCK=5</code> 수용·즉시 완료 수정, 단위 시험 2건 추가(기존 P1-06 포함 45/45 통과). 파트 1 시스템 설계도 v5도 함께 갱신했습니다.</p>
+
+  <h3>실물 테스트 직전 소프트웨어 보강 (T0~T7 · 프로세스 격리 · TRACE_ROOT 보호)</h3>
+  <p>실물 로봇 투입 직전에 무주행 사전 점검(<code>T0</code>), 도크 앞 복귀 시험(<code>T7</code>/<code>NAV-F08</code>), 프로세스 격리 하네스, <code>TRACE_ROOT</code> 자동 설정 런치를 모두 갖췄습니다.</p>
+  <p><b>구현:</b> 완료 (<code>pose_bridge.py</code>, <code>robots_bringup.launch.py</code>, <code>part1_integration_runner.py</code>). <b>검증:</b> 전체 <code>pytest</code> 52/52 통과, <code>--preflight</code> CLI 3/3 통과, 가짜 <code>T0~T7</code> 8/8 통과, <code>mode:=dual</code> 런치 스모크 통과, 실제 로봇 시험 전</p>
+  <p><b>왜 필요했나.</b> <code>nav2.yaml</code>이 <code>TRACE_ROOT</code> 환경 변수를 참조해 기본 경로 외 PC에서는 Nav2가 켜지지 않는 문제가 있었고, <code>LoadZonePoints</code>가 <code>safe_arrival_pose</code>를 누락하고 있었습니다. 또한 단일 프로세스 Fake 하네스의 GIL 경합으로 <code>T1</code> 수신 주파수가 불안정했고 <code>NAV-F08</code> 도크 앞 복귀 및 무주행 사전 점검(<code>--preflight</code>) 시나리오가 없었습니다.</p>
+  <p><b>처리 흐름.</b> <code>robots_bringup.launch.py</code>가 <code>TRACE_ROOT</code>를 자동 설정하고 선택형 <code>include_localization</code>/<code>include_nav2</code>를 포함 → <code>PoseBridge</code>가 <code>spin_thread=False</code>와 <code>safe_arrival_pose</code> 매칭으로 15Hz 발행 → <code>part1_integration_test --preflight</code>(<code>T0~T2</code>, 이동 명령 0회) 확인 후 <code>T0~T7</code> 본 시험 및 설정 스냅샷(<code>zones_used.yaml</code>, <code>nav2_used.yaml</code>) 자동 저장.</p>
+  <div class="scroll"><table><thead><tr><th>번호</th><th>시험 조건</th><th>기대 결과</th><th>실제 결과</th><th>판정</th></tr></thead><tbody>
+    <tr><td>SW-UT-ALL</td><td><code>ros2_ws/src/trace_navigation/test/</code> 전체 52건</td><td>전수 통과</td><td>52/52 통과</td><td>통과</td></tr>
+    <tr><td>SW-PREFLIGHT</td><td><code>part1_integration_test --fake-harness --preflight</code></td><td>이동 명령 0회로 <code>T0~T2</code> 통과</td><td>3/3 통과 (FAIL 0건)</td><td>통과</td></tr>
+    <tr><td>T0~T7 (Fake)</td><td>프로세스 격리 <code>FakePart1Harness</code> <code>T0~T7</code> + 산출물 5종</td><td>8/8 통과, 개인 경로 비식별화, 설정 스냅샷 저장</td><td>8/8 통과 (합성 결과: <code>robot1 12.6Hz</code>, <code>robot2 12.57Hz</code>, <code>T4b 0.193s</code>, <code>T6 1.514m</code>, <code>T7</code> 복귀·차단 확인)</td><td>통과</td></tr>
+    <tr><td>실물 로봇</td><td>실물 로봇 1·2에서 <code>--preflight</code> 및 <code>T0~T7</code> 실행</td><td>실제 위치·주행·제어·도크 앞 복귀 통과</td><td>-</td><td>시험 전</td></tr>
+  </tbody></table></div>
+  <p><b>변경 기록.</b> 2026-12-30 실물 투입 전 소프트웨어 보강 완료. 가짜 환경 <code>T0~T7</code> 원본 기록은 저장소의 <code>experiments/p1_08_part1_integration_fake/20261230-201811/</code>에 있습니다. 같은 날 기본 2D(<code>TopDownOrtho</code>) 지도·LiDAR·<code>AMCL</code> 표시용 <code>nav2_topdown.rviz</code>와 <code>robots_bringup.launch.py</code>의 <code>include_rviz</code> 옵션을 추가했습니다.</p>
+
+  <h3>실물 로봇 2대 통합 시험 및 기본 설정 확정 (P1-08)</h3>
+  <p>실물 터틀봇 2대(<code>/robot1</code>, <code>/robot2</code>)에서 <code>T0~T7</code> 통합 시험을 반복 수행해 360도 회전 스캔과 <code>wait_desk</code> 마중 이동을 포함한 8개 시나리오 전체 통과(8/8)를 확인하고 기본 실행 설정을 반영했습니다.</p>
+  <p><b>구현:</b> 완료 (<code>nav2_topdown.rviz</code>, <code>robots_bringup.launch.py</code>, <code>navigation_node.py</code>, <code>part1_integration_runner.py</code>, <code>zones.yaml</code>). <b>검증:</b> 오프라인 <code>pytest</code> 52/52 통과, 실물 로봇 2대 <code>T0~T7</code> 8/8 통과(차단·줄자 오차·<code>wait_desk</code> 실측은 시험 전)</p>
+  <p><b>왜 필요했나.</b> 가짜 Nav2 검증 이후 실제 터틀봇 환경에서 위치 발행 주기, Nav2 수명주기 상태, 회전 스캔을 켠 <code>T4</code>(일시정지·재개·정지) 소요 시간, 2대 동시 주행 안전 거리, 도크 앞 복귀까지 확인해야 했습니다. 또한 기본 RViz 화면이 3D로 열려 지도를 바로 보기 어려웠고, 45초 기본 타임아웃이 2개 구역 연속 주행에 짧았습니다.</p>
+  <p><b>처리 흐름.</b> 각 PC에서 <code>localization</code>·<code>nav2</code>(<code>TRACE_ROOT</code> 포함)·주행 노드 기동 → <code>part1_integration_test</code>가 관제 대역으로 <code>T0</code>(무주행 점검) → <code>T1</code>(위치 수신) → <code>T2</code>(좌표 검증) → <code>T3</code>(단일 구역 탐색) → <code>T4</code>(일시정지·재개·정지) → <code>T5</code>(마중·길안내) → <code>T6</code>(2대 동시 주행) → <code>T7</code>(2대 도크 앞 복귀)을 순차 실행하고 결과 파일 5종을 저장합니다.</p>
+  <div class="scroll"><table><thead><tr><th>결정 항목</th><th>비교한 방법</th><th>선택과 이유</th></tr></thead><tbody>
+    <tr><td>기본 360도 회전 스캔</td><td>기본 끔(<code>false</code>) vs 기본 켬(<code>true</code>)</td><td>기본 켬(<code>true</code>). 탐색 시 주변 사각지대를 줄이는 실물 운용 요구를 기본값으로 반영하고 <code>enable_waypoint_scan:=false</code>로 끌 수 있게 유지</td></tr>
+    <tr><td>통합 시험 기본 타임아웃</td><td><code>45.0초</code> vs <code>180.0초</code></td><td><code>180.0초</code>. 스캔 활성 시 <code>T4</code>(2구역 4지점 + 정지/재개)가 약 <code>123초</code> 걸려 45초에서는 완주 전에 중단됐음</td></tr>
+    <tr><td>사용자 대기 지점(<code>wait_desk</code>)</td><td><code>(0, 0, 0)</code> 미사용 vs 도킹 전 위치 중간값 임시 지정</td><td><code>(-0.660, -0.583, 0.0)</code> 임시 지정. 두 로봇 <code>dock_approach_poses</code>의 중간 좌표로 마중 이동(<code>T5a</code>)을 먼저 검증하고 추후 실측 좌표로 교체 예정</td></tr>
+    <tr><td>기본 RViz 시점</td><td>기본 3D(<code>Orbit</code>) vs <code>TopDownOrtho</code> 2D</td><td><code>nav2_topdown.rviz</code> 추가 및 <code>include_rviz</code> 옵션 제공. 지도·LiDAR·<code>AMCL</code>을 즉시 2D 평면에서 확인 가능</td></tr>
+  </tbody></table></div>
+  <p><b>핵심 코드.</b></p>
+  <ul>
+    <li><code>nav2_topdown.rviz</code> — <code>TopDownOrtho</code> 2D 시점과 <code>map</code>, <code>scan</code>, <code>amcl_pose</code>, <code>plan</code>, <code>local_costmap/published_footprint</code> 기본 표시 설정.</li>
+    <li><code>robots_bringup.launch.py</code> — <code>include_rviz</code>/<code>rviz_config</code> 인자 추가, <code>enable_waypoint_scan</code> 기본값을 <code>'true'</code>로 변경.</li>
+    <li><code>navigation_node.py</code> — <code>enable_waypoint_scan</code> 파라미터 기본값을 <code>True</code>로 변경.</li>
+    <li><code>part1_integration_runner.py</code> — 기본 <code>timeout_sec</code>을 <code>45.0</code>에서 <code>180.0</code>으로 변경하고, 가짜 하네스 자식 프로세스에는 <code>scan_step_dwell_sec:=0.05</code>를 전달해 오프라인 시험 속도를 유지.</li>
+    <li><code>zones.yaml</code> — <code>wait_desk</code> 좌표를 두 로봇 <code>dock_approach_poses</code>의 중간점 <code>(-0.660, -0.583, yaw: 0.0)</code>으로 임시 지정.</li>
+  </ul>
+  <p><b>막혔던 문제.</b></p>
+  <ul>
+    <li>첫 실물 실행(<code>20261230-211947-r1</code>)에서 <code>robot1</code>의 모든 주행 목표가 거부됐습니다. 수명주기 조회 결과 <code>bt_navigator</code>가 <code>inactive [2]</code>였고, <code>TRACE_ROOT</code>를 지정해 <code>nav2.launch.py</code>를 재기동해 해결했습니다.</li>
+    <li>스캔 끈 상태의 2대 실행(<code>20261230-212718-dual</code>)에서 <code>T4</code>만 45초 타임아웃으로 실패했습니다. 타임아웃을 <code>180.0초</code>로 늘려 재시험해 통과했습니다.</li>
+    <li>스캔 켬 1차 실행(<code>20261230-213731-dual-scan</code>)에서는 Wi-Fi 지연으로 <code>T1</code>이 <code>9.3Hz</code>로 떨어지고 <code>robot1</code>의 <code>bt_navigator</code>·<code>behavior_server</code>가 비활성화됐습니다. PC A Nav2를 재기동한 뒤 재실행해 8/8 통과했습니다.</li>
+  </ul>
+  <div class="scroll"><table><thead><tr><th>번호</th><th>시험 조건</th><th>기대 결과</th><th>실제 결과</th><th>판정</th></tr></thead><tbody>
+    <tr><td>REAL-R1-01</td><td><code>20261230-211947-r1</code>, <code>robot1</code> 단독 <code>T3,T4,T5,T7</code></td><td>4건 모두 통과</td><td><code>bt_navigator</code> 비활성(<code>inactive [2]</code>)으로 4/4 실패</td><td>실패</td></tr>
+    <tr><td>REAL-R1-02</td><td><code>20261230-212515-r1</code>, <code>robot1</code> 단독, 스캔 끔, 45초 제한</td><td>4건 모두 통과</td><td><code>T3(28.539s)</code>·<code>T5(22.04s)</code>·<code>T7(14.666s)</code> 통과, <code>T4(46.511s)</code> 시간 초과</td><td>실패</td></tr>
+    <tr><td>REAL-DUAL-01</td><td><code>20261230-212718-dual</code>, 2대, 스캔 끔, 45초 제한</td><td>8건 모두 통과</td><td>7/8 통과(<code>robot1 14.95Hz</code>, <code>robot2 14.63Hz</code>, <code>T6</code> 최소 거리 <code>1.276m</code>), <code>T4</code> 45초 시간 초과</td><td>실패</td></tr>
+    <tr><td>REAL-SCAN-01</td><td><code>20261230-213731-dual-scan</code>, 2대, 스캔 켬, 240초 제한</td><td>8건 모두 통과</td><td>2/8 통과(<code>T0</code>·<code>T2</code>), <code>T1</code> <code>9.3Hz</code> 및 <code>robot1</code> Nav2 비활성으로 6건 실패</td><td>실패</td></tr>
+    <tr><td>REAL-SCAN-02</td><td><code>20261230-215335-dual-scan</code>, 2대, 스캔 켬, 180초 제한, <code>wait_desk</code> 임시 좌표 포함</td><td>8건 모두 통과</td><td><strong>8/8 통과</strong>(<code>T0 1.488s</code>, <code>T1</code> <code>robot1 11.3Hz</code>/<code>robot2 11.05Hz</code>, <code>T2 0.043s</code>, <code>T3 62.743s</code>, <code>T4 123.226s</code>/<code>T4b</code> 정지 응답 <code>0.087s</code>, <code>T5 50.095s</code> 마중·안내 완료, <code>T6 67.574s</code> 최소 거리 <code>1.337m</code>/701표본, <code>T7 40.976s</code> 2대 도크 앞 복귀 완료)</td><td>통과</td></tr>
+    <tr><td>SW-UT-02</td><td>설정 변경 후 오프라인 <code>pytest</code> 52건</td><td>전수 통과</td><td>52/52 통과</td><td>통과</td></tr>
+    <tr><td>물리 차단·정밀 실측</td><td>통로 장애물 차단(<code>T5b</code>/<code>T7b</code>), <code>wait_desk</code> 실측, <code>NAV-Q01</code> 줄자 오차</td><td>충돌 0건·<code>STATUS_BLOCKED</code> 보고, 실측 오차 기록</td><td>-</td><td>시험 전</td></tr>
+  </tbody></table></div>
+  <p><b>변경 기록.</b> 2026-12-30 실물 로봇 2대 통합 시험 5회 기록(<code>experiments/p1_08_part1_integration/</code>) 추가 및 기본 RViz(<code>nav2_topdown.rviz</code>)·회전 스캔 기본 활성·타임아웃 180초·<code>wait_desk</code> 임시 좌표 반영.</p>
+</section>

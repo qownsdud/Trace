@@ -1,105 +1,84 @@
-# TRACE 웹 UI 데모
+# Trace
+두산 로보틱스 로키 부트캠프 지능-1 프로젝트 진행을 위한 깃허브입니다.
 
-공항 유실물 탐색을 위한 고객용·직원용 화면을 체험하는 정적 웹 데모입니다. 예시 물품을 검색하고, 습득물을 등록하며, 예시 지도에서 수령 장소까지의 경로를 확인할 수 있습니다.
+## 프로젝트 개요
 
-## 실행 방법
+**TRACE (`Terminal Robot-Assisted Cooperative Exploration`)**는 **인천국제공항 여객터미널 일반구역 중 대기·휴게 공간**에서 분실 위치를 모르는 이용객의 현장 탐색을 보조하는 다중 로봇 협력 시스템입니다. 부트캠프에서는 실내 미로와 허가된 모형 물품으로 축소해 검증하며, 실제 공항에 도입된 시스템이 아닙니다.
 
-별도 설치나 서버 없이 [dist/index.html](dist/index.html)을 웹 브라우저에서 여세요. JavaScript가 활성화되어 있어야 합니다.
+- **운용 구성:** TurtleBot 4 **2대 확정 운용** (`/robot1`, `/robot2` 네임스페이스 분리, 공통 `map` 프레임)
+- **핵심 흐름:** 1시간 주기 정기 순찰·DB 축적(`FC-02`) 및 단일 분실물(1개) 신고 → DB 우선 조회(`FC-03`) → UI 장소 선택 비겹침 분할 탐색(`FC-04~05`) → 후보 사진 원격 확인(`맞아요`/`아니요`, `FC-06`) → **발견 로봇 현장 관찰(`GUARD`) / 타 로봇 이용객 안내(`GUIDE`)** 대칭 역할 전환(`FC-07`)
+- **객체 탐지 기준 (확정):** **`YOLOE-26n / 26s`** + **OPUS-MT 한→영 검색어 변환**(단어표 병용) + 6중 후보 검증(5장 중 3장, 0.7~3.0m, 50cm 일치, 폭 10~80cm, 벽 너머·타 로봇·거절 위치 제외). 2m 탐지 목표(80%) 미달 시 도메인 파인튜닝 적용.
+- **보조(Assisted) 원칙:** 로봇 탐지·사진 확인만으로 소유권·안전성·도난 여부를 단정하지 않습니다. 실제 공항 적용 시 보안 확인·본인 확인·최종 인계는 공항 직원과 시설 절차를 우선합니다.
 
-화면 상단의 언어 선택 메뉴에서 한국어, 영어, 중국어, 일본어, 프랑스어, 스페인어를 선택할 수 있습니다. 직원 화면은 한국어 또는 영어로 제공됩니다.
+---
 
-## 사용 방법
+## V-모델 설계 문서
 
-### 고객용
+| 단계 | 문서 | 주요 내용 | 대응 검증 |
+| --- | --- | --- | --- |
+| BR | [docs/01_business_requirements.md](./docs/01_business_requirements.md) | 적용 범위, 이해관계자·보안 경계, `BR-01`~`BR-07`, 운용 시나리오, 배경 근거·가설 | `AT-01` ~ `AT-07` |
+| SR | [docs/02_system_requirements.md](./docs/02_system_requirements.md) | `SR-01`~`SR-09`, `SR-NFR-01`~`SR-NFR-05`, `YOLOE-26n/26s` 탐지 및 파인튜닝 전략, RTM | `ST-01` ~ `ST-09`, `ST-NFR-01` ~ `ST-NFR-05` |
+| HLD | [docs/03_high_level_design.md](./docs/03_high_level_design.md) | `ADR-01`~`ADR-05`, 중앙·분산 노드 구조, **SSOT 7대 원칙**, 시퀀스도, 통신 인터페이스(`trace_interfaces` 14종)·REST/WS API | `IT-01` ~ `IT-08` |
+| DD | [docs/04_detailed_design.md](./docs/04_detailed_design.md) | 전체 폴더구조, `trace_interfaces` IDL 14종, 코드·데이터 흐름(`Phase 0`~`4`), FSM, 의사코드, `trace_params.yaml` | `UT-01` ~ `UT-10` |
 
-1. 분실물의 특징과 마지막으로 본 장소를 입력합니다. 연락처는 선택 사항입니다.
-2. **분실물 찾기**를 누르고 비슷한 물건이 나오면 내용을 확인합니다. 예시 물품명은 입력란의 안내 문구를 참고하세요.
-3. 현재 위치를 입력하거나 지도에서 선택해 수령 장소까지의 예시 경로를 확인합니다.
-4. **맞아요** 또는 **아니요**를 선택합니다. 일치하는 물건이 없으면 신고할 수 있습니다.
+---
 
-### 직원용
+## 파트별 업무 분배 및 수정 권한 (`3 : 3 : 3`)
 
-1. 상단에서 **직원용**을 선택합니다.
-2. 습득물 정보와 선택 사항인 사진을 입력하고 **습득물 등록**을 누릅니다.
-3. 유실물 현황, 상태 필터, 미발견 신고 및 예시 지도를 확인합니다. 예시 DB 언어도 변경할 수 있습니다.
+공통 계약(폴더·노드 경계·IDL·SSOT·REST/WS JSON 스키마)을 기준으로 병렬 개발하며, 각 노드·화면 내부 구현 기술은 담당 파트 자율로 선택합니다.
 
-## 데모 제한 사항
+| 파트 | 인원 | 쓰기 권한 패키지 / 디렉터리 | 담당 노드 / 모듈 |
+| --- | :---: | --- | --- |
+| **파트 1. 플랫폼·맵핑·주행** | 3명 | `trace_navigation/`, `trace_bringup/maps/`, `trace_bringup/config/zones.yaml`, `robots_bringup.launch.py` | `/robot{1,2}/trace_navigation_node` (`MOD-04`, PC A·PC B 분산) |
+| **파트 2. 비전·필터링·파인튜닝** | 3명 | `trace_perception/` | `/trace_perception_node` (`MOD-03`) |
+| **파트 3. 코디네이터·안전 감시·UI·통합** | 3명 | `trace_coordinator/`, `trace_monitor/`, `trace_ui/`, `trace_interfaces/`, `trace_fakes/`, `central_system.launch.py`, `trace_params.yaml` | `/trace_coordinator_node` (`MOD-02`), `/trace_health_monitor_node` (`MOD-05`), `/trace_gateway_node`·`UserView`·`StaffView` (`MOD-01`) |
 
-- 실제 로봇, 서버 또는 데이터베이스에 연결되지 않은 예시 화면입니다. 지도와 물품 데이터도 실제 운영 정보가 아닙니다.
-- 등록한 물품과 신고는 페이지를 새로고침하면 초기화됩니다. 실제 개인정보 대신 예시 값을 사용하세요.
-- 화면 언어를 변경하면 다른 HTML 페이지로 이동하므로 입력한 내용이 초기화됩니다.
+`experiments/`는 모든 파트가 함께 쓰며, 각자 자기 실험 폴더만 수정합니다.
 
-## 향후 개발 타임라인
+> **실행 위치 구분:** 관제 PC(Central PC)는 중앙 4개 노드(`/trace_gateway_node`, `/trace_coordinator_node`, `/trace_perception_node`, `/trace_health_monitor_node`)와 `trace_bringup` 공용 브링업을 실행합니다. 파트 1 주행 노드(`/robot1/trace_navigation_node`, `/robot2/trace_navigation_node`)와 각 로봇 AMCL·Nav2 스택은 PC A(`/robot1`)와 PC B(`/robot2`)에 대칭 분산 배치합니다.
 
-아래는 개발 순서를 제안한 로드맵입니다. 날짜와 담당자, 세부 구현 방식은 아직 확정되지 않았으며 단계별 진행 상황에 따라 조정할 수 있습니다.
+---
 
-### 현재: 정적 화면 데모
+## 핵심 SSOT (Single Source of Truth) 원칙
 
-고객의 분실물 검색·후보 확인과 직원의 습득물 등록·현황 조회를 예시 데이터로 체험할 수 있습니다. 다국어 화면과 예시 지도도 제공하지만 실제 서버나 로봇과 연결되어 있지는 않습니다.
+1. **지도·구역:** `trace_bringup/maps/map.yaml` + `trace_bringup/config/zones.yaml` (좌표 하드코딩 금지, UI는 `GET /api/zones` 조회만)
+2. **파라미터:** `trace_bringup/config/trace_params.yaml` (관제 PC 및 PC A/B 런치 일괄 주입, 코드 상수 중복 금지)
+3. **미션·로봇 상태:** `/trace_coordinator_node` 단독 갱신 → `/mission/ui_state` (`MissionUiState.msg`, `TransientLocal`)
+4. **거절 좌표(`rejected_points`):** `/trace_coordinator_node` 단독 보유 → `SetPerceptionMode.srv` 호출 시마다 전달
+5. **후보 이미지 / 승인 상태:** 비전 노드가 6중 검증 통과 후보의 가장 선명한 JPEG 1장을 `DetectionEvent.msg` (`CompressedImage`)로 전송; 승인 상태는 Coordinator 단독 전이
+6. **실시간 위치:** `TF(map -> base_link)`(AMCL 보정 + 실시간 Odom 결합) 기반 `/robot{1,2}/robot_pose` (`RobotPose.msg`, 10~20Hz)
+7. **건전성·비전 상태:** `/trace_health_monitor_node` → `/system/health_status` (`SystemHealth.msg`), 비전 생존 감시 `/robot{1,2}/perception/status` (`PerceptionStatus.msg`, 1Hz). Monitor는 선택 기능이며, 없을 때는 `/trace_coordinator_node`가 `RobotPose`와 `PerceptionStatus`를 직접 받아 판단
 
-### 1단계: 화면과 사용자 흐름 보완
+---
 
-- 입력 검증, 오류 메시지, 빈 결과와 로딩 상태를 정리하고 고객과 직원의 주요 작업 흐름을 개선합니다.
-- 다양한 화면 크기와 키보드 접근성을 점검하고, 언어별 번역과 직원 화면의 지원 범위를 보완합니다.
-- 데이터와 화면 처리를 구분하여 이후 서버 연동 시 예시 데이터를 교체하기 쉽게 정리합니다.
+## 저장소 폴더구조
 
-### 2단계: 서버와 데이터 연동
-
-- 먼저 모의 서버로 분실 신고, 습득물, 후보 확인 등의 요청과 응답을 검증하고, 확정된 계약에 맞춰 실제 백엔드를 연결합니다.
-- 신고·습득물·상태를 서버와 데이터베이스에 저장하고 조회해 새로고침 후에도 필요한 정보가 유지되도록 합니다.
-- 이미지 업로드 및 조회, 요청 실패 안내, 중복 요청과 재시도 처리 방식을 구현하고 검증합니다.
-
-### 3단계: 로봇·미션 상태 통합
-
-- TRACE 웹 게이트웨이의 REST 및 WebSocket 인터페이스에 맞춰 탐색 요청, 후보 승인·거절, 미션 상태를 연결합니다.
-- 서버에서 제공하는 지도·구역과 로봇 상태를 화면에 표시하고, 예시 좌표와 고정 데이터를 실제 연동 데이터로 대체합니다.
-- 후보 사진, 탐색 재개, 오류·연결 끊김 상태를 고객과 직원 화면에 반영합니다. 미션 상태의 판단과 갱신은 코디네이터의 응답을 기준으로 합니다.
-
-### 4단계: 보안과 운영 준비
-
-- 직원 인증과 권한, 개인정보 수집·보관·삭제 정책, 전송 및 저장 보호 방안을 정하고 구현합니다.
-- 로그와 오류 모니터링, 배포 및 복구 절차를 마련하고 실제 환경에 맞는 지도와 설정을 검증합니다.
-- 소유권 확인과 물품 인계는 운영 기관의 직원 및 절차에 따르도록 화면과 업무 흐름을 정리합니다.
-
-### 5단계: 통합 검증과 시범 운영
-
-- 단위·브라우저·API 테스트에 더해 다국어, 접근성, 네트워크 장애 및 개인정보 처리 시나리오를 검증합니다.
-- 시뮬레이션과 실제 로봇 시험을 구분해 탐색 요청부터 후보 확인·안내까지 점검하고, 결과와 제한 사항을 기록합니다.
-- 검증 결과를 반영한 뒤 운영 기관과 합의된 범위에서 시범 운영 여부를 결정합니다.
-
-## 폴더 구성
-
-- `dist/`: 실행 가능한 언어별 HTML과 디자인·데이터베이스 참고 자료
-- `design/`: 디자인 및 데이터베이스 자료 생성 스크립트와 원본 자료
-- `tests/`: 웹 UI 동작 검증 스크립트
-- `build_languages.py`, `locales.txt`, `multilingual.js`: 다국어 페이지 관련 소스
-
-## 검증
-
-Node.js가 설치되어 있다면 저장소 루트에서 다음 테스트를 실행할 수 있습니다.
-
-```bash
-node tests/logic.cjs
-node tests/languages.cjs
-node tests/edge.cjs
+```text
+Trace/
+├── docs/                                # V-모델 기준 설계 문서 (01~04)
+├── experiments/                         # 시험 기준, 기록 도구, 실험 결과 (모든 파트)
+├── runtime/                             # 런타임 생성물 (Git ignore)
+│   ├── snapshots/                       # 후보 BBox JPEG 이미지
+│   └── logs/                            # 시연·실험·오류 로그
+└── ros2_ws/src/
+    ├── trace_interfaces/                # msg / srv / action 공통 계약 (14종)
+    ├── trace_bringup/                   # maps, config(SSOT YAML), launch
+    ├── trace_navigation/                # Nav2·Costmap 래핑 액션 서버 (파트 1)
+    ├── trace_perception/                # YOLOE-26n/26s·6중 검증·가림 감시 (파트 2)
+    ├── trace_coordinator/               # 미션/로봇 FSM 단일 SSOT (파트 3)
+    ├── trace_monitor/                   # 건전성·타임아웃 감시 (파트 3)
+    ├── trace_fakes/                     # 시험용 가짜 주행·비전 노드 (파트 3)
+    └── trace_ui/                        # backend · frontend (파트 3)
 ```
 
-`tests/route.cjs`는 별도로 Playwright와 Chrome이 필요한 브라우저 기반 테스트입니다.
+## 현재 상태
 
-## 주요 파일
+- **main에 있는 것:** 주행 노드, 로봇·관제 launch, 가짜 주행·비전 노드, 시험 기준과 기록 도구
+- **아직 없는 것:** 관제 노드, 비전 노드, 웹(PR #15 작업 중), Monitor(선택 기능)
+- **구현과 시험의 자세한 상태:** [요구사항·시험 추적표](./experiments/traceability.md)
 
-| 파일 | 기능 |
-| --- | --- |
-| [dist/index.html](dist/index.html) | 한국어 고객·직원 화면과 예시 검색, 지도 및 데이터 처리 로직 |
-| [dist/en.html](dist/en.html), [dist/zh.html](dist/zh.html), [dist/ja.html](dist/ja.html), [dist/fr.html](dist/fr.html), [dist/es.html](dist/es.html) | 언어별 실행 가능한 웹 페이지 |
-| [build_languages.py](build_languages.py) | 한국어 원본과 번역 자료를 이용해 언어별 HTML 생성 |
-| [locales.txt](locales.txt) | 화면 문구의 언어별 번역 자료 |
-| [multilingual.js](multilingual.js) | 다국어 예시 물품명과 검색 관련 자료 |
-| [design/extract.cjs](design/extract.cjs), [design/assets.json](design/assets.json) | 웹 화면에서 설계 자료를 추출하고 생성에 사용할 데이터 보관 |
-| [design/draw.py](design/draw.py), [design/wire.py](design/wire.py) | 화면·설계 그림과 편집 가능한 와이어프레임 생성 |
-| [design/seed.py](design/seed.py), [design/check_sql.py](design/check_sql.py) | 예시 DB 스키마·데이터 생성 및 SQL 검증 |
-| [design/package.py](design/package.py) | 설계·DB 검토용 자료와 배포 묶음 생성 |
-| [dist/TRACE_schema.sql](dist/TRACE_schema.sql), [dist/TRACE_seed.sql](dist/TRACE_seed.sql) | 예시 DB 테이블 구조와 초기 데이터 |
-| [tests/logic.cjs](tests/logic.cjs), [tests/edge.cjs](tests/edge.cjs) | 검색·입력·지도 등 주요 로직과 경계 조건 검증 |
-| [tests/languages.cjs](tests/languages.cjs) | 언어별 화면과 검색 동작 검증 |
-| [tests/route.cjs](tests/route.cjs) | 실제 브라우저에서 지도 경로 및 사용자 흐름 검증 |
+빌드와 실행 방법은 각 README에 있습니다.
+
+- [trace_bringup](./ros2_ws/src/trace_bringup/README.md): 관제 PC launch
+- [trace_navigation](./ros2_ws/src/trace_navigation/README.md): 로봇 launch와 주행 노드
+- [trace_fakes](./ros2_ws/src/trace_fakes/README.md): 로봇 없이 시험하기

@@ -1,0 +1,12 @@
+# 중앙 관제 노드가 두 로봇의 주행을 일원화하여 일시 정지(PAUSE), 재개(RESUME), 비상 정지(STOP)하는 서비스 (FC-06, FC-09)
+uint8 CMD_PAUSE = 0                          # FC-06 후보 발견 시 두 로봇 즉시 일시 정지
+uint8 CMD_RESUME = 1                         # FC-06 사용자 거절 후 남은 웨이포인트 탐색 재개
+uint8 CMD_STOP = 2                           # FC-09 중대 장애 안전 정지 또는 미션 종료 시 완전 정지
+
+# Request (요청)
+uint8 command                                # 주행 제어 명령 코드 (CMD_* 상수 사용)
+string reason                                # 제어 명령 사유 로그용 (예: "FC-06 candidate confirm wait")
+---
+# Response (응답)
+bool success                                 # 주행 상태 전환 성공 여부
+string message                               # 처리 결과 안내 문구

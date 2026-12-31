@@ -1,0 +1,35 @@
+# ROS 2 build artifacts
+ros2_ws/build/
+ros2_ws/install/
+ros2_ws/log/
+
+# Runtime generated artifacts (keep directory placeholders)
+runtime/snapshots/*
+!runtime/snapshots/.gitkeep
+runtime/logs/*
+!runtime/logs/.gitkeep
+
+# Model weights (use Git LFS or external path)
+ros2_ws/src/trace_perception/weights/*
+!ros2_ws/src/trace_perception/weights/.gitkeep
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+.pytest_cache/
+
+# Frontend
+node_modules/
+dist/
+build/
+.env.local
+.env.*.local
+
+# IDE / OS
+.DS_Store
+.vscode/
+.idea/
+*.swp
