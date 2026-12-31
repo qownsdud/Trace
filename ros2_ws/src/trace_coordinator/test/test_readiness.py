@@ -1,0 +1,113 @@
+"""실행기와 통신 없이 관제의 준비 확인과 신고 접수를 재현한다."""
+
+from unittest.mock import Mock
+
+import pytest
+
+from test_stop_confirmation import CoordinatorHarness
+from trace_coordinator.coordinator_node import (
+    PerceptionStatus, ROBOTS, RobotPose, SubmitLostItem,
+)
+
+
+# 기능: 단조 시각을 고정하고 두 로봇의 정상 신호와 가짜 클라이언트를 준비한다.
+# 출력: READY 검사와 신고 접수를 직접 호출할 관제 객체.
+@pytest.fixture
+def node(monkeypatch):
+    monkeypatch.setattr('trace_coordinator.coordinator_node.time.monotonic', lambda: 100.0)
+    coordinator = CoordinatorHarness('BOOT')
+    coordinator.require_ready_before_submit = True
+    coordinator.use_health_monitor = False
+    coordinator.last_pose_time = dict.fromkeys(ROBOTS, 0.0)
+    coordinator.last_perc_time = dict.fromkeys(ROBOTS, 0.0)
+    coordinator.robot_poses = {}  # 위치 콜백이 로봇별 지도 좌표를 채운다.
+    coordinator.robot_localized = dict.fromkeys(ROBOTS, False)
+    coordinator.perception_error_code = dict.fromkeys(ROBOTS, '')
+    coordinator.perc_mode_cli = {robot: Mock() for robot in ROBOTS}
+    coordinator.zones_config = {
+        'zone_order': ['zone_a'],
+        'wait_zone_order': [],
+        'zones': {'zone_a': {'search_waypoints': []}},
+    }
+    for robot in ROBOTS:
+        coordinator._on_robot_pose(robot, RobotPose(is_localized=True))
+    coordinator._on_perception_status('robot1', PerceptionStatus())
+    return coordinator
+
+
+# 기능: 카메라 오류가 실린 최신 상태는 READY를 막고, 빈 오류 코드가 오면 복구되는지 확인한다.
+def test_camera_error_blocks_ready_until_cleared(node):
+    node._on_perception_status('robot2', PerceptionStatus(error_code='ERR_CAMERA_LOST'))
+    assert node.state == 'BOOT'
+    response = node._srv_submit(SubmitLostItem.Request(), SubmitLostItem.Response())
+    assert not response.accepted
+    assert 'robot2' in response.message
+    assert 'ERR_CAMERA_LOST' in response.message
+    node._on_perception_status('robot2', PerceptionStatus())
+    assert node.state == 'IDLE'
+
+
+# 기능: READY 이후 바뀐 위치·비전 신호와 서버 상태를 신고에서 다시 검사하는지 확인한다.
+# 입력: 신고에서 차단해야 할 장애와 응답에 포함될 원인.
+@pytest.mark.parametrize(('fault', 'reason'), [
+    ('pose', '위치 신호'),
+    ('perception', '비전 상태'),
+    ('localization', 'is_localized'),
+    ('camera', 'ERR_CAMERA_LOST'),
+    ('navigation_service', '/robot2/nav_control'),
+    ('perception_service', '/robot2/set_perception_mode'),
+    ('route_action', '/robot2/execute_route'),
+])
+def test_submit_rechecks_readiness_after_idle(node, fault, reason):
+    node._on_perception_status('robot2', PerceptionStatus())
+    assert node.state == 'IDLE'
+    # 구역을 배정받지 않는 로봇의 장애도 접수를 막아야 한다.
+    if fault == 'pose':
+        node.last_pose_time['robot2'] = 96.0
+    elif fault == 'perception':
+        node.last_perc_time['robot2'] = 96.0
+    elif fault == 'localization':
+        node._on_robot_pose('robot2', RobotPose(is_localized=False))
+    elif fault == 'camera':
+        node._on_perception_status('robot2', PerceptionStatus(error_code='ERR_CAMERA_LOST'))
+    elif fault == 'navigation_service':
+        node.nav_ctrl_cli['robot2'].service_is_ready.return_value = False
+    elif fault == 'perception_service':
+        node.perc_mode_cli['robot2'].service_is_ready.return_value = False
+    elif fault == 'route_action':
+        node.route_cli['robot2'].server_is_ready.return_value = False
+
+    response = node._srv_submit(SubmitLostItem.Request(), SubmitLostItem.Response())
+    assert not response.accepted
+    assert response.mission_id == ''
+    assert 'robot2' in response.message
+    assert reason in response.message
+    assert node.state == 'IDLE'
+    node.route_cli['robot1'].send_goal_async.assert_not_called()
+    node._call_set_perception_mode.assert_not_called()
+
+
+# 기능: 준비 검사 옵션을 끄면 최신 비전 신호와 서버가 없어도 기존대로 신고를 접수한다.
+def test_submit_can_bypass_readiness(node):
+    node.state = 'IDLE'
+    node.require_ready_before_submit = False
+    for robot in ROBOTS:
+        node.route_cli[robot].server_is_ready.return_value = False
+
+    response = node._srv_submit(SubmitLostItem.Request(), SubmitLostItem.Response())
+    assert response.accepted
+    assert node.state == 'SEARCHING'
+
+
+# 기능: 비전 오류 때문에 거절된 신고를 비전 복구 후 다시 접수할 수 있는지 확인한다.
+def test_submit_accepts_after_camera_recovery(node):
+    node._on_perception_status('robot2', PerceptionStatus())
+    node._on_perception_status('robot2', PerceptionStatus(error_code='ERR_CAMERA_LOST'))
+    request = SubmitLostItem.Request()
+    assert not node._srv_submit(request, SubmitLostItem.Response()).accepted
+
+    node._on_perception_status('robot2', PerceptionStatus())
+    response = node._srv_submit(request, SubmitLostItem.Response())
+    assert response.accepted
+    assert response.mission_id
+    assert node.state == 'SEARCHING'

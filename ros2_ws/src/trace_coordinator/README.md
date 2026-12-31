@@ -16,7 +16,7 @@
   - `patrol_db_path`: `PatrolStore` SQLite DB 경로(미지정 시 환경변수 `TRACE_PATROL_DB` 또는 `runtime/logs/trace-ui-verification/patrol.sqlite3`)
   - `require_departure_confirm`: 이용객 출발 확인 대기 여부(기본값 `true`)
   - `ui_state_publish_hz`: 관리자 화면 로봇 실시간 위치 갱신용 `/mission/ui_state` 발행 주기(기본값 `4.0` Hz)
-  - `require_ready_before_submit`: 두 로봇의 위치와 비전 신호가 모두 와야 신고를 받을지(기본값 `true`)
+  - `require_ready_before_submit`: 신고 직전에 두 로봇의 위치·비전 신호와 주행·비전 서버의 준비 상태를 검사할지(기본값 `true`)
   - `use_health_monitor`: 준비 판단에 `SystemHealth`도 볼지(기본값 `false`)
   - `stop_response_timeout_sec`: 두 로봇의 정지 응답 제한 시간(기본값 `15.0`초). 주행 노드의 최대 정지 대기 12초에 응답 전달 여유 3초를 두며, 12초보다 큰 유한한 값을 시작 시 설정합니다.
   - `require_staff_approval`: 값만 읽고 아직 쓰지 않음
@@ -27,8 +27,8 @@
 
 | 기능 | 시험 ID | 상태 | 지금의 동작 |
 |---|---|---|---|
-| 준비 완료 판단 | `COO-F11` | 구현됨 | 두 로봇의 `is_localized=true`와 `PerceptionStatus`가 3초 안에 모두 오면 `BOOT → IDLE`. 로그에 `FC-01 READY 달성` |
-| 신고 접수와 구역 배정 | `COO-F01` | 구현됨 | 신고 순서대로 로봇 1, 로봇 2, 로봇 1에 번갈아 배정. 로봇과 구역의 거리는 보지 않음 |
+| 준비 완료 판단 | `COO-F11` | 구현됨 | 두 로봇의 위치와 비전 상태를 관제에서 각각 최근 3초 이내에 받았고, `is_localized=true`와 빈 `PerceptionStatus.error_code`를 확인하면 `BOOT → IDLE`. 로그에 `FC-01 READY 달성` |
+| 신고 접수와 구역 배정 | `COO-F01` | 구현됨 | 접수 직전에 두 로봇의 준비 신호와 `nav_control`, `set_perception_mode`, `execute_route` 가용성을 다시 확인. 준비되지 않으면 응답에 로봇과 원인을 적어 거절. 접수한 구역은 신고 순서대로 로봇 1, 로봇 2, 로봇 1에 번갈아 배정. 로봇과 구역의 거리는 보지 않음 |
 | 탐색 명령 | `IT-06` | 구현됨 | 신고 접수와 같은 잠금 구간에서 배정된 로봇에 `TASK_SEARCH`와 `MODE_ACTIVE_SEARCH`를 요청. 후보 처리는 두 탐색 Goal 요청을 보낸 뒤 가능하며, Goal 수락 콜백은 잠금 밖에서 연결 |
 | 후보 발견 | `COO-F03` | 구현됨 | 두 로봇 `CMD_PAUSE`, 화면에 사진 표시, 순찰 DB에 판정 구역과 관측 저장 |
 | 후보 거절 | `COO-F04` | 일부 | 거절 좌표를 비전에 다시 보내고 `CMD_RESUME`. `found_items`에는 저장하지 않음(관측 기록만 남음) |
@@ -45,6 +45,8 @@
 | 사용자 지정 좌표 보정 | `NAV-F05` | **없음** | `/navigation/validate_path`를 부르지 않음 |
 | 직원 승인 | `ADR-04` | **없음** | `require_staff_approval` 값만 읽음 |
 
+`use_health_monitor=true`이면 준비 완료와 신고 접수에 시스템 모니터의 준비 상태도 필요합니다. `require_ready_before_submit=false`이면 바로 `IDLE`에서 시작하며 신고에서 준비 검사를 건너뜁니다.
+
 탐지 구역은 `zones.yaml`에 등록된 `DetectionEvent.zone_id`, 지도 좌표계의 `object_pose`, 발견 로봇의 현재 탐색 경로에서 받은 마지막 `ExecuteRoute` 피드백의 `current_zone_id` 순으로 판정합니다. 판정하지 못한 관측의 DB 구역 값은 `unknown`이며, 화면에 사유를 표시하고 후보 거절이나 미션 중단을 기다립니다.
 
 [구역 범위](trace_coordinator/zone_areas.yaml)는 [웹의 구역 범위](../trace_ui/config/zone_areas.yaml)에서 A~C를 가져온 임시값입니다. 지도 벽 위치와 입구 웨이포인트를 기준으로 정했으며 현장 실측과 파트 1 확인은 이루어지지 않았습니다. 단위는 지도 좌표 m이고, 웹과 같은 방식으로 사각형의 왼쪽·아래 경계는 포함하고 오른쪽·위 경계는 제외합니다. 안내 목표는 `zones.yaml`의 기존 `safe_arrival_pose`를 사용합니다.
@@ -55,9 +57,9 @@ Goal 수락 응답의 대기 기한은 전송 후 `stop_response_timeout_sec`(�
 
 실물로 시험할 때 알아 둘 것입니다.
 
-- **신고가 `accepted=true`여도 로봇이 움직인다는 뜻은 아닙니다.** 주행 서버가 없으면 `액션 서버 미준비` 경고만 남기고 신고는 접수됩니다.
+- **신고가 `accepted=true`여도 로봇이 움직인다는 뜻은 아닙니다.** 서버 가용성은 접수 직전 조회 결과입니다. `require_ready_before_submit=false`이면 주행 서버가 없어도 경고를 남기고 신고를 접수할 수 있습니다.
 - 못 찾았거나 길이 막히면 `CMD_ABORT`와 `CMD_FINISH`를 차례로 보내야 다음 신고를 받습니다.
-- 위치나 통신이 끊겨도 스스로 멈추지 않으므로 로봇 옆에 즉시 멈출 사람이 있어야 합니다.
+- 미션 진행 중 위치나 통신이 끊겨도 스스로 멈추지 않으므로 로봇 옆에 즉시 멈출 사람이 있어야 합니다.
 - 비전에 보내는 `text_prompts`에 신고 문구가 그대로 들어갑니다. 영어로 바꾸지 않습니다.
 
 ## 실물 로봇과 함께 켜기
@@ -94,6 +96,8 @@ source /opt/ros/jazzy/setup.bash
 source ros2_ws/install/setup.bash
 pytest ros2_ws/src/trace_coordinator/test -v
 ```
+
+`test_readiness.py`는 ROS 실행기와 통신 없이 카메라 오류와 복구, 준비 완료 뒤 신호나 서버 상태가 바뀌었을 때의 접수 거절, 준비 검사 생략 옵션을 확인합니다.
 
 `test_stop_confirmation.py`는 ROS 실행기와 통신 없이 가짜 Future로 양쪽 정지 확인, 응답 시간 초과, 일부 정지 실패 후 중단 시 두 로봇에 STOP 재전송, 정지 응답 대기 중 가림 알림 유지, 수락 응답 유실 후 종료 재시도, 늦은 액션 콜백, 신고 직후 후보 발견·거절 시 두 탐색 Goal 유지와 재개 요청을 확인합니다.
 

@@ -57,6 +57,7 @@ from trace_coordinator.detection_zone import (  # 임시 범위를 읽고 탐지
     load_detection_areas,
     resolve_detection_zone,
 )
+from trace_coordinator.readiness import robot_signal_issues  # 준비 신호를 판정한다.
 from trace_coordinator.zone_loader import (  # zones.yaml 로딩과 순서 분배 유틸리티다.
     load_zones_config,
     make_pose_stamped,
@@ -194,8 +195,9 @@ class TraceCoordinatorNode(Node):
             robot: self._initial_robot_pose(robot) for robot in ROBOTS
         }
         self.robot_localized: dict[str, bool] = {robot: False for robot in ROBOTS}
-        self.last_pose_time: dict[str, float] = {robot: 0.0 for robot in ROBOTS}
-        self.last_perc_time: dict[str, float] = {robot: 0.0 for robot in ROBOTS}
+        self.last_pose_time: dict[str, float | None] = dict.fromkeys(ROBOTS)  # 첫 위치 수신 전이다.
+        self.last_perc_time: dict[str, float | None] = dict.fromkeys(ROBOTS)  # 첫 비전 수신 전이다.
+        self.perception_error_code: dict[str, str] = dict.fromkeys(ROBOTS, '')  # 최신 비전 오류다.
         self.monitor_ready = False
 
         # --- 3) Publisher: /mission/ui_state (RELIABLE + TRANSIENT_LOCAL) ---
@@ -365,19 +367,41 @@ class TraceCoordinatorNode(Node):
         with self._lock:
             self._publish_ui_state_locked()
 
-    # 기능: 두 로봇의 RobotPose(is_localized)와 PerceptionStatus 수신 여부를 보고 BOOT -> IDLE 전환한다.
+    # 기능: 같은 시각을 기준으로 두 로봇과 선택적 모니터의 준비 신호를 검사한다.
+    # 입력: 없음(self._lock 안에서 호출). 출력: 로봇 이름 또는 모니터를 포함한 사유 목록.
+    def _ready_signal_issues_locked(self) -> list[str]:
+        now = time.monotonic()  # 메시지 발행 시계 대신 관제에서의 수신 시각을 사용한다.
+        issues = []
+        for robot in ROBOTS:
+            reasons = robot_signal_issues(
+                now, READY_FRESH_SEC, self.last_pose_time[robot],
+                self.robot_localized[robot], self.last_perc_time[robot],
+                self.perception_error_code[robot],
+            )
+            issues.extend(f'{robot}: {reason}' for reason in reasons)
+        if self.use_health_monitor and not self.monitor_ready:
+            issues.append('시스템 모니터 준비 미확인')
+        return issues
+
+    # 기능: 두 로봇의 주행·비전 서버 가용성을 현재 ROS 그래프에서 확인한다.
+    # 입력: 없음. 출력: 준비되지 않은 서비스·액션 이름 목록. 요청을 보내거나 응답을 기다리지 않는다.
+    def _ready_server_issues(self) -> list[str]:
+        issues = []
+        for robot in ROBOTS:  # 이번 신고에서 구역을 받지 않는 로봇도 검사한다.
+            if not self.nav_ctrl_cli[robot].service_is_ready():
+                issues.append(f'/{robot}/nav_control 서비스 미준비')
+            if not self.perc_mode_cli[robot].service_is_ready():
+                issues.append(f'/{robot}/set_perception_mode 서비스 미준비')
+            if not self.route_cli[robot].server_is_ready():
+                issues.append(f'/{robot}/execute_route 액션 서버 미준비')
+        return issues
+
+    # 기능: 두 로봇의 위치와 비전 준비 신호가 정상이면 BOOT에서 IDLE로 전환한다.
     # 입력: 없음(self._lock 안에서 호출). 출력: 없음.
     def _check_ready_locked(self) -> None:
         if self.state != 'BOOT':
             return
-        now = time.monotonic()
-        poses_ready = all(
-            (now - self.last_pose_time[r] <= READY_FRESH_SEC) and self.robot_localized[r]
-            for r in ROBOTS
-        )
-        perc_ready = all((now - self.last_perc_time[r] <= READY_FRESH_SEC) for r in ROBOTS)
-        monitor_ok = self.monitor_ready if self.use_health_monitor else True
-        if poses_ready and perc_ready and monitor_ok:
+        if not self._ready_signal_issues_locked():
             self.state = 'IDLE'
             self.fc_stage = 'FC-01'
             self.status_message = '탐색 요청을 기다립니다.'
@@ -741,9 +765,10 @@ class TraceCoordinatorNode(Node):
 
     # 기능: 각 로봇의 비전 상태(1Hz)를 받아 READY 조건을 갱신한다.
     # 입력: robot_id, PerceptionStatus 메시지. 출력: 없음.
-    def _on_perception_status(self, robot_id: str, _msg: PerceptionStatus) -> None:
+    def _on_perception_status(self, robot_id: str, msg: PerceptionStatus) -> None:
         with self._lock:
-            self.last_perc_time[robot_id] = time.monotonic()
+            self.last_perc_time[robot_id] = time.monotonic()  # 오류 메시지도 받은 시각을 갱신한다.
+            self.perception_error_code[robot_id] = msg.error_code  # 빈 코드가 오면 이전 오류를 해제한다.
             self._check_ready_locked()
 
     # 기능: 선택 기능인 모니터링 노드의 준비 상태(SystemHealth)를 기록한다.
@@ -926,18 +951,22 @@ class TraceCoordinatorNode(Node):
         text_prompts: list[str] = []
 
         with self._lock:
-            # 준비 완료 전이면 안내 문구와 함께 거절한다.
-            if self.state == 'BOOT':
-                res.accepted = False
-                res.mission_id = ''
-                res.message = '로봇 위치와 비전 상태가 아직 준비되지 않았습니다.'
-                return res
             # 이미 활성 미션이 진행 중이면 중복 접수를 막는다.
-            if self.state != 'IDLE':
+            if self.state not in ('BOOT', 'IDLE'):
                 res.accepted = False
                 res.mission_id = self.mission_id
                 res.message = f'이미 진행 중인 미션이 있습니다({self.state}).'
                 return res
+
+            # 이전 READY 이력과 별개로 신고를 접수하기 전에 두 로봇을 다시 확인한다.
+            if self.require_ready_before_submit:
+                issues = self._ready_server_issues()  # 즉시 조회만 하므로 잠금 안에서 수행한다.
+                issues.extend(self._ready_signal_issues_locked())  # 서버 조회 후 최신성을 판정한다.
+                if issues:
+                    res.accepted = False  # 미션을 만들거나 탐색 명령을 보내기 전에 거절한다.
+                    res.mission_id = ''
+                    res.message = '로봇 준비 미완료: ' + ', '.join(issues)
+                    return res
 
             # 요청 구역 순서를 그대로 유지해 두 로봇에 겹치지 않게 분배한다.
             assignments = split_zones_in_order(

@@ -22,6 +22,7 @@ class CoordinatorHarness:
     def __init__(self, state='ARRIVED_HANDOFF'):
         self._lock = Lock()
         self.state = state
+        self.require_ready_before_submit = False  # 제어 시험에서는 준비 검사를 건너뛴다.
         self.mission_id = 'current'
         self.current_observation_id = 'observation'
         self.store = Mock()
