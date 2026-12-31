@@ -343,17 +343,44 @@ def test_items_are_found_by_similar_words(client, words, expected):
     assert [row["name"] for row in client.get("/api/observations", params={"words": words}).json()] == expected
 
 
-def test_word_table(client):
-    words = app.state.words
-    assert [words.name(label) for label in ("wireless earbuds", "Black Backpack", "black", "red gizmo", "검정 가방")] \
-        == ["무선 이어폰", "검정 백팩", "black", "red gizmo", "검정 가방"]
-    assert words.match("핸드폰", "white smartphone") and words.match("배낭", "backpack")
-    assert words.match("가방", "backpack") and not words.match("배낭", "handbag")
-    assert words.match("없는 말", "이것은 없는 말") and words.match("", "아무 글")
-    # 이미 쓰던 DB를 다시 열어도 단어가 겹치지 않고, 바꿔 둔 이름을 덮어쓰지 않는다.
-    with closing(app.state.reports.connect()) as database, database:
-        database.execute("UPDATE class_translations SET translated_name = '큰 가방' WHERE class_key = 'bag'")
-    assert Words(app.state.reports.connect).name("bag") == "큰 가방"
+# 비전 모델이 주는 이름 모양(밑줄, 관사)과 상관없이 한국어로 바꾸고, 모르는 말은 원문을 남긴다.
+@pytest.mark.parametrize("label, name", [
+    ("phone", "휴대폰"), ("neck_pillow", "목베개"), ("Black Backpack", "검정 백팩"), ("a laptop computer", "노트북"),
+    ("black bag", "검정 가방"), ("earrings", "귀걸이"), ("black", "black"), ("red gizmo", "red gizmo"),
+    ("검정 가방", "검정 가방"), ("", ""),
+])
+def test_english_label_is_shown_in_korean(client, label, name):
+    assert app.state.words.name(label) == name
+
+
+@pytest.mark.parametrize("words, label, found", [
+    ("핸드폰", "phone", True), ("手机", "phone", True), ("スマホ", "phone", True), ("téléphone", "phone", True),
+    ("mochila negra", "black backpack", True), ("sac à dos", "backpack", True), ("가방", "backpack", True),
+    ("배낭", "handbag", False), ("반지", "earrings", False), ("열쇠", "keyboard", False), ("펜", "pencil case", False),
+    ("노", "laptop", True), ("lap", "laptop", True), ("梳子", "comb", True), ("梳子", "hairbrush", True),
+    ("bag", "backpack", True), ("없는말", "phone", False), ("", "phone", True),
+])
+def test_search_in_six_languages(client, words, label, found):
+    table = app.state.words
+    assert table.match(words, f"{label} {table.name(label)}") is found
+
+
+# 모든 물품에 여섯 언어 이름이 있고, 예전 단어가 있던 DB도 켤 때 새 단어장과 같아진다.
+def test_word_table_is_synced(client):
+    connect = app.state.reports.connect
+    with closing(connect()) as database, database:
+        total = database.execute("SELECT count(*) FROM item_classes").fetchone()[0]
+        assert total >= 75
+        languages = dict(tuple(row) for row in database.execute(
+            "SELECT language_code, count(*) FROM class_translations GROUP BY language_code"))
+        assert languages == dict.fromkeys(("ko", "en", "zh", "ja", "fr", "es"), total)
+        database.execute("INSERT INTO item_classes VALUES ('smartphone', 'smartphone', 'phone', 1)")
+        database.execute("INSERT INTO class_translations VALUES ('smartphone', 'ko', '스마트폰')")
+        database.execute("UPDATE class_translations SET translated_name = '틀린 이름' WHERE class_key = 'bag'")
+    words = Words(connect)
+    assert words.name("bag") == "가방" and "smartphone" not in words.names
+    with closing(connect()) as database:
+        assert database.execute("SELECT count(*) FROM item_classes").fetchone()[0] == total
 
 
 # Monitor가 없어도 화면과 미션은 계속 동작한다.

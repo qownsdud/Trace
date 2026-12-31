@@ -1,0 +1,91 @@
+﻿class_key,category,is_lost_item,ko,en,zh,ja,fr,es
+bag,bag,1,가방,Bag/carrying bag,包/包包,かばん/バッグ/鞄,Sac,Bolsa/Bolso
+wallet,wallet,1,지갑,Wallet/small folding wallet/pocket wallet,钱包/錢包,財布/さいふ,Portefeuille,Cartera/Billetera
+laptop,computer,1,노트북/노트북 컴퓨터,Laptop/laptop computer/notebook computer/portable computer,笔记本电脑/手提电脑,ノートパソコン/ノートPC,Ordinateur portable,Ordenador portátil/Portátil
+tumbler,tumbler,1,텀블러/보온병,Tumbler/thermos/insulated travel tumbler/travel mug/reusable drink cup,保温杯/随行杯,タンブラー/水筒,Gobelet isotherme/Thermos,Vaso térmico/Termo
+suitcase,travel,1,캐리어/여행가방/여행 가방/트렁크,Suitcase/rolling suitcase/wheeled luggage,行李箱/拉杆箱,スーツケース/キャリーケース,Valise,Maleta
+passport,travel,1,여권,Passport/travel passport/passport booklet,护照,パスポート/旅券,Passeport,Pasaporte
+passport_holder,travel,1,여권 케이스/여권 지갑/여권 커버,Passport holder/passport cover/passport sleeve,护照夹/护照套,パスポートケース,Étui à passeport/Porte-passeport,Funda de pasaporte/Portapasaportes
+boarding_pass,travel,1,탑승권/비행기표/보딩패스,Boarding pass/airline boarding ticket/flight boarding card,登机牌,搭乗券,Carte d'embarquement,Tarjeta de embarque
+travel_document_folder,travel,1,여행 서류 케이스/여행 서류 파일,Travel document folder/document organizer/travel document pouch,旅行证件夹,トラベルドキュメントケース/旅行書類ケース,Pochette de documents de voyage,Portadocumentos de viaje
+luggage_tag,travel,1,수하물 태그/캐리어 이름표/네임택,Luggage tag/baggage name tag/suitcase identification tag,行李牌/行李标签,ラゲッジタグ/荷物タグ,Étiquette de bagage,Etiqueta de equipaje
+neck_pillow,travel,1,목베개/목 베개,Neck pillow/travel neck pillow/U-shaped pillow/neck cushion,颈枕/U型枕,ネックピロー/首枕,Oreiller cervical/Coussin de voyage,Almohada de cuello/Almohada de viaje
+eye_mask,travel,1,수면 안대/안대,Eye mask/sleep mask/sleeping eye cover,眼罩,アイマスク,Masque de sommeil/Masque pour les yeux,Antifaz para dormir
+travel_blanket,travel,1,여행용 담요/담요,Travel blanket/folded blanket/small fleece blanket,旅行毯/毯子,トラベルブランケット/毛布/ブランケット,Couverture de voyage/Couverture,Manta de viaje/Manta
+luggage_lock,travel,1,캐리어 자물쇠/자물쇠,Luggage lock/padlock/small padlock/suitcase lock,行李锁/挂锁,スーツケース用ロック/南京錠,Cadenas de bagage/Cadenas,Candado de equipaje/Candado
+travel_pouch,travel,1,여행용 파우치,Travel pouch/small organizer pouch/zippered travel pouch,旅行收纳包/收纳袋,トラベルポーチ,Pochette de voyage,Neceser de viaje
+phone,phone,1,휴대폰/핸드폰/스마트폰/휴대전화,Phone/cell phone/smartphone/mobile phone/cellular phone,手机/手機,スマートフォン/スマホ/携帯電話,Téléphone portable/Téléphone,Teléfono móvil/Celular/Teléfono
+tablet,computer,1,태블릿/태블릿 피시,Tablet/tablet computer/touchscreen tablet/portable tablet,平板电脑/平板,タブレット,Tablette,Tableta
+headphones,audio,1,헤드폰/헤드셋,Headphones/headset/overhead headphones/wireless headphones,头戴式耳机,ヘッドホン/ヘッドフォン,Casque audio/Casque,Auriculares de diadema
+earbuds,audio,1,이어폰,Earbuds/earphones/small in-ear headphones,耳机,イヤホン/イヤフォン,Écouteurs,Auriculares
+earbuds_case,audio,1,이어폰 케이스/이어폰 충전 케이스,Earbuds case/earbud charging case/wireless earphone case/small earbud case,耳机盒/耳机充电盒,イヤホンケース,Boîtier d'écouteurs,Estuche de auriculares
+charger,electronics,1,충전기/어댑터,Charger/adapter/power adapter/wall charger/phone charger,充电器/适配器,充電器/アダプター,Chargeur/Adaptateur,Cargador/Adaptador
+power_bank,electronics,1,보조배터리/보조 배터리,Power bank/portable battery pack/external battery,充电宝/移动电源,モバイルバッテリー,Batterie externe,Batería externa/Batería portátil
+charging_cable,electronics,1,충전 케이블/충전선/케이블,Charging cable/USB cable/coiled charging cord,充电线/数据线,充電ケーブル,Câble de charge/Câble USB,Cable de carga/Cable USB
+usb_flash_drive,electronics,1,USB 메모리/유에스비,USB flash drive/memory stick/USB thumb drive,U盘/优盘,USBメモリ,Clé USB,Memoria USB/Pendrive
+mouse,electronics,1,마우스,Mouse/computer mouse/wireless mouse/optical mouse,鼠标,マウス,Souris,Ratón
+keyboard,electronics,1,키보드,Keyboard/computer keyboard/wireless keyboard/portable keyboard,键盘,キーボード,Clavier,Teclado
+camera,electronics,1,카메라/사진기/디카,Camera/digital camera/photographic camera/compact camera,相机/照相机,カメラ,Appareil photo,Cámara
+smartwatch,electronics,1,스마트워치/스마트 워치,Smartwatch/digital smart watch/wearable smart watch,智能手表,スマートウォッチ,Montre connectée,Reloj inteligente
+e_reader,electronics,1,전자책 단말기/전자책 리더기/이북 리더기,E-reader/electronic book reader/electronic reading device,电子书阅读器,電子書籍リーダー,Liseuse,Lector electrónico
+camera_lens,electronics,1,카메라 렌즈/렌즈,Camera lens/detachable photographic lens/interchangeable lens,相机镜头/镜头,カメラレンズ/レンズ,Objectif photo,Objetivo de cámara
+keys,key,1,열쇠,Keys/key/metal keys/key ring with keys,钥匙,鍵/キー,Clés/Clé/Clef,Llaves/Llave
+glasses,eyewear,1,안경,Glasses/eyeglasses/prescription glasses/optical glasses,眼镜,眼鏡/メガネ,Lunettes,Gafas/Anteojos
+sunglasses,eyewear,1,선글라스,Sunglasses/dark glasses/tinted sunglasses,太阳镜/墨镜,サングラス,Lunettes de soleil,Gafas de sol
+watch,accessory,1,손목시계/시계,Watch/wristwatch/analog watch/conventional wrist watch,手表,腕時計,Montre,Reloj
+ring,accessory,1,반지,Ring/jewelry ring/finger ring/metal ring,戒指,指輪,Bague,Anillo
+bracelet,accessory,1,팔찌,Bracelet/wrist bracelet/jewelry wristband,手链/手镯,ブレスレット,Bracelet,Pulsera
+necklace,accessory,1,목걸이,Necklace/jewelry chain/pendant necklace,项链,ネックレス,Collier,Collar
+earrings,accessory,1,귀걸이,Earrings/earring/jewelry earrings/small ear jewelry,耳环,イヤリング/ピアス,Boucles d'oreilles,Pendientes/Aretes
+hairbrush,cosmetic,1,머리빗/헤어브러시,Hairbrush/grooming brush/handheld hair brush,发刷/梳子,ヘアブラシ,Brosse à cheveux,Cepillo de pelo
+comb,cosmetic,1,빗,Comb/hair comb/plastic comb/grooming comb,梳子,くし/櫛,Peigne,Peine
+hair_clip,cosmetic,1,머리핀/헤어핀/집게핀,Hair clip/hair barrette/hair accessory clip,发夹,ヘアクリップ/ヘアピン,Barrette/Pince à cheveux,Pinza para el pelo/Horquilla
+hair_tie,cosmetic,1,머리끈/고무줄,Hair tie/elastic hair band/hair scrunchie,发圈/发绳,ヘアゴム,Élastique à cheveux/Chouchou,Goma de pelo/Coletero
+makeup_bag,cosmetic,1,화장품 파우치/메이크업 파우치,Makeup bag/cosmetic pouch/cosmetics case,化妆包,化粧ポーチ/メイクポーチ,Trousse de maquillage,Neceser de maquillaje/Bolsa de maquillaje
+compact_mirror,cosmetic,1,손거울/거울,Compact mirror/pocket mirror/small folding mirror,小镜子/化妆镜,コンパクトミラー/手鏡,Miroir de poche,Espejo de bolsillo
+lipstick,cosmetic,1,립스틱,Lipstick/lipstick tube/cosmetic lipstick stick,口红,口紅/リップ,Rouge à lèvres,Pintalabios/Labial
+jacket,clothing,1,재킷/자켓/점퍼,Jacket/lightweight jacket/outerwear jacket,夹克,ジャケット,Veste/Blouson,Chaqueta
+coat,clothing,1,코트/외투,Coat/long coat/winter coat,大衣/外套,コート,Manteau,Abrigo
+scarf,clothing,1,목도리/스카프/머플러,Scarf/neck scarf/folded scarf,围巾,マフラー/スカーフ,Écharpe/Foulard,Bufanda/Pañuelo
+hat,clothing,1,모자,Hat/cap/baseball cap/headwear cap,帽子,帽子,Chapeau/Casquette,Sombrero/Gorra
+gloves,clothing,1,장갑,Gloves/glove/winter gloves/hand gloves,手套,手袋,Gants,Guantes
+shoes,clothing,1,신발/운동화,Shoes/shoe/footwear/sneakers,鞋子/鞋,靴,Chaussures,Zapatos/Zapatillas
+socks,clothing,1,양말,Socks/fabric socks/clothing socks,袜子,靴下,Chaussettes,Calcetines
+belt,clothing,1,허리띠/벨트,Belt/clothing belt/leather belt/waist belt,腰带/皮带,ベルト,Ceinture,Cinturón
+cardigan,clothing,1,가디건/카디건,Cardigan/knitted cardigan/buttoned sweater,开衫/开襟毛衣,カーディガン,Cardigan/Gilet,Cárdigan
+hoodie,clothing,1,후드티/후드,Hoodie/hooded sweatshirt/hooded garment,连帽衫,パーカー,Sweat à capuche,Sudadera con capucha
+sweater,clothing,1,스웨터/니트,Sweater/knitted pullover/knitted jumper,毛衣,セーター,Pull,Suéter/Jersey
+book,stationery,1,책/도서,Book/printed book/reading book,书,本,Livre,Libro
+notebook,stationery,1,공책/노트/수첩,Notebook/paper notebook/writing notebook/bound notepad,笔记本/本子,ノート/手帳,Cahier/Carnet,Cuaderno/Libreta
+pen,stationery,1,펜/볼펜,Pen/ballpoint pen/writing pen,笔/圆珠笔,ペン/ボールペン,Stylo,Bolígrafo
+pencil_case,stationery,1,필통,Pencil case/stationery pouch/pen case,笔袋/铅笔盒,筆箱/ペンケース,Trousse/Trousse à crayons,Estuche/Estuche de lápices
+folder,stationery,1,서류철/파일 폴더,Folder/file folder/paper folder/document folder,文件夹,フォルダー/ファイル,Chemise cartonnée/Classeur,Carpeta
+clipboard,stationery,1,클립보드,Clipboard/writing clipboard/board with a paper clip,写字板/板夹,クリップボード,Porte-bloc,Portapapeles
+calculator,stationery,1,계산기,Calculator/pocket calculator/electronic calculator,计算器,電卓,Calculatrice,Calculadora
+document,stationery,1,서류/문서,Document/paper document/printed sheets of paper/stack of documents,文件/资料,書類,Document/Documents,Documento/Documentos
+umbrella,umbrella,1,우산,Umbrella/folded umbrella/portable rain umbrella,雨伞,傘,Parapluie,Paraguas
+water_bottle,household,1,물병/생수병,Water bottle/drinking water bottle/transparent water bottle,水瓶/水壶,ウォーターボトル/水のボトル,Bouteille d'eau,Botella de agua
+shopping_bag,bag,1,쇼핑백/종이가방/장바구니,Shopping bag/paper shopping bag/reusable shopping tote,购物袋,買い物袋/ショッピングバッグ,Sac de courses,Bolsa de compras
+food_container,household,1,도시락통/도시락/반찬통,Food container/lunch box/portable food box,饭盒/食品盒,弁当箱/食品容器,Boîte à repas/Boîte alimentaire,Fiambrera/Táper
+snack_package,household,1,과자 봉지/과자/간식,Snack package/packaged snack/snack wrapper,零食包/零食,お菓子の袋/お菓子,Paquet de biscuits/Sachet de snack,Paquete de aperitivos
+toy,household,1,장난감,Toy/small toy/children's toy/plastic toy,玩具,おもちゃ,Jouet,Juguete
+stuffed_animal,household,1,인형/봉제 인형,Stuffed animal/plush toy/soft toy,毛绒玩具,ぬいぐるみ,Peluche,Peluche
+baby_bottle,household,1,젖병,Baby bottle/infant feeding bottle/milk feeding bottle,奶瓶,哺乳瓶,Biberon,Biberón
+pacifier,household,1,공갈 젖꼭지/쪽쪽이,Pacifier/baby pacifier/infant pacifier/baby dummy,安抚奶嘴/奶嘴,おしゃぶり,Tétine/Sucette,Chupete
+tissue_packet,household,1,휴대용 티슈/휴지/티슈,Tissue packet/pocket tissue pack/small pack of tissues,纸巾/面巾纸,ポケットティッシュ/ティッシュ,Paquet de mouchoirs,Paquete de pañuelos
+hand_sanitizer,household,1,손 소독제/손소독제/손 세정제,Hand sanitizer/hand sanitizer bottle/small sanitizer container/sanitizer dispenser,洗手液/免洗洗手液,手指消毒液/ハンドサニタイザー,Gel hydroalcoolique,Gel hidroalcohólico/Desinfectante de manos
+backpack,bag,1,백팩/배낭/책가방,Backpack/rucksack,双肩包/背包,リュック/リュックサック,Sac à dos,Mochila/Morral
+handbag,bag,1,핸드백,Handbag,手提包,ハンドバッグ,Sac à main,Bolso de mano
+long_wallet,wallet,1,장지갑,Long wallet,长款钱包,長財布,Portefeuille long,Cartera larga
+wireless_earbuds,audio,1,무선 이어폰,Wireless earbuds,无线耳机,ワイヤレスイヤホン,Écouteurs sans fil,Auriculares inalámbricos
+pouch,bag,1,파우치,Pouch,小包,ポーチ,Pochette,Estuche pequeño
+chair,facility,0,의자,Chair,椅子,椅子,Chaise,Silla
+black,color,0,검정/검은/검은색/검정색/까만,Black,黑色/黑,黒/黒い,Noir/Noire,Negro/Negra
+white,color,0,흰색/하얀/하얀색/흰,White,白色/白,白/白い,Blanc/Blanche,Blanco/Blanca
+gray,color,0,회색,Gray/grey,灰色,グレー/灰色,Gris/Grise,Gris
+brown,color,0,갈색/밤색,Brown,棕色/褐色,茶色/ブラウン,Marron/Brun,Marrón/Café
+red,color,0,빨강/빨간/빨간색,Red,红色/红,赤/赤い,Rouge,Rojo/Roja
+blue,color,0,파랑/파란/파란색,Blue,蓝色/蓝,青/青い,Bleu/Bleue,Azul
+green,color,0,초록/초록색/녹색,Green,绿色/绿,緑/グリーン,Vert/Verte,Verde
+yellow,color,0,노랑/노란/노란색,Yellow,黄色/黄,黄色/黄色い,Jaune,Amarillo/Amarilla
+pink,color,0,분홍/분홍색/핑크,Pink,粉色/粉红色,ピンク,Rose,Rosa

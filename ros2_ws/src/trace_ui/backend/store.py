@@ -41,7 +41,6 @@ class ReportStore:
         with closing(self.connect()) as database:
             if database.execute("SELECT 1 FROM sqlite_master WHERE name = 'reports'").fetchone() is None:
                 database.executescript((source / "schema.sql").read_text(encoding="utf-8"))
-                database.executescript((source / "seed.sql").read_text(encoding="utf-8"))
             with database:
                 # 검증용 연결 표다. 관제의 missions.state는 이 경로에서 쓰지 않는다.
                 database.execute("""
