@@ -4,6 +4,7 @@ from concurrent.futures import Future
 from pathlib import Path
 from types import SimpleNamespace
 
+from action_msgs.msg import GoalStatus
 import pytest
 from geometry_msgs.msg import Point
 
@@ -43,9 +44,10 @@ def test_empty_detection_zone_guides_to_safe_arrival(x, y, expected_zone):
         stop.set_result(SimpleNamespace(success=True))  # 두 로봇의 정지를 확인한다.
 
     pickup = Future()  # 안내 로봇이 데스크에 도착했다고 전달한다.
-    pickup.set_result(SimpleNamespace(result=ExecuteRoute.Result(
-        status=ExecuteRoute.Result.STATUS_COMPLETED,
-    )))
+    pickup.set_result(SimpleNamespace(
+        status=GoalStatus.STATUS_SUCCEEDED,  # 실제 액션 응답의 종료 상태를 포함한다.
+        result=ExecuteRoute.Result(status=ExecuteRoute.Result.STATUS_COMPLETED),
+    ))
     node._on_route_result(
         'robot2', 'current', ExecuteRoute.Goal.TASK_GUIDE_PICKUP,
         node._route_tokens['robot2'], pickup,

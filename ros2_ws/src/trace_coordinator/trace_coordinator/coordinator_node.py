@@ -21,6 +21,7 @@ import threading  # 다중 스레드 콜백 간 SSOT 상태를 안전하게 보�
 import time  # 로봇 위치·비전 상태 수신 시각(단조 시계)을 기록한다.
 import uuid  # 고유 미션 ID와 기본 신고 ID를 생성한다.
 
+from action_msgs.msg import GoalStatus  # 주행 액션 자체의 종료 상태다.
 from geometry_msgs.msg import Point, PoseStamped  # 거절 좌표와 로봇·목표 위치 메시지다.
 import rclpy  # ROS 2 Python 클라이언트 라이브러리다.
 from rclpy.action import ActionClient  # 주행 경로 실행 액션 클라이언트다.
@@ -954,6 +955,7 @@ class TraceCoordinatorNode(Node):
             # 현재 경로만 판정한다. 정지로 무효화한 이전 경로의 결과는 위에서 걸러진다.
             completed = (
                 result.status == ExecuteRoute.Result.STATUS_COMPLETED
+                and wrapped.status == GoalStatus.STATUS_SUCCEEDED  # 중단된 액션의 기본 Result 값도 0이다.
                 and not result.unverified_zones
             )
             if completed:
@@ -964,6 +966,12 @@ class TraceCoordinatorNode(Node):
                     ExecuteRoute.Result.STATUS_FAILED: '주행에 실패했습니다',
                     ExecuteRoute.Result.STATUS_CANCELED: '현재 경로가 취소됐습니다',
                 }.get(result.status, '확인하지 못한 경로가 있습니다')
+                if (
+                    result.status == ExecuteRoute.Result.STATUS_COMPLETED
+                    and wrapped.status != GoalStatus.STATUS_SUCCEEDED
+                ):
+                    # 결과 필드가 정상 완료여도 액션 자체가 실패했다면 그 사유를 표시한다.
+                    reason = f'주행 액션이 정상 종료되지 않았습니다 (액션 상태 {wrapped.status})'
                 if result.unverified_zones:
                     reason += ' (미확인 구역: ' + ', '.join(result.unverified_zones) + ')'
                 if result.message:

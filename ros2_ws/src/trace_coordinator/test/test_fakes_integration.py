@@ -21,12 +21,14 @@ import rclpy  # ROS 2 검증 클라이언트 노드를 만든다.
 from rclpy.context import Context  # 시험마다 독립 ROS 컨텍스트를 쓴다.
 from rclpy.executors import SingleThreadedExecutor  # 검증 클라이언트 콜백을 돌린다.
 from rclpy.node import Node  # 토픽 구독과 서비스 호출을 담당한다.
+from rclpy.parameter import Parameter  # 시험에서만 가짜 노드의 이동 시간을 설정한다.
 from rclpy.qos import (  # /mission/ui_state 구독 QoS를 계약과 맞춘다.
     DurabilityPolicy,
     HistoryPolicy,
     QoSProfile,
     ReliabilityPolicy,
 )
+from rcl_interfaces.srv import SetParameters  # 가짜 노드의 기존 파라미터를 설정한다.
 from trace_interfaces.msg import MissionUiState  # 관제가 발행하는 상태 메시지다.
 from trace_interfaces.srv import (  # 관제가 제공하는 UI 서비스 4종이다.
     ConfirmCandidate,
@@ -151,6 +153,13 @@ def test_central_system_launch_with_fakes(tmp_path):
             desc='관제 READY(IDLE) 진입',
         )
         assert ready.mission_result == MissionUiState.RESULT_NONE
+
+        # 구역 A의 두 지점은 기본 2초씩이면 5초 후보가 오기 전에 끝난다.
+        # 후보를 수락하거나 거절하는 시험에서는 로봇 1의 경로를 8초로 늘린다.
+        nav_params = probe.node.create_client(SetParameters, '/robot1/fake_navigation_node/set_parameters')
+        travel = Parameter('travel_sec', value=4.0).to_parameter_msg()
+        response = probe.call(nav_params, SetParameters.Request(parameters=[travel]))
+        assert response.results[0].successful, response.results[0].reason
 
         # -------------------------------------------------------------
         # 시나리오 1: 신고 -> 후보 발견 -> 수락 -> 픽업 -> 출발 -> 안내 완료(result=1) -> FINISH

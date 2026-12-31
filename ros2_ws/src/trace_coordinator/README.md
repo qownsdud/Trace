@@ -38,8 +38,8 @@
 | 중단, 종료 | `COO-F06` | 일부 | `CMD_ABORT` 직후 `CMD_FINISH`를 접수할 수 있으며, 진행 중인 정지 요청을 공유. 중단 시 이미 실패한 정지 응답이 있으면 두 로봇에 STOP을 다시 보내고, 먼저 접수된 종료 요청과 이전 경로의 수락 문제는 유지. 두 로봇의 정지 확인 뒤에만 `IDLE` 전환. 정지 실패 후 같은 미션으로 `CMD_FINISH` 재요청 가능. `CMD_RESUME`과 틀린 미션·후보 ID는 거부 |
 | 정기 순찰 | `COO-F02` | **없음** | 스케줄러와 `TASK_PATROL` 명령이 없음 |
 | 과거 기록 조회와 현장 확인 | `COO-F09` | **없음** | 신고를 받으면 바로 탐색 |
-| 못 찾았을 때 | `COO-F10` | 일부 | 배정된 모든 로봇이 `STATUS_COMPLETED`를 반환하고 미확인 구역이 없으면 `RESULT_NOT_FOUND`를 발행하고 미해결 DB에 `NOT_FOUND`로 저장. 후보 확인 중에는 완료 여부만 기록하고, 거절 후 남은 경로가 없을 때 판정. `CMD_FINISH`로 종료 |
-| 길 막힘, 주행 실패 | `COO-F07` | 일부 | 탐색·픽업·에스코트 중 `STATUS_BLOCKED`, `STATUS_FAILED`, Goal 거절 또는 액션 서버 미준비 시 `RESULT_ABORTED`와 사유를 발행. 두 로봇에 `CMD_STOP` 및 비전 `MODE_IDLE` 요청 후 `CMD_FINISH`로 종료 |
+| 못 찾았을 때 | `COO-F10` | 일부 | 배정된 모든 로봇의 액션이 `STATUS_SUCCEEDED`로 끝나고 각 결과가 `STATUS_COMPLETED`이며 미확인 구역이 없으면 `RESULT_NOT_FOUND`를 발행하고 미해결 DB에 `NOT_FOUND`로 저장. 후보 확인 중에는 완료 여부만 기록하고, 거절 후 남은 경로가 없을 때 판정. `CMD_FINISH`로 종료 |
+| 길 막힘, 주행 실패 | `COO-F07` | 일부 | 탐색·픽업·에스코트 중 `STATUS_BLOCKED`, `STATUS_FAILED`, Goal 거절, 액션 서버 미준비 또는 액션 자체의 실패 시 `RESULT_ABORTED`와 사유를 발행. 두 로봇에 `CMD_STOP` 및 비전 `MODE_IDLE` 요청 후 `CMD_FINISH`로 종료 |
 | 신호 끊김 정지와 재개 | `COO-F08` | **없음** | 접수한 미션 진행 중에 위치나 비전이 끊겨도 자동으로 멈추지 않음 |
 | 끝난 뒤 복귀 | - | **없음** | 안내나 중단 뒤 로봇은 그 자리에 섬 |
 | 사용자 지정 좌표 보정 | `NAV-F05` | **없음** | `/navigation/validate_path`를 부르지 않음 |
@@ -105,9 +105,9 @@ pytest ros2_ws/src/trace_coordinator/test -v
 
 `test_detection_zone.py`는 ROS 실행기와 통신 없이 구역 A·B·C의 빈 ID 탐지가 해당 구역의 `safe_arrival_pose`로 이어지고 순찰 DB 저장 요청에 같은 구역이 쓰이는지 확인합니다. 탐색 피드백 대체와 판정 실패 시 안내 차단도 시험합니다.
 
-`test_route_terminal.py`는 ROS 실행기와 통신 없이 경로 실패와 Goal 거절·서버 미준비, 배정 경로의 정상 완료, 후보 확인 중 완료와 거절 뒤 미발견, 양쪽 정지와 종료를 확인합니다.
+`test_route_terminal.py`는 ROS 실행기와 통신 없이 경로 실패와 Goal 거절·서버 미준비, 배정 경로의 정상 완료, 후보 확인 중 완료와 거절 뒤 미발견, 양쪽 정지와 종료를 확인합니다. 중단된 액션이 기본 결과값을 반환해도 미발견으로 저장하지 않는지 시험합니다.
 
-`test_fakes_integration.py`는 가짜 노드로 안내 완료, 거절 후 중단, 도착 후 물건 없음의 세 흐름을 확인합니다. 이 변경의 ROS 통합 시험은 외부 스크립트에서 실행합니다.
+`test_fakes_integration.py`는 가짜 노드로 안내 완료, 거절 후 중단, 도착 후 물건 없음의 세 흐름을 확인합니다. 구역 A의 기본 가짜 주행 시간은 두 지점에 각 2초로, 가짜 비전의 5초 탐지보다 짧습니다. 후보 확인 흐름에서는 로봇 1의 지점당 시간을 시험에서만 4초로 설정합니다. 이 변경의 ROS 통합 시험은 외부 스크립트에서 실행합니다.
 
 - **규약 문서:**
   - [03_high_level_design.md](../../../docs/03_high_level_design.md)

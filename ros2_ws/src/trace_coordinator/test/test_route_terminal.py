@@ -4,6 +4,7 @@ from concurrent.futures import Future
 from types import SimpleNamespace
 from unittest.mock import Mock
 
+from action_msgs.msg import GoalStatus
 from geometry_msgs.msg import Point, PoseStamped
 import pytest
 
@@ -15,12 +16,12 @@ from trace_storage import PatrolStore
 
 
 # 기능: 현재 미션의 경로 결과를 주입한다. 출력은 없으며 관제 상태를 직접 바꾼다.
-def deliver_result(node, robot, task, status):
+def deliver_result(node, robot, task, status, *, goal_status=GoalStatus.STATUS_SUCCEEDED):
     token = object()  # 각 결과에 현재 경로 식별자를 붙인다.
     node._route_tokens[robot] = token
     result = ExecuteRoute.Result(status=status)
     future = Future()
-    future.set_result(SimpleNamespace(result=result))
+    future.set_result(SimpleNamespace(status=goal_status, result=result))
     node._on_route_result(robot, node.mission_id, task, token, future)
 
 
@@ -107,3 +108,17 @@ def test_not_found_waits_for_all_assigned_routes_and_candidate(robots, pending, 
     row, = PatrolStore(db_path, read_only=True).find_unresolved()
     assert row['mission_id'] == mission_id
     assert row['reason'] == 'NOT_FOUND'
+
+
+# 기능: 액션 서버가 중단되면서 기본 Result(상태 0)를 반환해도 미발견으로 저장하지 않는다.
+def test_aborted_action_with_default_result_is_not_not_found():
+    node = CoordinatorHarness('SEARCHING')
+    node.robot_assigned_zones = {'robot1': ['zone_a'], 'robot2': []}
+    stops = node.prepare_stops()
+    deliver_result(
+        node, 'robot1', ExecuteRoute.Goal.TASK_SEARCH,
+        ExecuteRoute.Result.STATUS_COMPLETED, goal_status=GoalStatus.STATUS_ABORTED,
+    )
+    node.store.add_unresolved.assert_not_called()
+    assert 'robot1' in node.status_message
+    assert_can_finish(node, stops, MissionUiState.RESULT_ABORTED)
