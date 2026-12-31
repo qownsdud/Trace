@@ -1,0 +1,133 @@
+bag:
+- a bag
+- a backpack
+- a carrying bag
+shopping_bag:
+- a shopping bag
+- a paper shopping bag
+- a reusable shopping tote
+suitcase:
+- a suitcase
+- a rolling suitcase
+- wheeled luggage
+travel_pouch:
+- a travel pouch
+- a small organizer pouch
+- a zippered travel pouch
+wallet:
+- a wallet
+- a small folding wallet
+- a pocket wallet
+passport:
+- a passport
+- a travel passport
+- a passport booklet
+passport_holder:
+- a passport holder
+- a passport cover
+- a passport sleeve
+boarding_pass:
+- a boarding pass
+- an airline boarding ticket
+- a flight boarding card
+travel_document_folder:
+- a travel document folder
+- a document organizer
+- a travel document pouch
+document:
+- a paper document
+- printed sheets of paper
+- a stack of documents
+id_card:
+- an identification card
+- a personal ID card
+credit_card:
+- a credit card
+- a bank card
+phone:
+- a smartphone
+- a mobile phone
+- a cellular phone
+laptop:
+- a laptop computer
+- a notebook computer
+- a portable computer
+desktop_computer:
+- a desktop computer
+- a computer tower
+tablet:
+- a tablet computer
+- a touchscreen tablet
+- a portable tablet
+headphones:
+- a pair of headphones
+- overhead headphones
+- wireless headphones
+earbuds:
+- wireless earbuds
+- a pair of earphones
+- small in-ear headphones
+earbuds_case:
+- an earbud charging case
+- a wireless earphone case
+- a small earbud case
+charger:
+- a power adapter
+- a wall charger
+- a phone charger
+power_bank:
+- a power bank
+- a portable battery pack
+- an external battery
+usb_flash_drive:
+- a USB flash drive
+- a memory stick
+- a USB thumb drive
+camera:
+- a digital camera
+- a photographic camera
+- a compact camera
+smartwatch:
+- a smartwatch
+- a digital smart watch
+- a wearable smart watch
+keys:
+- a set of keys
+- metal keys
+- a key ring with keys
+glasses:
+- a pair of eyeglasses
+- prescription glasses
+- optical glasses
+sunglasses:
+- a pair of sunglasses
+- dark glasses
+- tinted sunglasses
+watch:
+- a wristwatch
+- an analog watch
+- a conventional wrist watch
+jacket:
+- a jacket
+- a lightweight jacket
+- an outerwear jacket
+coat:
+- a coat
+- a long coat
+- a winter coat
+cardigan:
+- a cardigan
+- a knitted cardigan
+- a buttoned sweater
+hoodie:
+- a hoodie
+- a hooded sweatshirt
+- a hooded garment
+sweater:
+- a sweater
+- a knitted pullover
+- a knitted jumper
+scarf:
+- a scarf
+- a neck scarf
+- a folded scarf
