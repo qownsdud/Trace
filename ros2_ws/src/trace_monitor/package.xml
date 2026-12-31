@@ -1,0 +1,25 @@
+<?xml version="1.0"?>
+<?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
+<package format="3">
+  <!-- 상태·장애 감시 노드 패키지 이름 -->
+  <name>trace_monitor</name>
+  <version>0.1.0</version>
+  <description>TRACE 로봇 위치·비전 생존·통신 타임아웃 및 공분산 이상을 감시하는 건전성 모니터 패키지</description>
+  <maintainer email="trace@example.com">TRACE Team</maintainer>
+  <license>Apache-2.0</license>
+
+  <!-- ROS 2 Python 노드 실행 의존성 -->
+  <exec_depend>rclpy</exec_depend>
+  <exec_depend>builtin_interfaces</exec_depend>
+  <exec_depend>std_msgs</exec_depend>
+  <!-- 공통 메시지(RobotPose, PerceptionStatus, SystemHealth) -->
+  <exec_depend>trace_interfaces</exec_depend>
+
+  <!-- 자동 단위·통합 시험 도구 -->
+  <test_depend>python3-pytest</test_depend>
+
+  <export>
+    <!-- colcon이 Python 패키지로 빌드하도록 지정 -->
+    <build_type>ament_python</build_type>
+  </export>
+</package>
