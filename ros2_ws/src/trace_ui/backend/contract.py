@@ -11,6 +11,8 @@ import yaml
 # ROS 이름과 제어 번호는 trace_interfaces의 정의와 일치시킨다.
 MISSION_TOPIC = "/mission/ui_state"
 HEALTH_TOPIC = "/system/health_status"
+# AMR에 보내는 탐색 순서. std_msgs/String에 {"zone_a": 1, ...}를 담는다. 이름은 AMR 파트와 확정하기 전의 임시값이다.
+ORDER_TOPIC = "/ui/zone_order"
 SERVICES = {
     "submit": "/ui/submit_request",
     "decision": "/ui/confirm_candidate",
@@ -58,13 +60,9 @@ def pose_stamped(pose):
 
 
 # 지도와 구역은 bringup의 설정 파일에서 읽고, 아직 거기에 없는 구역 범위를 붙인다.
-# provisional이 True이면 측정하지 않은 임시 구역도 넣는다. Mock에서만 쓴다.
-def load_zones(provisional=False):
+def load_zones():
     settings = yaml.safe_load((BRINGUP / "config/zones.yaml").read_text(encoding="utf-8"))
     extra = yaml.safe_load(AREAS.read_text(encoding="utf-8"))
-    known = {zone["zone_id"] for zone in settings["zones"]}
-    if provisional:
-        settings["zones"] += [zone for zone in extra["provisional_zones"] if zone["zone_id"] not in known]
     for zone in settings["zones"]:
         zone.setdefault("area", extra["areas"].get(zone["zone_id"], []))
     return settings

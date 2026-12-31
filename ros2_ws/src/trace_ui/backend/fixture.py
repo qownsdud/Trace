@@ -76,8 +76,8 @@ def record_patrol(store, snapshots):
 # 두 로봇, 두 번째 후보, 출발 확인, 장애 복구, 길 막힘, 현장 물품 미확인을 재현한다.
 class CoordinatorFixture:
     # store를 주면 Coordinator 대신 관측 물품과 미해결 요청을 기록한다.
-    # simulate_blocked는 길 막힘을 재현할 미션 수, provisional은 zones.yaml에 없는 임시 구역도 쓸지 정한다.
-    def __init__(self, simulate_fault=False, store=None, simulate_blocked=0, provisional=False, simulate_guard=False,
+    # simulate_blocked는 길 막힘을 재현할 미션 수다.
+    def __init__(self, simulate_fault=False, store=None, simulate_blocked=0, simulate_guard=False,
                  planner=None):
         self.simulate_fault = simulate_fault
         self.simulate_blocked = simulate_blocked
@@ -87,7 +87,7 @@ class CoordinatorFixture:
         self.blocked_mission = None
         self.retries = 0
         self.store = store
-        settings = load_zones(provisional)
+        settings = load_zones()
         self.zones = settings["zones"]
         self.docks = [dock["pose"] for dock in settings["dock_approach_poses"]]
         self.wait_pose = settings["user_wait_zones"][0]["pose"]
@@ -456,7 +456,7 @@ class CoordinatorFixture:
 class MockBridge:
     def __init__(self, mission_sink, health_sink, simulate_fault, store=None, simulate_blocked=0,
                  simulate_guard=False, robot_sink=None, planner=None):
-        self.fixture = CoordinatorFixture(simulate_fault, store, simulate_blocked, True, simulate_guard, planner)
+        self.fixture = CoordinatorFixture(simulate_fault, store, simulate_blocked, simulate_guard, planner)
         self.robot_sink = robot_sink
         self.mission_sink = mission_sink
         self.health_sink = health_sink
@@ -468,6 +468,10 @@ class MockBridge:
         self.task = asyncio.create_task(self.run())
 
     # 서비스 응답과 최신 상태를 독립적으로 전달한다.
+    # 실제 모드에서 AMR로 발행하는 탐색 순서를 기억만 한다.
+    def send_order(self, order):
+        self.order = order
+
     async def call(self, service, request):
         result = getattr(self.fixture, service)(request)
         self.publish()

@@ -116,7 +116,7 @@ async def verify(base, folder):
                     print("PASS 직원 계정·코드로 관리자 화면 접근 거절")
                 await expect(page.locator("#connection")).to_have_text("실시간 연결")
                 # 로봇 위치는 관리자에게만 보여 준다.
-                await expect(page.locator(".zone-name")).to_have_count(4)
+                await expect(page.locator(".zone-name")).to_have_count(3)
                 await expect(page.locator(".marker.bot")).to_have_count(2 if path == "/admin" else 0)
             # 직원 화면에는 로봇 상태와 제어가, 관리자 화면에는 신고와 연락처가 없어야 한다.
             for name in ("#robots", "#controls", "#route", "#reason"):
@@ -167,6 +167,11 @@ async def verify(base, folder):
             await user.get_by_label("탐색 구역 C").uncheck()
             await expect(user.locator(".marker.point")).to_have_count(1)
             await user.get_by_role("button", name="선택 지우기").click()
+            # 가운데 광장(-1.4, 1.1)은 고를 수 없고 구역 D도 없다.
+            await expect(user.locator("#zones input")).to_have_count(3)
+            await press(0.51, 0.69)
+            await expect(user.locator(".marker.point")).to_have_count(0)
+            await expect(user.locator("#zones input:checked")).to_have_count(0)
             # A를 누른 뒤 B를 체크하면 A → B 순서가 된다.
             await user.locator("#map img").click()
             await user.get_by_label("탐색 구역 B").check()
@@ -177,16 +182,17 @@ async def verify(base, folder):
             await report(user, "흰 키링")
             await expect(admin.locator("#stage")).to_have_text("FC-09", timeout=WAIT)
             await expect(admin.locator("#robots")).to_contain_text("ERR_COMM_LOST")
-            await expect(admin.locator("#route")).to_have_text("(A, B, D, C)")
+            await expect(admin.locator("#route")).to_have_text("(A, B, C)")
             await expect(admin.locator("#route-info")).to_contain_text("고객 방문 순서 A → B")
-            await expect(admin.locator(".marker.stop")).to_have_text(["1", "2", "3", "4"])
-            await expect(admin.locator(".marker.stop.added")).to_have_count(2)
+            await expect(admin.locator(".marker.stop")).to_have_text(["1", "2", "3"])
+            await expect(admin.locator(".marker.stop.added")).to_have_count(1)
             await expect(admin.locator("polyline.route")).to_have_count(1)
+            await expect(admin.locator("#route-order")).to_contain_text('{"zone_a":1,"zone_b":2,"zone_c":3}')
             await expect(staff.locator("#stage")).to_have_text("로봇 점검 중")
             await admin.reload()
             await expect(admin.locator("dialog.login")).to_be_visible()
             await sign_in(admin)
-            await expect(admin.locator("#route")).to_have_text("(A, B, D, C)")
+            await expect(admin.locator("#route")).to_have_text("(A, B, C)")
             print("PASS 관리자 지도에 탐색 순서 표시, 새로고침 후 유지")
             await shot(admin, "2_admin_fault")
             await admin.get_by_role("button", name="재개").click()

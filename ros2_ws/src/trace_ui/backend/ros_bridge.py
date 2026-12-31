@@ -1,6 +1,7 @@
 """Jazzy 서비스 및 토픽을 웹 이벤트 루프에 연결한다."""
 
 import asyncio
+import json
 from threading import Thread
 from time import monotonic
 
@@ -15,10 +16,11 @@ from rclpy.qos import (DurabilityPolicy, QoSProfile, ReliabilityPolicy, qos_prof
 from rosidl_runtime_py.convert import message_to_ordereddict
 from rosidl_runtime_py.set_message import set_message_fields
 from sensor_msgs.msg import CompressedImage
+from std_msgs.msg import String
 from trace_interfaces.action import ExecuteRoute
 from trace_interfaces.msg import MissionUiState, PerceptionStatus, RobotPose, SystemHealth
 
-from .contract import HEALTH_TOPIC, MISSION_TOPIC, ROBOT_TOPICS, SERVICES, camera_topic, ros_services
+from .contract import HEALTH_TOPIC, MISSION_TOPIC, ORDER_TOPIC, ROBOT_TOPICS, SERVICES, camera_topic, ros_services
 from .robots import ROBOTS, number, shorten, yaw_of
 
 # 화면이 이 시간(초) 동안 카메라를 요청하지 않으면 구독을 끊는다.
@@ -96,6 +98,8 @@ class ROSBridge:
         self.node.create_subscription(SystemHealth, HEALTH_TOPIC, self.on_health, state_qos())
         for robot in ROBOTS:
             self.watch(robot)
+        # 지난 미션의 순서를 나중에 켜진 노드가 받지 않도록 저장하지 않고(VOLATILE) 보낸다.
+        self.order_publisher = self.node.create_publisher(String, ORDER_TOPIC, 10)
         self.camera_topic = camera_topic()
         # 구독을 만들고 지우는 일은 ROS 스레드에서만 한다.
         self.node.create_timer(0.5, self.update_cameras)
@@ -161,6 +165,10 @@ class ROSBridge:
 
     def on_health(self, message):
         self.loop.call_soon_threadsafe(self.health_sink, message_to_ordereddict(message))
+
+    # 관제가 신고를 받은 뒤 구역별 탐색 순서를 딕셔너리(JSON 글자)로 한 번 보낸다.
+    def send_order(self, order):
+        self.order_publisher.publish(String(data=json.dumps(order)))
 
     # 서비스 연결과 응답 대기 시간을 제한하며 웹 루프를 막지 않는다.
     async def call(self, service, values):

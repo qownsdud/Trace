@@ -13,7 +13,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from backend.contract import BRINGUP, load_zones  # noqa: E402
 from backend.route import RoutePlanner, visited_zones, zone_at  # noqa: E402
 
-ZONES = load_zones(provisional=True)["zones"]
+ZONES = load_zones()["zones"]
 
 
 @pytest.fixture(scope="module")
@@ -29,11 +29,12 @@ def test_waypoints_are_inside_their_zone():
     assert zone_at(ZONES, 9, 9) is None
 
 
-# 로봇이 갈 수 있는 모든 칸은 정확히 한 구역에 속해야 한다.
-def test_open_cells_belong_to_one_zone(planner):
+# 구역 범위는 서로 겹치지 않아야 한다. 가운데 광장은 어느 구역도 아니다.
+def test_zones_do_not_overlap(planner):
     for cell in planner.free:
         point = planner.point(cell)
-        assert sum(zone_at([zone], point["x"], point["y"]) is not None for zone in ZONES) == 1, point
+        assert sum(zone_at([zone], point["x"], point["y"]) is not None for zone in ZONES) <= 1, point
+    assert zone_at(ZONES, -1.4, 1.1) is None
 
 
 def test_points_are_merged_in_visit_order():
@@ -43,7 +44,7 @@ def test_points_are_merged_in_visit_order():
 
 
 @pytest.mark.parametrize("visited", [["zone_a"], ["zone_b", "zone_a"], ["zone_c", "zone_a", "zone_b"],
-                                     ["zone_d", "zone_c", "zone_b", "zone_a"]])
+                                     ["zone_c", "zone_b"]])
 def test_shortest_order_keeps_visits_first(planner, visited):
     route = planner.plan(visited)
     order = route["sequence"]
@@ -65,6 +66,9 @@ def test_path_avoids_walls(planner):
             assert (x + (last_x - x) * step // max(steps, 1), y + (last_y - y) * step // max(steps, 1)) in planner.free
 
 
-# 임시 구역은 실제 ROS 모드에 넣지 않는다.
-def test_provisional_zone_is_mock_only():
-    assert "zone_d" not in {zone["zone_id"] for zone in load_zones()["zones"]}
+# AMR에는 A, B, C의 순서만 딕셔너리로 보낸다.
+def test_order_is_a_dictionary_of_three_zones(planner):
+    assert planner.zones == ["zone_a", "zone_b", "zone_c"]
+    route = planner.plan(["zone_b"])
+    assert route["order"] == {name: index for index, name in enumerate(route["sequence"], 1)}
+    assert route["order"]["zone_b"] == 1 and sorted(route["order"].values()) == [1, 2, 3]

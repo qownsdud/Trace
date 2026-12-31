@@ -173,7 +173,7 @@ def test_not_found_request_is_kept(client):
     # 미션이 끝난 뒤에도 요청이 남아 있어야 한다.
     item, = client.get("/api/unresolved").json()
     assert item["mission_id"] == mission_id and item["reason"] == "NOT_FOUND"
-    assert (item["item_type"], item["color"], item["selected_zones"]) == ("가방", "검정", ["zone_a", "zone_b", "zone_d", "zone_c"])
+    assert (item["item_type"], item["color"], item["selected_zones"]) == ("가방", "검정", ["zone_a", "zone_b", "zone_c"])
 
 
 def test_abort_is_kept_and_invalid_control_is_refused(client):
@@ -463,9 +463,10 @@ def test_route_order_reaches_coordinator(client):
     mission_id = submit(client, selected_zones=["zone_b"], selected_points=[{"x": -2.147, "y": -1.169}])
     request = app.state.bridge.fixture.request
     assert request["selected_zones"][:2] == ["zone_b", "zone_c"]
-    assert sorted(request["selected_zones"]) == ["zone_a", "zone_b", "zone_c", "zone_d"]
+    assert sorted(request["selected_zones"]) == ["zone_a", "zone_b", "zone_c"]
     route = app.state.status.payload("admin")["route"]
     assert route["mission_id"] == mission_id and route["sequence"] == request["selected_zones"]
+    assert app.state.bridge.order == route["order"] == {"zone_b": 1, "zone_c": 2, "zone_a": 3}
     assert route["visited"] == ["zone_b", "zone_c"]
     # Gateway를 다시 켰을 때 읽을 값도 같다.
     assert app.state.reports.last_route() == route
@@ -479,13 +480,16 @@ def test_route_order_reaches_coordinator(client):
 
 # DB에 없는 물건은 순서상 첫 구역부터 찾는다.
 def test_mock_follows_route_order(client):
-    mission_id = submit(client, item_type="텀블러", selected_zones=["zone_d", "zone_c"])
+    mission_id = submit(client, item_type="텀블러", selected_zones=["zone_c", "zone_b"])
     first = answer(client, mission_id, False)
     second = answer(client, mission_id, True, first["candidate_id"])
-    assert [first["zone_id"], second["zone_id"]] == ["zone_d", "zone_c"]
+    assert [first["zone_id"], second["zone_id"]] == ["zone_c", "zone_b"]
 
 
+# 가운데 광장과 없어진 구역 D도 받지 않는다.
 def test_point_outside_zones_is_refused(client):
+    assert client.post("/api/missions", json={**BODY, "selected_points": [{"x": -1.4, "y": 1.1}]}).status_code == 422
+    assert client.post("/api/missions", json={**BODY, "selected_zones": ["zone_d"]}).status_code == 422
     assert client.post("/api/missions", json={**BODY, "selected_points": [{"x": 9, "y": 9}]}).status_code == 422
 
 

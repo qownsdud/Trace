@@ -217,7 +217,7 @@ async def lifespan(app):
     # 관측·미해결 DB는 관제가 쓰고 Gateway는 읽기만 한다.
     patrol_path = Path(os.environ.get("TRACE_PATROL_DB", str(data_dir / "patrol.sqlite3")))
     app.state.patrol = PatrolStore(patrol_path, read_only=True)
-    app.state.zones = load_zones(provisional=mode == "mock")
+    app.state.zones = load_zones()
     app.state.robots = Robots(app.state.zones["zones"])
     app.state.status = Snapshots(data_dir / "snapshots", mode, app.state.robots)
     app.state.status.route = app.state.reports.last_route()
@@ -438,7 +438,7 @@ async def submit(request: MissionRequest):
     zones = app.state.zones["zones"]
     points = [(point.x, point.y) for point in request.selected_points]
     if any(zone_at(zones, *point) is None for point in points):
-        raise HTTPException(422, "탐색 구역 밖의 지점이 있습니다. 지도 안쪽을 다시 눌러 주세요.")
+        raise HTTPException(422, "탐색 구역 밖의 지점이 있습니다. 색칠된 구역 안을 눌러 주세요.")
     visited = visited_zones(zones, request.selected_zones, points)
     route = app.state.planner.plan(visited)
     places = [zone_names[name] for name in visited]
@@ -459,6 +459,7 @@ async def submit(request: MissionRequest):
         route["mission_id"] = result["mission_id"]
         app.state.reports.save_route(route)
         app.state.status.route = route
+        app.state.bridge.send_order(route["order"])
         app.state.status.notify()
     return {**report, **result}
 

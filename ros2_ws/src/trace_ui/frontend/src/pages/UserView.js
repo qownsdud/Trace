@@ -281,7 +281,7 @@ async function start() {
     // 요청을 낸 뒤에는 지점을 바꿀 수 없다. 100은 Gateway의 입력 제한이다.
     if (viewing() || points.length >= 100) return;
     const zone = zoneAt(point);
-    if (!zone) return reply("탐색 구역 밖입니다. 지도 안쪽을 눌러 주세요.", true);
+    if (!zone) return reply("탐색 구역 밖입니다. 색칠된 구역 안을 눌러 주세요.", true);
     reply("");
     points.push({...point, zone: zone.zone_id});
     if (!visits.includes(zone.zone_id)) visits.push(zone.zone_id);

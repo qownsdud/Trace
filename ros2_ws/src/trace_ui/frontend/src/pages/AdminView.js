@@ -40,6 +40,7 @@ function renderRoute(route) {
   byId("route-info").textContent = !route ? "" : `고객 방문 순서 ${names(route.visited).join(" → ")}`
     + (added.length ? ` · 이어서 찾을 구역 ${added.join(" → ")} (${route.compared}가지 순서 비교)` : "")
     + ` · 예상 이동거리 ${route.distance_m.toFixed(1)} m`;
+  byId("route-order").textContent = route?.order ? `AMR로 보낸 값 ${JSON.stringify(route.order)}` : "";
   setRoute(route);
 }
 
@@ -73,7 +74,7 @@ function robotCard(number, frame) {
   row("임무", ROLES[frame.mission?.[`robot${number}_role`]] || "정보 없음");
   row("주행", !nav ? "정보 없음" : !nav.active ? "정지 (주행 명령 없음)" : !nav.total ? "주행 중"
     : `${zone(nav.zone_id) || "지정 위치"}(으)로 이동 · 지점 ${nav.index + 1}/${nav.total} · 완료 ${Math.round(100 * (nav.progress ?? 0))}%`);
-  row("현재 구역", pose ? zone(pose.zone_id) || "등록된 구역 밖" : lost ? `${Math.round(robot.last_seen_sec)}초 전부터 위치 없음` : "정보 없음", !pose && lost);
+  row("현재 구역", pose ? zone(pose.zone_id) || "광장 (탐색 구역 밖)" : lost ? `${Math.round(robot.last_seen_sec)}초 전부터 위치 없음` : "정보 없음", !pose && lost);
   // 로봇이 직접 보낸 위치가 없으면 관제가 보낸 위치라도 보여 준다.
   const known = frame.mission?.[`robot${number}_pose`];
   const relayed = known?.header.frame_id ? known.pose.position : null;

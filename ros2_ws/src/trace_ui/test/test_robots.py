@@ -25,7 +25,7 @@ def clock(monkeypatch):
 
 @pytest.fixture
 def cache(clock):
-    return robots.Robots(load_zones(provisional=True)["zones"])
+    return robots.Robots(load_zones()["zones"])
 
 
 def test_nothing_received_is_not_normal(cache):
