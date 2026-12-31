@@ -1,6 +1,6 @@
 ﻿class_key,category,is_lost_item,ko,en,zh,ja,fr,es
 bag,bag,1,가방,Bag/carrying bag,包/包包,かばん/バッグ/鞄,Sac,Bolsa/Bolso
-wallet,wallet,1,지갑,Wallet/small folding wallet/pocket wallet,钱包/錢包,財布/さいふ,Portefeuille,Cartera/Billetera
+wallet,wallet,1,지갑/반지갑,Wallet/small folding wallet/pocket wallet,钱包/錢包,財布/さいふ,Portefeuille,Cartera/Billetera
 laptop,computer,1,노트북/노트북 컴퓨터,Laptop/laptop computer/notebook computer/portable computer,笔记本电脑/手提电脑,ノートパソコン/ノートPC,Ordinateur portable,Ordenador portátil/Portátil
 tumbler,tumbler,1,텀블러/보온병,Tumbler/thermos/insulated travel tumbler/travel mug/reusable drink cup,保温杯/随行杯,タンブラー/水筒,Gobelet isotherme/Thermos,Vaso térmico/Termo
 suitcase,travel,1,캐리어/여행가방/여행 가방/트렁크,Suitcase/rolling suitcase/wheeled luggage,行李箱/拉杆箱,スーツケース/キャリーケース,Valise,Maleta

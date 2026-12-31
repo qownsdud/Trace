@@ -1,5 +1,5 @@
 // 로봇 관리자(유지보수) 화면. 제어 명령의 최종 판단은 관제가 하고 화면은 결과를 표시한다.
-import {api, byId, cameraFrame, connectStatus, createMap, fill, knownArea, make, reply, robotMarkers, ROLES, SEVERITIES, setToken, shortName, shortTime,
+import {api, byId, cameraFrame, connectStatus, createMap, fill, make, reply, robotMarkers, ROLES, SEVERITIES, setToken, shortName, shortTime,
   showConnection, thumbnail} from "/static/api/gateway.js";
 import {login} from "/static/api/login.js";
 
@@ -265,7 +265,7 @@ async function start() {
     zoneNames.set(zone.zone_id, zone.name);
     byId("zone").add(new Option(zone.name, zone.zone_id));
   }
-  ({setMarkers, setRoute, setPlans} = createMap(byId("map"), info, settings.zones, null, await knownArea(info)));
+  ({setMarkers, setRoute, setPlans} = createMap(byId("map"), info, settings.zones, null, true));
   connectStatus(render, (open) => {
     connected = open;
     // 다시 연결되면 끊긴 동안 바뀐 목록도 새로 읽는다.

@@ -10,6 +10,7 @@ import sys
 import time
 
 from fastapi.testclient import TestClient
+from PIL import Image
 import pytest
 
 # pytest를 어느 폴더에서 실행해도 backend를 찾게 한다.
@@ -855,3 +856,51 @@ def test_code_command(client, monkeypatch, capsys):
     for code, role in (("short", "staff"), ("has space", "staff"), ("forgot-1", "admin")):
         with pytest.raises(SystemExit):
             run(code, role)
+
+
+KEPT = {"found_place": "2번 출구", "found_at": "2026-01-01T00:00:00+00:00", "staff_team": "안내팀", "pickup_place": "1층 유실물관리소"}
+
+
+# 직원이 등록한 물품을 어느 언어의 신고와도 비슷한 말로 비교한다.
+@pytest.mark.parametrize("description, locale, item, color, same", [
+    ("검정색 백팩", "zh", "背包", "黑色", True),
+    ("검정색 백팩", "zh", "黑色双肩包", "", True),
+    ("검정색 백팩", "ko", "가방", "", True),
+    ("검정색 백팩", "es", "mochila", "rojo", False),
+    ("검정색 백팩", "en", "umbrella", "black", False),
+    ("백팩입니다", "en", "backpack", "black", True),
+    ("갈색 반지갑", "ko", "반지", "", False),
+    ("파란 드론", "ko", "드론", "", True),
+])
+def test_report_is_compared_with_kept_items(client, description, locale, item, color, same):
+    assert client.post("/api/items", json={**KEPT, "description": description}).status_code == 200
+    client.post("/api/missions", json={**BODY, "item_type": item, "color": color, "features": "", "locale": locale})
+    similar = client.get("/api/reports").json()[0]["similar"]
+    assert [row["description"] for row in similar] == ([description] if same else [])
+
+
+# 관제가 응답하지 않아도 신고를 저장하고 직원 화면에 바로 알린다.
+def test_report_without_coordinator_reaches_staff(client, monkeypatch):
+    async def call(name, values):
+        raise TimeoutError
+    monkeypatch.setattr(app.state.bridge, "call", call)
+    before = app.state.status.changes
+    assert client.post("/api/missions", json=BODY).status_code == 504
+    assert app.state.status.payload("staff")["changes"] == before + 1
+    assert len(client.get("/api/reports").json()) == 1
+
+
+# 다듬은 지도도 원본과 같은 좌표를 써야 한다. 구역 입구는 바닥, 원본의 벽은 벽 색이어야 한다.
+def test_map_picture_keeps_coordinates(client):
+    info = client.get("/api/map").json()
+    picture = Image.open(io.BytesIO(client.get(info["image_url"]).content)).convert("L")
+    scale = picture.width / info["width"]
+    assert picture.height == info["height"] * scale
+
+    def shade(x, y):
+        column, row = (x - info["origin"][0]) / info["resolution"], info["height"] - (y - info["origin"][1]) / info["resolution"]
+        return picture.getpixel((int(column * scale), int(row * scale)))
+    for zone in client.get("/api/zones").json()["zones"]:
+        assert all(shade(point["x"], point["y"]) > 215 for point in zone["search_waypoints"])
+    # 원본 map.pgm에서 A와 B 사이 벽의 가운데(열 39, 행 90)이다.
+    assert shade(-3.243 + 39.5 * 0.05, -2.387 + (222 - 90.5) * 0.05) < 110

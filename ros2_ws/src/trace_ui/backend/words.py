@@ -150,6 +150,24 @@ class Words:
         found = self.find(text, language) + (self.inside(text) if language == "ko" else [])
         return list(dict.fromkeys(key for key in found if key in self.colors))
 
+    # 글에 나오는 물품과 색상을 (영문 클래스명 집합, 영문 색상 집합)으로 돌려준다.
+    def described(self, text, language):
+        found = self.find(text, language)
+        # "백팩입니다"처럼 붙여 쓴 말은 글 안에서 찾는다. 아는 물품이 있으면 "반지갑" 속 "반지"를 찾지 않게 멈춘다.
+        if language == "ko" and all(key in self.colors for key in found):
+            found = found + self.inside(text)
+        items = {NEAREST_CLASS.get(key, key) for key in found if key not in self.colors and key != "chair"}
+        return items, set(self.to_colors(text, language))
+
+    # 이용객의 신고와 직원이 적은 설명이 비슷한 물품인지 비슷한 말(class_synonyms)로 비교한다.
+    # 색상은 양쪽에 다 있을 때만 본다. 같은 물건인지는 직원이 확인한다.
+    def similar(self, report, language, description):
+        items, colors = self.described(report, language)
+        kept_items, kept_colors = self.described(description, "ko")
+        if not items:  # 단어장에 없는 물품은 신고한 말이 설명에 모두 있는지 본다.
+            return self.match(report, description)
+        return bool(items & kept_items) and (not colors or not kept_colors or bool(colors & kept_colors))
+
     # 한국어 글 안에서 긴 이름부터 찾는다.
     def inside(self, text):
         names = sorted((name for name in self.spoken["ko"] if len(name) > 1), key=len, reverse=True)

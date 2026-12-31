@@ -182,34 +182,38 @@ async def verify(base, folder):
             await user.get_by_label("물건 종류").fill("가방")
             await user.locator("#submit").click()
             await expect(user.locator("#reply")).to_contain_text("구역이나 지도 지점")
-            # 지도 가운데를 눌러 지점을 고르고 다시 지운다.
-            await user.locator("#map img").click()
+            # map 좌표(m)에 해당하는 지도 그림의 위치를 누른다.
+            info = await user.evaluate("fetch('/api/map').then((response) => response.json())")
+
+            async def press(x, y):
+                box = await user.locator("#map img").bounding_box()
+                left = (x - info["origin"][0]) / info["resolution"] / info["width"]
+                down = 1 - (y - info["origin"][1]) / info["resolution"] / info["height"]
+                await user.locator("#map img").click(position={"x": box["width"] * left, "y": box["height"] * down})
+
+            # 구역 A 안을 눌러 지점을 고르고 다시 지운다.
+            await press(-1.42, 3.16)
             await expect(user.locator(".marker.point")).to_have_count(1)
             await user.get_by_role("button", name="선택 지우기").click()
             await expect(user.locator(".marker.point")).to_have_count(0)
             await expect(user.get_by_label("탐색 구역 A")).not_to_be_checked()
             print("PASS 입력 검증과 지도 지점 선택")
 
-            # 이미지 안의 비율로 지도를 누른다.
-            async def press(x, y):
-                box = await user.locator("#map img").bounding_box()
-                await user.locator("#map img").click(position={"x": box["width"] * x, "y": box["height"] * y})
-
             # B 방 안(-0.7, 4.0)을 누르면 구역 B가 선택되고, C를 빼면 그 구역의 지점도 사라진다.
-            await press(0.70, 0.424)
+            await press(-0.70, 4.00)
             await expect(user.get_by_label("탐색 구역 B")).to_be_checked()
-            await press(0.30, 0.89)
+            await press(-2.15, -1.17)
             await expect(user.locator("#points")).to_contain_text("B → C · 고른 지점 2곳")
             await user.get_by_label("탐색 구역 C").uncheck()
             await expect(user.locator(".marker.point")).to_have_count(1)
             await user.get_by_role("button", name="선택 지우기").click()
             # 가운데 광장(-1.4, 1.1)은 고를 수 없고 구역 D도 없다.
             await expect(user.locator("#zones input")).to_have_count(3)
-            await press(0.51, 0.69)
+            await press(-1.40, 1.10)
             await expect(user.locator(".marker.point")).to_have_count(0)
             await expect(user.locator("#zones input:checked")).to_have_count(0)
             # A를 누른 뒤 B를 체크하면 A → B 순서가 된다.
-            await user.locator("#map img").click()
+            await press(-1.42, 3.16)
             await user.get_by_label("탐색 구역 B").check()
             await expect(user.locator("#points")).to_contain_text("방문 순서: A → B")
             await shot(user, "1_user_report")

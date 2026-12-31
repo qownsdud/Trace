@@ -1,5 +1,5 @@
 // 공항 직원 화면. 습득물과 신고를 다루며, 로봇 상태와 제어는 관리자 화면(AdminView.js)에 있다.
-import {api, byId, connectStatus, createMap, fill, reply, setToken, shortTime, showConnection, thumbnail} from "/static/api/gateway.js";
+import {api, byId, connectStatus, createMap, fill, make, reply, setToken, shortTime, showConnection, thumbnail} from "/static/api/gateway.js";
 import {showPhone} from "/static/api/phone.js";
 import {login} from "/static/api/login.js";
 
@@ -13,6 +13,15 @@ let query = 0;      // 늦게 도착한 이전 검색 결과를 버리기 위한
 
 const zoneText = (ids) => ids.map((id) => zoneNames.get(id) || id).join(", ") || "지도 선택 지점";
 const phoneText = (phone) => phone ? showPhone(phone) : "미입력";
+
+// 신고와 종류·색상이 맞는 보관 물품을 세 개까지 보여 준다. 같은 물건인지는 직원이 확인한다.
+function similarText(items) {
+  if (!items.length) return "없음";
+  const list = make("ul", "", "similar");
+  list.append(...items.slice(0, 3).map((item) => make("li", `${item.description} · ${item.pickup_place}`)));
+  if (items.length > 3) list.append(make("li", `외 ${items.length - 3}개`));
+  return list;
+}
 
 // 직원 등록과 로봇 발견 물품을 함께 읽고, 좌표가 있는 로봇 발견 물품은 지도에도 표시한다.
 async function loadItems() {
@@ -37,7 +46,7 @@ async function loadRequests() {
     item.reason === "NOT_FOUND" ? "미발견" : "중단", shortTime(item.created_at), `${item.retry_count}회`, phoneText(item.phone),
   ]), "미해결 요청이 없습니다.");
   // 외국어 신고는 한국어 물품명을 함께 보여 준다.
-  fill("reports", reports.map((item) => [item.query_ko ? `${item.query_text} (${item.query_ko})` : item.query_text, item.lost_place, shortTime(item.lost_at),
+  fill("reports", reports.map((item) => [item.query_ko ? `${item.query_text} (${item.query_ko})` : item.query_text, similarText(item.similar), item.lost_place, shortTime(item.lost_at),
     item.receipt_no.slice(0, 11), phoneText(item.phone)]), "접수된 신고가 없습니다.");
 }
 
@@ -56,8 +65,8 @@ function render(frame) {
   byId("message").textContent = mission?.status_message || "관제 상태를 기다리고 있습니다.";
   byId("status").dataset.alert = stopped;
   renderButtons();
-  // 단계가 바뀌거나 연락처가 저장됐을 때만 목록을 다시 읽는다.
-  const key = `${mission?.mission_id}/${mission?.fc_stage}/${mission?.mission_result}/${frame.contacts}`;
+  // 단계가 바뀌거나 신고·연락처가 저장됐을 때만 목록을 다시 읽는다.
+  const key = `${mission?.mission_id}/${mission?.fc_stage}/${mission?.mission_result}/${frame.changes}`;
   if (key !== lastKey) {
     lastKey = key;
     refresh();
@@ -106,7 +115,7 @@ byId("item-form").onsubmit = async (event) => {
     });
     byId("item-form").reset();
     show("습득물을 등록했습니다.", false);
-    await loadItems();
+    await refresh();   // 새 물품과 맞는 신고도 다시 찾는다.
   } catch (error) {
     show(error.message, true);
   } finally {

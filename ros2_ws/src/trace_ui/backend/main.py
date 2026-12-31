@@ -23,6 +23,7 @@ from .accounts import ROLE_NAMES, AccountStore, Sessions, account_path
 from .robot_log import RobotLog
 from .robots import TIMEOUT, Robots
 from .route import RoutePlanner, visited_zones, zone_at
+from . import map_image
 from .contract import (ABORTED, BRINGUP, COMMANDS, COMPLETED, MAX_BLOCKED_RETRIES, NOT_FOUND, camera_topic,
                        load_zones, pose_stamped)
 from .store import DESCRIPTION_LIMIT, ReportStore, describe, valid_phone
@@ -125,7 +126,7 @@ class Snapshots:
         self.route = None   # 마지막으로 관제에 보낸 탐색 순서
         self.health = {}
         self.subscribers = set()
-        self.contacts = 0   # 연락처를 저장한 횟수. 직원 화면이 목록을 다시 읽을 때를 알려 준다.
+        self.changes = 0   # 신고나 연락처를 저장한 횟수. 관제가 없어도 직원 화면이 목록을 다시 읽게 한다.
         self.current = ""   # 마지막으로 진행한 미션 ID
         self.results = {}   # 끝난 미션의 결과. 관제가 대기로 돌아가며 값을 비워도 화면에 보여 준다.
         self.stopped = {}   # 이 Gateway로 중단한 미션 ID와 명령한 쪽("admin", "customer")
@@ -199,6 +200,11 @@ class Snapshots:
     def record(self):
         self.log.update(self.mission, self.robots.payload(), self.health)
 
+    # 저장한 신고나 연락처가 있음을 직원 화면에 바로 알린다.
+    def changed(self):
+        self.changes += 1
+        self.notify()
+
     # 느린 브라우저에는 누적 프레임 대신 최신 상태를 제공한다.
     def notify(self):
         for signal in self.subscribers:
@@ -217,11 +223,11 @@ class Snapshots:
             mission = mission and {name: value for name, value in mission.items()
                                    if not name.startswith(("robot1_", "robot2_"))}
             return {"type": "status", "role": role, "transport": self.mode, "mission": mission,
-                    "result": result, "health": {}, "robots": {}, "route": None, "contacts": self.contacts if role else 0}
+                    "result": result, "health": {}, "robots": {}, "route": None, "changes": self.changes if role else 0}
         # 순서는 그 미션이 진행 중일 때만 보낸다.
         current = self.route and self.mission and self.route["mission_id"] == self.mission["mission_id"]
         return {"type": "status", "role": role, "transport": self.mode, "mission": mission,
-                "result": result, "health": self.health, "robots": self.robots.payload(), "contacts": self.contacts,
+                "result": result, "health": self.health, "robots": self.robots.payload(), "changes": self.changes,
                 "route": self.route if current else None, "log_count": self.log.count}
 
 
@@ -251,17 +257,14 @@ async def lifespan(app):
                                  RobotLog(app.state.zones["zones"]), app.state.words)
     app.state.status.route = app.state.reports.last_route()
 
-    # 브라우저에는 PGM 대신 PNG와 좌표 변환용 메타데이터를 제공한다.
+    # 브라우저에는 PGM 대신 PNG와 좌표 변환용 값을 제공한다.
     maps = BRINGUP / "maps"
     metadata = yaml.safe_load((maps / "map.yaml").read_text(encoding="utf-8"))
     with Image.open(maps / metadata["image"]) as image:
-        output = io.BytesIO()
-        image.save(output, "PNG")
-        app.state.image = output.getvalue()
         app.state.planner = RoutePlanner(app.state.zones["zones"], image, metadata)
-        app.state.map = {"width": image.width, "height": image.height, "origin": metadata["origin"],
-                         "resolution": metadata["resolution"], "frame_id": app.state.zones["map_frame"],
-                         "image_url": "/map.png"}
+        # 화면에는 벽을 다듬고 확인한 부분만 자른 그림을 준다. 거리 계산은 원본 지도로 한다.
+        app.state.image, view = map_image.render(image, metadata, app.state.zones["zones"])
+        app.state.map = {**view, "frame_id": app.state.zones["map_frame"], "image_url": "/map.png"}
 
     if mode == "mock":
         from .fixture import MockBridge, record_patrol
@@ -412,15 +415,19 @@ def map_metadata():
 
 
 @app.get("/map.png", include_in_schema=False)
-def map_image():
+def map_picture():
     return Response(app.state.image, media_type="image/png")
 
 
 @app.get("/api/reports", dependencies=[Depends(staff_only)])
 def reports():
-    # 외국어 신고는 직원이 읽을 수 있게 한국어로 바꾼 물품명을 함께 준다.
+    # 외국어 신고는 직원이 읽을 수 있게 한국어로 바꾼 물품명을, 신고마다 직원이 보관한 비슷한 물품을 함께 준다.
+    kept = app.state.reports.items()
     return [{**row, "query_ko": None if row["locale"] == "ko"
-             else app.state.words.to_korean(row["query_text"], row["locale"])} for row in app.state.reports.reports()]
+             else app.state.words.to_korean(row["query_text"], row["locale"]),
+             "similar": [{name: item[name] for name in ("item_id", "description", "pickup_place")}
+                         for item in kept if app.state.words.similar(row["query_text"], row["locale"], item["description"])]}
+            for row in app.state.reports.reports()]
 
 
 # 순찰 관측과 미해결 요청은 조회만 제공한다. 등록과 변경은 관제가 한다.
@@ -536,6 +543,8 @@ async def submit(request: MissionRequest):
     values["selected_zones"] = route["sequence"]
     # 관제가 missions에 신고를 연결할 수 있게 저장한 신고 ID를 보낸다.
     values["report_id"] = report["report_id"]
+    # 관제가 응답하지 않아도 직원 화면에 신고가 바로 나오게 한다.
+    app.state.status.changed()
     values["user_wait_pose"] = pose_stamped(wait[request.user_wait_zone_id])
     try:
         result = await service("submit", values)
@@ -547,7 +556,7 @@ async def submit(request: MissionRequest):
         app.state.reports.save_route(route)
         app.state.status.route = route
         app.state.bridge.send_order(route["order"])
-        app.state.status.notify()
+        app.state.status.changed()
     return {**report, **result, "translated": translated}
 
 
@@ -573,8 +582,7 @@ def contact(mission_id: Text, request: ContactRequest):
         raise HTTPException(422, "전화번호를 확인해 주세요.")
     if not app.state.reports.save_contact(mission_id, request.phone):
         raise HTTPException(409, "연결된 신고를 찾지 못했습니다. 직원에게 문의해 주세요.")
-    app.state.status.contacts += 1
-    app.state.status.notify()
+    app.state.status.changed()
     return {"saved": True, "message": ""}
 
 

@@ -91,6 +91,16 @@ python3 -m backend.accounts remove 아이디 --role staff
 
 구역은 `zones.yaml`의 A·B·C만 씁니다. 가운데 넓은 공간(광장)은 구역이 아니라서 고객이 고르거나 누를 수 없습니다. 구역 범위는 지도 그림을 보고 정한 임시값이며, `zones.yaml`의 구역에 `area`를 넣으면 그 값을 먼저 씁니다.
 
+### 지도 그림
+
+`/map.png`는 원본 `map.pgm`이 아니라 화면용으로 다듬은 그림입니다([`backend/map_image.py`](backend/map_image.py)). 라이다 잡음을 빼고, 계단을 둥글리고, 벽 두께를 고르게 하고, 확인하지 않은 여백을 자릅니다. 벽 두께는 실제 두께가 아닙니다. 자른 만큼 `/api/map`의 `origin`, `width`, `height`도 함께 바뀌어 좌표는 그대로 맞습니다. 탐색 순서 계산과 주행은 원본 지도를 씁니다.
+
+### 직원 보관 물품과 비교
+
+직원 화면이 신고 목록을 읽을 때 신고한 말과 직원이 적은 설명을 단어장의 비슷한 말(`class_synonyms`)로 비교합니다. **종류가 같고 색상이 겹치면** `최근 신고`에 비슷한 보관 물품으로 나옵니다. 한쪽에 색상이 없으면 종류만 봅니다. 결과를 따로 저장하지 않으므로 전에 받은 신고와 나중에 등록한 물품도 비교됩니다.
+
+백팩과 가방은 같은 `bag`이라 서로 맞습니다. 특징에 적은 물품(`흰 키링`)도 함께 비교하므로 다른 물건이 나올 수 있습니다. 같은 물건인지는 직원이 확인해야 합니다.
+
 ### 로봇 상태 보기 (관리자)
 
 관리자 화면은 아래 토픽을 **구독만** 합니다. 로봇이나 관제에 명령을 보내지 않고 IDL도 바꾸지 않았습니다. 관제 노드가 꺼져 있어도 받은 항목은 표시합니다.
@@ -111,7 +121,7 @@ python3 -m backend.accounts remove 아이디 --role staff
 - 구역은 로봇이 보낸 `zone_id`를 쓰고, 비어 있으면 `zone_areas.yaml`의 범위로 정합니다.
 - 경로는 평활화하기 전의 전역 경로라 실제 움직임과 조금 다를 수 있습니다. `ValidatePath`가 계산한 경로도 같은 토픽에 나오므로 주행 중일 때만 그립니다.
 - `로봇 1·2 작업 기록`은 임무, 주행, 비전, 위치 신호, 장애가 바뀐 때를 Gateway가 받은 시각으로 남깁니다. 관리자 화면이 닫혀 있어도 쌓이지만, 메모리에만 두므로 Gateway를 다시 켜면 비워집니다. 로봇 안의 ROS 로그(`/rosout`)를 옮긴 것은 아닙니다.
-- 지도는 가로로 보이게 왼쪽으로 90도 돌리고 로봇이 확인하지 않은 회색 여백을 잘라 보여 줍니다. 좌표 값은 그대로입니다.
+- 지도는 가로로 보이게 왼쪽으로 90도 돌립니다.
 - 액션의 목표(`task_type`)는 토픽으로 나오지 않아 임무는 관제가 보낸 역할로 표시합니다.
 - 카메라는 `카메라 보기`를 켠 동안만 구독하고, 화면이 5초 동안 요청하지 않으면 구독을 끊습니다. 화면은 약 0.4초마다 바뀝니다. 마지막 한 장만 메모리에 두고 저장하지 않습니다.
 - 카메라 토픽 이름은 설계(`/{ns}/camera/rgb/compressed`)와 지금 설정(`/{ns}/camera/image_raw/compressed`)이 다르고 실물 이름은 확인 전입니다. `ros2 topic list | grep compressed`로 확인하고 다르면 Gateway를 켤 때 정합니다.
@@ -137,7 +147,7 @@ Mock의 위치·경로·카메라는 모두 합성값입니다. 카메라는 시
 | `GET /api/signup-code` | 역할별 회원가입 가능 여부 (관리자) | 계정 DB |
 | `POST /api/signup-code` | 인증코드 변경 `{role, current, code}` (관리자). 현재 코드가 틀리면 `403` | 계정 DB `signup_codes` |
 | `GET /api/robot-logs` | 로봇별 최근 작업 기록 200건 (관리자) | Gateway 메모리 |
-| `GET /api/reports` | 신고 조회 (직원) | Gateway 신고 DB |
+| `GET /api/reports` | 신고와 비슷한 보관 물품 `similar` 조회 (직원) | Gateway 신고 DB |
 | `POST /api/items` | 습득물 등록 (직원) | Gateway 신고 DB `found_items` |
 | `GET /api/items?source=&words=` | 유실물 현황 (직원) | `found_items`와 `trace_storage` 읽기 |
 | `GET /api/observations?words=&zone_id=` | 순찰 관측 조회 (관리자) | [`trace_storage`](../trace_storage/README.md) 읽기 전용 |

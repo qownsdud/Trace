@@ -96,41 +96,19 @@ export function make(tag, text = "", className = "") {
   return node;
 }
 
-// 지도에서 로봇이 확인한 부분만 남긴 칸 범위를 찾는다. 회색(205)은 아직 모르는 곳이다.
-export async function knownArea(info) {
-  const image = make("img");
-  image.src = info.image_url;
-  await image.decode();
-  const canvas = make("canvas");
-  [canvas.width, canvas.height] = [info.width, info.height];
-  const context = canvas.getContext("2d");
-  context.drawImage(image, 0, 0);
-  const cells = context.getImageData(0, 0, info.width, info.height).data;
-  let [left, top, right, bottom] = [info.width, info.height, 0, 0];
-  for (let y = 0; y < info.height; y++) for (let x = 0; x < info.width; x++) {
-    if (Math.abs(cells[4 * (y * info.width + x)] - 205) <= 1) continue;
-    [left, top, right, bottom] = [Math.min(left, x), Math.min(top, y), Math.max(right, x + 1), Math.max(bottom, y + 1)];
-  }
-  if (right <= left) return {x: 0, y: 0, width: info.width, height: info.height};
-  // 벽이 테두리에 붙지 않게 사방 2칸을 남긴다.
-  [left, top, right, bottom] = [Math.max(left - 2, 0), Math.max(top - 2, 0), Math.min(right + 2, info.width), Math.min(bottom + 2, info.height)];
-  return {x: left, y: top, width: right - left, height: bottom - top};
-}
-
-// 지도 이미지와 표시를 그린다. 원점·해상도·회전은 서버가 준 map.yaml 값을 쓴다.
-// view를 주면 그 칸 범위만 왼쪽으로 90도 돌려 가로로 넓게 보여 준다. 가로 지도에서는 위치를 고르지 않는다.
-export function createMap(container, info, zones, onPick, view) {
+// 지도 이미지와 표시를 그린다. 벽과 구역 색은 서버가 그린 그림에 들어 있다.
+// turned가 true이면 왼쪽으로 90도 돌려 가로로 넓게 보여 준다. 가로 지도에서는 위치를 고르지 않는다.
+export function createMap(container, info, zones, onPick, turned = false) {
   const [originX, originY, yaw] = info.origin;
   const image = make("img");
   image.src = info.image_url;
   image.alt = "탐색 지도";
-  container.style.setProperty("--ratio", view ? view.height / view.width : info.width / info.height);
+  container.style.setProperty("--ratio", turned ? info.height / info.width : info.width / info.height);
   container.append(image);
-  if (view) {
+  if (turned) {
     container.classList.add("turned");
-    image.style.width = `${100 * info.width / view.height}%`;
-    image.style.left = `${-100 * view.y / view.height}%`;
-    image.style.top = `${100 * (view.x + view.width) / view.width}%`;
+    image.style.width = `${100 * info.width / info.height}%`;
+    image.style.top = "100%";
   }
 
   // map 좌표(m)를 이미지의 칸 위치로 바꾼다. 이미지의 y축은 아래로 증가한다.
@@ -139,17 +117,17 @@ export function createMap(container, info, zones, onPick, view) {
     const dy = position.y - originY;
     const column = (Math.cos(yaw) * dx + Math.sin(yaw) * dy) / info.resolution;
     const row = info.height - (Math.cos(yaw) * dy - Math.sin(yaw) * dx) / info.resolution;
-    return view ? [row - view.y, view.x + view.width - column] : [column, row];
+    return turned ? [row, info.width - column] : [column, row];
   }
 
-  const [wide, high] = view ? [view.height, view.width] : [info.width, info.height];
+  const [wide, high] = turned ? [info.height, info.width] : [info.width, info.height];
   function place(node, position) {
     const [column, row] = pixel(position);
     node.style.left = `${100 * column / wide}%`;
     node.style.top = `${100 * row / high}%`;
   }
 
-  // 구역 범위와 경로 선은 지도와 같은 칸 단위의 SVG에 그린다.
+  // 경로 선은 지도와 같은 칸 단위의 SVG에 그린다.
   const svg = (name) => document.createElementNS("http://www.w3.org/2000/svg", name);
   const drawing = svg("svg");
   drawing.setAttribute("viewBox", `0 0 ${wide} ${high}`);
@@ -160,14 +138,12 @@ export function createMap(container, info, zones, onPick, view) {
     node.setAttribute("class", style);
     drawing.append(node);
   }
-  zones.forEach((zone, index) => zone.area.forEach(([left, bottom, right, top]) => draw("polygon",
-    [{x: left, y: bottom}, {x: right, y: bottom}, {x: right, y: top}, {x: left, y: top}], `area area${index % 4}`)));
 
-  // 구역 이름은 첫 번째와 마지막 웨이포인트의 가운데에 둔다.
-  for (const zone of zones) {
-    const [first, last] = [zone.search_waypoints[0], zone.search_waypoints.at(-1)];
-    const label = make("span", shortName(zone.name), "zone-name");
-    place(label, {x: (first.x + last.x) / 2, y: (first.y + last.y) / 2});
+  // 구역 이름은 벽과 겹치지 않게 그 구역의 가장 넓은 첫 번째 범위 가운데에 둔다.
+  for (const [index, zone] of zones.entries()) {
+    const [left, bottom, right, top] = zone.area[0];
+    const label = make("span", shortName(zone.name), `zone-name zone${index % 4}`);
+    place(label, {x: (left + right) / 2, y: (bottom + top) / 2});
     container.append(label);
   }
 
@@ -192,7 +168,7 @@ export function createMap(container, info, zones, onPick, view) {
       // 방향을 아는 로봇은 보는 쪽에 화살표를 붙인다. 화면의 각도는 시계 방향이라 부호를 바꾼다.
       if (marker.yaw !== undefined) {
         node.classList.add("heading");
-        node.style.setProperty("--turn", `${yaw - marker.yaw - (view ? Math.PI / 2 : 0)}rad`);
+        node.style.setProperty("--turn", `${yaw - marker.yaw - (turned ? Math.PI / 2 : 0)}rad`);
       }
       container.append(node);
     }
