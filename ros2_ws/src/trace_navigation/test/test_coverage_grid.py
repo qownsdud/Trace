@@ -1,6 +1,6 @@
 """`CoverageGrid` 및 `CoverageCoordinatorNode` 단위·시뮬레이션·가짜 통합 테스트 모음.
 
-검증 시나리오 (10종):
+검증 시나리오 (12종):
 1. 실제 `map.pgm` + `zones.yaml` 측지선(Geodesic) 무-하드코딩 구역 분할 및 `zones.yaml` 없음 전역 바닥 동작
 2. 벽/실시간 장애물 가림(`bresenham_cells`) 우회 관측 및 동적 장애물(사람) 제거 후 바닥 복원
 3. 고속 이동/회전 시 모션 블러 방지(`seen_time` 미누적) 및 저속/정지 `1.5s` 확정
@@ -11,6 +11,8 @@
 8. 일시 차단(`STATUS_BLOCKED`) 쿨다운 우회 탐색 후 지연 재방문 복구
 9. ROS 2 `CoverageCoordinatorNode` + Fake 환경 동적 스팟 선점(`/clicked_point`), `set_priority`, 완료 검증
 10. 비전 하한 `0.70 m` 근거리 사각 미완료 처리, 실제 지도 좁은 방 커버리지 및 `spot_inspect` 거리 범위 검증
+11. 조기 도착으로 미관측 셀이 남아도 방문 시점 재선택 차단 및 장애물 제거 후 해당 시점 재개방
+12. 좁은 방 중앙 장애물에서 내부 후보 소진 후 문 밖 들여다보기 폴백과 `Active-Zone Lock` 유지
 """
 import json  # 명령 JSON 생성
 import math  # 각도·거리 계산
@@ -494,3 +496,117 @@ def test_min_range_070_blind_spot_and_narrow_room_coverage():
     vantage_dist = math.hypot(target_x - vantage_x, target_y - vantage_y)
     print(f"vantage wait_desk: ({vantage_x:.2f}, {vantage_y:.2f}), dist={vantage_dist:.2f} m")
     assert 0.70 - 1e-9 <= vantage_dist <= 1.50 + 1e-9, vantage_dist
+
+
+def test_visited_guard_prevents_early_arrival_infinite_loop():
+    """시나리오 11: 조기 도착 시 방문 시점 재선택 차단 및 장애물 제거 후 선택적 재개방."""
+    grid = _open_grid()
+    pose = (*grid._to_world(3, 3), 0.0)  # 시작 위치
+
+    def _key(x, y, yaw):
+        """시점의 방문 기록 키를 만든다."""
+        return (*grid._to_grid(x, y), grid._yaw_step(yaw))
+
+    def _observe_early(x, y, yaw):
+        """목표보다 0.22 m 덜 들어간 곳에서만 관측한다."""
+        grid.mark_visible(x - 0.22 * math.cos(yaw), y - 0.22 * math.sin(yaw), yaw, 2.0)
+
+    batch, _ = grid.select_next_batch('robot1', pose, {}, [], batch_size=1)
+    x, y, yaw, _ = batch[0]
+    target = _key(x, y, yaw)
+    _observe_early(x, y, yaw)
+    remaining = [c for c in grid._static_visible[target] if not grid.is_cell_seen(*c)]
+    assert len(remaining) >= grid.min_gain_cells  # 가드가 없으면 다시 고를 수 있는 상태
+    grid.mark_viewpoint_visited(x, y, yaw)
+
+    selected = {target}  # 지금까지 방문한 시점
+    pose = (x, y, yaw)
+    for _ in range(500):
+        batch, _ = grid.select_next_batch('robot1', pose, {}, [], batch_size=1)
+        if not batch:
+            break
+        x, y, yaw, _ = batch[0]
+        assert _key(x, y, yaw) not in selected  # 같은 시점 재선택 금지
+        selected.add(_key(x, y, yaw))
+        _observe_early(x, y, yaw)
+        grid.mark_viewpoint_visited(x, y, yaw)
+        pose = (x, y, yaw)
+    assert not batch  # 정상 종료
+
+    blocker = min(grid._static_visible[target])  # 대상 시점이 보는 셀 하나
+    other = next(  # 장애물 위치를 보지 않는 다른 시점
+        key for key, cells in sorted(grid._static_visible.items())
+        if cells and blocker not in cells)
+    grid._visited_viewpoints.clear()
+    grid.mark_viewpoint_visited(*grid._to_world(*target[:2]),
+                                2.0 * math.pi * target[2] / grid.candidate_yaw_steps)
+    grid.mark_viewpoint_visited(*grid._to_world(*other[:2]),
+                                2.0 * math.pi * other[2] / grid.candidate_yaw_steps)
+    grid.update_costmap('robot1', _costmap(20, [blocker]))  # 장애물 추가는 기록 유지
+    assert grid._visited_viewpoints == {target, other}
+    grid.update_costmap('robot1', _costmap(20, []))  # 제거하면 관련 시점만 재개방
+    assert grid._visited_viewpoints == {other}
+
+
+def test_room_center_obstacle_doorway_peek_fallback():
+    """시나리오 12: `zone_b` 중앙 장애물에서 문 밖 들여다보기 폴백과 방 잠금 유지."""
+    grid = _real_grid()
+    room = grid.zones['zone_b']
+    col = round(sum(c for c, _ in room.cells) / len(room.cells) - 0.5)  # 중앙 2칸의 시작 열
+    row = round(sum(r for _, r in room.cells) / len(room.cells) - 0.5)  # 중앙 2칸의 시작 행
+    costmap = OccupancyGrid()  # 커버리지 격자와 같은 좌표계
+    costmap.info.resolution = grid.resolution
+    costmap.info.width = grid.width
+    costmap.info.height = grid.height
+    costmap.info.origin.position.x = grid.origin_x
+    costmap.info.origin.position.y = grid.origin_y
+    data = [0] * (grid.width * grid.height)
+    for dc in range(2):  # 0.2 m 셀 2x2 = 40x40 cm
+        for dr in range(2):
+            data[(row + dr) * grid.width + col + dc] = 100
+    costmap.data = data
+    grid.update_costmap('robot1', costmap)
+    assert any(grid.blocked_mask)
+
+    def _room_ratio():
+        """`zone_b`의 통행 가능 바닥 중 관측 완료 비율을 구한다."""
+        cells = [c for c in room.cells if grid._is_traversable(*c)]
+        return sum(1 for c in cells if grid.is_cell_seen(*c)) / len(cells)
+
+    pose = _start_poses(grid)['robot1']
+    locked = ''
+    phases = []  # zone_b 목표의 종류: 'inside' 또는 'peek'
+    left_room = False  # zone_b 탐색을 끝냈는지 여부
+    before_peek = None  # 첫 폴백 직전 비율
+    after_peek = None  # 마지막 폴백 직후 비율
+    for _ in range(500):
+        batch, locked = grid.select_next_batch(
+            'robot1', pose, {}, ['zone_b'], locked, 0.0, batch_size=1)
+        if not batch:
+            break
+        x, y, yaw, zone_id = batch[0]
+        is_peek = False
+        if zone_id == 'zone_b':
+            assert not left_room  # 방을 마치기 전에는 다른 구역으로 가지 않음
+            assert locked == 'zone_b'
+            is_peek = grid.zone_at(x, y) == LOBBY_ZONE_ID
+            if not is_peek:
+                assert grid.zone_at(x, y) == 'zone_b'
+            phases.append('peek' if is_peek else 'inside')
+            if is_peek and before_peek is None:
+                before_peek = _room_ratio()
+        else:
+            left_room = True
+        grid.mark_visible(x, y, yaw, grid.dwell_sec)
+        grid.mark_viewpoint_visited(x, y, yaw)
+        grid.release_robot('robot1', keep_zone_lock=bool(locked))
+        if is_peek:
+            after_peek = _room_ratio()
+        pose = (x, y, yaw)
+    assert not batch  # 무한 루프 없이 종료
+    assert 'peek' in phases, phases
+    first_peek = phases.index('peek')
+    assert all(p == 'peek' for p in phases[first_peek:])  # 폴백은 내부 후보 소진 후에만
+    print(f"zone_b peek: inside={first_peek}, peek={len(phases) - first_peek}, "
+          f"ratio {before_peek:.3f} -> {after_peek:.3f}")
+    assert after_peek > before_peek

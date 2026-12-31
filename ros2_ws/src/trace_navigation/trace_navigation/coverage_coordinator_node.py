@@ -519,6 +519,9 @@ class CoverageCoordinatorNode(Node):
             if status == ExecuteRoute.Result.STATUS_COMPLETED:
                 if task is None:
                     self._completed_routes += 1
+                    if self._grid is not None:  # 도착한 모든 시점은 재선택에서 제외
+                        for gx, gy, gyaw, _ in track.active_goals:
+                            self._grid.mark_viewpoint_visited(gx, gy, gyaw)
                 else:
                     self._completed_inspects += 1
             elif status in (ExecuteRoute.Result.STATUS_BLOCKED,
@@ -527,6 +530,9 @@ class CoverageCoordinatorNode(Node):
                 if index < len(track.active_goals) and self._grid is not None:
                     x, y = track.active_goals[index][:2]
                     self._grid.mark_temporarily_blocked(x, y, now)  # 쿨다운 등록
+                if task is None and self._grid is not None:  # 멈추기 전에 끝낸 시점만 기록
+                    for gx, gy, gyaw, _ in track.active_goals[:index]:
+                        self._grid.mark_viewpoint_visited(gx, gy, gyaw)
                 if task is not None:  # 같은 시점을 즉시 반복하지 않고 실패로 기록
                     self._failed_inspects.append(
                         {'points': task.target_points, 'reason': f'status={status}'})
