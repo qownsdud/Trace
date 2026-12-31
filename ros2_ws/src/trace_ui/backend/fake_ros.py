@@ -19,7 +19,7 @@ from trace_interfaces.msg import MissionUiState, PerceptionStatus, RobotPose, Sy
 from .contract import HEALTH_TOPIC, MISSION_TOPIC, ROBOT_TOPICS, SERVICES, camera_topic, ros_services
 from .fixture import CoordinatorFixture, INTERVAL, fake_camera
 from .robots import ROBOTS
-from .ros_bridge import state_qos
+from .ros_bridge import DockStatus, state_qos
 
 
 # 기존 IDL의 네 서비스와 상태 두 토픽을 실제 DDS 위에서 제공한다.
@@ -34,6 +34,8 @@ class FakeNode(Node):
         types = {"pose": (RobotPose, qos_profile_sensor_data), "vision": (PerceptionStatus, qos_profile_sensor_data),
                  "plan": (Path, 1), "nav_status": (GoalStatusArray, qos_profile_action_status_default),
                  "nav_feedback": (ExecuteRoute.Impl.FeedbackMessage, 10)}
+        if DockStatus:
+            types["dock"] = (DockStatus, qos_profile_sensor_data)
         self.robot_publishers = {(robot, kind): self.create_publisher(cls, ROBOT_TOPICS[kind].format(ns=robot), qos)
                                  for robot in ROBOTS for kind, (cls, qos) in types.items()}
         self.camera_publishers = {robot: self.create_publisher(CompressedImage, camera_topic().format(ns=robot),
@@ -86,6 +88,11 @@ class FakeNode(Node):
             pose = self.pose(value["x"], value["y"], value["yaw"])
             send("pose", RobotPose(header=pose.header, robot_id=robot, map_pose=pose, zone_id=value["zone_id"],
                                    is_localized=value["is_localized"], position_covariance=value["covariance"]))
+        elif kind == "dock":
+            if DockStatus:
+                message = DockStatus(is_docked=value, dock_visible=value)
+                message.header.stamp = now
+                send("dock", message)
         elif kind == "vision":
             message = PerceptionStatus(robot_id=robot, mode=value["mode"], last_frame_stamp=now, last_infer_stamp=now)
             message.header.stamp = now

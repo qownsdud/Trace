@@ -58,11 +58,19 @@ class RobotLog:
             self.add(robot, "info", f"임무: {name_of(ROLES, role)}")
 
     def robot(self, robot, state):
-        pose, nav, vision = state["pose"], state["nav"], state["vision"]
+        pose, nav, vision, docked = state["pose"], state["nav"], state["vision"], state["docked"]
+        met = "docked" in self.last[robot]
+        if self.changed(robot, "docked", docked) and (docked or met):
+            self.add(robot, "good" if docked else "info", "도킹됨" if docked else "도크에서 나옴")
         first = "signal" not in self.last[robot]
-        if self.changed(robot, "signal", True if pose else None if first else False):
-            self.add(robot, "good" if pose else "error",
-                     "위치 신호 끊김 (3초 넘게 받지 못함)" if not pose else "위치 신호 수신 시작" if first else "위치 신호 회복")
+        # 도킹하면 센서가 꺼져 위치가 멈출 수 있으므로 오류로 남기지 않는다. 도크에서 나온 뒤에도 없으면 경고한다.
+        before = self.last[robot].get("signal")
+        if self.changed(robot, "signal", "on" if pose else None if first else "docked" if docked else "off"):
+            level, text = (("good", "위치 신호 수신 시작" if first else "위치 신호 회복") if pose
+                           else ("info", "위치 신호 없음 (도킹 중)") if docked
+                           else ("warn", "도크에서 나왔지만 위치 신호 없음") if before == "docked"
+                           else ("error", "위치 신호 끊김 (3초 넘게 받지 못함)"))
+            self.add(robot, level, text)
         found = "localized" in self.last[robot]
         if pose and self.changed(robot, "localized", pose["is_localized"]) and (found or not pose["is_localized"]):
             self.add(robot, "good" if pose["is_localized"] else "warn", "위치 확인됨" if pose["is_localized"] else "지도에서 위치를 찾는 중")

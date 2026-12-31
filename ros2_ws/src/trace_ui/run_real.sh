@@ -49,10 +49,14 @@ sed -n '/^Published topics:/,/^Subscribed topics:/s/^ \* \(.*\]\) .*/\1/p' "$fou
 has() { grep -qE "^$1 " "$found/topics"; }
 for robot in robot1 robot2; do
   echo "[$robot]"
-  for item in "robot_pose:위치" "execute_route/_action/feedback:주행 진행" "plan:경로 계획" "perception/status:비전 상태"; do
+  for item in "robot_pose:위치" "execute_route/_action/feedback:주행 진행" "plan:경로 계획" "perception/status:비전 상태" "dock_status:도킹 상태"; do
     if has "/$robot/${item%%:*}"; then echo "  보임   ${item#*:}"; else echo "  없음   ${item#*:}"; fi
   done
 done
+
+if grep -q '/dock_status ' "$found/topics" && ! python3 -c "from irobot_create_msgs.msg import DockStatus" 2>/dev/null; then
+  echo "도킹 상태를 읽을 메시지가 이 PC에 없습니다. 설치: sudo apt install ros-jazzy-irobot-create-msgs"
+fi
 
 # 3. 카메라 토픽을 고른다. 직접 정한 값, 설정 파일의 값, 찾은 RGB 토픽 순서로 쓴다.
 cameras="$(sed -nE 's#^/robot[12](/.*) \[sensor_msgs/msg/CompressedImage\]$#\1#p' "$found/topics" | grep -viE 'depth|stereo|left|right' | sort -u || true)"

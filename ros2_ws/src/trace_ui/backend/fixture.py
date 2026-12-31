@@ -417,6 +417,9 @@ class CoordinatorFixture:
             yield robot, "pose", {**place, "yaw": self.headings[index], "zone_id": zone_at(self.zones, **place) or "",
                                   "is_localized": True, "covariance": 0.02}
             moving = target is not None and self.due > 0
+            # 도크 앞 대기 위치에 서 있으면 도킹한 것으로 본다. 실제 로봇은 본체의 접점으로 안다.
+            dock = self.docks[index]
+            yield robot, "dock", not moving and hypot(place["x"] - dock["x"], place["y"] - dock["y"]) < 0.05
             goal = moving and zone_at(self.zones, target["x"], target["y"]) or ""
             yield robot, "nav", ({"active": True, "index": 0, "total": 1, "zone_id": goal, "progress": 0.0}
                                  if moving else {"active": False})

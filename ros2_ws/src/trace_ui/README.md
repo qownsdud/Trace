@@ -101,11 +101,13 @@ python3 -m backend.accounts remove 아이디 --role staff
 | 현재 구역, 좌표, 방향, 위치 추정 | `/{ns}/robot_pose` | `RobotPose` |
 | 주행 목적 구역, 지점 순서, 완료율 | `/{ns}/execute_route/_action/feedback`, `.../status` | `ExecuteRoute` 액션이 스스로 발행 |
 | 경로 계획과 남은 거리 | `/{ns}/plan` | `nav_msgs/Path` (Nav2 `planner_server`) |
+| 도킹 여부 (`Docked`) | `/{ns}/dock_status` | `irobot_create_msgs/DockStatus` (로봇 본체) |
 | 비전 모드, 카메라 수신 | `/{ns}/perception/status` | `PerceptionStatus` |
 | 카메라 화면 | `trace_params.yaml`의 `camera_topic_template` | `sensor_msgs/CompressedImage` (JPEG, PNG) |
 | 장애 감시 | `/system/health_status` | `SystemHealth` (선택) |
 
 - 0.5초마다 `/ws/status`의 `robots`로 관리자에게만 보냅니다. 3초 동안 새 값이 없으면 지우고 `연결 끊김`이나 `정보 없음`으로 표시합니다. 3초는 `heartbeat_timeout_sec`와 맞춘 임시값입니다.
+- 도킹 중이면 위치가 오지 않아도 `연결 끊김` 대신 `Docked`로 표시합니다. 10초(임시값) 동안 도킹 상태가 오지 않으면 모르는 것으로 봅니다. 관제 PC에 메시지가 없으면 `sudo apt install ros-jazzy-irobot-create-msgs`로 설치합니다. 없어도 다른 항목은 나옵니다.
 - 구역은 로봇이 보낸 `zone_id`를 쓰고, 비어 있으면 `zone_areas.yaml`의 범위로 정합니다.
 - 경로는 평활화하기 전의 전역 경로라 실제 움직임과 조금 다를 수 있습니다. `ValidatePath`가 계산한 경로도 같은 토픽에 나오므로 주행 중일 때만 그립니다.
 - `로봇 1·2 작업 기록`은 임무, 주행, 비전, 위치 신호, 장애가 바뀐 때를 Gateway가 받은 시각으로 남깁니다. 관리자 화면이 닫혀 있어도 쌓이지만, 메모리에만 두므로 Gateway를 다시 켜면 비워집니다. 로봇 안의 ROS 로그(`/rosout`)를 옮긴 것은 아닙니다.

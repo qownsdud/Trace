@@ -30,7 +30,8 @@ def cache(clock):
 
 
 def test_nothing_received_is_not_normal(cache):
-    assert cache.payload()["robot1"] == {"pose": None, "last_seen_sec": None, "nav": None, "plan": None, "vision": None}
+    assert cache.payload()["robot1"] == {"pose": None, "last_seen_sec": None, "nav": None, "plan": None, "vision": None,
+                                         "docked": None}
 
 
 # 위치가 끊기면 마지막 값을 지금 상태처럼 보여 주지 않는다.
@@ -42,6 +43,17 @@ def test_lost_robot_is_hidden(cache, clock):
     lost = cache.one("robot1")
     assert lost["pose"] is None and lost["nav"] is None and lost["last_seen_sec"] == robots.TIMEOUT + 1
     assert cache.one("robot2")["last_seen_sec"] is None
+
+
+# 도킹 여부는 위치가 끊겨도 남고, 오래되면 모르는 것으로 바꾼다.
+def test_docked_without_pose(cache, clock):
+    cache.put("robot1", "pose", POSE)
+    cache.put("robot1", "dock", True)
+    clock[0] += robots.TIMEOUT + 1
+    assert cache.one("robot1")["pose"] is None and cache.one("robot1")["docked"] is True
+    assert cache.one("robot2")["docked"] is None
+    clock[0] += robots.DOCK_TIMEOUT
+    assert cache.one("robot1")["docked"] is None
 
 
 # 로봇이 보낸 구역을 먼저 쓰고, 비어 있으면 지도 범위로 정한다.
@@ -160,6 +172,13 @@ def test_robot_log(cache, clock):
     assert rows(**working) == [("error", "위치 신호 끊김 (3초 넘게 받지 못함)")]
     cache.put("robot1", "pose", {**POSE, "is_localized": False})
     assert rows(**working) == [("good", "위치 신호 회복"), ("warn", "지도에서 위치를 찾는 중")]
+    # 도킹 중에 위치가 멈추는 것은 오류가 아니고, 도크에서 나온 뒤에도 없으면 경고한다.
+    cache.put("robot1", "dock", True)
+    assert rows(**working) == [("good", "도킹됨")]
+    clock[0] += robots.TIMEOUT + 1
+    assert rows(**working) == [("info", "위치 신호 없음 (도킹 중)")]
+    cache.put("robot1", "dock", False)
+    assert rows(**working) == [("info", "도크에서 나옴"), ("warn", "도크에서 나왔지만 위치 신호 없음")]
     # 다른 로봇의 기록과 섞이지 않고, 최근 기록만 남긴다.
     assert not any("ERR_COMM_LOST" in row["text"] for row in log.rows["robot2"])
     for _ in range(robot_log.LIMIT + 5):

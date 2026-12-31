@@ -24,6 +24,7 @@ ROBOT_TOPICS = {
     "pose": "/{ns}/robot_pose",
     "vision": "/{ns}/perception/status",
     "plan": "/{ns}/plan",  # Nav2 planner_server가 계산할 때마다 발행하는 전역 경로
+    "dock": "/{ns}/dock_status",  # TurtleBot 4 본체(Create 3)가 보내는 도킹 여부
     # ExecuteRoute 액션이 스스로 발행하는 토픽이다. 구독만 하므로 관제의 목표에 영향이 없다.
     "nav_status": "/{ns}/execute_route/_action/status",
     "nav_feedback": "/{ns}/execute_route/_action/feedback",

@@ -118,6 +118,8 @@ async def verify(base, folder):
                 # 로봇 위치는 관리자에게만 보여 준다.
                 await expect(page.locator(".zone-name")).to_have_count(3)
                 await expect(page.locator(".marker.bot")).to_have_count(2 if path == "/admin" else 0)
+            # 처음에는 두 로봇이 도크에 있다.
+            await expect(admin.locator("#robots").get_by_text("Docked (도킹됨)")).to_have_count(2)
             # 직원 화면에는 로봇 상태와 제어가, 관리자 화면에는 신고와 연락처가 없어야 한다.
             for name in ("#robots", "#controls", "#route", "#reason"):
                 await expect(staff.locator(name)).to_have_count(0)
@@ -226,6 +228,8 @@ async def verify(base, folder):
             # 로봇별 작업 기록에 오류가 나오고 다른 로봇의 기록과 섞이지 않는다.
             await expect(admin.locator("#log1 li.error").filter(has_text="ERR_COMM_LOST")).to_have_count(1)
             await expect(admin.locator("#log1")).to_contain_text("임무: 탐색")
+            await expect(admin.locator("#log1")).to_contain_text("도크에서 나옴")
+            await expect(admin.locator("#robots")).not_to_contain_text("Docked")
             await expect(admin.locator("#log1")).to_contain_text("(으)로 이동")
             await expect(admin.locator("#log2")).not_to_contain_text("ERR_COMM_LOST")
             # 지도는 가로로 놓이고, 로봇 표시와 기록 칸이 지도와 화면 안에 있다.

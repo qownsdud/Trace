@@ -20,6 +20,12 @@ from std_msgs.msg import String
 from trace_interfaces.action import ExecuteRoute
 from trace_interfaces.msg import MissionUiState, PerceptionStatus, RobotPose, SystemHealth
 
+# 도킹 메시지는 로봇 제조사 패키지에 있다. 없는 PC에서도 다른 정보는 볼 수 있게 한다.
+try:
+    from irobot_create_msgs.msg import DockStatus
+except ImportError:
+    DockStatus = None
+
 from .contract import HEALTH_TOPIC, MISSION_TOPIC, ORDER_TOPIC, ROBOT_TOPICS, SERVICES, camera_topic, ros_services
 from .robots import ROBOTS, number, shorten, yaw_of
 
@@ -98,6 +104,8 @@ class ROSBridge:
         self.node.create_subscription(SystemHealth, HEALTH_TOPIC, self.on_health, state_qos())
         for robot in ROBOTS:
             self.watch(robot)
+        if not DockStatus:
+            self.node.get_logger().warning("도킹 여부를 볼 수 없습니다. ros-jazzy-irobot-create-msgs를 설치해 주세요.")
         # 지난 미션의 순서를 나중에 켜진 노드가 받지 않도록 저장하지 않고(VOLATILE) 보낸다.
         self.order_publisher = self.node.create_publisher(String, ORDER_TOPIC, 10)
         self.camera_topic = camera_topic()
@@ -107,7 +115,7 @@ class ROSBridge:
         self.thread = Thread(target=self.executor.spin, name="trace-ros", daemon=True)
         self.thread.start()
 
-    # 한 로봇의 위치, 비전, 경로, 주행 진행을 구독한다.
+    # 한 로봇의 위치, 도킹, 비전, 경로, 주행 진행을 구독한다.
     def watch(self, robot):
         def subscribe(kind, message_type, qos, convert, name=None):
             def receive(message):
@@ -115,6 +123,9 @@ class ROSBridge:
                 if value is not None:
                     self.loop.call_soon_threadsafe(self.robot_sink, robot, kind, value)
             self.node.create_subscription(message_type, ROBOT_TOPICS[name or kind].format(ns=robot), receive, qos)
+
+        if DockStatus:
+            subscribe("dock", DockStatus, latest_qos(), lambda message: message.is_docked)
 
         # 진행 정보는 지점이 바뀔 때만 오므로, 끝났다는 상태가 올 때까지 기억한다.
         def feedback(message):

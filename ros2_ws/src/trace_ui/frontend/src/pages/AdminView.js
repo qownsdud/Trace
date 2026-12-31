@@ -78,7 +78,7 @@ function renderButtons() {
 function robotCard(number, frame) {
   const card = make("div", "", `robot r${number}`);
   const robot = frame.robots[`robot${number}`] || {};
-  const {pose, nav, plan, vision} = robot;
+  const {pose, nav, plan, vision, docked} = robot;
   const health = frame.health[`robot${number}`];
   const zone = (id) => zoneNames.get(id) || id;
   const list = make("dl");
@@ -86,14 +86,15 @@ function robotCard(number, frame) {
 
   const head = make("div", "", "robot-head");
   const lost = robot.last_seen_sec !== null && robot.last_seen_sec !== undefined;
-  head.append(make("b", `로봇 ${number}`), make("span", pose ? "위치 수신 중" : lost ? "연결 끊김" : "위치 정보 없음",
-    `chip ${pose ? "good" : lost ? "bad" : ""}`));
+  head.append(make("b", `로봇 ${number}`), make("span", docked ? "도킹됨" : pose ? "위치 수신 중" : lost ? "연결 끊김" : "위치 정보 없음",
+    `chip ${docked || pose ? "good" : lost ? "bad" : ""}`));
   card.append(head);
 
   row("임무", ROLES[frame.mission?.[`robot${number}_role`]] || "정보 없음");
   row("주행", !nav ? "정보 없음" : !nav.active ? "정지 (주행 명령 없음)" : !nav.total ? "주행 중"
     : `${zone(nav.zone_id) || "지정 위치"}(으)로 이동 · 지점 ${nav.index + 1}/${nav.total} · 완료 ${Math.round(100 * (nav.progress ?? 0))}%`);
-  row("현재 구역", pose ? zone(pose.zone_id) || "광장 (탐색 구역 밖)" : lost ? `${Math.round(robot.last_seen_sec)}초 전부터 위치 없음` : "정보 없음", !pose && lost);
+  // 도킹 중에는 위치가 오지 않을 수 있어 구역 대신 Docked로 표시한다.
+  row("현재 구역", docked ? "Docked (도킹됨)" : pose ? zone(pose.zone_id) || "광장 (탐색 구역 밖)" : lost ? `${Math.round(robot.last_seen_sec)}초 전부터 위치 없음` : "정보 없음", !docked && !pose && lost);
   // 로봇이 직접 보낸 위치가 없으면 관제가 보낸 위치라도 보여 준다.
   const known = frame.mission?.[`robot${number}_pose`];
   const relayed = known?.header.frame_id ? known.pose.position : null;

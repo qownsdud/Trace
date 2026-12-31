@@ -8,6 +8,8 @@ from .route import zone_at
 ROBOTS = ("robot1", "robot2")
 # 이 시간(초) 동안 새 값이 없으면 끊긴 것으로 본다. trace_params.yaml의 heartbeat_timeout_sec와 같은 임시값이다.
 TIMEOUT = 3.0
+# 도킹 여부는 위치보다 드물게 올 수 있어 더 오래 믿는다. 실물 주기를 재기 전의 임시값이다.
+DOCK_TIMEOUT = 10.0
 # 화면에 보낼 경로 점의 최대 개수. Nav2 경로는 지도 한 칸마다 점이 있어 그대로 보내기에는 많다.
 MAX_POINTS = 80
 
@@ -39,14 +41,14 @@ class Robots:
         self.zones = zones
         self.values = {robot: {} for robot in ROBOTS}
 
-    # kind는 pose, nav, plan, vision 중 하나다.
+    # kind는 pose, nav, plan, vision, dock 중 하나다.
     def put(self, robot, kind, value):
         self.values[robot][kind] = (value, monotonic())
 
     # 오래된 값은 지금 상태처럼 보이지 않게 None으로 돌려준다.
-    def fresh(self, robot, kind):
+    def fresh(self, robot, kind, timeout=TIMEOUT):
         value, at = self.values[robot].get(kind, (None, 0.0))
-        return value if monotonic() - at <= TIMEOUT else None
+        return value if monotonic() - at <= timeout else None
 
     def one(self, robot):
         pose = self.fresh(robot, "pose")
@@ -61,7 +63,9 @@ class Robots:
             # RobotPose는 구역 지점에서 1.2 m를 넘으면 빈 값을 보내므로 지도 범위로 채운다.
             pose = {**pose, "zone_id": pose["zone_id"] or zone_at(self.zones, pose["x"], pose["y"])}
         return {"pose": pose, "last_seen_sec": round(monotonic() - seen[1], 1) if seen else None,
-                "nav": nav, "plan": plan, "vision": self.fresh(robot, "vision")}
+                "nav": nav, "plan": plan, "vision": self.fresh(robot, "vision"),
+                # 도킹 중에는 위치가 오지 않아도 정상이다. 모르면 None이다.
+                "docked": self.fresh(robot, "dock", DOCK_TIMEOUT)}
 
     def payload(self):
         return {robot: self.one(robot) for robot in ROBOTS}
