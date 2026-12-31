@@ -522,7 +522,8 @@ class TraceCoordinatorNode(Node):
     # 기능: 경로 실패 또는 탐색 미발견을 확정하고 비전을 대기로 전환한다.
     # 입력: 종료 상태와 표시 사유. 출력: 잠금 밖에서 두 로봇에 STOP을 보낼 함수.
     def _end_route_locked(self, state: str, reason: str) -> Callable[[], None]:
-        if self.state == 'SEARCHING' and state == 'ROUTE_FAILED' and self.unverified_zones:
+        searching = self.state in ('SEARCHING', 'WAITING_USER_CONFIRM')  # 후보 확인 중에도 탐색 중이다.
+        if searching and state == 'ROUTE_FAILED' and self.unverified_zones:
             reason += ' 미확인 구역: ' + ', '.join(self.unverified_zones)
         self.state = state
         self.fc_stage = 'FC-09'

@@ -273,3 +273,22 @@ def test_unready_server_at_expansion():
     assert '액션 서버 미준비' in node.status_message
     assert node.unverified_zones == ['zone_b', 'zone_c']
     node.store.add_unresolved.assert_not_called()
+
+
+# 기능: 후보 확인 대기 중에 탐색 경로가 실패해도 미션 전체의 미확인 구역을 표시한다.
+@pytest.mark.parametrize('expanded', [False, True])
+def test_failure_while_confirming_reports_unverified(expanded):
+    mission = Mission(['zone_a'])
+    index = 0
+    remaining = ZONES  # 지정 구역 탐색 중에는 아직 확인한 구역이 없다.
+    if expanded:
+        mission.finish(0)
+        index = 1
+        remaining = ['zone_b', 'zone_c']
+    mission.node.prepare_stops()
+    zone = mission.goals[index][1].zone_ids[0]
+    mission.detect(zone=zone)
+    assert mission.node.state == 'WAITING_USER_CONFIRM'
+    mission.finish(index, ExecuteRoute.Result.STATUS_FAILED, unverified=[zone])
+    assert mission.node.state == 'ROUTE_FAILED'
+    assert '미확인 구역: ' + ', '.join(remaining) in mission.node.status_message
