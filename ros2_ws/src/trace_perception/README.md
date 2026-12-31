@@ -12,3 +12,25 @@
 - **규약 문서:**
   - [03_high_level_design.md](../../../docs/03_high_level_design.md)
   - [04_detailed_design.md](../../../docs/04_detailed_design.md)
+
+## 비전 노드 (1차 뼈대)
+
+```bash
+cd ~/Trace/ros2_ws
+colcon build --packages-up-to trace_perception
+source install/setup.bash
+ros2 launch trace_perception perception.launch.py robots:=robot2   # 두 대면 robots:=robot1,robot2
+```
+
+| 파일 | 하는 일 |
+|---|---|
+| `perception_node.py` | 영상·TF·명령을 받고, 순서대로 실행하고, 관제로 보냄 |
+| `mode_logic.py` | 순찰 / 탐색·재확인 / 지키기의 판단 |
+| `detector.py` | YOLOE-26s와 YOLO26s 실행 |
+| `frame_builder.py` | 영상 압축 풀기, 컬러와 Depth 맞추기, 사진 자르기 |
+| `depth_localization/` | 지도 좌표 계산 (`feat/part2-depth-localization` 32d01a6에서 옮김, import 경로만 바꿈) |
+| `config/perception.yaml` | 모든 숫자와 이유 |
+
+설정이나 코드를 고치면 `colcon build`를 다시 한다.
+
+시험: `python3 -m pytest test/test_mode_logic.py test/test_node_with_fake_camera.py` (로봇과 GPU 필요 없음)
