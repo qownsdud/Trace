@@ -18,7 +18,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from backend import accounts, fixture  # noqa: E402
 from backend.accounts import SIGNUP_CODE_NAMES, AccountStore, hash_password  # noqa: E402
 from backend.main import app  # noqa: E402
-from backend.words import Words  # noqa: E402
+from backend.words import LANGUAGES, NEAREST_CLASS, Words  # noqa: E402
 
 CODES = {"staff": "test-code", "admin": "test-admin-code"}  # 시험에서만 쓰는 값
 STAFF_PATHS = ("/api/items", "/api/reports", "/api/unresolved", "/snapshots/items/")
@@ -175,7 +175,8 @@ def test_not_found_request_is_kept(client):
     # 미션이 끝난 뒤에도 요청이 남아 있어야 한다.
     item, = client.get("/api/unresolved").json()
     assert item["mission_id"] == mission_id and item["reason"] == "NOT_FOUND"
-    assert (item["item_type"], item["color"], item["selected_zones"]) == ("가방", "검정", ["zone_a", "zone_b", "zone_c"])
+    assert (item["item_type"], item["color"], item["selected_zones"]) == ("bag", "black", ["zone_a", "zone_b", "zone_c"])
+    assert item["name"] == "검정 가방"
 
 
 def test_abort_is_kept_and_invalid_control_is_refused(client):
@@ -366,21 +367,28 @@ def test_search_in_six_languages(client, words, label, found):
     assert table.match(words, f"{label} {table.name(label)}") is found
 
 
-# 외국어 신고는 한국어 물품명과 색상으로 바꿔 관제에 보내고, 신고 DB에는 쓴 그대로 남긴다.
+# 여섯 언어의 신고를 영문 클래스명과 영문 색상으로 바꿔 관제에 보내고, 신고 DB에는 쓴 그대로 남긴다.
 @pytest.mark.parametrize("locale, item, color, sent, translated", [
-    ("ko", "검은 가방", "검정", ("검은 가방", "검정"), True),
-    ("en", "Backpack", "black", ("백팩", "검정"), True),
-    ("en", "my black bags", "black", ("검정 가방", ""), True),
-    ("es", "mochila negra", "", ("검정 백팩", ""), True),
-    ("es", "telefono movil", "azul oscuro", ("휴대폰", "파랑"), True),
-    ("fr", "Écouteurs sans fil", "blanc", ("무선 이어폰", "흰색"), True),
-    ("fr", "laptop", "", ("노트북", ""), True),
-    ("zh", "黑色的双肩包", "", ("검정 백팩", ""), True),
-    ("ja", "黒いノートパソコン", "", ("검정 노트북", ""), True),
-    ("en", "gizmo", "black", ("gizmo", "검정"), False),
+    ("ko", "검은 가방", "검정", ("bag", "black"), True),
+    ("ko", "핸드폰", "", ("phone", ""), True),
+    ("ko", "노트북 가방", "회색", ("bag", "gray"), True),
+    ("ko", "검정가방이요", "", ("bag", "black"), True),
+    ("ko", "무선 이어폰", "하얀색", ("earbuds", "white"), True),
+    ("ko", "모르는물건", "검정", ("모르는물건", "black"), False),
+    ("ko", "의자", "", ("의자", ""), False),
+    ("en", "Backpack", "black", ("bag", "black"), True),
+    ("en", "my black bags", "black", ("bag", "black"), True),
+    ("en", "neck pillow", "sky", ("neck_pillow", "sky"), True),
+    ("es", "mochila negra", "", ("bag", "black"), True),
+    ("es", "telefono movil", "azul oscuro", ("phone", "blue"), True),
+    ("fr", "Écouteurs sans fil", "blanc", ("earbuds", "white"), True),
+    ("fr", "laptop", "", ("laptop", ""), True),
+    ("zh", "黑色的双肩包", "", ("bag", "black"), True),
+    ("ja", "黒いノートパソコン", "", ("laptop", "black"), True),
+    ("en", "gizmo", "black", ("gizmo", "black"), False),
     ("en", "black", "mauve", ("black", "mauve"), False),
 ])
-def test_foreign_report_is_sent_in_korean(client, monkeypatch, locale, item, color, sent, translated):
+def test_report_is_sent_as_vision_class(client, monkeypatch, locale, item, color, sent, translated):
     calls = []
     real = app.state.bridge.call
 
@@ -395,6 +403,26 @@ def test_foreign_report_is_sent_in_korean(client, monkeypatch, locale, item, col
     row = client.get("/api/reports").json()[0]
     assert row["query_text"] == " ".join(filter(None, (color, item))) and row["locale"] == locale
     assert bool(row["query_ko"]) is (locale != "ko" and translated)
+
+
+# 비전의 영문 이름을 이용객이 고른 언어로 보여 줄 수 있게 여섯 언어로 준다.
+def test_candidate_name_in_six_languages(client):
+    submit(client)
+    names = wait(lambda mission: mission["pending_candidate"])["pending_candidate"]["names"]
+    assert names == {"ko": "검정 가방", "en": "Black Bag", "zh": "黑色 包", "ja": "黒 かばん", "fr": "Sac (noir)",
+                     "es": "Bolsa (negro)"}
+    assert app.state.words.name("red gizmo", "es") == "red gizmo"
+
+
+# 관제로 가는 물품명은 비전의 물품 목록에 있는 이름이어야 한다.
+def test_every_word_becomes_a_vision_class(client):
+    words = app.state.words
+    known = set(words.korean) - words.colors - {"chair"} - set(NEAREST_CLASS)
+    assert len(known) == 75 and set(NEAREST_CLASS.values()) <= known
+    for language in LANGUAGES:
+        for name, key in words.shown[language]:
+            if key not in words.colors and key != "chair":
+                assert words.to_class(name, language) in known, (language, name)
 
 
 def test_words_for_each_language(client):
@@ -450,7 +478,7 @@ def test_robot_positions_are_continuous(monkeypatch):
     monkeypatch.setattr(fixture, "monotonic", lambda: clock[0])
     monkeypatch.setattr(fixture, "STEP_DELAY", 1.0)
     robot = fixture.CoordinatorFixture(simulate_fault=True, simulate_blocked=1)
-    request = {"item_type": "가방", "color": "", "features": "", "selected_zones": ["zone_a"], "report_id": "r1"}
+    request = {"item_type": "bag", "color": "", "features": "", "selected_zones": ["zone_a"], "report_id": "r1"}
     previous, phases = robot.positions(), set()
 
     # 0.02초마다 상태를 갱신하며 한 번에 움직인 거리를 확인한다.

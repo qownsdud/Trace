@@ -78,6 +78,8 @@ async def verify(base, folder):
             # 끝날 때까지 화면마다 한국어가 남지 않아야 한다.
             for name in ("candidate", "departure", "arrived"):
                 await expect(user.locator(f"#{name}")).to_be_visible(timeout=WAIT)
+                if name == "candidate":
+                    await expect(user.locator("#candidate-name")).to_have_text("Bolsa (negro)")
                 assert not await korean_left(user), (name, await korean_left(user))
                 if folder:
                     await user.screenshot(path=folder / f"21_spanish_{name}.png", full_page=True)

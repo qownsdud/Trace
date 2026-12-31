@@ -1,4 +1,4 @@
-"""6개 언어 물품 단어장. 영어 물품명을 한국어로 보여 주고, 여섯 언어의 비슷한 말로 찾게 한다."""
+"""6개 언어 물품 단어장. 이용객의 말을 비전의 영문 클래스명으로 바꾸고, 영문 물품명을 화면 언어로 보여 준다."""
 
 from contextlib import closing
 import csv
@@ -9,6 +9,9 @@ import unicodedata
 # 단어를 고칠 때는 이 파일만 고친다. 칸마다 첫 번째가 화면에 쓰는 이름이고, / 뒤는 비슷한 말이다.
 WORD_FILE = Path(__file__).resolve().parents[1] / "config/item_words.csv"
 LANGUAGES = ("ko", "en", "zh", "ja", "fr", "es")
+# 비전의 물품 목록에 없는 말은 뜻이 가장 가까운 클래스로 보낸다. 비전이 목록을 바꾸면 함께 고친다.
+NEAREST_CLASS = {"backpack": "bag", "handbag": "bag", "long_wallet": "wallet", "wireless_earbuds": "earbuds",
+                 "pouch": "travel_pouch"}
 
 
 # 비전 모델의 black_bag, 화면의 Black bag, 글의 black-bag을 같은 말로 본다.
@@ -52,8 +55,10 @@ class Words:
             words = [tuple(row) for row in database.execute("""
                 SELECT class_key, language_code, translated_name FROM class_translations
                 UNION ALL SELECT class_key, language_code, synonym FROM class_synonyms""")]
-            self.korean = dict(tuple(row) for row in database.execute(
-                "SELECT class_key, translated_name FROM class_translations WHERE language_code = 'ko'"))
+            self.first = {language: {} for language in LANGUAGES}  # 언어마다 화면에 쓰는 이름
+            for key, language, name in database.execute("SELECT * FROM class_translations"):
+                self.first[language][key] = name
+        self.korean = self.first["ko"]
         self.colors = {key for key, _, category in classes if category == "color"}
         # 표시용: 영어 이름 하나는 물품 하나만 가리킨다. 검색용: 같은 말이 여러 물품을 가리킬 수 있다.
         self.english = {clean(name): key for key, language, name in words if language == "en"}
@@ -86,12 +91,17 @@ class Words:
             start = end or start + 1
         return found
 
-    # 영어 물품명을 한국어로 바꾼다. 모르는 단어가 섞이면 뜻이 달라질 수 있어 원문을 그대로 둔다.
-    def name(self, label):
+    # 영문 물품명을 화면 언어로 바꾼다. 모르는 단어가 섞이면 뜻이 달라질 수 있어 원문을 그대로 둔다.
+    def name(self, label, language="ko"):
         parts = [part for part in self.split(label, self.english) if part[0] not in ("a", "an", "the")]
         if any(key is None for _, key in parts) or all(key in self.colors for _, key in parts):
             return label
-        return " ".join(self.korean[key] for _, key in parts)
+        names = [self.first[language][key] for _, key in parts]
+        # 프랑스어와 스페인어의 색상은 물품에 따라 모양이 바뀌므로 괄호에 따로 적는다: Bolsa (negro)
+        colors = [name for name, (_, key) in zip(names, parts) if key in self.colors]
+        if language in ("fr", "es") and colors:
+            return f"{' '.join(name for name in names if name not in colors)} ({', '.join(colors).lower()})"
+        return " ".join(names)
 
     # 언어별 이름 목록이다. 신고 화면이 입력할 때 골라 쓰게 보여 준다.
     def options(self, language):
@@ -121,7 +131,31 @@ class Words:
                 start += 1
         return found
 
-    # 신고를 한국어로 바꾼다. 비전 파트의 번역 모델이 한국어를 영어로 바꾸기 때문이다.
+    # 이용객이 쓴 물품을 비전의 영문 클래스명으로 바꾼다. 모르는 물품이면 None이다.
+    # 물품이 여럿이면 중심이 되는 말을 고른다. 프랑스어와 스페인어는 앞, 나머지는 뒤에 온다(노트북 가방 → bag).
+    def to_class(self, text, language):
+        def items(found):
+            return [key for key in found if key not in self.colors and key != "chair"]
+        keys = items(self.find(text, language))
+        if not keys and language == "ko":
+            # "가방이요"처럼 조사가 붙거나 띄어 쓰지 않은 말에서 두 글자 이상의 이름을 찾는다.
+            keys = items(self.inside(text))
+        if not keys:
+            return None
+        key = keys[0] if language in ("fr", "es") else keys[-1]
+        return NEAREST_CLASS.get(key, key)
+
+    # 말에 들어 있는 색상을 영문으로 바꾼다.
+    def to_colors(self, text, language):
+        found = self.find(text, language) + (self.inside(text) if language == "ko" else [])
+        return list(dict.fromkeys(key for key in found if key in self.colors))
+
+    # 한국어 글 안에서 긴 이름부터 찾는다.
+    def inside(self, text):
+        names = sorted((name for name in self.spoken["ko"] if len(name) > 1), key=len, reverse=True)
+        return [self.spoken["ko"][word] for word in re.findall("|".join(map(re.escape, names)), plain(text))]
+
+    # 직원 화면에 외국어 신고를 한국어로 함께 보여 준다. 관제에는 to_class의 영문 클래스명을 보낸다.
     # 아는 물품이 없으면 원문을 그대로 두고 None을 준다. 모르는 말은 물품명에서 뺀다.
     def to_korean(self, text, language):
         keys = list(dict.fromkeys(self.find(text, language)))

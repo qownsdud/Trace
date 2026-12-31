@@ -104,7 +104,7 @@
 - 목적: 화면과 Gateway에서 고른 방법을 다른 방법과 같은 조건에서 비교한다.
 - 환경: `fake`. 지도와 단어장은 실제 파일, 상태 값은 합성이다.
 - 판정: 합격 기준이 없다. 방법을 고르는 근거로만 쓰고, 방법이나 설정을 바꾸면 다시 잰다.
-- 지표와 결과: [설계 결정](04_ui_gateway_decisions.md), [기록](../ui_design_compare/20261231-125612-27d4/README.md)
+- 지표와 결과: [설계 결정](04_ui_gateway_decisions.md), [비교 기록](../ui_design_compare/20261231-125612-27d4/README.md), [클래스명 변환 기록](../ui_item_class/20261231-142923-f1f8/README.md)
 
 ## 신고 필수 입력값
 

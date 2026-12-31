@@ -26,7 +26,7 @@ from .route import RoutePlanner, visited_zones, zone_at
 from .contract import (ABORTED, BRINGUP, COMMANDS, COMPLETED, MAX_BLOCKED_RETRIES, NOT_FOUND, camera_topic,
                        load_zones, pose_stamped)
 from .store import DESCRIPTION_LIMIT, ReportStore, describe, valid_phone
-from .words import Words
+from .words import LANGUAGES, Words
 
 # contract가 trace_storage 경로를 준비한 뒤에 불러온다.
 from trace_storage import PatrolStore
@@ -115,7 +115,8 @@ class ContactRequest(BaseModel):
 
 # 최신 미션과 로봇별 건강 상태가 재접속에서 바로 보이도록 보관한다.
 class Snapshots:
-    def __init__(self, folder, mode, robots, log):
+    def __init__(self, folder, mode, robots, log, words):
+        self.words = words
         self.folder = folder
         self.robots = robots
         self.log = log   # 관리자 화면의 로봇별 작업 기록
@@ -152,6 +153,8 @@ class Snapshots:
                     except OSError:
                         LOGGER.exception("후보 사진 저장 실패")
                 candidate["image_uri"] = f"/snapshots/{mission_id}/{candidate_id}.jpg" if path.is_file() else None
+                # 비전의 영문 이름을 여섯 언어로 바꿔 두고, 화면이 이용객의 언어를 골라 쓴다.
+                candidate["names"] = {language: self.words.name(candidate["label"], language) for language in LANGUAGES}
                 mission["pending_candidate"] = candidate
         self.mission = mission
         self.keep_result(mission)
@@ -245,7 +248,7 @@ async def lifespan(app):
     app.state.zones = load_zones()
     app.state.robots = Robots(app.state.zones["zones"])
     app.state.status = Snapshots(data_dir / "snapshots", mode, app.state.robots,
-                                 RobotLog(app.state.zones["zones"]))
+                                 RobotLog(app.state.zones["zones"]), app.state.words)
     app.state.status.route = app.state.reports.last_route()
 
     # 브라우저에는 PGM 대신 PNG와 좌표 변환용 메타데이터를 제공한다.
@@ -444,7 +447,9 @@ async def camera(robot_id: Literal["robot1", "robot2"]):
 @app.get("/api/unresolved", dependencies=[Depends(staff_only)])
 def unresolved():
     contacts = app.state.reports.contacts()
-    return [{**item, "phone": contacts.get(item["mission_id"])} for item in app.state.patrol.find_unresolved()]
+    # 관제는 영문 클래스명으로 저장하므로 직원이 읽을 한국어 이름을 더한다.
+    return [{**item, "name": app.state.words.name(f"{item['color']} {item['item_type']}".strip()),
+             "phone": contacts.get(item["mission_id"])} for item in app.state.patrol.find_unresolved()]
 
 
 # 직원이 등록한 습득물과 로봇이 발견한 물품을 같은 형식으로 모아 최근 순으로 보여 준다.
@@ -488,18 +493,16 @@ def word_options(locale: Literal["ko", "en", "zh", "ja", "fr", "es"] = "ko"):
     return app.state.words.options(locale)
 
 
-# 외국어 신고의 물품명과 색상을 한국어로 바꾼다. 특징은 문장이라 단어장으로 바꾸지 않는다.
-# 바꾸지 못한 물품명은 원문을 보내고 translated를 False로 알린다.
+# 이용객이 쓴 물품과 색상을 비전이 쓰는 영문 클래스명과 영문 색상으로 바꾼다. 한국어 신고도 같다.
+# 특징은 문장이라 바꾸지 않는다. 바꾸지 못한 말은 원문을 보내고 translated를 False로 알린다.
 def translate(request):
-    if request.locale == "ko":
-        return {}, True
-    words = app.state.words
-    item = words.to_korean(request.item_type, request.locale)
-    colors = [key for key in words.find(request.color, request.locale) if key in words.colors]
-    # 물품 칸에 색상까지 썼으면 색상을 두 번 보내지 않는다.
-    names = [words.korean[key] for key in dict.fromkeys(colors) if words.korean[key] not in (item or "").split()]
-    return {"item_type": item or request.item_type,
-            "color": " ".join(names) if colors else request.color}, item is not None
+    words, locale = app.state.words, request.locale
+    item = words.to_class(request.item_type, locale)
+    # 물품 칸에 "검은 가방"처럼 색상까지 쓸 수 있어 두 칸에서 모두 찾는다.
+    typed = words.to_colors(request.color, locale)
+    colors = list(dict.fromkeys(words.to_colors(request.item_type, locale) + typed)) if item else typed
+    rest = [request.color] if request.color and not typed else []
+    return {"item_type": item or request.item_type, "color": " ".join(colors + rest)}, item is not None
 
 
 # 신고와 대기 위치를 검증하고 ROS에 필요한 필드만 관제에 보낸다.
@@ -526,7 +529,7 @@ async def submit(request: MissionRequest):
     report = app.state.reports.save(request.item_type, request.color, request.features,
                                     ", ".join(places), request.lost_at, request.locale)
     values = request.model_dump(exclude={"user_wait_zone_id", "lost_at", "locale"})
-    # 신고 DB에는 이용객이 쓴 말을 남기고, 관제에는 한국어로 바꾼 물품명과 색상을 보낸다.
+    # 신고 DB에는 이용객이 쓴 말을 남기고, 관제와 비전에는 영문 클래스명과 영문 색상을 보낸다.
     spoken, translated = translate(request)
     values |= spoken
     # 배열 순서가 곧 탐색 순서다. 관제는 이 순서로 ExecuteRoute의 waypoints와 zone_ids를 만든다.

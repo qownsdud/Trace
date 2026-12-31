@@ -33,10 +33,10 @@ async function loadItems() {
 async function loadRequests() {
   const [waiting, reports] = await Promise.all([api("/api/unresolved"), api("/api/reports")]);
   fill("unresolved", waiting.map((item) => [
-    [item.color, item.item_type, item.features].filter(Boolean).join(" "), zoneText(item.selected_zones),
+    [item.name, item.features].filter(Boolean).join(" "), zoneText(item.selected_zones),
     item.reason === "NOT_FOUND" ? "미발견" : "중단", shortTime(item.created_at), `${item.retry_count}회`, phoneText(item.phone),
   ]), "미해결 요청이 없습니다.");
-  // 외국어 신고는 한국어로 바꾼 물품명을 함께 보여 준다.
+  // 외국어 신고는 한국어 물품명을 함께 보여 준다.
   fill("reports", reports.map((item) => [item.query_ko ? `${item.query_text} (${item.query_ko})` : item.query_text, item.lost_place, shortTime(item.lost_at),
     item.receipt_no.slice(0, 11), phoneText(item.phone)]), "접수된 신고가 없습니다.");
 }

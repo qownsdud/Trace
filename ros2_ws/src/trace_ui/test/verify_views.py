@@ -235,10 +235,12 @@ async def verify(base, folder):
             # 지도는 가로로 놓이고, 로봇 표시와 기록 칸이 지도와 화면 안에 있다.
             box = await admin.locator("#map").bounding_box()
             assert box["width"] > 1.5 * box["height"], box
-            for mark in await admin.locator(".marker.bot, .marker.stop, .zone-name").all():
-                spot = await mark.bounding_box()
-                assert box["x"] <= spot["x"] + spot["width"] / 2 <= box["x"] + box["width"], (box, spot)
-                assert box["y"] <= spot["y"] + spot["height"] / 2 <= box["y"] + box["height"], (box, spot)
+            # 로봇 표시는 0.5초마다 다시 그려지므로 한 번에 모아서 잰다.
+            spots = await admin.locator(".marker.bot, .marker.stop, .zone-name").evaluate_all(
+                "nodes => nodes.map((node) => { const {x, y, width, height} = node.getBoundingClientRect(); "
+                "const map = document.getElementById('map').getBoundingClientRect(); "
+                "return [(x + width / 2 - map.x) / map.width, (y + height / 2 - map.y) / map.height]; })")
+            assert len(spots) >= 7 and all(0 <= value <= 1 for spot in spots for value in spot), spots
             print("PASS 가로 지도와 로봇별 작업 기록")
             await admin.reload()
             await expect(admin.locator("dialog.login")).to_be_visible()

@@ -23,13 +23,13 @@ STEP_DELAY = float(os.environ.get("TRACE_FAKE_STEP", "1.0"))
 MAX_CANDIDATES = 2
 # 가상 순찰에서 본 물품: 영문 이름, 구역 순서, 웨이포인트 순서, x 오차(m), 사진 폴더, 로봇.
 # 마지막 줄은 첫 물품을 다른 로봇이 다시 본 경우라서 새로 등록되지 않고 갱신된다.
-# 신고한 물건 이름에 들어 있으면 같은 종류로 본다: 단어 목록, 영문 물품명, 사진 폴더.
+# 신고로 받은 영문 클래스명과 같으면 발견한다: 클래스명, 영문 물품명, 사진 폴더.
 # 여기에 없는 물건은 가상으로 발견할 수 없어 미발견으로 끝난다.
 KINDS = [
-    (("가방", "백팩", "배낭", "bag"), "black bag", "black_bag"),
-    (("지갑", "wallet"), "brown wallet", "wallet"),
-    (("노트북", "laptop"), "laptop", "laptop"),
-    (("텀블러", "tumbler"), "tumbler", "tumbler"),
+    ("bag", "black bag", "black_bag"),
+    ("wallet", "brown wallet", "wallet"),
+    ("laptop", "laptop", "laptop"),
+    ("tumbler", "tumbler", "tumbler"),
 ]
 PATROL = [
     ("black bag", 0, 1, 0.0, "black_bag", "robot1"),
@@ -240,8 +240,7 @@ class CoordinatorFixture:
         self.blocked_mission = None
         self.mission_id = uuid4().hex
         self.request = request
-        name = request["item_type"].lower()
-        self.kind = next((kind for kind in KINDS if any(word in name for word in kind[0])), None)
+        self.kind = next((kind for kind in KINDS if kind[0] == request["item_type"]), None)
         self.plan_next()
         self.phase = "search"
         self.due = monotonic() + STEP_DELAY

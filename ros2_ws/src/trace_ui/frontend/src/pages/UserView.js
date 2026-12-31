@@ -133,6 +133,8 @@ function render() {
     photo.hidden = !candidate.image_uri;
     byId("photo-missing").hidden = Boolean(candidate.image_uri);
     const zone = zones.find((zone) => zone.zone_id === candidate.zone_id);
+    // 비전은 영문 이름을 주므로 고른 언어의 이름으로 보여 준다.
+    byId("candidate-name").textContent = candidate.names[language];
     byId("candidate-info").textContent = t("foundAt", {zone: zone ? zoneName(zone) : candidate.zone_id});
   }
   byId("arrived").hidden = !(viewing() && arrived);
@@ -195,9 +197,9 @@ byId("report").addEventListener("submit", (event) => {
 // 신고를 보낸다. 다시 찾을 때 같은 내용을 쓰도록 입력값도 이 탭에 남긴다.
 function submitReport(request, text) {
   send("/api/missions", request, (result) => {
-    // 물건 이름을 한국어로 바꾸지 못했으면 로봇이 못 찾을 수 있으므로 직원에게 보여 주게 한다.
+    // 물건 이름을 영문 클래스명으로 바꾸지 못했으면 로봇이 못 찾을 수 있으므로 직원에게 보여 주게 한다.
     const unknown = result.accepted && !result.translated;
-    reply(unknown && language !== "ko" ? t("notTranslated") : answer(result.message, result.accepted, "submitted"), !result.accepted || unknown);
+    reply(unknown ? t("notTranslated") : answer(result.message, result.accepted, "submitted"), !result.accepted || unknown);
     if (!result.accepted) return;
     saveMine({id: result.mission_id, receipt: result.receipt_no, text, request});
     // 다음 상태가 오기 전에 종료된 것으로 보이지 않게 새 상태를 기다린다.
