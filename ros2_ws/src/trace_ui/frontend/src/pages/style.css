@@ -45,7 +45,7 @@ main:has(.admin) {max-width: 1500px}
 .columns.admin .stack {align-content: start}
 .stack.side {display: flex; flex-direction: column}
 .map.turned {aspect-ratio: var(--ratio); width: 100%}
-.map.turned img {position: absolute; max-width: none; height: auto; transform-origin: 0 0; transform: rotate(-90deg)}
+.map.turned img {position: absolute; max-width: none; height: auto; transform-origin: 0 0; transform: rotate(90deg)}
 .logs {flex: 1; display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 16px}
 .log {display: flex; flex-direction: column; min-width: 0; padding-top: 10px; border-top: 4px solid #215bf5}
 .log.r2 {border-top-color: #008a71}
