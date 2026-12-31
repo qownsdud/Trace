@@ -216,14 +216,14 @@ byId("controls").onclick = async (event) => {
 };
 byId("words").oninput = byId("zone").onchange = () => loadObservations().catch((error) => reply(error.message, true));
 
-// 회원가입 인증코드를 바꾼다. 현재 코드가 맞는지는 서버가 확인한다. 정한 코드가 없으면 처음 한 번은 묻지 않는다.
+// 회원가입 인증코드를 바꾼다. 현재 코드가 맞는지는 서버가 확인한다. 정한 코드가 없으면 칸을 보여 주되 잠근다.
 let signupOpen = {};
 function showCodeState() {
   const open = signupOpen[byId("code-role").value];
-  byId("code-current-row").hidden = !open;
   byId("code-current").disabled = !open;
+  byId("code-current").placeholder = open ? "" : "정한 코드가 없어 입력하지 않아도 됩니다";
   byId("code-state").textContent = open ? "지금 회원가입을 받고 있습니다."
-    : "인증코드가 없어 회원가입이 막혀 있습니다. 새로 정하면 열립니다.";
+    : "인증코드가 없어 회원가입이 막혀 있습니다. 새로 정하면 열리고, 다음부터는 현재 인증코드를 입력해야 바꿀 수 있습니다.";
 }
 byId("code-role").onchange = () => { byId("code-reply").textContent = byId("code-current").value = ""; showCodeState(); };
 byId("code-form").onsubmit = async (event) => {

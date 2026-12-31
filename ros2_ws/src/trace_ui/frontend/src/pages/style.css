@@ -34,6 +34,7 @@ button.danger {border-color: #e2aaa3; color: #a12f22}
 .languages button {padding: 8px 14px; border-radius: 18px}
 .languages button[aria-pressed="true"] {background: #205af3; border-color: #205af3; color: white}
 button:disabled {opacity: .5; cursor: not-allowed}
+input:disabled {background: #eef1f5; cursor: not-allowed}
 :focus-visible {outline: 3px solid #8fb0ff; outline-offset: 2px}
 .wide {width: 100%; margin-top: 18px}
 #reopen {margin: 0 0 16px; border-color: #95b3ff; background: #edf3ff; color: #174ee4}
