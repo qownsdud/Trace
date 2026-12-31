@@ -75,7 +75,7 @@ class StopBatch:
     pickup: tuple[str, str, list[PoseStamped], list[str]] | None = None
     replies: dict[str, str] = field(default_factory=dict)  # 빈 사유는 정지 성공이다.
     futures: dict = field(default_factory=dict)  # 응답 기한이 지나면 클라이언트에서 제거한다.
-    late_goal: bool = False  # 정지 요청과 교차해 수락된 이전 Goal이 있었는지 기록한다.
+    goal_overlap_error: str = ''  # 정지 도중 이전 Goal의 수락 또는 응답 오류를 기록한다.
 
 
 # 기능: 정지 응답에서 실패 사유를 꺼낸다. 정상 응답만 빈 문자열을 반환한다.
@@ -526,8 +526,10 @@ class TraceCoordinatorNode(Node):
         finish = self._finish_requested
         self._finish_requested = False
         failures = [f'{robot}: {error}' for robot, error in batch.replies.items() if error]
-        if self._pending_goals or batch.late_goal:
-            failures.append('이전 경로의 수락 응답이 정지 확인과 겹쳤습니다.')
+        if self._pending_goals:
+            failures.append('이전 경로의 수락 응답을 아직 확인하지 못했습니다.')
+        if batch.goal_overlap_error:
+            failures.append(batch.goal_overlap_error)
         if failures:
             if self.state == 'ROLE_SWITCHING':
                 self.state = 'STOP_FAILED'
@@ -605,19 +607,24 @@ class TraceCoordinatorNode(Node):
 
     # 기능: 이전 Goal이 뒤늦게 수락되면 취소하고 현재 Goal의 결과만 구독한다.
     def _on_goal_response(self, robot_id: str, goal_mission_id: str, task_type: int, token, fut) -> None:
+        response_error = ''  # 수락 거절과 응답 오류를 구별한다.
         try:
             goal_handle = fut.result()
         except Exception as exc:  # noqa: BLE001
-            self.get_logger().error(f'[관제] {robot_id} ExecuteRoute 전송 예외: {exc}')
+            response_error = f'{robot_id} Goal 수락 응답 오류 ({exc})'
+            self.get_logger().error(f'[관제] {response_error}')
             goal_handle = None
         accepted = goal_handle is not None and goal_handle.accepted
         with self._lock:
             self._pending_goals.discard(token)
             if not self._is_current_route_locked(robot_id, goal_mission_id, token):
+                # 같은 미션의 늦은 수락과 수락 여부를 모르는 응답 오류는 새 STOP 확인이 필요하다.
+                if self._stop_batch is not None and goal_mission_id == self.mission_id:
+                    if response_error:
+                        self._stop_batch.goal_overlap_error = response_error
+                    elif accepted:
+                        self._stop_batch.goal_overlap_error = '이전 경로의 수락 응답이 정지 확인과 겹쳤습니다.'
                 if accepted:
-                    # STOP 응답만으로는 이 늦은 Goal의 정지까지 확인할 수 없다.
-                    if self._stop_batch is not None:
-                        self._stop_batch.late_goal = True
                     try:
                         goal_handle.cancel_goal_async()
                     except Exception as exc:  # noqa: BLE001

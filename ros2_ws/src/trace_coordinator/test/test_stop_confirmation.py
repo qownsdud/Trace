@@ -224,3 +224,51 @@ def test_late_stop_reply_does_not_complete_finish_retry(monkeypatch):
     assert node.state == 'ARRIVED_HANDOFF'
     second.set_result(SimpleNamespace(success=True))
     assert node.state == 'IDLE'
+
+
+# 기능: STOP 중 이전 Goal의 수락 여부를 알 수 없으면 종료를 보류하고 재확인을 허용한다.
+def test_finish_requires_fresh_stop_after_goal_response_error():
+    node = CoordinatorHarness()
+    # 실제 전송 경로로 수락 응답 대기 상태를 만든다.
+    node.state = 'GUIDING_AND_GUARDING'
+    route_reply = Future()
+    node.route_cli['robot2'].send_goal_async.return_value = route_reply
+    node._send_route_goal('robot2', 'current', ExecuteRoute.Goal.TASK_GUIDE_ESCORT, [], [])
+    node.state = 'ARRIVED_HANDOFF'
+
+    # 정지 확인 도중 수락 응답이 예외로 끝나는 순서를 재현한다.
+    first, second = node.prepare_stops()
+    assert node.control(ControlMission.Request.CMD_FINISH).success
+    first.set_result(SimpleNamespace(success=True))
+    route_reply.set_exception(RuntimeError('Goal 수락 응답 오류'))
+    second.set_result(SimpleNamespace(success=True))
+    assert node.state == 'ARRIVED_HANDOFF'
+    assert 'Goal 수락 응답 오류' in node.status_message
+
+    # 새 STOP 응답을 양쪽에서 받은 뒤에만 종료한다.
+    first, second = node.prepare_stops()
+    assert node.control(ControlMission.Request.CMD_FINISH).success
+    first.set_result(SimpleNamespace(success=True))
+    second.set_result(SimpleNamespace(success=True))
+    assert node.state == 'IDLE'
+
+
+# 기능: 이전 미션에서 늦게 수락된 Goal은 취소하고 현재 미션의 종료 판단은 유지한다.
+def test_previous_mission_goal_does_not_fail_current_finish():
+    node = CoordinatorHarness()
+    first, second = node.prepare_stops()
+    assert node.control(ControlMission.Request.CMD_FINISH).success
+
+    # 현재 미션에서 보낸 경로와 다른 미션의 수락 응답을 전달한다.
+    handle = Mock(accepted=True)
+    goal_reply = Future()
+    goal_reply.set_result(handle)
+    node._on_goal_response(
+        'robot2', 'previous', ExecuteRoute.Goal.TASK_SEARCH, object(), goal_reply,
+    )
+    handle.cancel_goal_async.assert_called_once()
+    handle.get_result_async.assert_not_called()
+
+    first.set_result(SimpleNamespace(success=True))
+    second.set_result(SimpleNamespace(success=True))
+    assert node.state == 'IDLE'

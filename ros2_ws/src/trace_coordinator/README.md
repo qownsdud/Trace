@@ -45,7 +45,7 @@
 | 사용자 지정 좌표 보정 | `NAV-F05` | **없음** | `/navigation/validate_path`를 부르지 않음 |
 | 직원 승인 | `ADR-04` | **없음** | `require_staff_approval` 값만 읽음 |
 
-정지 서비스가 없거나 호출이 실패하거나 기한이 지나면 `/mission/ui_state.status_message`에 사유를 발행하고 추가 이동을 막습니다. 후보 수락 중 정지에 실패한 미션은 `CMD_ABORT` 뒤 `CMD_FINISH`로 종료할 수 있습니다. 종료 요청의 `success=true`는 요청 접수를 뜻합니다. `/mission/ui_state`의 미션 ID가 비면 종료가 완료된 것입니다. 이전 미션·경로의 액션 응답과 결과는 현재 경로 상태에 반영하지 않으며, 늦게 수락된 이전 Goal에는 취소 요청을 보냅니다. 정지 확인과 이전 Goal 수락이 겹치면 정지를 다시 확인해야 합니다.
+정지 서비스가 없거나 호출이 실패하거나 기한이 지나면 `/mission/ui_state.status_message`에 사유를 발행하고 추가 이동을 막습니다. 후보 수락 중 정지에 실패한 미션은 `CMD_ABORT` 뒤 `CMD_FINISH`로 종료할 수 있습니다. 종료 요청의 `success=true`는 요청 접수를 뜻합니다. `/mission/ui_state`의 미션 ID가 비면 종료가 완료된 것입니다. 이전 미션·경로의 액션 응답과 결과는 현재 경로 상태에 반영하지 않으며, 늦게 수락된 이전 Goal에는 취소 요청을 보냅니다. 현재 미션에서 정지 확인이 끝날 때까지 이전 Goal의 수락 여부를 확인하지 못했거나, 정지 확인 중 이전 Goal이 수락되거나 수락 응답에서 오류가 나면 정지를 다시 확인해야 합니다.
 
 실물로 시험할 때 알아 둘 것입니다.
 
@@ -89,7 +89,7 @@ pytest ros2_ws/src/trace_coordinator/test -v
 
 `test_stop_confirmation.py`는 ROS 실행기와 통신 없이 가짜 Future로 양쪽 정지 확인, 응답 시간 초과, 종료 재시도, 늦은 액션 콜백을 확인합니다.
 
-`test_fakes_integration.py`는 가짜 노드로 안내 완료, 거절 후 중단, 도착 후 물건 없음의 세 흐름을 확인합니다. 실행 결과 기록은 아직 저장소에 없습니다.
+`test_fakes_integration.py`는 가짜 노드로 안내 완료, 거절 후 중단, 도착 후 물건 없음의 세 흐름을 확인합니다. 이 변경의 ROS 통합 시험은 외부 스크립트에서 실행합니다.
 
 - **규약 문서:**
   - [03_high_level_design.md](../../../docs/03_high_level_design.md)
