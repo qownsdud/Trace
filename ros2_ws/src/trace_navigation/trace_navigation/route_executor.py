@@ -327,8 +327,17 @@ class RouteExecutor:
                     return _finish(
                         ExecuteRoute.Result.STATUS_FAILED,
                         f'{result.error_code}: {result.message}')
+                # 같은 구역의 마지막 웨이포인트(예: 방 안)에서만 360도 회전 스캔을 수행한다.
+                is_zone_last = (
+                    index == total - 1  # 전체 경로의 마지막 지점
+                    or zone_ids[index + 1] != zone_ids[index]  # 다음 지점부터 다른 구역
+                )
                 observed = self._run_post_arrival(
-                    goal.task_type, _should_cancel)
+                    goal.task_type,
+                    _should_cancel,
+                    is_zone_last_waypoint=is_zone_last,
+                    zone_id=zone_ids[index],
+                )
                 if observed != 'DONE':
                     if not self._last_stop_confirmed:  # 회전 취소 후 정지 미확인
                         return _finish(
@@ -359,9 +368,16 @@ class RouteExecutor:
         self,
         task_type: int,
         should_cancel: Callable[[], bool],
+        is_zone_last_waypoint: bool = True,
+        zone_id: str = '',
     ) -> str:
-        """웨이포인트 도착 후 임무 유형별 정지 관찰 및 옵션 회전 스캔을 수행한다.
+        """웨이포인트 도착 후 임무 유형별 정지 관찰 및 구역 최종 지점 회전 스캔을 수행한다.
 
+        입력:
+            `task_type`: `ExecuteRoute.Goal.TASK_*` 임무 유형.
+            `should_cancel`: 취소 요청 여부를 반환하는 콜백.
+            `is_zone_last_waypoint`: 해당 구역의 마지막 웨이포인트 여부(기본 `True`).
+            `zone_id`: 로그 식별용 구역 ID(기본 `''`).
         반환값:
             `'DONE'`: 관찰/스캔 완료(또는 즉시 완료 임무).
             `'CANCELED'`: 대기·회전 중 `should_cancel()`(PAUSE/STOP/외부취소)로 중단됨.
@@ -371,6 +387,8 @@ class RouteExecutor:
             ExecuteRoute.Goal.TASK_GUIDE_ESCORT,
             ExecuteRoute.Goal.TASK_RETURN_DOCK,
         ):
+            self._node.get_logger().info(  # 우리 스캔 생략 여부를 터미널에서 바로 구분
+                f'즉시 완료 임무(task_type={task_type}, zone={zone_id}): 관찰·회전 스캔 생략')
             return 'DONE'  # 정지 대기·회전 스캔 생략
         if not self._wait_dwell(self._waypoint_dwell_sec, should_cancel):
             return 'CANCELED'
@@ -379,6 +397,12 @@ class RouteExecutor:
             or not self._enable_waypoint_scan
         ):
             return 'DONE'
+        if not is_zone_last_waypoint:  # 방 입구 등 중간 지점은 정지 관찰만 하고 회전 생략
+            self._node.get_logger().info(
+                f'구역 {zone_id} 중간 웨이포인트: 360도 회전 스캔 생략')
+            return 'DONE'
+        self._node.get_logger().info(  # 구역 최종 지점 회전 스캔 시작 기록
+            f'구역 {zone_id} 최종 웨이포인트: 360도 회전 스캔 시작({self._scan_yaw_steps}단계)')
         step_yaw = 2.0 * math.pi / self._scan_yaw_steps  # 1회 회전 각도(rad)
         for _ in range(self._scan_yaw_steps):
             if should_cancel():
