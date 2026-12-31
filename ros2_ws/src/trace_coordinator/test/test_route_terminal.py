@@ -122,3 +122,104 @@ def test_aborted_action_with_default_result_is_not_not_found():
     node.store.add_unresolved.assert_not_called()
     assert 'robot1' in node.status_message
     assert_can_finish(node, stops, MissionUiState.RESULT_ABORTED)
+
+
+# 기능: 현재 경로를 등록한 뒤 주행 실패를 주입한다. 출력은 없다.
+def fail_current_route(node, robot='robot2'):
+    token = object()  # 실패를 받아들일 현재 경로 식별자다.
+    node._route_tokens[robot] = token
+    node._fail_route(robot, node.mission_id, token, '주행에 실패했습니다')
+
+
+# 기능: 경로 실패의 정지 응답 중 일부가 실패했으면 ABORT가 두 로봇을 다시 정지시킨다.
+def test_abort_after_route_failure_resends_stops():
+    node = CoordinatorHarness('GUIDING_AND_GUARDING')
+    first, _ = node.prepare_stops()
+    fail_current_route(node)
+    first.set_result(SimpleNamespace(success=False, message='odom 미확인'))
+
+    stops = node.prepare_stops()
+    assert node.control(ControlMission.Request.CMD_ABORT).success
+    for robot in ROBOTS:
+        assert node.nav_ctrl_cli[robot].call_async.call_count == 2
+    assert node.control(ControlMission.Request.CMD_FINISH).success
+    for future in stops:
+        future.set_result(SimpleNamespace(success=True))
+    assert node.state == 'IDLE'
+
+
+# 기능: 길 막힘 뒤에도 ABORT와 FINISH 순서로 중단 신고를 미해결 DB에 남긴다.
+def test_abort_after_blocked_search_records_unresolved():
+    node = CoordinatorHarness('SEARCHING')
+    node.robot_assigned_zones = {'robot1': ['zone_a'], 'robot2': ['zone_b']}
+    stops = node.prepare_stops()
+    deliver_result(
+        node, 'robot1', ExecuteRoute.Goal.TASK_SEARCH, ExecuteRoute.Result.STATUS_BLOCKED,
+    )
+    assert node.control(ControlMission.Request.CMD_ABORT).success
+    assert node.control(ControlMission.Request.CMD_FINISH).success
+    for future in stops:
+        future.set_result(SimpleNamespace(success=True))
+    assert node.state == 'IDLE'
+    node.store.add_unresolved.assert_called_once()
+    assert node.store.add_unresolved.call_args.kwargs['reason'] == 'ABORTED'
+
+
+# 기능: 미발견 뒤 ABORT는 결과와 DB 기록을 유지하고 STOP만 다시 보낸다.
+def test_abort_after_not_found_only_resends_stops():
+    node = CoordinatorHarness('SEARCHING')
+    node.robot_assigned_zones = {'robot1': ['zone_a'], 'robot2': []}
+    first, _ = node.prepare_stops()
+    deliver_result(
+        node, 'robot1', ExecuteRoute.Goal.TASK_SEARCH, ExecuteRoute.Result.STATUS_COMPLETED,
+    )
+    first.set_result(SimpleNamespace(success=False, message='odom 미확인'))
+
+    stops = node.prepare_stops()
+    assert node.control(ControlMission.Request.CMD_ABORT).success
+    assert node.state == 'NOT_FOUND'
+    assert node.mission_result == MissionUiState.RESULT_NOT_FOUND
+    assert '정지 확인 실패' not in node.status_message
+    node.store.add_unresolved.assert_called_once()
+    assert node.store.add_unresolved.call_args.kwargs['reason'] == 'NOT_FOUND'
+    for robot in ROBOTS:
+        assert node.nav_ctrl_cli[robot].call_async.call_count == 2
+    assert node.control(ControlMission.Request.CMD_FINISH).success
+    for future in stops:
+        future.set_result(SimpleNamespace(success=True))
+    assert node.state == 'IDLE'
+
+
+# 기능: 정지를 여러 번 실패해도 최초 종료 사유와 이번 실패만 표시한다.
+def test_stop_failure_message_does_not_accumulate():
+    node = CoordinatorHarness('GUIDING_AND_GUARDING')
+    stops = node.prepare_stops()
+    fail_current_route(node)
+    reason = node.status_message  # 최초 종료 사유다.
+    for attempt in range(3):
+        if attempt:
+            stops = node.prepare_stops()
+            assert node.control(ControlMission.Request.CMD_FINISH).success
+            # 재시도 응답을 기다리는 동안에는 이전 실패 문구를 보이지 않는다.
+            assert node.status_message == reason
+        for future in stops:
+            future.set_result(SimpleNamespace(success=False, message='odom 미확인'))
+        assert node.status_message.startswith(reason)
+        assert node.status_message.count('정지 확인 실패') == 1
+
+
+# 기능: 안내 Goal을 보내지 못하면 출발 확인 응답도 실패와 사유를 돌려준다.
+def test_departure_reports_escort_start_failure():
+    node = CoordinatorHarness('ROLE_SWITCHING')
+    node.waiting_departure_confirm = True
+    node.guide_robot = 'robot2'
+    node.accepted_zone_id = 'zone_a'
+    safe_pose = {'x': 0.0, 'y': 0.0, 'yaw': 0.0}  # 시험용 도착 좌표다.
+    node.zones_config = {'zones': {'zone_a': {'safe_arrival_pose': safe_pose}}}
+    node.route_cli['robot2'].server_is_ready.return_value = False
+    node.prepare_stops()
+    response = node._srv_confirm_departure(
+        SimpleNamespace(confirmed=True, mission_id=node.mission_id), SimpleNamespace(),
+    )
+    assert not response.started
+    assert '액션 서버 미준비' in response.message

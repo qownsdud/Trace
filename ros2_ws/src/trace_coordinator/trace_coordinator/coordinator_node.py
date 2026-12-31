@@ -184,6 +184,7 @@ class TraceCoordinatorNode(Node):
         self.waiting_departure_confirm = False
         self.mission_result = MissionUiState.RESULT_NONE
         self.blocked_retry_count = 0
+        self.end_reason = ''  # 경로 실패·미발견의 최초 종료 사유다. 정지 실패 문구는 담지 않는다.
         self.status_message = (
             '로봇 위치와 비전 준비 신호를 기다리는 중입니다.'
             if self.state == 'BOOT'
@@ -528,6 +529,7 @@ class TraceCoordinatorNode(Node):
         batch = self._begin_stop_locked()  # 기존 경로 콜백과 추가 이동을 차단한다.
         for robot in ROBOTS:
             self._call_set_perception_mode(robot, SetPerceptionMode.Request.MODE_IDLE)
+        self.end_reason = reason
         self.status_message = reason
         self._publish_ui_state_locked()
         return lambda: self._stop_both_robots(batch, reason)
@@ -624,7 +626,7 @@ class TraceCoordinatorNode(Node):
             )
             message = f'정지 확인 실패. 이동을 금지합니다. {retry} ' + ' / '.join(failures)
             if self.state in ('ROUTE_FAILED', 'NOT_FOUND'):
-                message = f'{self.status_message} {message}'  # 최초 종료 사유도 표시한다.
+                message = f'{self.end_reason} {message}'  # 최초 종료 사유와 이번 실패만 표시한다.
             self.status_message = message
             self._publish_ui_state_locked()
             return None
@@ -1316,6 +1318,15 @@ class TraceCoordinatorNode(Node):
 
         # Lock 밖에서 GUIDE 2차 에스코트(TASK_GUIDE_ESCORT=4)를 전송한다.
         self._start_escort_move(*escort_args)
+        with self._lock:
+            # 전송 중 실패나 중단으로 안내 상태를 벗어났으면 성공으로 응답하지 않는다.
+            if (
+                req.mission_id != self.mission_id
+                or self.state not in ('GUIDING_AND_GUARDING', 'ARRIVED_HANDOFF')
+            ):
+                res.started = False
+                res.message = self.status_message
+                return res
         self.get_logger().info(
             f'[관제] 출발 확인({req.mission_id}) -> {escort_args[0]} 안전 도착 지점({escort_args[2]}) 안내 시작'
         )
@@ -1345,34 +1356,40 @@ class TraceCoordinatorNode(Node):
 
             # 1) CMD_ABORT(1): 두 로봇 즉시 정지 + 미해결 DB 기록 + mission_result=3 발행(FINISH 대기)
             if req.command == ControlMission.Request.CMD_ABORT:
-                if self.state in ('BOOT', 'IDLE', 'ABORTED', 'ROUTE_FAILED', 'NOT_FOUND'):
+                if self.state in ('BOOT', 'IDLE', 'ABORTED'):
                     res.success = False
                     res.message = '현재 상태에서는 중단할 수 없습니다.'
                     return res
-                try:
-                    self.store.add_unresolved(
-                        mission_id=self.mission_id,
-                        item_type=self.request_item_type or 'lost_item',
-                        reason='ABORTED',
-                        color=self.request_color,
-                        features=self.request_features,
-                        selected_zones=self.selected_zones,
-                    )
-                    self.get_logger().info(
-                        f'[관제] PatrolStore.add_unresolved 완료 (mission_id={self.mission_id}, reason=ABORTED)'
-                    )
-                except Exception as exc:  # noqa: BLE001
-                    self.get_logger().error(f'[관제] PatrolStore.add_unresolved 실패: {exc}')
+                # 미발견은 이미 저장했으므로 결과와 DB 기록을 바꾸지 않고 STOP만 다시 보낸다.
+                not_found = self.state == 'NOT_FOUND'
+                if not_found:
+                    self.status_message = self.end_reason  # 이전 정지 실패 문구를 지운다.
+                else:
+                    try:
+                        self.store.add_unresolved(
+                            mission_id=self.mission_id,
+                            item_type=self.request_item_type or 'lost_item',
+                            reason='ABORTED',
+                            color=self.request_color,
+                            features=self.request_features,
+                            selected_zones=self.selected_zones,
+                        )
+                        self.get_logger().info(
+                            f'[관제] PatrolStore.add_unresolved 완료 '
+                            f'(mission_id={self.mission_id}, reason=ABORTED)'
+                        )
+                    except Exception as exc:  # noqa: BLE001
+                        self.get_logger().error(f'[관제] PatrolStore.add_unresolved 실패: {exc}')
 
-                self.state = 'ABORTED'
-                self.fc_stage = 'FC-09'
-                # 대기로 돌아가기 전에 mission_result=RESULT_ABORTED(3)을 반드시 발행한다.
-                self.mission_result = MissionUiState.RESULT_ABORTED
-                self.pending_candidate = None
-                self.waiting_departure_confirm = False
-                self.guard_missing = False
-                self.robot_roles = {robot: MissionUiState.ROLE_IDLE for robot in ROBOTS}
-                self.status_message = '미션을 중단했습니다. 두 로봇의 정지를 확인하고 있습니다.'
+                    self.state = 'ABORTED'
+                    self.fc_stage = 'FC-09'
+                    # 대기로 돌아가기 전에 mission_result=RESULT_ABORTED(3)을 반드시 발행한다.
+                    self.mission_result = MissionUiState.RESULT_ABORTED
+                    self.pending_candidate = None
+                    self.waiting_departure_confirm = False
+                    self.guard_missing = False
+                    self.robot_roles = {robot: MissionUiState.ROLE_IDLE for robot in ROBOTS}
+                    self.status_message = '미션을 중단했습니다. 두 로봇의 정지를 확인하고 있습니다.'
                 previous_batch = self._stop_batch
                 # 실패한 로봇도 즉시 다시 정지시키고 이미 접수된 종료 요청은 유지한다.
                 if previous_batch is None or any(previous_batch.replies.values()):
@@ -1389,7 +1406,10 @@ class TraceCoordinatorNode(Node):
                 self._publish_ui_state_locked()
                 stop_reason = stop_reason or '미션 중단(CMD_ABORT)'
                 res.success = True
-                res.message = '미션을 중단했습니다. 두 로봇의 정지를 확인하고 있습니다.'
+                res.message = (
+                    '두 로봇의 정지를 다시 확인하고 있습니다.' if not_found
+                    else '미션을 중단했습니다. 두 로봇의 정지를 확인하고 있습니다.'
+                )
 
             # 2) CMD_FINISH(2): 진행 중인 중단 정지를 공유하거나 새 정지 요청을 보낸다.
             elif req.command == ControlMission.Request.CMD_FINISH:
@@ -1402,8 +1422,11 @@ class TraceCoordinatorNode(Node):
                     batch_to_send = self._begin_stop_locked()
                     for robot in ROBOTS:
                         self._call_set_perception_mode(robot, SetPerceptionMode.Request.MODE_IDLE)
-                if self.state not in ('ROUTE_FAILED', 'NOT_FOUND'):
-                    self.status_message = '미션 종료를 위해 두 로봇의 정지를 확인하고 있습니다.'
+                self.status_message = (
+                    self.end_reason  # 이전 정지 실패 문구 없이 최초 종료 사유를 다시 표시한다.
+                    if self.state in ('ROUTE_FAILED', 'NOT_FOUND')
+                    else '미션 종료를 위해 두 로봇의 정지를 확인하고 있습니다.'
+                )
                 self._publish_ui_state_locked()
                 stop_reason = stop_reason or f'미션 종료({self.mission_id})'
                 res.success = True
@@ -1459,6 +1482,7 @@ class TraceCoordinatorNode(Node):
         self.guard_missing = False
         self.waiting_departure_confirm = False
         self.mission_result = MissionUiState.RESULT_NONE
+        self.end_reason = ''
         self.robot_roles = {robot: MissionUiState.ROLE_IDLE for robot in ROBOTS}
         self.status_message = '탐색 요청을 기다립니다.'
 
