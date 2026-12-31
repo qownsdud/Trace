@@ -61,6 +61,7 @@ Goal 수락 응답의 대기 기한은 전송 후 `stop_response_timeout_sec`(�
 
 - **신고가 `accepted=true`여도 로봇이 움직인다는 뜻은 아닙니다.** 서버 가용성은 접수 직전 조회 결과입니다. `require_ready_before_submit=false`이면 신고는 접수하며 배정된 로봇의 주행 서버가 없으면 주행 실패로 종료합니다.
 - 미발견과 경로 실패 시 `status_message`에 사유가 표시됩니다. 현재 미션 ID로 `/ui/control_mission`에 `CMD_FINISH`를 보내고 두 로봇의 정지가 확인되면 다음 신고를 받습니다. 확대 탐색, 탐색 재시도와 도크 복귀는 구현 범위 밖입니다.
+- **현재 웹 화면은 경로 실패(`mission_result=3`) 뒤에 `CMD_FINISH`를 보내지 않습니다.** [UI 설명](../trace_ui/README.md)은 길 막힘 뒤 관제가 자동으로 대기로 돌아간다고 가정하며, 관리자 화면의 `종료` 버튼도 비활성입니다. 관제는 `CMD_FINISH`를 받을 때까지 새 신고를 거절하므로, UI 파트와 맞추기 전에는 관리자 권한의 `/api/missions/{mission_id}/control` 호출이나 `/ui/control_mission` 서비스로 종료해야 합니다.
 - 미션 진행 중 위치나 통신이 끊겨도 스스로 멈추지 않으므로 로봇 옆에 즉시 멈출 사람이 있어야 합니다.
 - 비전에 보내는 `text_prompts`에 신고 문구가 그대로 들어갑니다. 영어로 바꾸지 않습니다.
 
