@@ -18,11 +18,12 @@
   - `ui_state_publish_hz`: 관리자 화면 로봇 실시간 위치 갱신용 `/mission/ui_state` 발행 주기(기본값 `4.0` Hz)
   - `require_ready_before_submit`: 두 로봇의 위치와 비전 신호가 모두 와야 신고를 받을지(기본값 `true`)
   - `use_health_monitor`: 준비 판단에 `SystemHealth`도 볼지(기본값 `false`)
+  - `stop_response_timeout_sec`: 두 로봇의 정지 응답 제한 시간(기본값 `15.0`초). 주행 노드의 최대 정지 대기 12초에 응답 전달 여유 3초를 두며, 12초보다 큰 유한한 값을 시작 시 설정합니다.
   - `require_staff_approval`: 값만 읽고 아직 쓰지 않음
 
 ## 구현 범위
 
-`coordinator_node.py`(2026-12-31, main `cf8f6c5`)를 읽고 정리했습니다. 시험 ID는 [관제 시험 기준](../../../experiments/criteria/03_coordinator.md)에 있습니다.
+현재 `coordinator_node.py`의 동작입니다. 시험 ID는 [관제 시험 기준](../../../experiments/criteria/03_coordinator.md)에 있습니다.
 
 | 기능 | 시험 ID | 상태 | 지금의 동작 |
 |---|---|---|---|
@@ -31,10 +32,10 @@
 | 탐색 명령 | `IT-06` | 구현됨 | 배정된 로봇에 `MODE_ACTIVE_SEARCH`와 `TASK_SEARCH` |
 | 후보 발견 | `COO-F03` | 구현됨 | 두 로봇 `CMD_PAUSE`, 화면에 사진, 순찰 DB에 관측 저장 |
 | 후보 거절 | `COO-F04` | 일부 | 거절 좌표를 비전에 다시 보내고 `CMD_RESUME`. `found_items`에는 저장하지 않음(관측 기록만 남음) |
-| 후보 수락 | `COO-Q01` | 구현됨 | 발견 로봇 `GUARD`, 다른 로봇 `GUIDE`. 안내 로봇이 대기 지점으로 이동 |
+| 후보 수락 | `COO-Q01` | 구현됨 | 발견 로봇 `GUARD`, 다른 로봇 `GUIDE`. 두 로봇의 `CMD_STOP` 성공 응답을 확인한 뒤 안내 로봇이 대기 지점으로 이동 |
 | 출발 확인과 안내 | `COO-F05` | 구현됨 | 확인 뒤 발견 구역의 `safe_arrival_pose`로 이동, 도착하면 `mission_result=1` |
 | 현장 가림 알림 | `IT-04` | 구현됨 | `guard_missing`과 문구만 바꾸고 안내는 계속함 |
-| 중단, 종료 | `COO-F06` | 일부 | `CMD_ABORT`, `CMD_FINISH` 구현. `CMD_RESUME`은 항상 거부. 틀린 `mission_id`, `candidate_id`는 거부 |
+| 중단, 종료 | `COO-F06` | 일부 | `CMD_ABORT` 직후 `CMD_FINISH`를 접수할 수 있으며, 진행 중인 정지 요청을 공유. 두 로봇의 정지 확인 뒤에만 `IDLE` 전환. 정지 실패 후 같은 미션으로 `CMD_FINISH` 재요청 가능. `CMD_RESUME`과 틀린 미션·후보 ID는 거부 |
 | 정기 순찰 | `COO-F02` | **없음** | 스케줄러와 `TASK_PATROL` 명령이 없음 |
 | 과거 기록 조회와 현장 확인 | `COO-F09` | **없음** | 신고를 받으면 바로 탐색 |
 | 못 찾았을 때 | `COO-F10` | **없음** | 탐색이 끝나도 `SEARCHING`에 머묾. 전체 구역 확대와 `RESULT_NOT_FOUND` 없음 |
@@ -43,6 +44,8 @@
 | 끝난 뒤 복귀 | - | **없음** | 안내나 중단 뒤 로봇은 그 자리에 섬 |
 | 사용자 지정 좌표 보정 | `NAV-F05` | **없음** | `/navigation/validate_path`를 부르지 않음 |
 | 직원 승인 | `ADR-04` | **없음** | `require_staff_approval` 값만 읽음 |
+
+정지 서비스가 없거나 호출이 실패하거나 기한이 지나면 `/mission/ui_state.status_message`에 사유를 발행하고 추가 이동을 막습니다. 후보 수락 중 정지에 실패한 미션은 `CMD_ABORT` 뒤 `CMD_FINISH`로 종료할 수 있습니다. 종료 요청의 `success=true`는 요청 접수를 뜻합니다. `/mission/ui_state`의 미션 ID가 비면 종료가 완료된 것입니다. 이전 미션·경로의 액션 응답과 결과는 현재 경로 상태에 반영하지 않으며, 늦게 수락된 이전 Goal에는 취소 요청을 보냅니다. 정지 확인과 이전 Goal 수락이 겹치면 정지를 다시 확인해야 합니다.
 
 실물로 시험할 때 알아 둘 것입니다.
 
@@ -83,6 +86,8 @@ source /opt/ros/jazzy/setup.bash
 source ros2_ws/install/setup.bash
 pytest ros2_ws/src/trace_coordinator/test -v
 ```
+
+`test_stop_confirmation.py`는 ROS 실행기와 통신 없이 가짜 Future로 양쪽 정지 확인, 응답 시간 초과, 종료 재시도, 늦은 액션 콜백을 확인합니다.
 
 `test_fakes_integration.py`는 가짜 노드로 안내 완료, 거절 후 중단, 도착 후 물건 없음의 세 흐름을 확인합니다. 실행 결과 기록은 아직 저장소에 없습니다.
 

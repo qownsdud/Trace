@@ -1,0 +1,226 @@
+"""ROS 실행기 없이 제어 응답과 액션 응답 순서를 재현한다."""
+
+from concurrent.futures import Future
+from types import SimpleNamespace
+from threading import Lock
+from unittest.mock import Mock
+
+from builtin_interfaces.msg import Time
+from geometry_msgs.msg import Point, PoseStamped
+import pytest
+
+from trace_coordinator.coordinator_node import (
+    ControlMission, ExecuteRoute, MissionUiState, NavControl, ROBOTS, TraceCoordinatorNode,
+)
+
+
+# 기능: ROS 노드 대신 관제 메서드에 필요한 상태와 가짜 클라이언트를 제공한다.
+# 입력: 시작 상태. 출력: 요청과 응답을 직접 제어할 수 있는 관제 객체.
+class CoordinatorHarness:
+    def __init__(self, state='ARRIVED_HANDOFF'):
+        self._lock = Lock()
+        self.state = state
+        self.mission_id = 'current'
+        self.current_observation_id = 'observation'
+        self.store = Mock()
+        self.get_logger = Mock()
+        self._publish_ui_state_locked = Mock()
+        self._call_set_perception_mode = Mock()
+        self.get_clock = Mock()
+        self.get_clock.return_value.now.return_value.to_msg.return_value = Time()
+        self.map_frame = 'map'
+        self.zones_config = {'wait_zone_order': ['wait_desk']}
+        self.user_wait_pose = PoseStamped()
+        self.raw_query_ko = ''
+        self.robot_roles = dict.fromkeys(ROBOTS, MissionUiState.ROLE_SEARCH)
+        self.request_item_type = 'bag'
+        self.request_color = self.request_features = ''
+        self.selected_zones = []
+        self.robot_route_done = dict.fromkeys(ROBOTS, False)
+        self.nav_ctrl_cli = {robot: Mock() for robot in ROBOTS}
+        self.route_cli = {robot: Mock() for robot in ROBOTS}
+        self.stop_response_timeout_sec = 15.0
+        self._stop_batch = None
+        self._finish_requested = False
+        self._route_tokens = dict.fromkeys(ROBOTS)
+        self._pending_goals = set()
+
+    # 정의된 관제 메서드를 이 시험 객체에 바인딩한다.
+    def __getattr__(self, name):
+        return getattr(TraceCoordinatorNode, name).__get__(self)
+
+    # 제어 명령을 직접 전달하고 서비스 응답을 반환한다.
+    def control(self, command):
+        return self._srv_control_mission(
+            SimpleNamespace(command=command, mission_id=self.mission_id, reason=''),
+            SimpleNamespace(),
+        )
+
+    # 수락 서비스에 현재 미션의 탐색 후보를 전달한다.
+    def accept_candidate(self):
+        self.state = 'WAITING_USER_CONFIRM'
+        self.pending_candidate = SimpleNamespace(
+            candidate_id='candidate', robot_id='robot1', zone_id='zone_a', object_pose=Point(),
+        )
+        return self._srv_confirm_candidate(
+            SimpleNamespace(accept=True, mission_id=self.mission_id, candidate_id='candidate'),
+            SimpleNamespace(),
+        )
+
+    # 로봇별 다음 정지 호출에 아직 완료되지 않은 Future를 준비한다.
+    def prepare_stops(self):
+        futures = {robot: Future() for robot in ROBOTS}
+        for robot, future in futures.items():
+            self.nav_ctrl_cli[robot].call_async.return_value = future
+        return tuple(futures.values())
+
+
+# 기능: 종료 요청 접수, 정지 실패, 재종료를 순서대로 확인한다.
+def test_finish_waits_for_both_and_can_retry():
+    node = CoordinatorHarness()
+    first, second = node.prepare_stops()
+    assert node.control(ControlMission.Request.CMD_FINISH).success
+    assert node.state == 'ARRIVED_HANDOFF'
+    assert not node._srv_submit(SimpleNamespace(), SimpleNamespace()).accepted
+    first.set_result(SimpleNamespace(success=True))
+    assert node.mission_id == 'current'
+    second.set_result(SimpleNamespace(success=False, message='odom 미확인'))
+    assert 'odom 미확인' in node.status_message
+    node.store.remove_observation.assert_not_called()
+
+    first, second = node.prepare_stops()
+    assert node.control(ControlMission.Request.CMD_FINISH).success
+    first.set_result(SimpleNamespace(success=True))
+    second.set_result(SimpleNamespace(success=True))
+    assert node.state == 'IDLE'
+    node.store.remove_observation.assert_called_once_with('observation')
+
+
+# 기능: UI가 연속으로 보낸 중단과 종료가 정지 요청 한 번을 공유하는지 확인한다.
+def test_abort_then_finish_shares_pending_stops():
+    node = CoordinatorHarness()
+    first, second = node.prepare_stops()
+    assert node.control(ControlMission.Request.CMD_ABORT).success
+    assert node.control(ControlMission.Request.CMD_FINISH).success
+    assert node.state == 'ABORTED'
+    assert node.mission_result == MissionUiState.RESULT_ABORTED
+    for client in node.nav_ctrl_cli.values():
+        client.call_async.assert_called_once()
+    first.set_result(SimpleNamespace(success=True))
+    second.set_result(SimpleNamespace(success=True))
+    assert node.state == 'IDLE'
+    node.store.remove_observation.assert_not_called()
+
+
+# 기능: 미준비·거절·무응답에서 안내 이동을 금지하고 늦은 성공을 무시하는지 확인한다.
+@pytest.mark.parametrize('failure', ['unavailable', 'rejected', 'timeout', 'guard_rejected'])
+def test_pickup_requires_both_stop_confirmations(monkeypatch, failure):
+    node = CoordinatorHarness('ROLE_SWITCHING')
+    first, second = node.prepare_stops()
+    if failure == 'unavailable':
+        node.nav_ctrl_cli['robot2'].service_is_ready.return_value = False
+    assert node.accept_candidate().processed
+    first.set_result(SimpleNamespace(success=failure != 'guard_rejected', message='정지 미확인'))
+    if failure == 'guard_rejected':
+        second.set_result(SimpleNamespace(success=True))
+    if failure == 'rejected':
+        second.set_result(SimpleNamespace(success=False, message='정지 미확인'))
+    if failure == 'timeout':
+        now = node._stop_batch.deadline + 1
+        monkeypatch.setattr('trace_coordinator.coordinator_node.time.monotonic', lambda: now)
+        node._watchdog_tick()
+        second.set_result(SimpleNamespace(success=True))
+    node.route_cli['robot2'].send_goal_async.assert_not_called()
+    failed_robot = 'robot1' if failure == 'guard_rejected' else 'robot2'
+    assert failed_robot in node.status_message
+    assert node.state == 'STOP_FAILED'
+
+
+# 기능: 같은 미션에서 교체된 경로와 이전 미션의 수락 및 결과를 무시한다.
+@pytest.mark.parametrize('mission', ['current', 'previous'])
+def test_stale_goal_is_cancelled_and_result_is_ignored(mission):
+    node = CoordinatorHarness('ROLE_SWITCHING')
+    robot = 'robot2'
+    old = object()
+    node._route_tokens[robot] = object()
+    node._pending_goals.add(old)
+    handle = Mock(accepted=True)
+    future = Future()
+    future.set_result(handle)
+    task = ExecuteRoute.Goal.TASK_SEARCH
+    node._on_goal_response(robot, mission, task, old, future)
+    handle.cancel_goal_async.assert_called_once()
+    handle.get_result_async.assert_not_called()
+    result = Future()
+    result.set_result(SimpleNamespace(result=SimpleNamespace(status=ExecuteRoute.Result.STATUS_CANCELED)))
+    node._on_route_result(robot, mission, task, old, result)
+    assert not node.robot_route_done[robot]
+
+
+# 기능: 두 로봇이 모두 성공한 경우에만 GUIDE 픽업 Goal을 한 번 보낸다.
+def test_pickup_starts_after_both_stops():
+    node = CoordinatorHarness()
+    first, second = node.prepare_stops()
+    client = node.route_cli['robot2']
+    assert node.accept_candidate().processed
+    second.set_result(SimpleNamespace(success=True))
+    client.send_goal_async.assert_not_called()
+    first.set_result(SimpleNamespace(success=True))
+    client.send_goal_async.assert_called_once()
+    assert client.send_goal_async.call_args.args[0].task_type == ExecuteRoute.Goal.TASK_GUIDE_PICKUP
+
+
+# 기능: 역할 전환의 STOP 응답보다 ABORT와 FINISH가 먼저 오면 픽업을 막는다.
+def test_abort_during_role_switch_prevents_pickup():
+    node = CoordinatorHarness()
+    first, second = node.prepare_stops()
+    assert node.accept_candidate().processed
+    assert node.control(ControlMission.Request.CMD_ABORT).success
+    assert node.control(ControlMission.Request.CMD_FINISH).success
+    first.set_result(SimpleNamespace(success=True))
+    second.set_result(SimpleNamespace(success=True))
+    node.route_cli['robot2'].send_goal_async.assert_not_called()
+    assert node.state == 'IDLE'
+
+
+# 기능: 정지 확인 중 늦게 수락된 이전 Goal을 취소하고 새 정지 확인을 요구한다.
+def test_finish_requires_fresh_stop_after_late_goal_acceptance():
+    node = CoordinatorHarness()
+    old = object()
+    node._route_tokens['robot2'] = old
+    node._pending_goals.add(old)
+    first, second = node.prepare_stops()
+    assert node.control(ControlMission.Request.CMD_FINISH).success
+    handle = Mock(accepted=True)
+    goal_future = Future()
+    goal_future.set_result(handle)
+    node._on_goal_response('robot2', 'current', ExecuteRoute.Goal.TASK_SEARCH, old, goal_future)
+    handle.cancel_goal_async.assert_called_once()
+    first.set_result(SimpleNamespace(success=True))
+    second.set_result(SimpleNamespace(success=True))
+    assert node.state == 'ARRIVED_HANDOFF'
+    assert '이전 경로' in node.status_message
+    first, second = node.prepare_stops()
+    assert node.control(ControlMission.Request.CMD_FINISH).success
+    first.set_result(SimpleNamespace(success=True))
+    second.set_result(SimpleNamespace(success=True))
+    assert node.state == 'IDLE'
+
+
+# 기능: 시간 초과된 종료 요청의 성공 응답이 재시도 결과로 집계되지 않는지 확인한다.
+def test_late_stop_reply_does_not_complete_finish_retry(monkeypatch):
+    node = CoordinatorHarness()
+    old_first, old_second = node.prepare_stops()
+    assert node.control(ControlMission.Request.CMD_FINISH).success
+    now = node._stop_batch.deadline + 1
+    monkeypatch.setattr('trace_coordinator.coordinator_node.time.monotonic', lambda: now)
+    node._watchdog_tick()
+    assert '시간 초과' in node.status_message
+    first, second = node.prepare_stops()
+    assert node.control(ControlMission.Request.CMD_FINISH).success
+    old_first.set_result(SimpleNamespace(success=True))
+    old_second.set_result(SimpleNamespace(success=True))
+    first.set_result(SimpleNamespace(success=True))
+    assert node.state == 'ARRIVED_HANDOFF'
+    second.set_result(SimpleNamespace(success=True))
+    assert node.state == 'IDLE'
