@@ -24,7 +24,7 @@ async function loadObservations() {
   if (byId("zone").value) search.set("zone_id", byId("zone").value);
   const rows = await api(`/api/observations?${search}`);
   if (current !== query) return;
-  fill("observations", rows.map((row) => [thumbnail(row.image_uri, row.label), row.label,
+  fill("observations", rows.map((row) => [thumbnail(row.image_uri, row.name), row.name === row.label ? row.label : `${row.name} (${row.label})`,
     zoneNames.get(row.zone_id) || row.zone_id, `${row.x.toFixed(2)}, ${row.y.toFixed(2)}`,
     shortTime(row.last_seen_at), `${row.seen_count}회`, row.robot_id]), "조건에 맞는 관측 기록이 없습니다.", 1);
   setMarkers("item", rows.map((row) => ({position: row, text: ""})));

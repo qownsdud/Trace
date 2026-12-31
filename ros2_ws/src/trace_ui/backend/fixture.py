@@ -382,7 +382,7 @@ class CoordinatorFixture:
             "fault": ("FC-09", "가상 통신 장애로 정지했습니다. 담당자 확인을 기다립니다."),
         }[self.phase]
         if self.phase == "fault" and self.fault_recovered:
-            message = "가상 통신이 회복됐습니다. 직원 화면에서 재개할 수 있습니다."
+            message = "가상 통신이 회복됐습니다. 관리자 화면에서 재개할 수 있습니다."
         roles = self.roles()
         # 검증용 표시 위치이며 실제 주행 목표로 사용되지 않는다.
         first, second = self.positions()

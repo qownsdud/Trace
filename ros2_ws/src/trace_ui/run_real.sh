@@ -7,6 +7,7 @@ here="$PWD"
 workspace="$(cd ../.. && pwd)"
 port=3105
 check=0
+coordinator=0
 for argument in "$@"; do
   if [[ "$argument" == "--check" ]]; then check=1
   elif [[ "$argument" =~ ^[0-9]+$ ]]; then port="$argument"
@@ -80,14 +81,39 @@ fi
 echo
 if grep -qx '/ui/submit_request' "$found/services"; then
   echo "관제 노드: 연결됨"
+  coordinator=1
   echo "주의! 이용객 화면에서 신고하면 실제 로봇이 움직일 수 있습니다."
 else
   echo "관제 노드: 없음 (로봇 상태는 볼 수 있지만 신고는 접수되지 않습니다)"
 fi
+
+# 4. 순찰 DB를 관제와 맞춘다. 관제가 쓰는 파일을 읽어야 발견한 물품이 화면에 나온다.
+# 가상 데이터와 섞이지 않게 신고 기록을 따로 둔다. 계정과 인증코드는 Mock과 같이 쓴다.
+export TRACE_UI_DATA="${TRACE_UI_DATA:-$(cd "$workspace/.." && pwd)/runtime/logs/trace-ui-real}"
+export TRACE_PATROL_DB="$(realpath -m "${TRACE_PATROL_DB:-$TRACE_UI_DATA/patrol.sqlite3}")"
+if (( coordinator )); then
+  used="$(ros2 param get --no-daemon --spin-time 4 --hide-type /trace_coordinator_node patrol_db_path 2>/dev/null | tail -1 || true)"
+  if [[ -n "$used" && "$used" != /* ]]; then
+    # 상대 경로는 관제를 켠 폴더가 기준이라 실행 중인 관제의 폴더를 찾는다.
+    pid="$(pgrep -f 'trace_coordinator/coordinator_node' | head -1 || true)"
+    folder="$([[ -n "$pid" ]] && readlink "/proc/$pid/cwd" || true)"
+    used="${folder:+$(realpath -m "$folder/$used")}"
+  fi
+  if [[ -n "$used" && ( -f "$used" || "$used" == "$TRACE_PATROL_DB" ) ]]; then
+    export TRACE_PATROL_DB="$used"
+    echo "순찰 DB: 관제와 같은 파일을 씁니다. ($used)"
+    [[ "$used" != */trace-ui-verification/* ]] || echo "  이 파일에는 Mock의 가상 물품이 섞여 있을 수 있습니다."
+  else
+    echo "순찰 DB: 관제가 쓰는 파일을 이 PC에서 찾지 못했습니다. 발견한 물품이 화면에 나오지 않을 수 있습니다."
+  fi
+else
+  echo "순찰 DB: 관제를 켤 터미널에서 아래를 먼저 실행하면 같은 파일을 씁니다."
+  echo "  export TRACE_PATROL_DB='$TRACE_PATROL_DB'"
+fi
 (( check )) && exit 0
 rm -rf "$found"
 
-# 4. 서버를 켠다. ROS 패키지는 시스템 Python에, 웹 패키지는 가상환경에 있어 함께 쓴다.
+# 5. 서버를 켠다. ROS 패키지는 시스템 Python에, 웹 패키지는 가상환경에 있어 함께 쓴다.
 if python3 -c "import socket,sys; sys.exit(socket.socket().connect_ex(('127.0.0.1', $port)))"; then
   echo "$port 포트를 다른 서버가 쓰고 있습니다. Mock 서버가 켜져 있으면 Ctrl+C로 끄고 다시 실행해 주세요." >&2
   exit 1
@@ -97,8 +123,6 @@ if [[ ! -x "$here/.venv/bin/uvicorn" ]]; then
   env -u PYTHONPATH .venv/bin/pip install -q -r backend/requirements.txt
 fi
 export PYTHONPATH="${PYTHONPATH:+$PYTHONPATH:}$(echo "$here"/.venv/lib/python*/site-packages)"
-# 가상 데이터와 섞이지 않게 신고 기록을 따로 둔다. 계정과 인증코드는 Mock과 같이 쓴다.
-export TRACE_UI_DATA="${TRACE_UI_DATA:-$(cd "$workspace/.." && pwd)/runtime/logs/trace-ui-real}"
 echo "이용객 화면: http://127.0.0.1:$port"
 echo "직원 화면:   http://127.0.0.1:$port/staff"
 echo "관리자 화면: http://127.0.0.1:$port/admin   (로봇 위치, 경로, 카메라)"

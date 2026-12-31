@@ -17,6 +17,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from backend import fixture  # noqa: E402
 from backend.accounts import SIGNUP_CODE_NAMES, AccountStore, hash_password  # noqa: E402
 from backend.main import app  # noqa: E402
+from backend.words import Words  # noqa: E402
 
 CODES = {"staff": "test-code", "admin": "test-admin-code"}  # 시험에서만 쓰는 값
 STAFF_PATHS = ("/api/items", "/api/reports", "/api/unresolved", "/snapshots/items/")
@@ -313,7 +314,7 @@ def test_items_from_staff_and_robot(client):
     assert client.get(item["photo_uri"]).content.startswith(b"\xff\xd8")
     assert {row["source"] for row in client.get("/api/items").json()} == {"STAFF", "ROBOT"}
     robots = client.get("/api/items", params={"source": "ROBOT", "words": "LAPTOP"}).json()
-    assert [row["description"] for row in robots] == ["laptop"]
+    assert [(row["description"], row["label"]) for row in robots] == [("노트북", "laptop")]
     assert client.get("/api/items", params={"words": "출구 우산"}).json() == [item]
     # 등록 여부와 사진 모두 로그인한 직원만 볼 수 있다.
     client.headers.pop("Authorization")
@@ -329,6 +330,30 @@ def test_items_from_staff_and_robot(client):
 def test_invalid_item_is_refused(client, change):
     assert client.post("/api/items", json={**ITEM, **change}).status_code == 422
     assert client.get("/api/items", params={"source": "STAFF"}).json() == []
+
+
+# 로봇이 영어로 남긴 물품명을 한국어로 보여 주고, 비슷한 말로도 찾는다.
+@pytest.mark.parametrize("words, expected", [
+    ("검은색 가방", ["검정 가방"]), ("bag", ["검정 가방"]), ("노트", ["노트북"]), ("갈색", ["갈색 지갑"]),
+    ("notebook computer", ["노트북"]), ("빨간 가방", []), ("핸드폰", []),
+])
+def test_items_are_found_by_similar_words(client, words, expected):
+    rows = client.get("/api/items", params={"source": "ROBOT", "words": words}).json()
+    assert [row["description"] for row in rows] == expected
+    assert [row["name"] for row in client.get("/api/observations", params={"words": words}).json()] == expected
+
+
+def test_word_table(client):
+    words = app.state.words
+    assert [words.name(label) for label in ("wireless earbuds", "Black Backpack", "black", "red gizmo", "검정 가방")] \
+        == ["무선 이어폰", "검정 백팩", "black", "red gizmo", "검정 가방"]
+    assert words.match("핸드폰", "white smartphone") and words.match("배낭", "backpack")
+    assert words.match("가방", "backpack") and not words.match("배낭", "handbag")
+    assert words.match("없는 말", "이것은 없는 말") and words.match("", "아무 글")
+    # 이미 쓰던 DB를 다시 열어도 단어가 겹치지 않고, 바꿔 둔 이름을 덮어쓰지 않는다.
+    with closing(app.state.reports.connect()) as database, database:
+        database.execute("UPDATE class_translations SET translated_name = '큰 가방' WHERE class_key = 'bag'")
+    assert Words(app.state.reports.connect).name("bag") == "큰 가방"
 
 
 # Monitor가 없어도 화면과 미션은 계속 동작한다.
@@ -514,7 +539,9 @@ def test_wrong_login_is_refused(client, login_id, password):
 
 
 # 직원은 로봇 기능을, 관리자는 신고와 연락처를 쓸 수 없다.
-def test_staff_and_admin_are_separate(client):
+def test_staff_and_admin_are_separate(client, monkeypatch):
+    # 탐색이 끝나기 전의 응답을 확인하므로 가상 단계를 조금 늦춘다.
+    monkeypatch.setattr(fixture, "STEP_DELAY", 0.4)
     staff, admin = ({"Authorization": f"Bearer {token_of(client, role)}"} for role in ("staff", "admin"))
     client.event_hooks = {}
     client.headers.pop("Authorization")
@@ -683,7 +710,9 @@ def test_admin_changes_signup_code(client, monkeypatch, tmp_path, role, other):
 
 
 # 미발견일 때만 연락처를 받고, 직원만 볼 수 있으며, 기간이 지나면 번호까지 지운다.
-def test_contact_after_not_found(client, tmp_path):
+def test_contact_after_not_found(client, tmp_path, monkeypatch):
+    # 탐색이 끝나기 전의 응답을 확인하므로 가상 단계를 조금 늦춘다.
+    monkeypatch.setattr(fixture, "STEP_DELAY", 0.4)
     token = client.headers.pop("Authorization")
     mission_id = submit(client, item_type="우산")
     path = f"/api/missions/{mission_id}/contact"

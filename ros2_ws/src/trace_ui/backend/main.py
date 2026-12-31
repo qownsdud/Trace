@@ -25,6 +25,7 @@ from .route import RoutePlanner, visited_zones, zone_at
 from .contract import (ABORTED, BRINGUP, COMMANDS, COMPLETED, MAX_BLOCKED_RETRIES, NOT_FOUND, camera_topic,
                        load_zones, pose_stamped)
 from .store import DESCRIPTION_LIMIT, ReportStore, describe, valid_phone
+from .words import Words
 
 # contract가 trace_storage 경로를 준비한 뒤에 불러온다.
 from trace_storage import PatrolStore
@@ -218,6 +219,7 @@ async def lifespan(app):
     data_dir = Path(os.environ.get("TRACE_UI_DATA", str(HERE.parents[3] / "runtime/logs/trace-ui-verification")))
     data_dir.mkdir(parents=True, exist_ok=True)
     app.state.reports = ReportStore(data_dir / "trace_ui.sqlite3")
+    app.state.words = Words(app.state.reports.connect)
     app.state.accounts = AccountStore(account_path())
     app.state.sessions = Sessions()
     # 관측·미해결 DB는 관제가 쓰고 Gateway는 읽기만 한다.
@@ -388,7 +390,10 @@ def reports():
 # 순찰 관측과 미해결 요청은 조회만 제공한다. 등록과 변경은 관제가 한다.
 @app.get("/api/observations", dependencies=[Depends(admin_only)])
 def observations(words: str = Query(default="", max_length=100), zone_id: str | None = None):
-    return app.state.patrol.find_observations(words, zone_id)
+    # 물품명은 영어로 저장돼 있어 한국어 이름을 더하고, 비슷한 말로도 찾는다.
+    rows = [{**row, "name": app.state.words.name(row["label"])}
+            for row in app.state.patrol.find_observations(zone_id=zone_id, limit=500)]
+    return [row for row in rows if app.state.words.match(words, f"{row['label']} {row['name']}")][:50]
 
 
 # 로봇 카메라의 가장 최근 화면 한 장을 준다. 공항 이용객이 찍힐 수 있어 관리자에게만 보내고 저장하지 않는다.
@@ -414,13 +419,13 @@ def unresolved():
 def items(source: Literal["STAFF", "ROBOT"] | None = None, words: str = Query(default="", max_length=100)):
     names = {zone["zone_id"]: zone["name"] for zone in app.state.zones["zones"]}
     rows = app.state.reports.items() + [
-        {"item_id": row["observation_id"], "source": "ROBOT", "description": row["label"],
+        {"item_id": row["observation_id"], "source": "ROBOT", "description": app.state.words.name(row["label"]), "label": row["label"],
          "found_place": names.get(row["zone_id"], row["zone_id"]), "found_at": row["last_seen_at"],
          "staff_team": None, "pickup_place": None, "photo_uri": row["image_uri"],
          "x": row["x"], "y": row["y"], "seen_count": row["seen_count"], "robot_id": row["robot_id"]}
         for row in app.state.patrol.find_observations(limit=500)]
     rows = [row for row in rows if source in (None, row["source"])
-            and all(word in f"{row['description']} {row['found_place']}".lower() for word in words.lower().split())]
+            and app.state.words.match(words, f"{row['description']} {row.get('label', '')} {row['found_place']}")]
     return sorted(rows, key=lambda row: datetime.fromisoformat(row["found_at"]), reverse=True)[:100]
 
 
