@@ -1,5 +1,7 @@
 // 이용객 화면. 단계 판단은 하지 않고 관제가 보낸 상태만 표시한다. 안내 문구는 보여 주기만 하고 판단에 쓰지 않는다.
-import {api, byId, connectStatus, createMap, reply, shortName, showConnection} from "/static/api/gateway.js";
+// 화면 글자는 고른 언어로 보여 주고, 관제가 보내는 한국어 문구는 한국어 화면에서만 그대로 쓴다.
+import {api, byId, connectStatus, createMap, make, reply, shortName} from "/static/api/gateway.js";
+import {LANGUAGES, language, setLanguage, t, translatePage} from "/static/api/messages.js";
 import {internationalNumber, setupPhone} from "/static/api/phone.js";
 
 const MAX_RETRIES = 3;    // 다시 찾기 허용 횟수. 실제 판단은 Gateway의 can_retry를 따른다.
@@ -9,6 +11,7 @@ let visits = [];          // 방문한 순서대로 고른 구역 ID
 let zones = [];           // 구역 이름과 좌표 범위
 const answered = new Set(); // 이미 응답이 처리된 후보 ID
 let setMarkers = () => {};
+let relabelPhone = () => {};
 let ready = false;        // 구역과 지도를 받았는지
 let connected = false;
 let busy = false;
@@ -29,6 +32,30 @@ function saveMine(value) {
   mine = value;
   if (value) sessionStorage.setItem("trace.request", JSON.stringify(value));
   else sessionStorage.removeItem("trace.request");
+}
+
+// 구역 이름은 A, B처럼 짧은 이름을 넣어 만들고, 한국어는 설정의 이름을 그대로 쓴다.
+const zoneName = (zone) => language === "ko" ? zone.name : t("zone", {name: shortName(zone.name)});
+
+// 관제의 한국어 문구 대신 보여 줄 다른 언어의 진행 문구이다. 값은 상태 번호로만 고른다.
+function progressText() {
+  if (language === "ko") return mission.status_message;
+  if (!mission.mission_id) return t("statusReady");
+  const done = {COMPLETED: "statusArrived", NOT_FOUND: "statusNotFound", STOPPED: "statusStopped", BLOCKED: "statusBlocked"}[mission.outcome];
+  if (done) return t(done);
+  if (mission.has_pending_candidate) return t("statusCandidate");
+  if (mission.waiting_departure_confirm) return t("departTitle");
+  if (mission.fc_stage === "FC-09") return t("statusFault");
+  if (mission.fc_stage === "FC-07") return t(mine?.departed ? "statusGuide" : "statusComing");
+  return t("statusSearch");
+}
+
+// 서버의 한국어 응답 대신 보여 줄 문구를 고른다. 한국어 화면에는 서버가 준 이유를 그대로 보여 준다.
+const answer = (message, accepted, key) => language === "ko" ? message : t(accepted ? key : "refused");
+function explain(error) {
+  if (language === "ko" || error.status === undefined) return error.message;
+  const reason = t({0: "noServer", 504: "timeout"}[error.status] || "refused");
+  return error.receipt ? `${reason} ${t("reportSaved", {number: error.receipt})}` : reason;
 }
 
 // datetime-local 입력에 맞는 이 PC의 현재 시각이다.
@@ -55,8 +82,8 @@ function showPoints() {
   }
   setMarkers("point", points.map((position, index) => ({position, text: index + 1})));
   byId("points").textContent = viewing() ? "" : visits.length
-    ? `방문 순서: ${visits.map((id) => shortName(zones.find((zone) => zone.zone_id === id).name)).join(" → ")}`
-      + (points.length ? ` · 고른 지점 ${points.length}곳` : "") : "지도를 눌러 지점을 고를 수 있습니다.";
+    ? t("visited", {zones: visits.map((id) => shortName(zones.find((zone) => zone.zone_id === id).name)).join(" → ")})
+      + (points.length ? t("pointCount", {count: points.length}) : "") : t("mapHint");
   byId("clear").hidden = viewing();
   byId("clear").disabled = !visits.length;
 }
@@ -74,12 +101,14 @@ function render() {
   const other = !active() && occupied();
   const ended = Boolean(mine && mission && !active());
   // 다른 이용객의 요청은 문구나 사진을 보여 주지 않는다.
-  byId("stage").textContent = !mission ? "연결 중" : other ? "대기" : ended ? "종료" : mission.fc_stage;
-  byId("message").textContent = !mission ? "탐색 상태를 기다리고 있습니다."
-    : ended && blocked ? mine.result.status_message
-    : ended ? "요청이 종료되었습니다."
-    : other ? "다른 요청을 처리하고 있습니다. 잠시 후 다시 신고해 주세요."
-    : active() && mine.home ? `내 요청: ${mission.status_message}` : mission.status_message;
+  byId("stage").textContent = !mission ? t("connecting") : other ? t("waiting") : ended ? t("ended") : mission.fc_stage;
+  byId("message").textContent = !mission ? t("noStatus")
+    : ended && blocked ? (language === "ko" ? mine.result.status_message : t("statusBlocked"))
+    : ended ? t("requestEnded")
+    : other ? t("occupied")
+    : active() && mine.home ? t("myRequest", {text: progressText()}) : progressText();
+  byId("connection").textContent = t(connected ? "online" : "offline");
+  byId("connection").dataset.open = connected;
   byId("status").dataset.alert = !other && (blocked || (!ended && mission?.fc_stage === "FC-09"));
   byId("guard").hidden = !(active() && mission.guard_missing);
 
@@ -88,7 +117,7 @@ function render() {
   byId("reopen").hidden = !mine?.home;
   if (viewing()) {
     byId("request").textContent = mine.text;
-    byId("receipt").textContent = `접수번호 ${mine.receipt}`;
+    byId("receipt").textContent = t("receipt", {number: mine.receipt});
     // 답해야 끝나는 질문이 있으면 나가는 버튼을 숨긴다.
     byId("home").hidden = arrived || canRetry || asking;
   }
@@ -103,23 +132,21 @@ function render() {
     if (candidate.image_uri && photo.getAttribute("src") !== candidate.image_uri) photo.src = candidate.image_uri;
     photo.hidden = !candidate.image_uri;
     byId("photo-missing").hidden = Boolean(candidate.image_uri);
-    const zone = document.querySelector(`#zones input[value="${CSS.escape(candidate.zone_id)}"]`);
-    byId("candidate-info").textContent = `${zone?.dataset.name || candidate.zone_id}에서 발견했습니다.`;
+    const zone = zones.find((zone) => zone.zone_id === candidate.zone_id);
+    byId("candidate-info").textContent = t("foundAt", {zone: zone ? zoneName(zone) : candidate.zone_id});
   }
   byId("arrived").hidden = !(viewing() && arrived);
   byId("departure").hidden = !(open && mission.waiting_departure_confirm);
 
   // 다시 찾을 수 있는지는 Gateway가 관제의 횟수로 알려 준다.
   byId("retry").hidden = !canRetry;
-  if (canRetry) byId("retry-count").textContent = `남은 횟수 ${MAX_RETRIES - mine.result.blocked_retry_count}번`;
+  if (canRetry) byId("retry-count").textContent = t("retryLeft", {count: MAX_RETRIES - mine.result.blocked_retry_count});
 
   // 찾지 못했거나 더는 다시 찾을 수 없으면 연락처 팝업을 열고, 답하면 닫는다.
   const dialog = byId("contact");
+  byId("contact-title").textContent = t(blocked ? "blockedTitle" : "contactTitle");
+  byId("contact-text").textContent = t(blocked ? "blockedText" : "contactText");
   if (asking && !dialog.open) {
-    byId("contact-title").textContent = blocked ? "길이 계속 막혀 찾지 못했습니다" : "물건을 찾지 못했습니다";
-    byId("contact-text").textContent = blocked
-      ? "지금은 다시 찾을 수 없습니다. 연락처를 남기거나 가까운 직원에게 문의해 주세요."
-      : "연락처를 남겨 주시면 나중에 찾았을 때 직원이 연락드릴 수 있습니다. 공항 유실물관리소에도 문의해 보세요.";
     byId("contact-form").reset();
     byId("dial").onchange();
     byId("contact-reply").textContent = "";
@@ -139,7 +166,7 @@ async function send(path, body, done) {
   try {
     await done(await api(path, body));
   } catch (error) {
-    reply(error.message, true);
+    reply(explain(error), true);
   } finally {
     busy = false;
     render();
@@ -148,27 +175,29 @@ async function send(path, body, done) {
 
 function countText() {
   const length = description().length;
-  byId("count").textContent = `${length} / ${LIMIT}자`;
-  byId("features").setCustomValidity(length > LIMIT ? `종류, 색상, 특징을 합쳐 ${LIMIT}자 이내로 적어 주세요.` : "");
+  byId("count").textContent = t("count", {length, limit: LIMIT});
+  byId("features").setCustomValidity(length > LIMIT ? t("tooLong", {limit: LIMIT}) : "");
 }
 
 byId("report").addEventListener("submit", (event) => {
   event.preventDefault();
   const lostAt = new Date(byId("lost-at").value);
-  if (!/\p{L}/u.test(byId("item").value)) return reply("물건 종류를 글자로 적어 주세요.", true);
-  if (!visits.length) return reply("방문한 구역이나 지도 지점을 골라 주세요.", true);
-  if (lostAt > new Date()) return reply("잃어버린 시각은 현재보다 늦을 수 없습니다.", true);
+  if (!/\p{L}/u.test(byId("item").value)) return reply(t("needItem"), true);
+  if (!visits.length) return reply(t("needZone"), true);
+  if (lostAt > new Date()) return reply(t("futureTime"), true);
   submitReport({
     item_type: byId("item").value, color: byId("color").value.trim(), features: byId("features").value.trim(),
     selected_zones: visits, selected_points: points, user_wait_zone_id: byId("wait").value,
-    lost_at: lostAt.toISOString(),
+    lost_at: lostAt.toISOString(), locale: language,
   }, description());
 });
 
 // 신고를 보낸다. 다시 찾을 때 같은 내용을 쓰도록 입력값도 이 탭에 남긴다.
 function submitReport(request, text) {
   send("/api/missions", request, (result) => {
-    reply(result.message, !result.accepted);
+    // 물건 이름을 한국어로 바꾸지 못했으면 로봇이 못 찾을 수 있으므로 직원에게 보여 주게 한다.
+    const unknown = result.accepted && !result.translated;
+    reply(unknown && language !== "ko" ? t("notTranslated") : answer(result.message, result.accepted, "submitted"), !result.accepted || unknown);
     if (!result.accepted) return;
     saveMine({id: result.mission_id, receipt: result.receipt_no, text, request});
     // 다음 상태가 오기 전에 종료된 것으로 보이지 않게 새 상태를 기다린다.
@@ -184,14 +213,17 @@ for (const id of ["accept", "reject"]) byId(id).onclick = () => {
   send(`/api/candidates/${encodeURIComponent(candidate.candidate_id)}/decision`,
     {mission_id: mine.id, accept: id === "accept"}, (result) => {
       if (result.processed) answered.add(candidate.candidate_id);
-      reply(result.message, !result.processed);
+      reply(answer(result.message, result.processed, id === "accept" ? "accepted" : "rejected"), !result.processed);
     });
 };
 byId("depart").onclick = () => send(`/api/missions/${encodeURIComponent(mine.id)}/departure`, {confirmed: true},
-  (result) => reply(result.message, !result.started));
+  (result) => {
+    if (result.started) saveMine({...mine, departed: true});
+    reply(answer(result.message, result.started, "departed"), !result.started);
+  });
 // 길 막힘으로 이미 끝난 미션이므로 다시 찾기는 새 신고로 보내고, 그만 찾기는 화면만 옮긴다.
 byId("retry-search").onclick = () => submitReport(mine.request, mine.text);
-byId("give-up").onclick = () => goHome(false, "찾기를 마쳤습니다. 필요하면 다시 신고해 주세요.");
+byId("give-up").onclick = () => goHome(false, t("gaveUp"));
 // 신고 폼을 비우고 처음 화면을 보여 준다. keep이 true이면 진행 중인 요청을 다시 열 수 있다.
 function goHome(keep, message = "") {
   saveMine(keep ? {...mine, home: true} : null);
@@ -208,7 +240,7 @@ function finish(reason, message) {
   if (!active() || outcome() === "BLOCKED") return goHome(false, message);
   send(`/api/missions/${encodeURIComponent(mine.id)}/control`, {command: "FINISH", reason}, (result) => {
     if (result.success) goHome(false, message);
-    else reply(result.message, true);
+    else reply(answer(result.message, false), true);
   });
 }
 byId("home").onclick = () => goHome(!mission || (active() && outcome() !== "STOPPED"));
@@ -223,26 +255,26 @@ async function leaveContact() {
     await api(`${path}/contact`, {phone: internationalNumber(byId("phone").value, byId("dial").value)});
     if (active() && outcome() === "NOT_FOUND") {
       const result = await api(`${path}/control`, {command: "FINISH", reason: "이용객이 연락처를 남김"});
-      if (!result.success && active()) throw new Error(result.message);
+      if (!result.success && active()) throw new Error(answer(result.message, false));
     }
-    goHome(false, "연락처를 저장했습니다. 물건을 찾으면 직원이 연락드리겠습니다.");
+    goHome(false, t("saved"));
   } catch (error) {
-    byId("contact-reply").textContent = error.message;
+    byId("contact-reply").textContent = error.status === 422 ? t("phoneCheck") : explain(error);
   } finally {
     busy = false;
     render();
   }
 }
 byId("contact-form").onsubmit = (event) => { event.preventDefault(); leaveContact(); };
-byId("skip-contact").onclick = () => finish("이용객이 미발견 결과 확인", "요청을 마쳤습니다.");
+byId("skip-contact").onclick = () => finish("이용객이 미발견 결과 확인", t("finished"));
 byId("contact").addEventListener("cancel", (event) => event.preventDefault());
-byId("received").onclick = () => finish("이용객이 물건을 찾음", "확인했습니다. 다른 물건도 신고할 수 있습니다.");
+byId("received").onclick = () => finish("이용객이 물건을 찾음", t("thanks"));
 // 중단으로 미해결 요청을 남긴 뒤, 다음 신고를 받을 수 있게 종료까지 보낸다.
 byId("missing").onclick = () => send(`/api/missions/${encodeURIComponent(mine.id)}/control`,
   {command: "ABORT", reason: "도착했지만 물건이 없음"}, async (result) => {
-    if (!result.success) return reply(result.message, true);
+    if (!result.success) return reply(answer(result.message, false), true);
     await api(`/api/missions/${encodeURIComponent(mine.id)}/control`, {command: "FINISH", reason: "이용객이 결과 확인"});
-    goHome(false, "직원이 확인할 수 있게 요청을 남겼습니다.");
+    goHome(false, t("leftToStaff"));
   });
 byId("reopen").onclick = () => {
   saveMine({...mine, home: false});
@@ -256,16 +288,54 @@ for (const id of ["item", "color", "features"]) byId(id).addEventListener("input
 // 내용을 고치기 시작하면 이전 오류 문구를 지운다.
 byId("report").addEventListener("input", () => reply(""));
 
-async function start() {
-  setupPhone(byId("dial"), byId("phone"));
-  byId("lost-at").value = localNow();
+// 빈칸과 전화번호 형식 오류도 브라우저 언어가 아니라 고른 언어로 알린다.
+for (const id of ["item", "lost-at", "phone"]) {
+  byId(id).addEventListener("invalid", (event) => {
+    const {valueMissing, patternMismatch} = event.target.validity;
+    if (valueMissing || patternMismatch) event.target.setCustomValidity(t(valueMissing ? "required" : "phoneCheck"));
+  });
+  byId(id).addEventListener("input", (event) => event.target.setCustomValidity(""));
+}
+
+// 고른 언어로 화면 전체를 다시 쓴다. 적던 내용과 고른 구역은 그대로 둔다.
+async function applyLanguage() {
+  translatePage();
+  relabelPhone();
+  for (const button of byId("languages").children) button.setAttribute("aria-pressed", button.lang === language);
+  for (const box of document.querySelectorAll("#zones input")) {
+    box.nextSibling.textContent = zoneName(zones.find((zone) => zone.zone_id === box.value));
+  }
+  for (const option of byId("wait").options) option.text = language !== "ko" && option.value === "wait_desk" ? t("wait_desk") : option.dataset.name;
+  for (const id of ["item", "lost-at", "phone"]) byId(id).setCustomValidity("");
   countText();
+  showPoints();
+  render();
+  // 입력 칸에 이 언어의 물건과 색상 이름을 제안한다. 받지 못해도 직접 적을 수 있다.
+  const chosen = language;
+  const words = await api(`/api/words?locale=${chosen}`).catch(() => ({items: [], colors: []}));
+  if (chosen !== language) return;
+  byId("item-words").replaceChildren(...words.items.map((name) => new Option(name)));
+  byId("color-words").replaceChildren(...words.colors.map((name) => new Option(name)));
+}
+for (const [code, name] of LANGUAGES) {
+  const button = Object.assign(make("button", name), {type: "button", lang: code});
+  button.onclick = () => {
+    setLanguage(code);
+    reply("");
+    applyLanguage();
+  };
+  byId("languages").append(button);
+}
+
+async function start() {
+  relabelPhone = setupPhone(byId("dial"), byId("phone"));
+  applyLanguage();
+  byId("lost-at").value = localNow();
   const [settings, info] = await Promise.all([api("/api/zones"), api("/api/map")]);
   zones = settings.zones;
   for (const zone of zones) {
     const label = document.createElement("label");
     const box = Object.assign(document.createElement("input"), {type: "checkbox", value: zone.zone_id});
-    box.dataset.name = zone.name;
     // 구역을 빼면 그 구역에서 고른 지점도 함께 지운다.
     box.onchange = () => {
       visits = visits.filter((id) => id !== box.value);
@@ -276,26 +346,31 @@ async function start() {
     label.append(box, zone.name);
     byId("zones").append(label);
   }
-  for (const wait of settings.user_wait_zones) byId("wait").add(new Option(wait.name, wait.zone_id));
+  for (const wait of settings.user_wait_zones) {
+    const option = new Option(wait.name, wait.zone_id);
+    option.dataset.name = wait.name;
+    byId("wait").add(option);
+  }
   ({setMarkers} = createMap(byId("map"), info, settings.zones, (point) => {
     // 요청을 낸 뒤에는 지점을 바꿀 수 없다. 100은 Gateway의 입력 제한이다.
     if (viewing() || points.length >= 100) return;
     const zone = zoneAt(point);
-    if (!zone) return reply("탐색 구역 밖입니다. 색칠된 구역 안을 눌러 주세요.", true);
+    if (!zone) return reply(t("outside"), true);
     reply("");
     points.push({...point, zone: zone.zone_id});
     if (!visits.includes(zone.zone_id)) visits.push(zone.zone_id);
     showPoints();
   }));
   ready = true;
-  showPoints();
+  byId("map").querySelector("img").dataset.label = "map";
+  applyLanguage();
   connectStatus((frame) => {
     mission = frame.mission;
     // 다른 이용객이 이어서 신고해도 내 결과가 사라지지 않게 남긴다.
     if (mine && frame.result?.mission_id === mine.id) saveMine({...mine, result: frame.result});
     render();
   },
-    (open) => { connected = open; showConnection(open); render(); });
+    (open) => { connected = open; render(); });
 }
 
-start().catch((error) => reply(error.message, true));
+start().catch((error) => reply(explain(error), true));

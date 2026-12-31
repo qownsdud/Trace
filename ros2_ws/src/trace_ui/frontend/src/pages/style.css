@@ -31,6 +31,8 @@ fieldset {margin: 0; padding: 0; border: 0; min-width: 0}
 button {padding: 11px 16px; border: 1px solid #cfd8e6; border-radius: 10px; background: white; color: inherit; font-weight: bold; cursor: pointer}
 button.primary {background: #205af3; border-color: #205af3; color: white}
 button.danger {border-color: #e2aaa3; color: #a12f22}
+.languages button {padding: 8px 14px; border-radius: 18px}
+.languages button[aria-pressed="true"] {background: #205af3; border-color: #205af3; color: white}
 button:disabled {opacity: .5; cursor: not-allowed}
 :focus-visible {outline: 3px solid #8fb0ff; outline-offset: 2px}
 .wide {width: 100%; margin-top: 18px}

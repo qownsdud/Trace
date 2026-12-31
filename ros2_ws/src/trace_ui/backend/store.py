@@ -103,7 +103,7 @@ class ReportStore:
         return {row["mission_id"]: phones.get(row["contact_ref"]) for row in rows}
 
     # 서비스 요청 전 신고를 남겨 미션이 거절되거나 응답이 끊겨도 조회할 수 있게 한다.
-    def save(self, item_type, color, features, lost_place, lost_at):
+    def save(self, item_type, color, features, lost_place, lost_at, locale="ko"):
         report_id = uuid4().hex
         receipt = f"TR-{report_id.upper()}"
         now = datetime.now(timezone.utc)
@@ -111,8 +111,8 @@ class ReportStore:
         description = describe(item_type, color, features)
         with closing(self.connect()) as database, database:
             database.execute(
-                "INSERT INTO reports VALUES (?, ?, ?, 'ko', ?, ?, ?)",
-                (report_id, receipt, description, lost_place, event_time.isoformat(), now.isoformat()),
+                "INSERT INTO reports VALUES (?, ?, ?, ?, ?, ?, ?)",
+                (report_id, receipt, description, locale, lost_place, event_time.isoformat(), now.isoformat()),
             )
         return {"report_id": report_id, "receipt_no": receipt}
 
@@ -166,7 +166,7 @@ class ReportStore:
     def reports(self):
         with closing(self.connect()) as database:
             rows = database.execute("""
-                SELECT r.report_id, r.receipt_no, r.query_text, r.lost_place, r.lost_at, g.mission_id
+                SELECT r.report_id, r.receipt_no, r.query_text, r.locale, r.lost_place, r.lost_at, g.mission_id
                 FROM reports AS r LEFT JOIN gateway_mission_links AS g USING (report_id)
                 ORDER BY r.created_at DESC LIMIT 50
             """).fetchall()

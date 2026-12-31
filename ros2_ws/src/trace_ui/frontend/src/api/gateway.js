@@ -40,14 +40,16 @@ export async function api(path, body) {
   try {
     response = await fetch(path, options);
   } catch {
-    throw new Error("서버에 연결할 수 없습니다. 잠시 후 다시 시도해 주세요.");
+    throw Object.assign(new Error("서버에 연결할 수 없습니다. 잠시 후 다시 시도해 주세요."), {status: 0});
   }
   const data = await response.json().catch(() => ({}));
   checkLogin(response.status === 401);
   if (!response.ok) {
     // 입력 형식 오류는 배열로 오므로 공통 안내로 바꾼다.
     const detail = typeof data.detail === "string" ? data.detail : "입력한 내용을 확인해 주세요.";
-    throw new Error(data.receipt_no ? `${detail} 신고는 저장됐습니다. (${data.receipt_no})` : detail);
+    // 이용객 화면이 고른 언어로 바꿔 말할 수 있게 응답 번호와 접수번호도 넘긴다.
+    throw Object.assign(new Error(data.receipt_no ? `${detail} 신고는 저장됐습니다. (${data.receipt_no})` : detail),
+      {status: response.status, receipt: data.receipt_no});
   }
   return data;
 }

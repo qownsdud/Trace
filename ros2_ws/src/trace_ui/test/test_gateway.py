@@ -365,6 +365,46 @@ def test_search_in_six_languages(client, words, label, found):
     assert table.match(words, f"{label} {table.name(label)}") is found
 
 
+# 외국어 신고는 한국어 물품명과 색상으로 바꿔 관제에 보내고, 신고 DB에는 쓴 그대로 남긴다.
+@pytest.mark.parametrize("locale, item, color, sent, translated", [
+    ("ko", "검은 가방", "검정", ("검은 가방", "검정"), True),
+    ("en", "Backpack", "black", ("백팩", "검정"), True),
+    ("en", "my black bags", "black", ("검정 가방", ""), True),
+    ("es", "mochila negra", "", ("검정 백팩", ""), True),
+    ("es", "telefono movil", "azul oscuro", ("휴대폰", "파랑"), True),
+    ("fr", "Écouteurs sans fil", "blanc", ("무선 이어폰", "흰색"), True),
+    ("fr", "laptop", "", ("노트북", ""), True),
+    ("zh", "黑色的双肩包", "", ("검정 백팩", ""), True),
+    ("ja", "黒いノートパソコン", "", ("검정 노트북", ""), True),
+    ("en", "gizmo", "black", ("gizmo", "검정"), False),
+    ("en", "black", "mauve", ("black", "mauve"), False),
+])
+def test_foreign_report_is_sent_in_korean(client, monkeypatch, locale, item, color, sent, translated):
+    calls = []
+    real = app.state.bridge.call
+
+    async def call(name, values):
+        calls.append(values)
+        return await real(name, values)
+    monkeypatch.setattr(app.state.bridge, "call", call)
+    body = {**BODY, "item_type": item, "color": color, "features": "", "locale": locale}
+    result = client.post("/api/missions", json=body).json()
+    assert result["accepted"] and result["translated"] is translated
+    assert (calls[0]["item_type"], calls[0]["color"]) == sent and "locale" not in calls[0]
+    row = client.get("/api/reports").json()[0]
+    assert row["query_text"] == " ".join(filter(None, (color, item))) and row["locale"] == locale
+    assert bool(row["query_ko"]) is (locale != "ko" and translated)
+
+
+def test_words_for_each_language(client):
+    client.headers.pop("Authorization")
+    for locale, item, color in (("ko", "휴대폰", "검정"), ("en", "Phone", "Black"), ("ja", "スマートフォン", "黒")):
+        options = client.get("/api/words", params={"locale": locale}).json()
+        assert item in options["items"] and color in options["colors"] and color not in options["items"]
+    assert client.get("/api/words", params={"locale": "de"}).status_code == 422
+    assert client.post("/api/missions", json={**BODY, "locale": "de"}).status_code == 422
+
+
 # 모든 물품에 여섯 언어 이름이 있고, 예전 단어가 있던 DB도 켤 때 새 단어장과 같아진다.
 def test_word_table_is_synced(client):
     connect = app.state.reports.connect

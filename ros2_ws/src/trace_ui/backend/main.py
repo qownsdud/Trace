@@ -55,6 +55,7 @@ class MissionRequest(BaseModel):
     selected_points: list[Point] = Field(default_factory=list, max_length=100)
     user_wait_zone_id: Text
     lost_at: AwareDatetime | None = None
+    locale: Literal["ko", "en", "zh", "ja", "fr", "es"] = "ko"  # 이용객이 고른 화면 언어
 
 
 # 직원이 등록하는 습득물이다. 사진은 5 MB 이하 파일을 base64 글자로 받는다.
@@ -384,7 +385,9 @@ def map_image():
 
 @app.get("/api/reports", dependencies=[Depends(staff_only)])
 def reports():
-    return app.state.reports.reports()
+    # 외국어 신고는 직원이 읽을 수 있게 한국어로 바꾼 물품명을 함께 준다.
+    return [{**row, "query_ko": None if row["locale"] == "ko"
+             else app.state.words.to_korean(row["query_text"], row["locale"])} for row in app.state.reports.reports()]
 
 
 # 순찰 관측과 미해결 요청은 조회만 제공한다. 등록과 변경은 관제가 한다.
@@ -449,6 +452,26 @@ def add_item(request: ItemRequest):
     return app.state.reports.add_item(request.model_dump(exclude={"photo"}), photo, app.state.status.folder / "items")
 
 
+# 신고 화면이 입력 칸에 제안할 물품과 색상 이름이다.
+@app.get("/api/words")
+def word_options(locale: Literal["ko", "en", "zh", "ja", "fr", "es"] = "ko"):
+    return app.state.words.options(locale)
+
+
+# 외국어 신고의 물품명과 색상을 한국어로 바꾼다. 특징은 문장이라 단어장으로 바꾸지 않는다.
+# 바꾸지 못한 물품명은 원문을 보내고 translated를 False로 알린다.
+def translate(request):
+    if request.locale == "ko":
+        return {}, True
+    words = app.state.words
+    item = words.to_korean(request.item_type, request.locale)
+    colors = [key for key in words.find(request.color, request.locale) if key in words.colors]
+    # 물품 칸에 색상까지 썼으면 색상을 두 번 보내지 않는다.
+    names = [words.korean[key] for key in dict.fromkeys(colors) if words.korean[key] not in (item or "").split()]
+    return {"item_type": item or request.item_type,
+            "color": " ".join(names) if colors else request.color}, item is not None
+
+
 # 신고와 대기 위치를 검증하고 ROS에 필요한 필드만 관제에 보낸다.
 @app.post("/api/missions")
 async def submit(request: MissionRequest):
@@ -471,8 +494,11 @@ async def submit(request: MissionRequest):
     route = app.state.planner.plan(visited)
     places = [zone_names[name] for name in visited]
     report = app.state.reports.save(request.item_type, request.color, request.features,
-                                    ", ".join(places), request.lost_at)
-    values = request.model_dump(exclude={"user_wait_zone_id", "lost_at"})
+                                    ", ".join(places), request.lost_at, request.locale)
+    values = request.model_dump(exclude={"user_wait_zone_id", "lost_at", "locale"})
+    # 신고 DB에는 이용객이 쓴 말을 남기고, 관제에는 한국어로 바꾼 물품명과 색상을 보낸다.
+    spoken, translated = translate(request)
+    values |= spoken
     # 배열 순서가 곧 탐색 순서다. 관제는 이 순서로 ExecuteRoute의 waypoints와 zone_ids를 만든다.
     values["selected_zones"] = route["sequence"]
     # 관제가 missions에 신고를 연결할 수 있게 저장한 신고 ID를 보낸다.
@@ -489,7 +515,7 @@ async def submit(request: MissionRequest):
         app.state.status.route = route
         app.state.bridge.send_order(route["order"])
         app.state.status.notify()
-    return {**report, **result}
+    return {**report, **result, "translated": translated}
 
 
 # URL과 폼에서 받은 식별자를 관제의 검증 로직에 전달한다.
