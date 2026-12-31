@@ -50,6 +50,9 @@ def test_full_window_switches_after_three_valid_observations_at_new_position():
 ])
 def test_failed_observations_do_not_enter_history_or_yield_stabilized_output(distance, point):
     # 깊이 또는 Map 실패를 무시해 이전 이력은 지키고 이번 결과는 안정화하지 않는지 확인한다.
+    import json
+    from dataclasses import asdict
+
     stabilizer = MeasurementStabilizer(window_size=3, min_samples=2, clock=lambda: 0.)
     observe(stabilizer, 1)
     observe(stabilizer, 2)
@@ -60,6 +63,7 @@ def test_failed_observations_do_not_enter_history_or_yield_stabilized_output(dis
     assert failed.valid_samples == 2
     assert failed.stable_distance_m is None
     assert failed.stable_map_xyz_m is None
+    json.dumps(asdict(failed), allow_nan=False)  # 실패 응답의 원본 필드에도 NaN·Inf를 남기지 않는다.
     recovered = observe(stabilizer, 4, x=8.)
     assert recovered.valid_samples == 3
     assert recovered.stable_distance_m == 2.
@@ -121,3 +125,19 @@ def test_invalid_window_settings(options):
     # 표본 수가 맞지 않거나 만료 시간에 의미 없는 값을 넣으면 거부하는지 확인한다.
     with pytest.raises(ValueError):
         MeasurementStabilizer(**options)
+
+
+# 유한한 큰 표본 두 개를 평균 낼 때도 안정화 출력은 표준 JSON으로 직렬화할 수 있어야 한다.
+def test_large_finite_samples_do_not_overflow_even_median():
+    import json
+    from dataclasses import asdict
+
+    stabilizer = MeasurementStabilizer(min_samples=2, clock=lambda: 0.)
+    for stamp in (1, 2):
+        result = stabilizer.update(
+            "robot1", "box", capture_stamp_ns=stamp, distance_m=1e308,
+            map_xyz_m=(1e308, -1e308, 0.),
+        )
+    assert result.stable_distance_m == 1e308
+    assert result.stable_map_xyz_m == (1e308, -1e308, 0.)
+    json.dumps(asdict(result), allow_nan=False)

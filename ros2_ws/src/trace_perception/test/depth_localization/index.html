@@ -84,6 +84,7 @@
   const byId = id => document.getElementById(id);
   const canvases = ['rgb', 'depth', 'overlay'].map(byId);
   const mode = byId('mode');
+  const rawMode = mode.querySelector('option[value="raw"]');
   const robot = byId('robot');
   const status = byId('status');
   const measurement = byId('measurement');
@@ -560,6 +561,9 @@
       if (version !== generation) return;
       if (mode.value !== data.mode && displayed) clear();
       mode.value = data.mode;
+      // 초점거리 배율과 함께 사용할 수 없는 원본 모드는 이유를 표시하고 선택을 막는다.
+      rawMode.disabled = (data.focal_scale ?? 1) !== 1;
+      rawMode.textContent = rawMode.disabled ? '원본 픽셀 비교 (초점거리 배율 1.0 필요)' : '원본 픽셀 비교';
       byId('sensor').textContent = data.stream_receiving.map(
         (receiving, i) => `${['RGB', 'Depth'][i]} 영상 ${receiving ? '수신 중' : '대기 중'} · CameraInfo ${data.camera_info[i] ? '수신됨' : '대기 중'}`).join(' | ');
       byId('tf').textContent = 'TF · ' + data.tf_status;
@@ -586,8 +590,10 @@
         image = next;
         paint();
         const intrinsics = displayed.intrinsics.map(value => value.toFixed(3)).join(', ');
+        const measurementIntrinsics = displayed.measurement_intrinsics.map(value => value.toFixed(3)).join(', ');
         byId('calibration').textContent =
-          `${displayed.frame} · Fx, Fy, Cx, Cy (${intrinsics}) · RGB D [${displayed.rgb_d.join(', ')}] · Depth D [${displayed.depth_d.join(', ')}]`;
+          `${displayed.frame} · Fx, Fy, Cx, Cy 정렬 (${intrinsics}) · 좌표 계산 (${measurementIntrinsics}) ` +
+          `· 배율 ${displayed.focal_scale} · RGB D [${displayed.rgb_d.join(', ')}] · Depth D [${displayed.depth_d.join(', ')}]`;
       }
       if (displayed) {
         status.textContent = `${rates} · 매칭 시간차(RGB − Depth) ${displayed.delta_ms.toFixed(1)} ms · 유효 Depth ${displayed.valid_pct.toFixed(1)}%`;
@@ -617,10 +623,11 @@
     clear();
     status.textContent = '정렬 모드 전환 중';
     try {
-      await fetch('/mode?' + robotQuery(), {
+      const response = await fetch('/mode?' + robotQuery(), {
         method: 'POST', headers: {'Content-Type': 'application/json'},
         body: JSON.stringify({mode: mode.value}), signal: AbortSignal.timeout(2000)
       });
+      if (!response.ok) status.textContent = (await response.json()).error;
     } catch {
       status.textContent = '정렬 모드 전환 실패';
     } finally {

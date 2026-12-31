@@ -4,6 +4,7 @@
 """Localize externally supplied detections against one synchronized frame."""
 
 from collections.abc import Mapping
+from contextlib import nullcontext
 from dataclasses import asdict
 
 import cv2
@@ -12,6 +13,7 @@ from detections import measure_detection
 from geometry import bbox_center
 
 
+# 같은 촬영 쌍에 속한 BBox들을 계산한다. 시계가 초기화된 프레임의 좌표와 이력은 폐기한다.
 def localize_batch(frame, detections, transforms, *, robot_id, radius=2, stabilizer=None):
     """Return one result per detection, in input order.
 
@@ -36,6 +38,8 @@ def localize_batch(frame, detections, transforms, *, robot_id, radius=2, stabili
     optical_frame = frame.metadata["frame"]
     depth_stamp = frame.depth_stamp
     capture_tf = None
+    epoch = getattr(frame, "capture_epoch", None)  # 외부에서 만든 기존 프레임도 지원한다.
+    capture_guard = transforms.capture_lock if epoch is not None else nullcontext()
     results = []
 
     for index, detection in enumerate(detections):
@@ -75,27 +79,34 @@ def localize_batch(frame, detections, transforms, *, robot_id, radius=2, stabili
             result.update(reason="depth_measurement_error", detail=str(exc))
             continue
 
-        result.update(measurement)
-        if measurement["xyz_m"] is None:
-            result["reason"] = measurement["depth_status"]
-        else:
-            # Depth가 처음 유효해지는 순간에만 이 쌍의 TF를 조회한다. 이후 물품은 같은 회전·이동을 쓴다.
-            if capture_tf is None:
-                capture_tf = transforms.at_capture(optical_frame, depth_stamp)
-            result.update(transforms.locate(
-                measurement["xyz_m"], optical_frame, depth_stamp, capture_tf=capture_tf,
-            ))
-            if result["map_xyz_m"] is None:
-                result.update(status="partial", reason=result["tf_status"])
+        # 프레임 시각 구간을 확인하고 TF와 안정화 이력을 함께 사용한다. 초기화된 구간에 이력을 쓰지 않는다.
+        with capture_guard:
+            if epoch is not None and epoch != transforms.capture_epoch:
+                result["reason"] = "capture_epoch_expired"
+                continue
+            result.update(measurement)
+            if measurement["xyz_m"] is None:
+                result["reason"] = measurement["depth_status"]
             else:
-                result.update(status="success", reason=None)
+                # 배치의 첫 유효 Depth에서만 촬영 시점 TF를 조회한다.
+                if capture_tf is None:
+                    capture_tf = transforms.at_capture(optical_frame, depth_stamp)
+                result.update(transforms.locate(
+                    measurement["xyz_m"], optical_frame, depth_stamp, capture_tf=capture_tf,
+                ))
+                if result["map_xyz_m"] is None:
+                    result.update(status="partial", reason=result["tf_status"])
+                else:
+                    result.update(status="success", reason=None)
 
-        # 동일 물품임을 보장하는 외부 ID와 안정화 모듈을 호출자가 모두 제공했을 때만 이력을 업데이트한다.
-        if stabilizer is not None and object_id is not None:
-            stable = stabilizer.update(
-                robot_id, object_id, capture_stamp_ns=depth_stamp,
-                distance_m=result["distance_m"], map_xyz_m=result["map_xyz_m"],
-            )
-            result["stabilization"] = dict(asdict(stable), has_min_samples=stable.has_min_samples)
+            # 이 로봇의 다음 시계 초기화에서 사용 중인 안정화 모듈의 로봇별 이력을 비운다.
+            if stabilizer is not None and object_id is not None:
+                if epoch is not None:
+                    transforms.stabilizers.add(stabilizer)
+                stable = stabilizer.update(
+                    robot_id, object_id, capture_stamp_ns=depth_stamp,
+                    distance_m=result["distance_m"], map_xyz_m=result["map_xyz_m"],
+                )
+                result["stabilization"] = dict(asdict(stable), has_min_samples=stable.has_min_samples)
 
     return results

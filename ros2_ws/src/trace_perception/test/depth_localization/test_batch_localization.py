@@ -136,3 +136,33 @@ def test_stabilization_tracks_external_ids_across_reordered_batches(transforms):
         assert result["stabilization"]["valid_samples"] == 2
         assert result["stabilization"]["stable_distance_m"] == distance
         assert result["stabilization"]["stable_map_xyz_m"] == pytest.approx(result["map_xyz_m"])
+
+
+# 같은 TF를 쓰는 두 BBox와 다음 프레임의 안정화 결과에 보정이 한 번씩 적용되는지 확인한다.
+def test_pitch_corrects_batch_and_stabilized_map_positions():
+    pytest.importorskip("rclpy")
+    from test_localization import add_camera, robot_transforms, transform
+
+    robot = robot_transforms(pitch_deg=4.0)
+    add_camera(robot)
+    robot.on_tf(transform("map", "base_link", 2, (2., 0., 0.)))
+    robot.on_tf(transform("map", "base_link", 3, (2., 0., 0.)))
+    stabilizer = MeasurementStabilizer(min_samples=2, clock=lambda: 0.)
+    detections = [
+        {"bbox": [0, 0, 5, 6], "object_id": "near"},
+        {"bbox": [5, 0, 10, 6], "object_id": "far"},
+    ]
+    # 동일 위치를 두 번 관측해 최소 표본 수를 채운다.
+    for stamp in (2_000_000_000, 3_000_000_000):
+        results = localize_batch(
+            make_frame(stamp), detections, robot, robot_id="robot1", stabilizer=stabilizer,
+        )
+    for result, distance in zip(results, (1., 2.)):
+        expected_map = [2.2 + .9975640503 * distance, .1, .5 - .0697564737 * distance]
+        assert result["xyz_m"] == [0., 0., distance]
+        assert result["distance_m"] == distance
+        assert result["map_xyz_m"] == pytest.approx(expected_map)
+        stable = result["stabilization"]
+        assert stable["status"] == "stable"
+        assert stable["stable_distance_m"] == distance
+        assert stable["stable_map_xyz_m"] == pytest.approx(expected_map)

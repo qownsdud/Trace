@@ -119,6 +119,7 @@ def test_rgb_and_depth_reception_states_are_independent():
     camera.lock = Lock()
     camera.options = SimpleNamespace(timeout=2.)
     camera.mode = "both"
+    camera.focal_scale = 1.0  # 수신 대기 중에도 프레임 API가 현재 배율을 반환한다.
     camera.arrivals = [[Arrival(now)], [Arrival(now - 3)]]
     camera.info = [object(), None]
     camera.previews = [None, None]
@@ -127,6 +128,7 @@ def test_rgb_and_depth_reception_states_are_independent():
     state = client.get("/frame").json
     assert state["stream_receiving"] == [True, False]
     assert state["camera_info"] == [True, False]
+    assert state["focal_scale"] == 1.0
     assert state["status"] == "수신 중단 또는 대기 중: Depth"
     assert state["tf_status"] == "촬영 시점 TF 확인 대기 중"
 

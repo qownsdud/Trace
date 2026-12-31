@@ -4,8 +4,11 @@
 # 공통 지도 기준이다. 이 코드는 odom을 직접 조회하지 않으며 TF 연결 경로에 포함될 수 있다.
 """Timestamped TF2 lookups and occupancy-map metadata."""
 
-from math import atan2, hypot, isfinite
+from math import atan2, cos, hypot, isfinite, radians, sin
 from pathlib import Path
+from threading import RLock
+from time import time_ns
+from weakref import WeakSet
 
 import cv2
 from numpy.linalg import LinAlgError
@@ -61,25 +64,67 @@ class MapImage:
                     origin=self.origin)
 
 
+# 로봇별 TF를 보관하고 촬영 시점의 물체 좌표와 최근 로봇 자세를 제공한다.
 class RobotTransforms:
+    # 로봇 이름과 옵션으로 TF 구독을 만들고 robot1의 광학축 보정각을 설정한다.
     def __init__(self, node, namespace, options):
         self.node = node
         self.base_frame = options.base_frame.format(namespace=namespace)
         self.map_frame = options.map_frame.format(namespace=namespace)
         self.max_age = options.tf_max_age
+        pitch_deg = getattr(options, "robot1_camera_pitch_deg", 0.0) if namespace == "robot1" else 0.0
+        self.optical_rotation_rad = radians(-pitch_deg)  # 광학 X축에 적용할 회전각
+        node.get_logger().info(f"{namespace} 카메라 피치 보정: {pitch_deg:g}°")
         # 로봇마다 TF 저장소를 따로 둬서 동일한 base_link 이름을 써도 서로 섞이지 않게 한다.
         # 변환은 최소 10초 보관하며 영상 만료 시간이 길면 그보다 2초 여유를 둔다.
         self.buffer = Buffer(cache_time=Duration(seconds=max(10, options.timeout + 2)))
+        self.capture_lock = RLock()  # 이전 프레임의 좌표 계산과 시각 초기화가 동시에 일어나지 않게 한다.
+        self.capture_epoch = 0  # 같은 촬영 시각이 다시 나와도 이전 프레임과 구별한다.
+        self.stabilizers = WeakSet()  # 이 로봇의 배치에 실제 연결된 안정화 이력만 초기화한다.
+        self.tf_recovery = None  # 역행 후에만 새 촬영 구간의 시각 경계를 적용한다.
+        self.namespace = namespace
         dynamic = QoSProfile(depth=100, reliability=ReliabilityPolicy.BEST_EFFORT)
         static = QoSProfile(depth=100, durability=DurabilityPolicy.TRANSIENT_LOCAL)
         node.create_subscription(TFMessage, options.tf_topic.format(namespace=namespace),
-                                 self.on_tf, dynamic)
+                                 lambda msg, info: self.on_tf(msg, info), dynamic)
         node.create_subscription(TFMessage, options.tf_static_topic.format(namespace=namespace),
                                  self.on_static_tf, static)
 
-    def on_tf(self, message):
-        for transform in message.transforms:
-            self.buffer.set_transform(transform, "ros")
+    # 해당 로봇의 영상 시각이 역행하면 동적 TF와 물품 이력을 비운다. Jazzy Buffer.clear는 정적 TF를 유지한다.
+    def reset_capture(self, stamp_ns, lead_ns, now):
+        with self.capture_lock:
+            self.buffer.clear()
+            self.capture_epoch += 1
+            self.tf_recovery = (stamp_ns, stamp_ns, lead_ns, time_ns(), now)
+            for stabilizer in self.stabilizers:
+                stabilizer.reset(robot_id=self.namespace)
+
+    # 새 영상 시각을 따라 동적 TF 허용 범위를 전진시킨다. 초기화 전에는 기존 TF 수신과 같다.
+    def advance_capture(self, stamp_ns, now):
+        with self.capture_lock:
+            if self.tf_recovery is not None:
+                start, latest, lead, received_after, latest_rx = self.tf_recovery
+                # 늦게 온 이전 구간의 영상이 시각 경계를 한꺼번에 앞당기지 못하게 한다.
+                if stamp_ns > latest + int((now - latest_rx) * 1e9) + lead:
+                    return False
+                if stamp_ns > latest:
+                    self.tf_recovery = (start, stamp_ns, lead, received_after, now)
+            return True
+
+    # 동적 TF를 저장한다. 역행 후에는 이미 수신 큐에 있던 메시지와 새 영상보다 너무 앞선 TF를 제외한다.
+    def on_tf(self, message, message_info=None):
+        with self.capture_lock:
+            if self.tf_recovery is not None:
+                start, latest, lead, received_after, _ = self.tf_recovery
+                received = (message_info or {}).get("received_timestamp", 0)
+                if received and received <= received_after:
+                    return
+            for transform in message.transforms:
+                if self.tf_recovery is not None:
+                    timestamp = Time.from_msg(transform.header.stamp).nanoseconds
+                    if not start <= timestamp <= latest + lead:
+                        continue
+                self.buffer.set_transform(transform, "ros")
 
     def on_static_tf(self, message):
         for transform in message.transforms:
@@ -119,6 +164,8 @@ class RobotTransforms:
         yaw = atan2(2 * (q.w * q.z + q.x * q.y), 1 - 2 * (q.y**2 + q.z**2))
         return dict(x=translation.x, y=translation.y, yaw=yaw), "Map → Base TF 수신 중"
 
+    # 원본 카메라 XYZ(m)와 촬영 시각으로 Base·Map 좌표 및 Base 수평거리(m)를 구한다.
+    # 배치가 넘긴 TF도 읽기만 하며, 광학 회전은 이번 변환에 쓰는 점에만 적용한다.
     def locate(self, xyz, optical_frame, depth_stamp, *, capture_tf=None):
         """Project a point using TF for this optical frame and Depth timestamp."""
         # 단계별 반환을 구분한다. Depth가 없으면 TF를 쓰지 않고, Map 변환에 실패하면 Base만 보존한다.
@@ -126,6 +173,8 @@ class RobotTransforms:
                       base_frame=self.base_frame, map_frame=self.map_frame)
         if xyz is None:
             return dict(result, tf_status="유효 Depth 없음")
+        if not all(map(isfinite, xyz)):
+            return dict(result, tf_status="Camera → Base 좌표 변환 실패")
         if capture_tf is None:
             capture_tf = self.at_capture(optical_frame, depth_stamp)
         camera_to_base, base_to_map, status = capture_tf
@@ -136,12 +185,21 @@ class RobotTransforms:
         point.header.frame_id = optical_frame
         point.header.stamp = Time(nanoseconds=depth_stamp).to_msg()
         point.point.x, point.point.y, point.point.z = xyz
+        if self.optical_rotation_rad:
+            # 광학축(+X 오른쪽, +Y 아래, +Z 전방)에서 R_x(-pitch)를 적용한다.
+            cosine, sine = cos(self.optical_rotation_rad), sin(self.optical_rotation_rad)
+            y, z = point.point.y, point.point.z  # 두 계산에 회전 전 좌표를 사용한다.
+            point.point.y = cosine * y - sine * z
+            point.point.z = sine * y + cosine * z
+        if not all(map(isfinite, (point.point.x, point.point.y, point.point.z))):
+            return dict(result, tf_status="Camera → Base 좌표 변환 실패")
         base = transform_point(point, camera_to_base)
         if base is None:
             return dict(result, tf_status="Camera → Base 좌표 변환 실패")
         result["base_xyz_m"] = [base.point.x, base.point.y, base.point.z]
         # 로봇 수평거리는 base_link에서 높이 Z를 제외한 평면 거리(m)다.
-        result["horizontal_m"] = hypot(base.point.x, base.point.y)
+        horizontal = hypot(base.point.x, base.point.y)
+        result["horizontal_m"] = horizontal if isfinite(horizontal) else None
         if base_to_map is not None:
             mapped = transform_point(base, base_to_map)
             if mapped is None:

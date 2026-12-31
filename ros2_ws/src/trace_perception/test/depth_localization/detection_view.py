@@ -14,6 +14,7 @@ class DetectionBatch:
     rgb_stamp_ns: int
     depth_stamp_ns: int
     records: list[dict]
+    capture_epoch: int = 0  # 같은 촬영 시각이 재사용돼도 시계 초기화 전 결과는 표시하지 않는다.
 
 
 def overlay_geometry(bbox, rgb_shape, rgb_maps):

@@ -9,6 +9,7 @@ import base64
 from collections import deque
 from dataclasses import dataclass
 from io import BytesIO
+from math import isfinite
 import os
 from pathlib import Path
 from threading import Lock, Thread
@@ -31,6 +32,12 @@ from geometry import Calibration, measure, valid_depth
 from localization import MapImage, RobotTransforms
 
 MODES = ("raw", "both", "rgb")
+# CLI와 웹에서 같은 안내를 표시해 비단위 배율로 원본 픽셀 모드에 들어가지 않게 한다.
+FOCAL_RAW_ERROR = "원본 픽셀 비교 모드는 --focal-scale 1.0에서만 사용할 수 있습니다"
+DEPTH_TRANSPORTS = ("raw", "compressedDepth")
+# compressed_depth_image_transport의 설정 헤더는 12바이트이며, 일부 발행기는 PNG만 보낸다.
+DEPTH_HEADER_SIZE = 12
+PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
 STREAMS = ("RGB", "Depth")
 # RGB와 Depth는 따로 도착하므로 잠깐 대기할 공간을 둔다. 한쪽 스트림당 최대 6개이며,
 # 짝을 못 찾은 프레임은 최대 0.35초 대기를 기준으로 정리한다. 통계는 최근 5초의 수신 메시지를 본다.
@@ -55,6 +62,34 @@ def decode_rgb(message):
     return image
 
 
+# CompressedImage의 PNG를 단일 채널 uint16 mm 배열로 푼다. 포맷이나 데이터가 틀리면 ValueError를 낸다.
+def decode_compressed_depth(message):
+    encoding, _, transport = message.format.partition(";")  # 원본 인코딩과 압축 방식 분리
+    if encoding.strip() != "16UC1":
+        raise ValueError(f"Depth 인코딩 {encoding.strip()!r}: 16UC1 필요")
+    # 코덱명이 없는 기존 compressedDepth 표기도 아래 PNG 시그니처로 실제 코덱을 확인한다.
+    if transport.split() not in (["compressedDepth"], ["compressedDepth", "png"]):
+        raise ValueError(f"Depth 압축 포맷 {message.format!r}: compressedDepth PNG 필요")
+    data = np.frombuffer(message.data, dtype=np.uint8)  # ROS 바이트 버퍼를 복사 없이 읽는다.
+    for offset in (0, DEPTH_HEADER_SIZE):
+        if data[offset:offset + len(PNG_SIGNATURE)].tobytes() == PNG_SIGNATURE:
+            break  # 정확히 PNG 시작 위치 또는 설정 헤더 직후에 있는 시그니처만 허용한다.
+    else:
+        raise ValueError("Depth 압축 데이터에 PNG 시그니처가 없습니다")
+    try:
+        depth = cv2.imdecode(data[offset:], cv2.IMREAD_UNCHANGED)  # 원본 비트 깊이와 채널 유지
+    except cv2.error as exc:
+        raise ValueError("Depth PNG 디코딩 실패") from exc
+    if depth is None:
+        raise ValueError("Depth PNG 디코딩 실패")
+    return depth  # 배열 타입과 크기는 raw와 같은 검사 경로에서 확인한다.
+
+
+# 3×3 내부 파라미터에서 로그와 API에 표시할 [fx, fy, cx, cy]를 꺼낸다.
+def intrinsic_values(matrix):
+    return [float(matrix[0, 0]), float(matrix[1, 1]), float(matrix[0, 2]), float(matrix[1, 2])]
+
+
 @dataclass
 class Arrival:
     time: float
@@ -68,28 +103,37 @@ class Frame:
     depth: np.ndarray
     valid: np.ndarray
     depth_cal: Calibration
-    target: np.ndarray
+    measurement_k: np.ndarray  # 정렬이 끝난 픽셀의 좌표 계산에만 사용하는 내부 파라미터
     rgb_shape: tuple
     rgb_maps: tuple | None
     rgb_stamp: int
     depth_stamp: int
     metadata: dict
+    capture_epoch: int = 0  # 촬영 시계가 재시작되면 이전 프레임과 구별한다.
 
     # 화면의 점을 깊이 1인 평면으로 옮긴 방향(X/Z, Y/Z)을 반환한다.
     # 보정 영상의 경우 중심(cx, cy)에서 벗어난 픽셀 수를 초점 거리(fx, fy)로 나눈다.
     # 원본 영상은 렌즈 왜곡이 포함돼 geometry.Calibration.ray에서 먼저 보정한다.
     def ray(self, u, v):
         if self.metadata["mode"] == "raw":
-            return self.depth_cal.ray(u, v)
-        return ((u - self.target[0, 2]) / self.target[0, 0],
-                (v - self.target[1, 2]) / self.target[1, 1])
+            ray = self.depth_cal.ray(u, v)
+        else:
+            ray = (
+                (u - float(self.measurement_k[0, 2])) / float(self.measurement_k[0, 0]),
+                (v - float(self.measurement_k[1, 2])) / float(self.measurement_k[1, 1]),
+            )
+        if not all(map(isfinite, ray)):
+            raise ValueError("픽셀 역투영 결과가 유한하지 않습니다")
+        return ray
 
 
 # 로봇 한 대의 RGB·Depth와 보정 메시지를 받아 짝을 만들고, 해당 로봇의 TF 저장소를 관리한다.
 class Camera(Node):
+    # 실행 옵션과 로봇 네임스페이스로 영상·보정 구독과 로봇별 TF를 구성한다.
     def __init__(self, options, namespace):
         super().__init__("depth_localization_viewer", namespace=f"/{namespace}")
         self.options = options
+        self.focal_scale = options.focal_scale  # 두 로봇에 같은 실행 옵션을 적용한다.
         self.bridge = CvBridge()
         self.lock = Lock()
         self.mode = options.mode
@@ -115,15 +159,27 @@ class Camera(Node):
             f"{key}={os.environ.get(key, '<unset>')}" for key in ROS_ENV
         ))
         image_qos = QoSProfile(depth=3, reliability=ReliabilityPolicy.BEST_EFFORT)
+        # 표시용 정렬 모드와 별도로 Depth 전송 방식에 맞는 메시지 타입과 토픽을 고른다.
+        depth_transport = options.depth_transport
+        depth_type, depth_suffix = (
+            (CompressedImage, "/image_raw/compressedDepth")
+            if depth_transport == "compressedDepth" else (Image, "/image_raw")
+        )
+        rgb_topic = f"{prefix}/oakd/rgb"
+        depth_topic = f"{prefix}/oakd/stereo"
+        streams = (
+            (rgb_topic, CompressedImage, "/image_raw/compressed"),
+            (depth_topic, depth_type, depth_suffix),
+        )
         self.get_logger().info(
-            f"구독 {prefix}/oakd/rgb/image_raw/compressed, {prefix}/oakd/stereo/image_raw "
+            f"구독 {rgb_topic}/image_raw/compressed, {depth_topic}{depth_suffix} "
+            f"(Depth 전송 방식: {depth_transport}) "
             f"(BEST_EFFORT, VOLATILE, depth={image_qos.depth}), RGB·Depth CameraInfo "
             f"(sensor_data QoS, depth={qos_profile_sensor_data.depth})"
         )
-        for index, stream in enumerate(("rgb", "stereo")):
-            topic = f"{prefix}/oakd/{stream}"
-            image_type, image_suffix = ((CompressedImage, "/image_raw/compressed")
-                                        if index == 0 else (Image, "/image_raw"))
+        self.get_logger().info(f"{namespace} 좌표 계산용 초점거리 배율: {self.focal_scale}")
+        # 두 전송 방식 모두 원래 메시지 헤더를 동기화 콜백에 전달한다.
+        for index, (topic, image_type, image_suffix) in enumerate(streams):
             self.create_subscription(
                 image_type, topic + image_suffix,
                 lambda msg, i=index: self.on_image(i, filters[i], msg), image_qos,
@@ -133,6 +189,21 @@ class Camera(Node):
                 lambda msg, i=index: self.on_info(i, msg),
                 qos_profile_sensor_data,
             )
+
+    # Depth 메시지를 uint16 mm 배열로 변환한다. CameraInfo가 있으면 배열의 원본 크기를 비교한다.
+    # 동기화 전 미리보기는 CameraInfo가 아직 없어도 배열 검사를 통과하면 표시한다.
+    def decode_depth(self, msg, info):
+        if self.options.depth_transport == "compressedDepth":
+            depth = decode_compressed_depth(msg)  # CompressedImage에는 encoding과 width·height가 없다.
+        else:
+            if msg.encoding != "16UC1":
+                raise ValueError(f"Depth 인코딩 {msg.encoding}: 16UC1 필요")
+            depth = self.bridge.imgmsg_to_cv2(msg, "passthrough")  # Raw의 행 간격과 바이트 순서는 CvBridge가 처리한다.
+        if depth.ndim != 2 or depth.dtype != np.uint16 or depth.size == 0:
+            raise ValueError("Depth 배열은 비어 있지 않은 단일 채널 uint16이어야 합니다")
+        if info is not None and depth.shape != (info.height, info.width):
+            raise ValueError("Depth 영상과 CameraInfo 해상도가 일치해야 합니다")
+        return depth
 
     # 보정 정보가 실질적으로 바뀌면 보정표와 이전 프레임을 비워 서로 다른 보정 기준을 섞지 않는다.
     def on_info(self, index, msg):
@@ -158,9 +229,16 @@ class Camera(Node):
         with self.lock:
             arrivals = self.arrivals[index]
             last_stamp = self.last_stamps[index]
-            if (arrivals and now - arrivals[-1].time >= self.options.timeout) or (
-                last_stamp is not None and current_stamp < last_stamp - 1_000_000_000
-            ):
+            rewound = (
+                0 < current_stamp and last_stamp is not None
+                and current_stamp < last_stamp - 1_000_000_000
+            )
+            if rewound:
+                # 동기화 큐의 기존 350ms 대기 범위를 새 촬영 구간에서 허용할 TF 선행 시간으로 사용한다.
+                self.transforms.reset_capture(current_stamp, int(SYNC_MAX_WAIT * 1e9), now)
+            if current_stamp > 0 and not self.transforms.advance_capture(current_stamp, now):
+                return  # 이전 구간의 영상이 늦게 도착한 경우에는 새 동기화 큐에 넣지 않는다.
+            if rewound or (arrivals and now - arrivals[-1].time >= self.options.timeout):
                 for queue in self.sync.queues:
                     queue.clear()
                 for pending in self.pending:
@@ -191,9 +269,7 @@ class Camera(Node):
                 if index == 0:
                     image = decode_rgb(msg)
                 else:
-                    if msg.encoding != "16UC1":
-                        raise ValueError(f"Depth 인코딩 {msg.encoding}: 16UC1 필요")
-                    depth = self.bridge.imgmsg_to_cv2(msg, "passthrough")
+                    depth = self.decode_depth(msg, self.info[index])  # 미리보기에도 같은 Depth 검사 적용
                     image, _ = self.depth_colors(depth)
                 jpeg = self.encode_jpeg(image)
             except Exception as exc:
@@ -255,28 +331,37 @@ class Camera(Node):
             raise ValueError("RGB·Depth 촬영 시각이 필요합니다")
         if any(info is None for info in self.info):
             raise ValueError("RGB·Depth CameraInfo 대기 중")
-        if depth_msg.encoding != "16UC1":
-            raise ValueError(f"Depth 인코딩 {depth_msg.encoding}: 16UC1 필요")
         rgb_info, depth_info = self.info
         # both는 RGB 기준으로 두 영상을 보정하고, rgb 모드는 이미 정류된 Depth 기준에 RGB만 맞춘다.
         # raw는 보정표를 쓰지 않는다. 같은 크기여도 카메라에서 이미 정렬한 경우에만 픽셀 대응을 기대할 수 있다.
         if mode not in self.maps:
             rgb_cal = Calibration(rgb_info)
             depth_cal = Calibration(depth_info, rectified=(mode == "rgb"))
-            target = rgb_cal.k if mode == "both" else depth_cal.k
+            alignment_k = rgb_cal.k if mode == "both" else depth_cal.k
             size = depth_cal.size if mode == "rgb" else rgb_cal.size
-            rgb_maps = rgb_cal.maps(target, size) if mode != "raw" else None
-            depth_maps = depth_cal.maps(target, size) if mode == "both" else None
-            self.maps[mode] = rgb_cal, depth_cal, target, rgb_maps, depth_maps
-        rgb_cal, depth_cal, target, rgb_maps, depth_maps = self.maps[mode]
+            rgb_maps = rgb_cal.maps(alignment_k, size) if mode != "raw" else None
+            depth_maps = depth_cal.maps(alignment_k, size) if mode == "both" else None
+            # 정렬용 행렬을 복사한 뒤 fx/fy만 곱한다. 보정표 캐시를 만들 때 한 번만 계산한다.
+            measurement_k = alignment_k.copy()
+            fx = float(alignment_k[0, 0]) * self.focal_scale
+            fy = float(alignment_k[1, 1]) * self.focal_scale
+            if not all(isfinite(value) and value > 0 for value in (fx, fy)):
+                raise ValueError("초점거리 배율 적용 후 fx/fy가 유효한 양수 범위를 벗어났습니다")
+            measurement_k[0, 0], measurement_k[1, 1] = fx, fy
+            self.get_logger().info(
+                f"{mode} Fx, Fy, Cx, Cy · 보정 전 {intrinsic_values(alignment_k)} "
+                f"· 보정 후 {intrinsic_values(measurement_k)} · 배율 {self.focal_scale}"
+            )
+            self.maps[mode] = rgb_cal, depth_cal, alignment_k, measurement_k, rgb_maps, depth_maps
+        rgb_cal, depth_cal, alignment_k, measurement_k, rgb_maps, depth_maps = self.maps[mode]
         frame = rgb_msg.header.frame_id
         if not frame or frame != depth_msg.header.frame_id or frame != rgb_cal.frame or frame != depth_cal.frame:
             raise ValueError("RGB·Depth 영상 및 CameraInfo의 광학 프레임이 일치해야 합니다")
         rgb = decode_rgb(rgb_msg)
         rgb_shape = rgb.shape[:2]
-        if rgb_cal.size != rgb_shape[::-1] or depth_cal.size != (depth_msg.width, depth_msg.height):
-            raise ValueError("영상과 CameraInfo 해상도가 일치해야 합니다")
-        depth = self.bridge.imgmsg_to_cv2(depth_msg, "passthrough")
+        if rgb_cal.size != rgb_shape[::-1]:
+            raise ValueError("RGB 영상과 CameraInfo 해상도가 일치해야 합니다")
+        depth = self.decode_depth(depth_msg, depth_info)  # 정렬 전에 원본 픽셀 격자와 자료형 검사
         if rgb_maps is not None:
             rgb = cv2.remap(rgb, *rgb_maps, cv2.INTER_LINEAR)
         # 색 영상은 주변 값을 보간한다. Depth는 물체 경계에서 앞·뒤 거리가 섞이지 않도록 한 픽셀을 택한다.
@@ -293,7 +378,7 @@ class Camera(Node):
             if mode != self.mode:
                 return
             self.sequence += 1
-            self.frames.append(Frame(monotonic(), depth, valid, depth_cal, target,
+            self.frames.append(Frame(monotonic(), depth, valid, depth_cal, measurement_k,
                                      rgb_shape, rgb_maps, rgb_stamp, depth_stamp, {
                 "id": self.sequence,
                 "mode": mode,
@@ -307,9 +392,11 @@ class Camera(Node):
                 "frame": frame,
                 "rgb_d": list(rgb_info.d),
                 "depth_d": list(depth_info.d),
-                "intrinsics": [float(target[0, 0]), float(target[1, 1]),
-                               float(target[0, 2]), float(target[1, 2])],
-            }))
+                "intrinsics": intrinsic_values(alignment_k),  # 기존 API 필드는 정렬 기준을 유지한다.
+                "measurement_intrinsics": intrinsic_values(measurement_k),
+                "focal_scale": self.focal_scale,
+                "capture_epoch": self.transforms.capture_epoch,
+            }, capture_epoch=self.transforms.capture_epoch))
             self.error = None
 
     # 최근 5초에 앱에 도착한 두 스트림 메시지 중 동기화 큐에서 짝을 찾은 비율(%)을 반환한다.
@@ -393,6 +480,7 @@ def web_app(cameras, map_image, *, detection_provider=None):
                       "stream_receiving": camera.stream_receiving(now),
                       "sync_success_pct": camera.sync_success_pct(now),
                       "camera_info": [info is not None for info in camera.info]}
+            result["focal_scale"] = camera.focal_scale  # 프레임 대기 중에도 UI 모드 선택에 사용한다.
             if status == "연결됨":
                 latest = camera.frames[-1]
                 if request.args.get("after") != str(latest.metadata["id"]):
@@ -403,10 +491,11 @@ def web_app(cameras, map_image, *, detection_provider=None):
                     for preview in camera.previews
                 ]
                 result["preview_errors"] = camera.preview_errors.copy()
-        result["tf_status"] = (
-            camera.transforms.at_capture(latest.metadata["frame"], latest.depth_stamp)[2]
-            if latest else "촬영 시점 TF 확인 대기 중"
-        )
+            # TF 조회도 프레임 선택과 같은 잠금에서 수행해 역행 직후 새 TF를 섞지 않는다.
+            result["tf_status"] = (
+                camera.transforms.at_capture(latest.metadata["frame"], latest.depth_stamp)[2]
+                if latest else "촬영 시점 TF 확인 대기 중"
+            )
         return jsonify(result)
 
     @app.post("/mode")
@@ -418,6 +507,8 @@ def web_app(cameras, map_image, *, detection_provider=None):
         selected = body.get("mode")
         if camera is None or selected not in MODES:
             return jsonify(error="지원하지 않는 로봇 또는 정렬 모드입니다"), 400
+        if selected == "raw" and camera.focal_scale != 1.0:
+            return jsonify(error=FOCAL_RAW_ERROR), 400
         with camera.lock:
             if camera.mode != selected:
                 camera.mode = selected
@@ -448,7 +539,8 @@ def web_app(cameras, map_image, *, detection_provider=None):
         if batch is None:
             return jsonify(state="waiting")
         matched = find_frame(camera, lambda item: item.rgb_stamp == batch.rgb_stamp_ns
-                             and item.depth_stamp == batch.depth_stamp_ns)
+                             and item.depth_stamp == batch.depth_stamp_ns
+                             and getattr(item, "capture_epoch", 0) == batch.capture_epoch)
         if matched is None:
             return jsonify(state="expired")
         frame_id = matched.metadata["id"]
@@ -461,9 +553,13 @@ def web_app(cameras, map_image, *, detection_provider=None):
 
     # 카메라 거리·좌표에 Depth 촬영 시점의 Base·Map 변환 결과와 측정 프레임의 시각을 붙인다.
     def localized(camera, frame, result):
+        with camera.lock:
+            if getattr(frame, "capture_epoch", 0) != getattr(camera.transforms, "capture_epoch", 0):
+                return jsonify(error="촬영 시각이 초기화되었습니다. 최신 프레임을 사용하세요."), 409
+            coordinates = camera.transforms.locate(result["xyz_m"], frame.metadata["frame"], frame.depth_stamp)
         return jsonify(
             **result,
-            **camera.transforms.locate(result["xyz_m"], frame.metadata["frame"], frame.depth_stamp),
+            **coordinates,
             camera_frame=frame.metadata["frame"],
             rgb_stamp_ns=frame.metadata["rgb_stamp_ns"],
             depth_stamp_ns=frame.metadata["depth_stamp_ns"],
@@ -527,6 +623,7 @@ def web_app(cameras, map_image, *, detection_provider=None):
     return app
 
 
+# 실행 인자로 로봇별 구독을 구성하고 ROS 수신과 Flask 서버를 시작한다.
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--namespace", action="append", help="로봇 네임스페이스 (기본 robot1, robot2)")
@@ -540,6 +637,15 @@ def main():
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--port", type=int, default=8080)
     parser.add_argument("--mode", choices=MODES, default="both")
+    # 정렬 이후 좌표 계산의 fx/fy 배율이며 기본값 1.0은 CameraInfo의 값을 그대로 사용한다.
+    parser.add_argument("--focal-scale", type=float, default=1.0,
+                        help="양쪽 로봇의 좌표 계산용 fx/fy 배율 (기본 1.0)")
+    # 기본 raw는 기존 Image 토픽을 사용한다. compressedDepth는 PNG CompressedImage 토픽을 선택한다.
+    parser.add_argument("--depth-transport", choices=DEPTH_TRANSPORTS, default="raw",
+                        help="Depth 전송 방식 (기본 raw)")
+    # 도 단위의 설치 기울기 보정값이다. 양수는 실물 광축이 아래로 기울어진 경우에 사용한다.
+    parser.add_argument("--robot1-camera-pitch-deg", type=float, default=0.0,
+                        help="robot1 카메라 하향 기울기 보정각(도, 기본 0)")
     # 클릭과 BBox 중심 표본 창 반경은 픽셀 단위다. 기본 2는 중심 포함 5×5이며, 넓히면 배경도 섞일 수 있다.
     parser.add_argument("--radius", type=int, default=2)
     parser.add_argument("--bbox-radius", type=int, default=2)
@@ -550,6 +656,12 @@ def main():
     parser.add_argument("--slop-ms", type=float, default=45)
     parser.add_argument("--timeout", type=float, default=2)
     options = parser.parse_args()
+    if not isfinite(options.focal_scale) or options.focal_scale <= 0:
+        parser.error("--focal-scale에는 유한한 양수가 필요합니다")
+    if options.mode == "raw" and options.focal_scale != 1.0:
+        parser.error(FOCAL_RAW_ERROR)
+    if not isfinite(options.robot1_camera_pitch_deg):
+        parser.error("--robot1-camera-pitch-deg에는 유한한 각도(도)가 필요합니다")
     if not (0 < options.min_mm < options.max_mm < 65535 and
             options.radius >= 0 and options.bbox_radius >= 0 and
             0 < options.slop_ms < float("inf") and

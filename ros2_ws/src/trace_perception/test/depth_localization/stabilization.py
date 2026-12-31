@@ -13,6 +13,15 @@ from typing import Literal
 MapPoint = tuple[float, float, float]
 
 
+# 유한한 표본의 중앙값을 구한다. 짝수 표본에서 두 수의 합이 넘치면 스케일을 낮춰 다시 구한다.
+def finite_median(values):
+    samples = tuple(values)
+    result = median(samples)
+    if not isfinite(result):
+        result = 2 * median(value / 2 for value in samples)
+    return float(result)
+
+
 @dataclass(frozen=True)
 # 원본과 안정화 거리·Map 좌표(m)를 함께 담고, 확보된 표본 수와 상태를 알려 준다.
 class StabilizationResult:
@@ -84,6 +93,10 @@ class MeasurementStabilizer:
             raise ValueError("object_id must be a nonempty string")
         if map_xyz_m is not None:
             map_xyz_m = tuple(map_xyz_m)
+            if not all(map(isfinite, map_xyz_m)):
+                map_xyz_m = None  # 직접 호출에서도 비유한 원본 좌표를 결과에 넣지 않는다.
+        if distance_m is not None and not isfinite(distance_m):
+            distance_m = None
 
         # 로봇·객체의 조합을 저장 키로 쓰고, 잠금으로 동시에 여러 요청이 같은 이력을 바꾸지 못하게 한다.
         key = (robot_id, object_id)
@@ -96,9 +109,8 @@ class MeasurementStabilizer:
             count = len(history) if history is not None else 0
             # 깊이 또는 Map 변환 실패값은 이력에 넣지 않고, 이번 요청에는 과거 안정화 좌표도 돌려주지 않는다.
             if (type(capture_stamp_ns) is not int or capture_stamp_ns <= 0
-                    or distance_m is None or not isfinite(distance_m) or distance_m <= 0
-                    or map_xyz_m is None or len(map_xyz_m) != 3
-                    or not all(map(isfinite, map_xyz_m))):
+                    or distance_m is None or distance_m <= 0
+                    or map_xyz_m is None or len(map_xyz_m) != 3):
                 return StabilizationResult(distance_m, map_xyz_m, None, None, count,
                                            self.min_samples, "invalid_measurement")
             if history and capture_stamp_ns <= history[-1].capture_stamp_ns:
@@ -116,9 +128,9 @@ class MeasurementStabilizer:
 
             # 최신 창의 거리와 Map의 X·Y·Z별 중앙값을 계산해 소수의 튀는 값을 완화한다.
             # 관측마다 로봇의 위치·방향이 달라지므로 base_link 좌표를 섞지 않는다.
-            stable_distance = float(median(sample.distance_m for sample in history))
+            stable_distance = finite_median(sample.distance_m for sample in history)
             x, y, z = zip(*(sample.map_xyz_m for sample in history))
-            stable_map = (float(median(x)), float(median(y)), float(median(z)))
+            stable_map = (finite_median(x), finite_median(y), finite_median(z))
             return StabilizationResult(distance_m, map_xyz_m, stable_distance, stable_map,
                                        count, self.min_samples, "stable")
 

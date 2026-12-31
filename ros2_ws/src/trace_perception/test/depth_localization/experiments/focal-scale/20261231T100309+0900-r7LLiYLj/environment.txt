@@ -1,0 +1,17 @@
+2026-12-31T10:03:09+09:00
+feat/part2-depth-localization
+b61e4f5ad5a55e999dd24ba4b3caf3d17d51e49a
+ M README.md
+ M app.py
+ M index.html
+ M localization.py
+ M test_batch_localization.py
+ M test_camera.py
+ M test_detection_view.py
+ M test_localization.py
+?? experiments/
+?? test_depth_transport.py
+?? test_focal_scale.py
+Linux x86_64 3.12.3 4.6.0 1.26.4 7.4.4
+exit=0
+2026-12-31T10:03:13+09:00

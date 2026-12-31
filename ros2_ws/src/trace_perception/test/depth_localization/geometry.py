@@ -137,5 +137,8 @@ def measure(depth, valid, u, v, radius, ray, *, region=None):
         # 곱하면 (X, Y, Z)가 된다. 카메라에서 점까지의 직선거리는 이 세 성분의 길이다.
         z = result["median_mm"] / 1000
         x, y = (float(component) * z for component in ray)
-        result.update(xyz_m=[x, y, z], distance_m=math.hypot(x, y, z))
+        distance = math.hypot(x, y, z)
+        if not all(map(math.isfinite, (x, y, z, distance))):
+            raise ValueError("카메라 좌표 또는 직선거리가 유한하지 않습니다")
+        result.update(xyz_m=[x, y, z], distance_m=distance)
     return result

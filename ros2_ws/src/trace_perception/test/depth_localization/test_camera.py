@@ -103,7 +103,9 @@ def test_sync_queue_expires_unmatched_frames_by_receive_time():
     assert received == [message]
 
 
-def test_depth_methods_and_click_measurement_through_web_routes():
+# 단일 영역·중심 BBox와 클릭이 같은 피치 보정을 적용하며 원본 측정값을 유지하는지 비교한다.
+@pytest.mark.parametrize("pitch_deg", [0.0, 4.0])
+def test_depth_methods_and_click_measurement_through_web_routes(pitch_deg):
     # 기존 클릭·전체 영역과 신규 BBox 중심 측정의 응답을 비교하고 실패 시 Map 값이 비는지 확인한다.
     from time import monotonic
 
@@ -111,15 +113,12 @@ def test_depth_methods_and_click_measurement_through_web_routes():
 
     from app import web_app
     from geometry import valid_depth
-    from localization import RobotTransforms
-    from tf2_ros import Buffer
+    from test_localization import add_camera, robot_transforms
 
     depth = np.full((7, 7), 3000)
     depth[1:6, 1:6] = 1000
-    transforms = RobotTransforms.__new__(RobotTransforms)
-    transforms.buffer = Buffer()
-    transforms.base_frame = "base_link"
-    transforms.map_frame = "map"
+    transforms = robot_transforms(pitch_deg=pitch_deg)
+    add_camera(transforms)  # Base TF만 제공해 Map 누락 상태에서도 보정을 확인한다.
     frame = SimpleNamespace(
         received_at=monotonic(), depth=depth, valid=valid_depth(depth, 200, 10000),
         rgb_shape=depth.shape, rgb_maps=None, depth_stamp=1, ray=lambda u, v: (0, 0),
@@ -138,7 +137,8 @@ def test_depth_methods_and_click_measurement_through_web_routes():
     centered = client.post("/localize", json=dict(body, depth_method="bbox_center")).get_json()
     assert centered["median_mm"] == 1000
     assert centered["samples"] == 25
-    assert centered["base_xyz_m"] is None
+    expected_base = [1.1975640503, .1, .4302435263] if pitch_deg else [1.2, .1, .5]
+    assert centered["base_xyz_m"] == pytest.approx(expected_base)
     assert centered["map_xyz_m"] is None
     failed = client.post("/localize", json=dict(body, depth_method="bbox_center", bbox=[3, 3, 4, 4]))
     assert failed.status_code == 200
@@ -147,3 +147,22 @@ def test_depth_methods_and_click_measurement_through_web_routes():
     click = client.post("/measure", json={"id": 1, "u": 3, "v": 3}).get_json()
     assert click["median_mm"] == 1000
     assert "depth_status" not in click
+    # 전체 영역과 중심 창은 이 합성 영상에서 같은 1m 중앙값을 사용한다.
+    for result in (legacy, centered, click):
+        assert result["xyz_m"] == [0., 0., 1.]
+        assert result["distance_m"] == 1.
+        assert result["base_xyz_m"] == pytest.approx(expected_base)
+
+
+# NaN과 무한대는 지도 로드나 ROS 초기화 전에 CLI 오류로 거부한다.
+@pytest.mark.parametrize("angle", ["nan", "inf", "-inf"])
+def test_nonfinite_pitch_rejected_by_cli(monkeypatch, capsys, angle):
+    import sys
+
+    from app import main
+
+    monkeypatch.setattr(sys, "argv", ["app.py", f"--robot1-camera-pitch-deg={angle}"])
+    with pytest.raises(SystemExit) as error:
+        main()
+    assert error.value.code == 2
+    assert "유한한 각도" in capsys.readouterr().err
