@@ -1,0 +1,21 @@
+[INFO] [launch]: All log files can be found below /tmp/trace-launch-GDdktL/2026-12-30-21-51-49-266530-host-253980
+[INFO] [launch]: Default logging verbosity is set to INFO
+[INFO] [navigation_node-1]: process started with pid [253987]
+[navigation_node-1] [WARN] [1798635109.887763072] [rcl]: ROS_LOCALHOST_ONLY is deprecated but still honored if it is enabled. Use ROS_AUTOMATIC_DISCOVERY_RANGE and ROS_STATIC_PEERS instead.
+[navigation_node-1] [WARN] [1798635109.887772798] [rcl]: 'localhost_only' is enabled, 'automatic_discovery_range' and 'static_peers' will be ignored.
+[WARNING] [launch]: user interrupted with ctrl-c (SIGINT)
+[INFO] [navigation_node-1]: sending signal 'SIGINT' to process[navigation_node-1]
+[navigation_node-1] Traceback (most recent call last):
+[navigation_node-1]   File "~/workspace/Trace/ros2_ws/install/trace_navigation/lib/trace_navigation/navigation_node", line 33, in <module>
+[navigation_node-1]     sys.exit(load_entry_point('trace-navigation==0.1.0', 'console_scripts', 'navigation_node')())
+[navigation_node-1]              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+[navigation_node-1]   File "~/workspace/Trace/ros2_ws/install/trace_navigation/lib/python3.12/site-packages/trace_navigation/navigation_node.py", line 218, in main
+[navigation_node-1]     node.destroy_node()
+[navigation_node-1]   File "/opt/ros/jazzy/lib/python3.12/site-packages/rclpy/node.py", line 1958, in destroy_node
+[navigation_node-1]     self.destroy_subscription(self._subscriptions[0])
+[navigation_node-1]   File "/opt/ros/jazzy/lib/python3.12/site-packages/rclpy/node.py", line 1854, in destroy_subscription
+[navigation_node-1]     subscription.destroy()
+[navigation_node-1]   File "/opt/ros/jazzy/lib/python3.12/site-packages/rclpy/subscription.py", line 101, in destroy
+[navigation_node-1]     self.handle.destroy_when_not_in_use()
+[navigation_node-1] KeyboardInterrupt
+[ERROR] [navigation_node-1]: process has died [pid 253987, exit code -2, cmd '~/workspace/Trace/ros2_ws/install/trace_navigation/lib/trace_navigation/navigation_node --ros-args -r __node:=trace_navigation_node -r __ns:=/robot1 --params-file /tmp/launch_params_51ffxetd -r /tf:=tf -r /tf_static:=tf_static'].

@@ -165,6 +165,35 @@
   </tbody></table></div>
   <p><b>변경 기록.</b> 2026-12-30 1차 통합 준비 브랜치(<code>feat/p1-integration-prep</code>)에 구역 최종 지점 전용 회전 스캔, 판별 로그, 공유기 지연 완화 설정 및 재시도 로직 반영.</p>
 
+  <h3>공유 커버리지 격자 기반 동적 전역 바닥 탐색 구현 (로컬 확장)</h3>
+  <p>기존 5개 주행 모듈과 <code>trace_interfaces</code>를 수정하지 않고, 공통 지도 위에서 카메라로 아직 안 본 바닥을 시간 효율 순서로 수색하고 동적 지시·장애물·멀티로봇 합류를 처리하는 <code>coverage_search_node</code>를 로컬 브랜치에 구현했습니다.</p>
+  <p><b>구현:</b> 완료 (<code>coverage_params.yaml</code>, <code>coverage_grid.py</code>, <code>coverage_coordinator_node.py</code>, <code>test_coverage_grid.py</code>, <code>setup.py</code>, <code>nav2_topdown.rviz</code>). <b>검증:</b> 오프라인 단위·시뮬레이션·가짜 통합 10/10 통과 및 기존 핵심 회귀 47/47 통과(총 57/57), 실물 로봇 시험 전</p>
+  <p><b>왜 필요했나.</b> 기존 고정 웨이포인트 + 360도 회전 방식은 중앙 로비 전역 탐색 불가, 방 진입 시 이미 본 방향 중복 회전, 1대·2대·중간 합류·이탈 변수 대응 취약, 특정 좌표 긴급 확인 및 사람 가로막힘 대응 한계가 있었습니다.</p>
+  <p><b>처리 흐름.</b> 정적 지도(<code>0.05m</code>)를 <code>0.20m</code> 격자로 축소하고 내부/외부 기준점 측지선 거리 비교로 방과 로비를 자동 분할(설정 없으면 전체 로비) → 두 로봇 <code>global_costmap</code> LETHAL 장애물(<code>cost &gt;= 100</code>) 실시간 반영 → 저속/정지 시 전방 부채꼴(<code>0.70~1.60m</code>, 비전 6중 검증 하한 정합) 가림 제거 관측 시간 누적(<code>1.5s</code> 확정) → 물리 소요 시간 대비 신규 관측 면적(<code>A_new / T_est</code>)이 큰 시점을 배치 전송(<code>TASK_SPOT_VERIFY</code>로 PC A/B 무수정 호환) → RViz <code>/navigation/coverage_map</code> 실시간 표시.</p>
+  <div class="scroll"><table><thead><tr><th>결정 항목</th><th>비교한 방법</th><th>선택과 이유</th></tr></thead><tbody>
+    <tr><td>구역 분할 방식</td><td>사각형 좌표 하드코딩 vs 측지선 거리(<code>d_in &lt; d_out</code>)</td><td>측지선 거리 자동 분할. 지도가 바뀌어도 좌표 재작성 불필요, <code>zones.yaml</code> 없으면 전체 로비로 동작</td></tr>
+    <tr><td>장애물 costmap 기준</td><td><code>cost &gt;= 99</code>(INSCRIBED) vs <code>cost &gt;= 100</code>(LETHAL)</td><td><code>cost &gt;= 100</code>. 내부 <code>min_clearance_m=0.40m</code>와 이중 팽창돼 좁은 방 문턱이 막히는 현상 차단</td></tr>
+    <tr><td>최소 관측 거리(비전 정합)</td><td><code>0.35~1.60m</code> vs <code>0.70~1.60m</code>(긴급 확인 <code>0.70~1.50m</code>)</td><td><code>0.70m</code> 하한 적용. 비전 6중 후보 검증 하한(<code>0.7~3.0m</code>) 미만 구역을 탐색이 미리 완료 처리해 놓치는 불일치 해소</td></tr>
+    <tr><td>좁은 방 벽 여유·후보 간격</td><td>일괄 <code>0.40m</code> + <code>0.60m</code> 간격 vs 계층적 폴백(<code>0.40m</code>/<code>0.30m</code>) + <code>0.40m</code> 간격</td><td>계층적 폴백. 단순 <code>0.70m</code> 상향 시 좁은 방 커버리지가 <code>25~63%</code>로 급락해, 넓은 로비는 <code>0.40m</code>를 유지하고 좁은 방 미커버 구역(<code>&gt;= 3셀</code>)만 <code>0.30m</code> 폴백 후보를 추가해 <code>90.9~97.9%</code> 확보</td></tr>
+    <tr><td>스코어링·종료 기준</td><td>임의 계수·임의 % vs 물리 시간 이득률·풋프린트 면적</td><td><code>A_new / T_est</code>(<code>nav2.yaml</code> 속도 + 비전 <code>1.5s</code>) 및 최소 신규 <code>3셀</code>(<code>0.112m²</code>) 미만 종료</td></tr>
+    <tr><td>방 보호 및 멀티로봇</td><td>전체 단일 풀 vs 독립 방 배타 잠금 + 로비 동시 협력</td><td>방(<code>zone_a/b/c</code>)은 1방 1로봇 + 완료 전 문턱 <code>0.25m</code> 안쪽 잠금, 로비는 <code>reserved</code> 차감 + <code>0.80m</code> 이격 협력</td></tr>
+    <tr><td>사람 차단·동적 지시</td><td>영구 실패·재시작 vs 쿨다운 지연 재방문 + <code>CMD_STOP</code> 선점</td><td>차단 반경 <code>0.60m</code>에 <code>20s×2^(n-1)</code> 쿨다운(최대 2회) 후 재방문, <code>/clicked_point</code>·<code>set_priority</code> 실시간 선점</td></tr>
+  </tbody></table></div>
+  <p><b>핵심 코드.</b></p>
+  <ul>
+    <li><code>coverage_grid.py</code> — <code>CoverageGrid</code>(<code>from_occupancy_grid</code>, <code>update_costmap</code>, <code>mark_visible</code>, <code>compute_vantage_pose</code>, <code>mark_temporarily_blocked</code>, <code>select_next_batch</code>, <code>to_occupancy_grid</code>, 계층적 벽 여유 <code>_selectable</code>). <code>path_validator.py</code>의 <code>bresenham_cells</code>, <code>grid_to_world</code> 재사용.</li>
+    <li><code>coverage_coordinator_node.py</code> — <code>CoverageCoordinatorNode</code>. <code>/clicked_point</code>, <code>/coverage/inspect_point</code>, <code>/coverage/command</code>(JSON) 수신, 비동기 <code>CMD_STOP</code> 선점, PC A/B 무수정 호환 기본 <code>TASK_SPOT_VERIFY(2)</code> 전송.</li>
+    <li><code>coverage_params.yaml</code> — 물리·비전 근거 주석 포함 SSOT 파라미터 파일(<code>camera_min_range_m: 0.70</code>, <code>vantage_min_range_m: 0.70</code>, <code>vantage_max_range_m: 1.50</code>, <code>candidate_spacing_m: 0.40</code>).</li>
+  </ul>
+  <p><b>막혔던 문제.</b> (1) 초기 구현이 <code>global_costmap</code>의 <code>cost &gt;= 99</code>를 물리 장애물로 취급해 내부 <code>min_clearance_m=0.40m</code>와 이중 팽창되던 문제는 <code>COSTMAP_LETHAL_MIN = 100</code>으로 수정했습니다. (2) 최소 관측 거리를 비전 하한 <code>0.70m</code>로 올리자 <code>0.20m</code> 격자 양자화 + <code>0.40m</code> 벽 여유 제약 때문에 1.0~1.6m 폭의 방마다 후보가 1곳만 남아 커버리지가 <code>25~63%</code>로 떨어졌습니다. <code>_selectable()</code>을 계층적 폴백으로 바꾸고 <code>candidate_spacing_m: 0.40</code>을 적용해 로비 안전 여유(<code>0.40m</code>)는 유지한 채 좁은 방 커버리지를 복원했습니다.</p>
+  <div class="scroll"><table><thead><tr><th>번호</th><th>시험 조건</th><th>기대 결과</th><th>실제 결과</th><th>판정</th></tr></thead><tbody>
+    <tr><td>COV-UT-01~10</td><td><code>test_coverage_grid.py</code> 10종(측지선 분할, 가림/<code>cost=99</code> 무시, 블러 방지, 계층적 벽 여유·구역 잠금, 방 배타, 시뮬, 관측점 역산, 차단 쿨다운, Fake 노드 선점, <code>0.70m</code> 근거리 사각·좁은 방 커버리지)</td><td>10건 전수 통과</td><td>10/10 통과(<code>wait_desk</code> 긴급 확인 거리 <code>0.75m</code>)</td><td>통과</td></tr>
+    <tr><td>COV-SIM-01</td><td>실제 <code>map.pgm</code> 오프라인 시뮬레이션(<code>0.70~1.60m</code>, Gain-Rate vs Bircher <code>exp_decay</code>, 1대/2대/합류/이탈)</td><td>높은 커버리지로 종료, 2대 단축</td><td>합성 추정값: Gain-Rate <code>192.7s</code>(<code>97.0%</code>) vs Bircher <code>205.0s</code>(<code>97.2%</code>), 2대 <code>92.1s</code>(<code>97.2%</code>), 합류 <code>106.6s</code>(<code>96.1%</code>), 이탈인계 <code>179.1s</code>(<code>96.8%</code>). 전체 바닥 <code>SEEN</code> <code>422/440(95.9%)</code>, 구역별 <code>zone_a 45/48(93.8%)</code>, <code>zone_b 36/40(90.0%)</code>, <code>zone_c 40/44(90.9%)</code></td><td>통과</td></tr>
+    <tr><td>SW-REG-01</td><td>기존 핵심 4모듈 회귀 테스트(<code>route_executor</code>, <code>nav_client_wrapper</code>, <code>pose_bridge</code>, <code>path_validator</code>)</td><td>47건 전수 통과</td><td>47/47 통과</td><td>통과</td></tr>
+    <tr><td>실물 로봇</td><td>PC A/B 기존 노드 유지 상태에서 <code>coverage_search_node</code> 1대/2대/합류/차단 실행</td><td>실제 충돌 0건, 실시간 오버레이·선점 확인</td><td>-</td><td>시험 전</td></tr>
+  </tbody></table></div>
+  <p><b>변경 기록.</b> 2026-12-31 <code>feat/coverage-exploration</code> 브랜치에서 공유 커버리지 격자 탐색 엔진을 비전 6중 후보 검증 하한(<code>0.70m</code>)에 정합시키고, 계층적 벽 여유 폴백(<code>0.40m</code>/<code>0.30m</code>)과 후보 간격(<code>0.40m</code>)·긴급 확인 거리(<code>0.70~1.50m</code>) 및 시나리오 10 단위 테스트를 반영했습니다. 기존 5개 핵심 모듈·<code>trace_interfaces</code>·<code>zones.yaml</code> 변경 없음.</p>
+
   <h3>로봇 PC 원클릭 내비게이션 스택 브링업 추가</h3>
   <p>터틀봇 접속 후 명령 한 줄로 <code>Localization → (3초 대기) → RViz 2D → 수동 2D Pose Estimate 대기 → (2.5초 안정화) → Nav2</code>를 순차 기동하는 <code>robot_nav_stack.launch.py</code>와 대기 헬퍼 <code>wait_initial_pose.py</code>를 추가했습니다.</p>
   <p><b>구현:</b> 완료 (<code>robot_nav_stack.launch.py</code>, <code>wait_initial_pose.py</code>, <code>test_robot_nav_stack.py</code>, <code>CMakeLists.txt</code>, <code>nav2_topdown.rviz</code>, <code>README.md</code>). <b>검증:</b> 오프라인 <code>pytest</code> 4/4 통과 및 <code>robots_bringup.launch.py</code> 회귀 1/1 통과(총 5/5), 실물 로봇 시험 전</p>
