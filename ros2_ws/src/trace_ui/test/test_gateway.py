@@ -647,6 +647,41 @@ def test_signup_is_closed_without_code(client, monkeypatch, role, value):
     sign_in(client)
 
 
+# 관리자가 바꾼 인증코드는 바로 쓰이고, 서버를 다시 켜도 환경변수보다 먼저 쓰인다.
+@pytest.mark.parametrize("role, other", [("staff", "admin"), ("admin", "staff")])
+def test_admin_changes_signup_code(client, monkeypatch, tmp_path, role, other):
+    def signup(target, login_id, code, role=role):
+        return target.post("/api/signup", json={"role": role, "login_id": login_id, "password": "pw",
+                                                "code": code}).status_code
+
+    admin, staff = ({"Authorization": f"Bearer {token_of(client, name)}"} for name in ("admin", "staff"))
+    client.event_hooks = {}
+    client.headers.pop("Authorization")
+    body = {"role": role, "code": "new-code-1"}
+    for headers, status in (({}, 401), (staff, 403)):
+        assert client.post("/api/signup-code", json=body, headers=headers).status_code == status
+        assert client.get("/api/signup-code", headers=headers).status_code == status
+    for code in ("", "12345", "with space", "a" * 51):
+        assert client.post("/api/signup-code", json={**body, "code": code}, headers=admin).status_code == 422
+    assert client.post("/api/signup-code", json={**body, "code": CODES[other]}, headers=admin).status_code == 409
+    assert signup(client, "before", CODES[role]) == 200
+
+    # 환경변수가 없어 막혀 있던 가입도 화면에서 코드를 정하면 열린다.
+    monkeypatch.delenv(SIGNUP_CODE_NAMES[role])
+    assert client.get("/api/signup-code", headers=admin).json() == {role: False, other: True}
+    assert client.post("/api/signup-code", json=body, headers=admin).json() == {"staff": True, "admin": True}
+    monkeypatch.setenv(SIGNUP_CODE_NAMES[role], CODES[role])
+    with TestClient(app) as again:
+        assert signup(again, "old-code", CODES[role]) == 403
+        assert signup(again, "after", "new-code-1") == 200
+        # 다른 역할의 코드는 그대로다.
+        assert signup(again, "after", "new-code-1", other) == 403
+        assert signup(again, "after", CODES[other], other) == 200
+        assert again.post("/api/login", json={"role": role, "login_id": "before", "password": "pw"}).status_code == 200
+    # 코드 원문은 DB 파일에 남지 않는다.
+    assert b"new-code-1" not in app.state.accounts.path.read_bytes()
+
+
 # 미발견일 때만 연락처를 받고, 직원만 볼 수 있으며, 기간이 지나면 번호까지 지운다.
 def test_contact_after_not_found(client, tmp_path):
     token = client.headers.pop("Authorization")

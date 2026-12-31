@@ -19,7 +19,7 @@ from PIL import Image, ImageOps
 from pydantic import AwareDatetime, BaseModel, Field, FiniteFloat, StringConstraints
 import yaml
 
-from .accounts import ROLE_NAMES, AccountStore, Sessions, account_path, check_code, signup_open
+from .accounts import ROLE_NAMES, AccountStore, Sessions, account_path
 from .robots import TIMEOUT, Robots
 from .route import RoutePlanner, visited_zones, zone_at
 from .contract import (ABORTED, BRINGUP, COMMANDS, COMPLETED, MAX_BLOCKED_RETRIES, NOT_FOUND, camera_topic,
@@ -96,6 +96,12 @@ class SignupRequest(BaseModel):
     login_id: str = Field(min_length=1, max_length=50, pattern=r"^\S+$")
     password: str = Field(min_length=1, max_length=128)
     code: str = Field(max_length=50)
+
+
+# 새 회원가입 인증코드다. 6자는 쉽게 맞히지 못하게 정한 최소 길이다.
+class SignupCodeRequest(BaseModel):
+    role: Literal["staff", "admin"]
+    code: str = Field(min_length=6, max_length=50, pattern=r"^\S+$")
 
 
 # 찾지 못한 이용객이 남기는 국제번호 형식의 연락처다.
@@ -310,13 +316,30 @@ def login(request: LoginRequest):
 # 역할별 인증코드가 맞을 때만 그 역할의 새 계정을 만든다.
 @app.post("/api/signup")
 def signup(request: SignupRequest):
-    if not signup_open(request.role):
+    if not app.state.accounts.signup_open(request.role):
         raise HTTPException(503, "서버에 인증코드가 설정되지 않아 회원가입을 할 수 없습니다. 서버 담당자에게 문의해 주세요.")
-    if not check_code(request.role, request.code):
+    if not app.state.accounts.check_code(request.role, request.code):
         raise HTTPException(403, "인증코드가 맞지 않습니다.")
     if not app.state.accounts.create(request.role, request.login_id, request.password):
         raise HTTPException(409, "이미 사용 중인 아이디입니다.")
     return {"login_id": request.login_id}
+
+
+# 역할별로 회원가입을 받을 수 있는지만 알려 준다. 코드 값은 해시로 저장해 보여 줄 수 없다.
+@app.get("/api/signup-code", dependencies=[Depends(admin_only)])
+def signup_code_state():
+    return {role: app.state.accounts.signup_open(role) for role in ROLE_NAMES}
+
+
+# 관리자가 인증코드를 바꾼다. 이미 만든 계정에는 영향이 없다.
+@app.post("/api/signup-code", dependencies=[Depends(admin_only)])
+def change_signup_code(request: SignupCodeRequest):
+    accounts = app.state.accounts
+    # 두 코드가 같으면 직원 코드를 아는 사람이 관리자로 가입할 수 있다.
+    if any(accounts.check_code(role, request.code) for role in ROLE_NAMES if role != request.role):
+        raise HTTPException(409, "직원과 관리자의 인증코드는 서로 달라야 합니다.")
+    accounts.set_code(request.role, request.code)
+    return signup_code_state()
 
 
 # 이용객, 공항 직원, 로봇 관리자 화면을 주소로 나눈다.

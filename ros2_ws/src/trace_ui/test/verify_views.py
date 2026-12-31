@@ -85,7 +85,7 @@ async def verify(base, folder):
                         await page.get_by_label("아이디").fill(name)
                         await page.get_by_label("비밀번호", exact=True).fill("new-pw")
                         await page.get_by_label("비밀번호 확인").fill(confirm)
-                        await page.get_by_label("인증코드").fill(code)
+                        await page.get_by_label("인증코드", exact=True).fill(code)
                         if code == "000000":
                             await shot(page, "11_staff_signup")
                         await page.get_by_role("button", name="가입하기").click()
@@ -108,7 +108,7 @@ async def verify(base, folder):
                         await page.get_by_label("아이디").fill("new-admin")
                         await page.get_by_label("비밀번호", exact=True).fill("new-pw")
                         await page.get_by_label("비밀번호 확인").fill("new-pw")
-                        await page.get_by_label("인증코드").fill(code)
+                        await page.get_by_label("인증코드", exact=True).fill(code)
                         await page.get_by_role("button", name="가입하기").click()
                         await expect(dialog).to_contain_text(message)
                     await sign_in(page)
@@ -137,6 +137,31 @@ async def verify(base, folder):
             await expect(admin.locator("#observations tr")).to_have_count(1)
             await admin.locator("#words").fill("")
             print("PASS 유실물 현황과 순찰 관측 검색")
+
+            # 관리자가 직원용 인증코드를 바꾸면 이전 코드로는 가입할 수 없다.
+            agree = lambda dialog: asyncio.ensure_future(dialog.accept())  # noqa: E731
+            admin.on("dialog", agree)
+            note = admin.locator("#code-reply")
+            for code, again, message in (("changed-1", "changed-2", "확인이 다릅니다"), (ADMIN_CODE, ADMIN_CODE, "서로 달라야"),
+                                         ("changed-1", "changed-1", "직원 인증코드를 바꿨습니다")):
+                await admin.locator("#code-new").fill(code)
+                await admin.locator("#code-confirm").fill(again)
+                await admin.locator("#code-save").click()
+                await expect(note).to_contain_text(message)
+            await expect(admin.locator("#code-new")).to_have_value("")
+            admin.remove_listener("dialog", agree)
+            joiner = await contexts[1].new_page()
+            await joiner.goto(base + "/staff")
+            await joiner.get_by_role("button", name="회원가입").click()
+            for code, message in ((SIGNUP_CODE, "인증코드가 맞지 않습니다"), ("changed-1", "가입했습니다")):
+                await joiner.get_by_label("아이디").fill("late-staff")
+                await joiner.get_by_label("비밀번호", exact=True).fill("new-pw")
+                await joiner.get_by_label("비밀번호 확인").fill("new-pw")
+                await joiner.get_by_label("인증코드", exact=True).fill(code)
+                await joiner.get_by_role("button", name="가입하기").click()
+                await expect(joiner.locator("dialog.login")).to_contain_text(message)
+            await joiner.close()
+            print("PASS 관리자 화면에서 인증코드 변경, 이전 코드 거절")
 
             await user.get_by_label("물건 종류").fill("123")
             await user.get_by_label("탐색 구역 A").check()

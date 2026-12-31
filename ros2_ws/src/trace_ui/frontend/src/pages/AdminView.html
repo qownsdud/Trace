@@ -45,6 +45,21 @@
         </div>
         <p id="reply" role="status"></p>
       </section>
+      <section class="card">
+        <h2>회원가입 인증코드</h2>
+        <form id="code-form" autocomplete="off">
+          <label for="code-role">바꿀 코드</label>
+          <select id="code-role"><option value="staff">공항 직원용</option><option value="admin">로봇 관리자용</option></select>
+          <p id="code-state" class="hint"></p>
+          <label for="code-new">새 인증코드</label>
+          <input id="code-new" type="password" minlength="6" maxlength="50" pattern="\S+" title="띄어쓰기 없이 6자 이상 입력해 주세요." autocomplete="new-password" required>
+          <label for="code-confirm">새 인증코드 확인</label>
+          <input id="code-confirm" type="password" maxlength="50" autocomplete="new-password" required>
+          <button id="code-save" class="primary">인증코드 바꾸기</button>
+          <p id="code-reply" class="hint" role="status"></p>
+        </form>
+        <p class="hint">바꾸면 이전 코드로는 가입할 수 없습니다. 이미 만든 계정은 그대로 쓸 수 있습니다.</p>
+      </section>
     </div>
     <section class="card" aria-label="지도">
       <h2>탐색 지도</h2>

@@ -16,7 +16,8 @@ from time import monotonic
 # 신고 데이터 폴더를 비워도 계정이 남도록 그 폴더 밖에 둔다. runtime/logs는 Git에 올라가지 않는다.
 DEFAULT_PATH = Path(__file__).resolve().parents[4] / "runtime/logs/trace-ui-admin.sqlite3"
 # 직원(staff)은 공항 직원, 관리자(admin)는 로봇을 유지보수하는 사람이다. 서로의 기능은 쓸 수 없다.
-# 값은 회원가입 인증코드를 담는 환경변수. 공개 저장소에 코드를 남기지 않으며, 비어 있으면 그 역할의 가입을 막는다.
+# 값은 회원가입 인증코드를 담는 환경변수. 관리자 화면에서 바꾼 코드가 DB에 있으면 그 코드만 쓴다.
+# 공개 저장소에 코드를 남기지 않으며, 둘 다 없으면 그 역할의 가입을 막는다.
 SIGNUP_CODE_NAMES = {"staff": "TRACE_SIGNUP_CODE", "admin": "TRACE_ADMIN_SIGNUP_CODE"}
 ROLE_NAMES = {"staff": "직원", "admin": "관리자"}
 # 화면을 계속 켜 둬도 이 시간이 지나면 다시 로그인한다(초). 근무 한 번을 넘기도록 정한 임시값이다.
@@ -48,6 +49,15 @@ class AccountStore:
                     password_hash BLOB NOT NULL,
                     created_at TEXT NOT NULL,
                     PRIMARY KEY (role, login_id)
+                )
+            """)
+            # 관리자 화면에서 바꾼 인증코드. 비밀번호처럼 원문은 저장하지 않는다.
+            database.execute("""
+                CREATE TABLE IF NOT EXISTS signup_codes (
+                    role TEXT PRIMARY KEY CHECK (role IN ('staff', 'admin')),
+                    salt BLOB NOT NULL,
+                    code_hash BLOB NOT NULL,
+                    updated_at TEXT NOT NULL
                 )
             """)
             # 역할을 나누기 전의 계정은 관리자로 옮긴다.
@@ -96,15 +106,27 @@ class AccountStore:
         salt, expected = row or (bytes(16), bytes(64))
         return hmac.compare_digest(hash_password(password, salt), expected) and row is not None
 
+    # 인증코드를 바꾼다. 이전 코드는 환경변수로 정한 값이라도 바로 쓸 수 없다.
+    def set_code(self, role, code):
+        salt = secrets.token_bytes(16)
+        with closing(sqlite3.connect(self.path)) as database, database:
+            database.execute("INSERT OR REPLACE INTO signup_codes VALUES (?, ?, ?, ?)",
+                             (role, salt, hash_password(code, salt), datetime.now(timezone.utc).isoformat()))
 
-# 회원가입 인증코드가 맞는지 확인한다.
-def check_code(role, code):
-    return signup_open(role) and hmac.compare_digest(code.encode(), os.environ[SIGNUP_CODE_NAMES[role]].encode())
+    def saved_code(self, role):
+        with closing(sqlite3.connect(self.path)) as database:
+            return database.execute("SELECT salt, code_hash FROM signup_codes WHERE role = ?", (role,)).fetchone()
 
+    # 인증코드가 정해져 있을 때만 회원가입을 받는다.
+    def signup_open(self, role):
+        return self.saved_code(role) is not None or bool(os.environ.get(SIGNUP_CODE_NAMES[role], "").strip())
 
-# 서버에 인증코드가 정해져 있을 때만 회원가입을 받는다.
-def signup_open(role):
-    return bool(os.environ.get(SIGNUP_CODE_NAMES[role], "").strip())
+    # 회원가입 인증코드가 맞는지 확인한다.
+    def check_code(self, role, code):
+        saved = self.saved_code(role)
+        if saved:
+            return hmac.compare_digest(hash_password(code, saved[0]), saved[1])
+        return self.signup_open(role) and hmac.compare_digest(code.encode(), os.environ[SIGNUP_CODE_NAMES[role]].encode())
 
 
 # 로그인한 화면에 준 임시 표를 메모리에만 둔다. Gateway를 다시 켜면 모두 다시 로그인한다.

@@ -192,10 +192,41 @@ byId("controls").onclick = async (event) => {
 };
 byId("words").oninput = byId("zone").onchange = () => loadObservations().catch((error) => reply(error.message, true));
 
+// 회원가입 인증코드를 바꾼다. 저장된 코드는 서버도 원문을 몰라 가입을 받는지만 표시한다.
+let signupOpen = {};
+function showCodeState() {
+  byId("code-state").textContent = signupOpen[byId("code-role").value] ? "지금 회원가입을 받고 있습니다."
+    : "인증코드가 없어 회원가입이 막혀 있습니다. 새로 정하면 열립니다.";
+}
+byId("code-role").onchange = () => { byId("code-reply").textContent = ""; showCodeState(); };
+byId("code-form").onsubmit = async (event) => {
+  event.preventDefault();
+  const button = byId("code-save");
+  if (button.disabled) return;
+  const tell = (text, error) => { byId("code-reply").textContent = text; byId("code-reply").dataset.error = error; };
+  const [role, code] = [byId("code-role").value, byId("code-new").value];
+  if (code !== byId("code-confirm").value) return tell("새 인증코드와 확인이 다릅니다.", true);
+  const name = role === "staff" ? "직원" : "관리자";
+  if (!confirm(`${name} 회원가입 인증코드를 바꿀까요?`)) return;
+  button.disabled = true;
+  try {
+    signupOpen = await api("/api/signup-code", {role, code});
+    byId("code-new").value = byId("code-confirm").value = "";
+    showCodeState();
+    tell(`${name} 인증코드를 바꿨습니다. 다음 가입부터 새 코드를 씁니다.`, false);
+  } catch (error) {
+    tell(error.message, true);
+  } finally {
+    button.disabled = false;
+  }
+};
+
 async function start() {
   // 로그인에 성공하기 전에는 아무 데이터도 요청하지 않는다.
   setToken(await login("admin"));
-  const [settings, info] = await Promise.all([api("/api/zones"), api("/api/map")]);
+  const [settings, info, codes] = await Promise.all([api("/api/zones"), api("/api/map"), api("/api/signup-code")]);
+  signupOpen = codes;
+  showCodeState();
   for (const zone of settings.zones) {
     zoneNames.set(zone.zone_id, zone.name);
     byId("zone").add(new Option(zone.name, zone.zone_id));

@@ -43,7 +43,9 @@ python3 -m backend.accounts remove 아이디 --role staff
 ```
 
 - 계정 DB는 `runtime/logs/trace-ui-admin.sqlite3`이며 Git에 올라가지 않습니다. 위치는 `TRACE_ADMIN_DB`로 바꿀 수 있습니다. 비밀번호는 scrypt 해시로 저장합니다. 역할을 나누기 전에 만든 계정은 서버를 켤 때 관리자 계정으로 바뀝니다.
-- 회원가입 인증코드는 서버를 켤 때 환경변수로 정합니다. 직원은 `TRACE_SIGNUP_CODE`, 관리자는 `TRACE_ADMIN_SIGNUP_CODE`이며 서로 다른 값을 씁니다. 값이 없으면 그 역할의 회원가입을 막고, 이미 있는 계정의 로그인과 위 명령은 그대로 쓸 수 있습니다. 값은 커밋하지 않습니다. 예전에 코드에 있던 값은 Git 기록에 남아 있으므로 다시 쓰면 안 됩니다.
+- 회원가입 인증코드는 관리자 화면의 `회원가입 인증코드`에서 직원용과 관리자용을 따로 바꿉니다. 6자 이상이고 두 코드는 서로 달라야 합니다. 바로 적용되며 서버를 다시 켜도 남습니다. 이미 만든 계정에는 영향이 없습니다.
+- 바꾼 코드는 계정 DB의 `signup_codes`에 해시로만 저장합니다. 원문을 볼 수 없으니 잊어버리면 새로 정합니다. 계정 DB는 PC마다 따로입니다.
+- 화면에서 바꾼 적이 없으면 서버를 켤 때의 환경변수 `TRACE_SIGNUP_CODE`(직원), `TRACE_ADMIN_SIGNUP_CODE`(관리자)를 씁니다. 둘 다 없으면 그 역할의 회원가입을 막습니다. 첫 관리자 계정은 위 명령으로 만듭니다. 값은 커밋하지 않습니다. 예전에 코드에 있던 값은 Git 기록에 남아 있으므로 다시 쓰면 안 됩니다.
 - 로그인하면 받는 임시 표는 화면의 메모리에만 있고 12시간 뒤 만료됩니다. Gateway를 다시 켜도 다시 로그인합니다.
 - 권한은 서버에서도 확인합니다. 로그인하지 않으면 `401`, 다른 역할이면 `403`입니다. WebSocket은 로봇 위치·역할, 장애, 탐색 순서를 관리자에게만 보냅니다.
 - 이용객은 도착, 미발견 질문에 대한 답만 제어 주소로 보낼 수 있습니다. 이용객이 답하지 않고 떠나면 직원이 `FINISH`로 마칠 수 있습니다. `RESUME`과 진행 중인 미션의 `ABORT`는 관리자만 보낼 수 있습니다.
@@ -127,6 +129,8 @@ Mock의 위치·경로·카메라는 모두 합성값입니다. 카메라는 시
 | `POST /api/missions/{id}/contact` | 미발견, 길 막힘 횟수 초과 이용객 연락처 | Gateway 신고 DB |
 | `POST /api/login` | 직원·관리자 로그인 (`role`) | 계정 DB |
 | `POST /api/signup` | 역할별 인증코드로 가입 (`role`) | 계정 DB |
+| `GET /api/signup-code` | 역할별 회원가입 가능 여부 (관리자) | 계정 DB |
+| `POST /api/signup-code` | 인증코드 변경 `{role, code}` (관리자) | 계정 DB `signup_codes` |
 | `GET /api/reports` | 신고 조회 (직원) | Gateway 신고 DB |
 | `POST /api/items` | 습득물 등록 (직원) | Gateway 신고 DB `found_items` |
 | `GET /api/items?source=&words=` | 유실물 현황 (직원) | `found_items`와 `trace_storage` 읽기 |

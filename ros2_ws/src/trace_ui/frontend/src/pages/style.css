@@ -45,7 +45,8 @@ button:disabled {opacity: .5; cursor: not-allowed}
 .status[data-alert=true] b {background: #b2493b}
 .photo {display: block; width: 100%; max-height: 320px; object-fit: contain; border-radius: 12px; background: #eef2f8}
 #reply, #item-reply {min-height: 24px; margin: 12px 0 0; color: #14694a; overflow-wrap: anywhere}
-#reply[data-error=true], #item-reply[data-error=true] {color: #a12f22}
+#code-save {display: block; margin-top: 16px}
+#reply[data-error=true], #item-reply[data-error=true], #code-reply[data-error=true] {color: #a12f22}
 .map {position: relative; width: min(100%, calc(var(--ratio, 1) * 600px)); margin: 0 auto; border: 1px solid #dfe5ee; border-radius: 10px; overflow: hidden}
 .map img {display: block; width: 100%; image-rendering: pixelated}
 .map.pickable img {cursor: crosshair}

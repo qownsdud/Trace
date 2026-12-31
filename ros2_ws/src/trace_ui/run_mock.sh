@@ -26,8 +26,13 @@ echo "이용객 화면: http://127.0.0.1:$port"
 echo "직원 화면:   http://127.0.0.1:$port/staff   (공항 직원)"
 echo "관리자 화면: http://127.0.0.1:$port/admin   (로봇 유지보수)"
 echo "계정 추가:   python3 -m backend.accounts add 아이디 --role staff  (관리자는 --role admin)"
-[[ -n "${TRACE_SIGNUP_CODE:-}" ]] || echo "직원 가입:   꺼짐 (TRACE_SIGNUP_CODE를 정하면 켜짐)"
-[[ -n "${TRACE_ADMIN_SIGNUP_CODE:-}" ]] || echo "관리자 가입: 꺼짐 (TRACE_ADMIN_SIGNUP_CODE를 정하면 켜짐)"
+.venv/bin/python - <<'PY'
+from backend.accounts import ROLE_NAMES, AccountStore, account_path
+store = AccountStore(account_path())
+for role, name in ROLE_NAMES.items():
+    if not store.signup_open(role):
+        print(f"{name} 가입: 꺼짐 (관리자 화면의 '회원가입 인증코드'에서 정하면 켜짐)")
+PY
 echo "끝내기:      Ctrl+C"
 # 눈으로 볼 수 있게 가상 단계 사이를 기본 3초로 둔다.
 ROS_MODE=mock TRACE_FAKE_FAULT="$fault" TRACE_FAKE_BLOCKED="$blocked" TRACE_FAKE_GUARD="$guard" \
