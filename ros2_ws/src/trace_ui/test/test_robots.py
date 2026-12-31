@@ -8,9 +8,10 @@ from fastapi.testclient import TestClient
 
 from test_gateway import CODES, client, submit, token_of, wait  # noqa: F401  같은 준비 코드를 쓴다.
 
-from backend import robots
+from backend import fixture, robot_log, robots
 from backend.contract import camera_topic, load_zones
 from backend.main import app
+from backend.robot_log import RobotLog
 
 POSE = {"x": -2.0, "y": 4.0, "yaw": 0.0, "zone_id": "", "is_localized": True, "covariance": 0.02}
 MOVING = {"active": True, "index": 0, "total": 2, "zone_id": "zone_a", "progress": 0.0}
@@ -103,13 +104,14 @@ def test_missing_or_old_camera_is_empty(client, monkeypatch, frame):  # noqa: F8
     assert result.status_code == 204 and not result.content and "/robot2/" in result.headers["x-camera-topic"]
 
 
-def test_robot_state_is_admin_only(client):  # noqa: F811
+def test_robot_state_is_admin_only(client, monkeypatch):  # noqa: F811
+    monkeypatch.setattr(fixture, "STEP_DELAY", 0.4)  # 탐색 단계를 놓치지 않게 한다.
     status = app.state.status
     assert status.payload()["robots"] == {} == status.payload("staff")["robots"]
     submit(client)
-    wait(lambda mission: mission["fc_stage"] == "FC-04")
-    robot = status.payload("admin")["robots"]["robot1"]
-    assert robot["pose"]["zone_id"] and robot["vision"]["mode"] == 3
+    # 로봇은 광장에서 출발하므로 탐색 구역에 들어갈 때까지 기다린다.
+    wait(lambda mission: mission["fc_stage"] == "FC-04" and status.payload("admin")["robots"]["robot1"]["pose"]["zone_id"])
+    assert status.payload("admin")["robots"]["robot1"]["vision"]["mode"] == 3
     wait(lambda mission: mission["fc_stage"] == "FC-06")
     stopped = status.payload("admin")["robots"]["robot1"]
     assert stopped["nav"] == {"active": False} and stopped["plan"] is None
@@ -124,3 +126,52 @@ def test_status_repeats_without_coordinator(client):  # noqa: F811
         socket.send_text(token_of(client, "admin"))
         frames = [socket.receive_json() for _ in range(4)]
     assert frames[-1]["mission"] is None and set(frames[-1]["robots"]) == {"robot1", "robot2"}
+
+
+HEALTH = {"severity": 0, "error_code": "", "message": "정상"}
+
+
+# 바뀐 때만 한 줄씩 남기고, 신호 끊김과 오류는 error로 구분한다.
+def test_robot_log(cache, clock):
+    log = RobotLog(load_zones()["zones"])
+    mission = {"mission_id": "", "fc_stage": "FC-01", "status_message": "대기", "robot1_role": 0, "robot2_role": 0}
+
+    def rows(health=HEALTH, robot="robot1", **values):
+        before = len(log.rows[robot])
+        for _ in range(3):
+            log.update({**mission, **values}, cache.payload(), {robot: health})
+        return [(row["level"], row["text"]) for row in list(log.rows[robot])[:len(log.rows[robot]) - before]][::-1]
+
+    assert rows() == [("info", "임무: 대기")]
+    cache.put("robot1", "pose", POSE)
+    cache.put("robot1", "nav", {"active": False})
+    assert rows() == [("good", "위치 신호 수신 시작")]
+    cache.put("robot1", "nav", MOVING)
+    cache.put("robot1", "vision", {"mode": 3, "error_code": "", "frame_age_sec": 0.1})
+    working = {"mission_id": "m1", "fc_stage": "FC-04", "status_message": "탐색 중", "robot1_role": 2}
+    assert rows(**working) == [("info", "미션 FC-04 · 탐색 중"), ("info", "임무: 탐색"),
+                               ("info", "주행: 탐색 구역 A(으)로 이동 · 지점 1/2"), ("info", "비전: 탐색")]
+    fault = {"severity": 2, "error_code": "ERR_COMM_LOST", "message": "통신 장애"}
+    assert rows(fault, **working) == [("error", "장애 감시: 중대 장애 · ERR_COMM_LOST · 통신 장애")]
+    cache.put("robot1", "vision", {"mode": 3, "error_code": "ERR_CAMERA_LOST", "frame_age_sec": 5.0})
+    cache.put("robot1", "nav", {"active": False, "result": 6})
+    assert rows(**working) == [("error", "주행 실패"), ("error", "비전 오류 ERR_CAMERA_LOST"), ("good", "장애 감시: 정상")]
+    clock[0] += robots.TIMEOUT + 1
+    assert rows(**working) == [("error", "위치 신호 끊김 (3초 넘게 받지 못함)")]
+    cache.put("robot1", "pose", {**POSE, "is_localized": False})
+    assert rows(**working) == [("good", "위치 신호 회복"), ("warn", "지도에서 위치를 찾는 중")]
+    # 다른 로봇의 기록과 섞이지 않고, 최근 기록만 남긴다.
+    assert not any("ERR_COMM_LOST" in row["text"] for row in log.rows["robot2"])
+    for _ in range(robot_log.LIMIT + 5):
+        log.add("robot2", "info", "반복")
+    assert len(log.rows["robot2"]) == robot_log.LIMIT
+
+
+# 작업 기록은 관리자만 보고, 관리자 화면이 없어도 쌓인다.
+def test_logs_are_for_admin(client):
+    client.event_hooks = {}
+    client.headers.pop("Authorization")
+    assert client.get("/api/robot-logs").status_code == 401
+    assert client.get("/api/robot-logs", headers={"Authorization": f"Bearer {token_of(client, 'staff')}"}).status_code == 403
+    logs = client.get("/api/robot-logs", headers={"Authorization": f"Bearer {token_of(client, 'admin')}"}).json()
+    assert set(logs) == {"robot1", "robot2"} and any("위치 신호" in row["text"] for row in logs["robot1"])

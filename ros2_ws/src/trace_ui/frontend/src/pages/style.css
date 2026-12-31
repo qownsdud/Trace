@@ -38,6 +38,25 @@ button:disabled {opacity: .5; cursor: not-allowed}
 .wide {width: 100%; margin-top: 18px}
 #reopen {margin: 0 0 16px; border-color: #95b3ff; background: #edf3ff; color: #174ee4}
 .actions {display: grid; grid-template-columns: repeat(auto-fit, minmax(90px, 1fr)); gap: 10px; margin-top: 14px}
+/* 관리자 화면은 가로 지도와 작업 기록이 들어가게 오른쪽을 넓게 쓴다. */
+main:has(.admin) {max-width: 1500px}
+.columns.admin {grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); align-items: stretch}
+.columns.admin .stack {align-content: start}
+.stack.side {display: flex; flex-direction: column}
+.map.turned {aspect-ratio: var(--ratio); width: 100%}
+.map.turned img {position: absolute; max-width: none; height: auto; transform-origin: 0 0; transform: rotate(-90deg)}
+.logs {flex: 1; display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 16px}
+.log {display: flex; flex-direction: column; min-width: 0; padding-top: 10px; border-top: 4px solid #215bf5}
+.log.r2 {border-top-color: #008a71}
+.log h2 {font-size: 16px}
+/* 기록이 늘어도 칸은 커지지 않고 안에서 스크롤한다. */
+.log ol {flex: 1 0 320px; height: 0; margin: 0; padding: 0; overflow-y: auto; list-style: none; border: 1px solid #dfe5ee; border-radius: 10px; background: #f7f9fd; font-size: 13px}
+.log li {display: flex; gap: 10px; padding: 7px 10px; border-bottom: 1px solid #e8edf4; border-left: 3px solid transparent; overflow-wrap: anywhere}
+.log li span {min-width: 0; word-break: keep-all}
+.log time {flex: none; color: #5a6a84; font-variant-numeric: tabular-nums}
+.log .good {border-left-color: #1f9d6b}
+.log .warn {border-left-color: #d2861b; background: #fff8e8}
+.log .error {border-left-color: #a12f22; background: #fdeceb; color: #a12f22; font-weight: bold}
 /* 관제가 보낸 단계와 안내 문구를 가장 눈에 띄게 둔다. */
 .status {display: flex; gap: 14px; align-items: center; background: #182d50; color: white; border: 0}
 .status b {flex: none; padding: 4px 10px; border-radius: 8px; background: #2c4a7d; font-size: 14px}
@@ -105,7 +124,7 @@ td.long {white-space: normal; min-width: 130px; overflow-wrap: anywhere}
 #item-save {margin-top: 14px}
 .notice {margin: 0 0 18px; border-left: 5px solid #d2861b; background: #fff8e8}
 .error-text {min-height: 24px; margin: 0; color: #a12f22}
-@media (max-width: 860px) {.columns {grid-template-columns: minmax(0, 1fr)}}
+@media (max-width: 860px) {.columns, .columns.admin {grid-template-columns: minmax(0, 1fr)}}
 @media (max-width: 560px) {
   header {flex-wrap: wrap}
   header nav {order: 3; width: 100%}

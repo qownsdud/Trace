@@ -1,5 +1,5 @@
 // 로봇 관리자(유지보수) 화면. 제어 명령의 최종 판단은 관제가 하고 화면은 결과를 표시한다.
-import {api, byId, cameraFrame, connectStatus, createMap, fill, make, reply, robotMarkers, ROLES, SEVERITIES, setToken, shortName, shortTime,
+import {api, byId, cameraFrame, connectStatus, createMap, fill, knownArea, make, reply, robotMarkers, ROLES, SEVERITIES, setToken, shortName, shortTime,
   showConnection, thumbnail} from "/static/api/gateway.js";
 import {login} from "/static/api/login.js";
 
@@ -14,6 +14,7 @@ let routeKey = null; // 지도에 그려 둔 순서의 미션 ID
 let connected = false;
 let busy = false;
 let mission = null;
+let logCount = -1;  // 화면에 보여 준 작업 기록의 번호
 let lastKey = "";   // 목록을 다시 읽을 때를 정하는 미션 ID와 단계
 let query = 0;      // 늦게 도착한 이전 검색 결과를 버리기 위한 번호
 
@@ -42,6 +43,24 @@ function renderRoute(route) {
     + ` · 예상 이동거리 ${route.distance_m.toFixed(1)} m`;
   byId("route-order").textContent = route?.order ? `AMR로 보낸 값 ${JSON.stringify(route.order)}` : "";
   setRoute(route);
+}
+
+// 로봇별 작업 기록을 최근 것부터 보여 준다. 오류는 붉은색으로 구분한다.
+const clock = (value) => new Date(value).toTimeString().slice(0, 8);
+async function loadLogs() {
+  const logs = await api("/api/robot-logs");
+  for (const number of ROBOTS) {
+    const rows = logs[`robot${number}`];
+    byId(`log${number}`).replaceChildren(...rows.map((row) => {
+      const line = make("li", "", row.level);
+      line.append(make("time", clock(row.at)), make("span", row.text));
+      return line;
+    }));
+    if (!rows.length) byId(`log${number}`).append(make("li", "아직 받은 기록이 없습니다."));
+    const errors = rows.filter((row) => row.level === "error").length;
+    byId(`log${number}-errors`).textContent = `오류 ${errors}건`;
+    byId(`log${number}-errors`).className = `chip ${errors ? "bad" : "good"}`;
+  }
 }
 
 // 지금 단계에서 쓸 수 있는 명령만 누를 수 있게 한다. 마지막 판단은 관제가 한다.
@@ -164,6 +183,10 @@ function render(frame) {
   }));
   renderRoute(frame.route);
   renderButtons();
+  if (frame.log_count !== logCount) {
+    logCount = frame.log_count;
+    loadLogs().catch(() => { logCount = -1; });
+  }
   // 단계가 바뀔 때만 목록을 다시 읽는다.
   const key = `${mission?.mission_id}/${mission?.fc_stage}/${mission?.mission_result}`;
   if (key !== lastKey) {
@@ -192,13 +215,16 @@ byId("controls").onclick = async (event) => {
 };
 byId("words").oninput = byId("zone").onchange = () => loadObservations().catch((error) => reply(error.message, true));
 
-// 회원가입 인증코드를 바꾼다. 저장된 코드는 서버도 원문을 몰라 가입을 받는지만 표시한다.
+// 회원가입 인증코드를 바꾼다. 현재 코드가 맞는지는 서버가 확인한다. 정한 코드가 없으면 처음 한 번은 묻지 않는다.
 let signupOpen = {};
 function showCodeState() {
-  byId("code-state").textContent = signupOpen[byId("code-role").value] ? "지금 회원가입을 받고 있습니다."
+  const open = signupOpen[byId("code-role").value];
+  byId("code-current-row").hidden = !open;
+  byId("code-current").disabled = !open;
+  byId("code-state").textContent = open ? "지금 회원가입을 받고 있습니다."
     : "인증코드가 없어 회원가입이 막혀 있습니다. 새로 정하면 열립니다.";
 }
-byId("code-role").onchange = () => { byId("code-reply").textContent = ""; showCodeState(); };
+byId("code-role").onchange = () => { byId("code-reply").textContent = byId("code-current").value = ""; showCodeState(); };
 byId("code-form").onsubmit = async (event) => {
   event.preventDefault();
   const button = byId("code-save");
@@ -207,19 +233,26 @@ byId("code-form").onsubmit = async (event) => {
   const [role, code] = [byId("code-role").value, byId("code-new").value];
   if (code !== byId("code-confirm").value) return tell("새 인증코드와 확인이 다릅니다.", true);
   const name = role === "staff" ? "직원" : "관리자";
-  if (!confirm(`${name} 회원가입 인증코드를 바꿀까요?`)) return;
   button.disabled = true;
   try {
-    signupOpen = await api("/api/signup-code", {role, code});
-    byId("code-new").value = byId("code-confirm").value = "";
+    signupOpen = await api("/api/signup-code", {role, current: byId("code-current").value, code});
+    byId("code-current").value = byId("code-new").value = byId("code-confirm").value = "";
     showCodeState();
     tell(`${name} 인증코드를 바꿨습니다. 다음 가입부터 새 코드를 씁니다.`, false);
   } catch (error) {
     tell(error.message, true);
+    // 403은 현재 인증코드가 틀렸다는 뜻이다. 놓치지 않게 팝업으로 알린다.
+    if (error.status === 403) {
+      byId("code-wrong-text").textContent = `입력한 현재 ${name} 인증코드가 틀렸습니다. 다시 확인해 주세요.`;
+      byId("code-current").value = "";
+      byId("code-wrong").showModal();
+    }
   } finally {
     button.disabled = false;
   }
 };
+
+byId("code-wrong").onclose = () => byId("code-current").focus();
 
 async function start() {
   // 로그인에 성공하기 전에는 아무 데이터도 요청하지 않는다.
@@ -231,11 +264,14 @@ async function start() {
     zoneNames.set(zone.zone_id, zone.name);
     byId("zone").add(new Option(zone.name, zone.zone_id));
   }
-  ({setMarkers, setRoute, setPlans} = createMap(byId("map"), info, settings.zones));
+  ({setMarkers, setRoute, setPlans} = createMap(byId("map"), info, settings.zones, null, await knownArea(info)));
   connectStatus(render, (open) => {
     connected = open;
     // 다시 연결되면 끊긴 동안 바뀐 목록도 새로 읽는다.
-    if (!open) lastKey = "";
+    if (!open) {
+      lastKey = "";
+      logCount = -1;
+    }
     showConnection(open);
     renderButtons();
   });

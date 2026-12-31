@@ -20,6 +20,7 @@ from pydantic import AwareDatetime, BaseModel, Field, FiniteFloat, StringConstra
 import yaml
 
 from .accounts import ROLE_NAMES, AccountStore, Sessions, account_path
+from .robot_log import RobotLog
 from .robots import TIMEOUT, Robots
 from .route import RoutePlanner, visited_zones, zone_at
 from .contract import (ABORTED, BRINGUP, COMMANDS, COMPLETED, MAX_BLOCKED_RETRIES, NOT_FOUND, camera_topic,
@@ -103,6 +104,7 @@ class SignupRequest(BaseModel):
 # 새 회원가입 인증코드다. 6자는 쉽게 맞히지 못하게 정한 최소 길이다.
 class SignupCodeRequest(BaseModel):
     role: Literal["staff", "admin"]
+    current: str = Field(default="", max_length=50)   # 지금 쓰는 코드. 정한 코드가 없을 때만 비울 수 있다.
     code: str = Field(min_length=6, max_length=50, pattern=r"^\S+$")
 
 
@@ -113,9 +115,10 @@ class ContactRequest(BaseModel):
 
 # 최신 미션과 로봇별 건강 상태가 재접속에서 바로 보이도록 보관한다.
 class Snapshots:
-    def __init__(self, folder, mode, robots):
+    def __init__(self, folder, mode, robots, log):
         self.folder = folder
         self.robots = robots
+        self.log = log   # 관리자 화면의 로봇별 작업 기록
         self.mode = mode
         self.mission = None
         self.route = None   # 마지막으로 관제에 보낸 탐색 순서
@@ -152,6 +155,7 @@ class Snapshots:
                 mission["pending_candidate"] = candidate
         self.mission = mission
         self.keep_result(mission)
+        self.record()
         self.notify()
 
     # 미션 결과를 미션 ID별로 남긴다. 최근 20건이면 화면이 답을 마칠 때까지 충분하다.
@@ -185,7 +189,12 @@ class Snapshots:
     # 전체 상태와 로봇 상태를 한 값으로 덮어쓰지 않는다.
     def on_health(self, value):
         self.health[value["robot_id"] or "system"] = value
+        self.record()
         self.notify()
+
+    # 바뀐 로봇 상태를 작업 기록에 남긴다.
+    def record(self):
+        self.log.update(self.mission, self.robots.payload(), self.health)
 
     # 느린 브라우저에는 누적 프레임 대신 최신 상태를 제공한다.
     def notify(self):
@@ -210,7 +219,14 @@ class Snapshots:
         current = self.route and self.mission and self.route["mission_id"] == self.mission["mission_id"]
         return {"type": "status", "role": role, "transport": self.mode, "mission": mission,
                 "result": result, "health": self.health, "robots": self.robots.payload(), "contacts": self.contacts,
-                "route": self.route if current else None}
+                "route": self.route if current else None, "log_count": self.log.count}
+
+
+# 관리자 화면이 닫혀 있어도 신호 끊김과 주행 변화를 기록한다.
+async def keep_log(status):
+    while True:
+        status.record()
+        await asyncio.sleep(STATUS_PERIOD)
 
 
 # 설정으로 Mock 또는 ROS DDS 브리지를 고르고 앱이 종료될 때 정리한다.
@@ -228,7 +244,8 @@ async def lifespan(app):
     app.state.patrol = PatrolStore(patrol_path, read_only=True)
     app.state.zones = load_zones()
     app.state.robots = Robots(app.state.zones["zones"])
-    app.state.status = Snapshots(data_dir / "snapshots", mode, app.state.robots)
+    app.state.status = Snapshots(data_dir / "snapshots", mode, app.state.robots,
+                                 RobotLog(app.state.zones["zones"]))
     app.state.status.route = app.state.reports.last_route()
 
     # 브라우저에는 PGM 대신 PNG와 좌표 변환용 메타데이터를 제공한다.
@@ -262,9 +279,13 @@ async def lifespan(app):
         raise ValueError("ROS_MODE must be mock or real")
     app.state.bridge = bridge
     await bridge.start()
+    log = asyncio.create_task(keep_log(app.state.status))
     try:
         yield
     finally:
+        log.cancel()
+        with suppress(asyncio.CancelledError):
+            await log
         await bridge.close()
 
 
@@ -334,15 +355,24 @@ def signup_code_state():
     return {role: app.state.accounts.signup_open(role) for role in ROLE_NAMES}
 
 
-# 관리자가 인증코드를 바꾼다. 이미 만든 계정에는 영향이 없다.
+# 관리자가 지금 코드를 맞게 넣어야 인증코드를 바꾼다. 이미 만든 계정에는 영향이 없다.
+# 정한 코드가 없으면 비교할 값이 없으므로 처음 한 번은 그냥 정한다.
 @app.post("/api/signup-code", dependencies=[Depends(admin_only)])
 def change_signup_code(request: SignupCodeRequest):
     accounts = app.state.accounts
+    if accounts.signup_open(request.role) and not accounts.check_code(request.role, request.current):
+        raise HTTPException(403, "현재 인증코드가 맞지 않아 바꿀 수 없습니다.")
     # 두 코드가 같으면 직원 코드를 아는 사람이 관리자로 가입할 수 있다.
     if any(accounts.check_code(role, request.code) for role in ROLE_NAMES if role != request.role):
         raise HTTPException(409, "직원과 관리자의 인증코드는 서로 달라야 합니다.")
     accounts.set_code(request.role, request.code)
     return signup_code_state()
+
+
+# 로봇별 최근 작업 기록이다. 상태와 같은 스레드에서 읽도록 async로 둔다.
+@app.get("/api/robot-logs", dependencies=[Depends(admin_only)])
+async def robot_logs():
+    return {robot: list(rows) for robot, rows in app.state.status.log.rows.items()}
 
 
 # 이용객, 공항 직원, 로봇 관리자 화면을 주소로 나눈다.

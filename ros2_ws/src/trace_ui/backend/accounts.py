@@ -148,12 +148,12 @@ class Sessions:
 
 
 # 터미널에서는 비밀번호를 화면에 보이지 않게 받고, 시험에서는 표준 입력으로 받는다.
-def read_password():
+def read_password(name="비밀번호"):
     if not sys.stdin.isatty():
         return sys.stdin.readline().rstrip("\n")
-    password = getpass("비밀번호: ")
-    if password != getpass("비밀번호 확인: "):
-        raise SystemExit("두 비밀번호가 다릅니다.")
+    password = getpass(f"{name}: ")
+    if password != getpass(f"{name} 확인: "):
+        raise SystemExit("두 값이 다릅니다.")
     return password
 
 
@@ -164,6 +164,8 @@ def main():
         command = commands.add_parser(name, help=text)
         command.add_argument("login_id")
         command.add_argument("--role", choices=list(ROLE_NAMES), required=True, help="staff는 공항 직원, admin은 로봇 관리자")
+    command = commands.add_parser("code", help="회원가입 인증코드 새로 정하기 (잊어버렸을 때)")
+    command.add_argument("--role", choices=list(ROLE_NAMES), required=True, help="staff는 공항 직원, admin은 로봇 관리자")
     commands.add_parser("list", help="역할과 아이디 목록")
     options = parser.parse_args()
     store = AccountStore(account_path())
@@ -173,6 +175,15 @@ def main():
         except (ValueError, sqlite3.IntegrityError) as error:
             raise SystemExit(f"추가하지 못했습니다: {error}") from error
         print(f"저장했습니다: {ROLE_NAMES[options.role]} {options.login_id}")
+    # 화면에서는 현재 코드를 알아야 바꿀 수 있으므로, 잊어버리면 서버 PC에서 새로 정한다.
+    elif options.command == "code":
+        code = read_password("새 인증코드")
+        if len(code) < 6 or len(code) > 50 or any(letter.isspace() for letter in code):
+            raise SystemExit("띄어쓰기 없이 6~50자로 정해 주세요.")
+        if any(store.check_code(role, code) for role in ROLE_NAMES if role != options.role):
+            raise SystemExit("직원과 관리자의 인증코드는 서로 달라야 합니다.")
+        store.set_code(options.role, code)
+        print(f"{ROLE_NAMES[options.role]} 인증코드를 새로 정했습니다.")
     elif options.command == "remove":
         print("삭제했습니다." if store.remove(options.role, options.login_id) else "없는 아이디입니다.")
     else:

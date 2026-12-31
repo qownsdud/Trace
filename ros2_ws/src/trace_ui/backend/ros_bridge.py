@@ -124,7 +124,9 @@ class ROSBridge:
         def status(message):
             if not any(goal.status in RUNNING for goal in message.status_list):
                 self.progress[robot] = None
-                return {"active": False}
+                # 가장 나중에 받은 목표의 결과를 함께 넘겨 도착과 실패를 구분한다.
+                last = max(message.status_list, key=lambda goal: seconds(goal.goal_info.stamp), default=None)
+                return {"active": False, "result": last.status} if last else {"active": False}
             return self.progress[robot] or {"active": True}
 
         subscribe("pose", RobotPose, latest_qos(), pose_value)

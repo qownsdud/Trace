@@ -3,6 +3,7 @@
 import base64
 from contextlib import closing
 from datetime import datetime, timedelta, timezone
+import io
 from pathlib import Path
 import sqlite3
 import sys
@@ -14,7 +15,7 @@ import pytest
 # pytest를 어느 폴더에서 실행해도 backend를 찾게 한다.
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from backend import fixture  # noqa: E402
+from backend import accounts, fixture  # noqa: E402
 from backend.accounts import SIGNUP_CODE_NAMES, AccountStore, hash_password  # noqa: E402
 from backend.main import app  # noqa: E402
 from backend.words import Words  # noqa: E402
@@ -751,7 +752,7 @@ def test_admin_changes_signup_code(client, monkeypatch, tmp_path, role, other):
     admin, staff = ({"Authorization": f"Bearer {token_of(client, name)}"} for name in ("admin", "staff"))
     client.event_hooks = {}
     client.headers.pop("Authorization")
-    body = {"role": role, "code": "new-code-1"}
+    body = {"role": role, "current": CODES[role], "code": "new-code-1"}
     for headers, status in (({}, 401), (staff, 403)):
         assert client.post("/api/signup-code", json=body, headers=headers).status_code == status
         assert client.get("/api/signup-code", headers=headers).status_code == status
@@ -759,11 +760,18 @@ def test_admin_changes_signup_code(client, monkeypatch, tmp_path, role, other):
         assert client.post("/api/signup-code", json={**body, "code": code}, headers=admin).status_code == 422
     assert client.post("/api/signup-code", json={**body, "code": CODES[other]}, headers=admin).status_code == 409
     assert signup(client, "before", CODES[role]) == 200
+    # 현재 코드가 틀리거나 없거나 다른 역할의 코드이면 바뀌지 않는다.
+    for current in ("wrong-code", "", CODES[other]):
+        assert client.post("/api/signup-code", json={**body, "current": current}, headers=admin).status_code == 403
+    assert client.post("/api/signup-code", json={"role": role, "code": "new-code-1"}, headers=admin).status_code == 403
+    assert signup(client, "still", CODES[role]) == 200
 
     # 환경변수가 없어 막혀 있던 가입도 화면에서 코드를 정하면 열린다.
     monkeypatch.delenv(SIGNUP_CODE_NAMES[role])
     assert client.get("/api/signup-code", headers=admin).json() == {role: False, other: True}
     assert client.post("/api/signup-code", json=body, headers=admin).json() == {"staff": True, "admin": True}
+    # 한 번 정한 뒤에는 새로 정한 코드를 알아야 다시 바꿀 수 있다.
+    assert client.post("/api/signup-code", json={**body, "code": "new-code-2"}, headers=admin).status_code == 403
     monkeypatch.setenv(SIGNUP_CODE_NAMES[role], CODES[role])
     with TestClient(app) as again:
         assert signup(again, "old-code", CODES[role]) == 403
@@ -804,3 +812,18 @@ def test_contact_after_not_found(client, tmp_path, monkeypatch):
         database.execute("UPDATE report_contacts SET expires_at = '2026-01-01T00:00:00+00:00'")
     assert client.get("/api/unresolved").json()[0]["phone"] is None
     assert b"821012345678" not in (tmp_path / "contacts.sqlite3").read_bytes()
+
+
+# 현재 코드를 잊어버리면 서버 PC의 명령으로 새로 정한다.
+def test_code_command(client, monkeypatch, capsys):
+    def run(code, role="staff"):
+        monkeypatch.setattr("sys.argv", ["accounts", "code", "--role", role])
+        monkeypatch.setattr("sys.stdin", io.StringIO(code + "\n"))
+        accounts.main()
+
+    run("forgot-1")
+    assert "새로 정했습니다" in capsys.readouterr().out
+    assert app.state.accounts.check_code("staff", "forgot-1") and not app.state.accounts.check_code("staff", CODES["staff"])
+    for code, role in (("short", "staff"), ("has space", "staff"), ("forgot-1", "admin")):
+        with pytest.raises(SystemExit):
+            run(code, role)

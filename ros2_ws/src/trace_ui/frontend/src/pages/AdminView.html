@@ -19,7 +19,7 @@
     <b id="stage">연결 중</b><p><span id="message">탐색 상태를 기다리고 있습니다.</span><small id="mission"></small></p>
   </section>
   <p id="guard" class="card notice" role="status" hidden>현장 로봇이 물건을 확인하지 못하고 있습니다. 가림이나 인식 실패일 수 있으며 안내는 계속 진행합니다.</p>
-  <div class="columns">
+  <div class="columns admin">
     <div class="stack">
       <section class="card">
         <h2>로봇 상태</h2>
@@ -51,6 +51,8 @@
           <label for="code-role">바꿀 코드</label>
           <select id="code-role"><option value="staff">공항 직원용</option><option value="admin">로봇 관리자용</option></select>
           <p id="code-state" class="hint"></p>
+          <div id="code-current-row"><label for="code-current">현재 인증코드</label>
+            <input id="code-current" type="password" maxlength="50" autocomplete="off" required></div>
           <label for="code-new">새 인증코드</label>
           <input id="code-new" type="password" minlength="6" maxlength="50" pattern="\S+" title="띄어쓰기 없이 6자 이상 입력해 주세요." autocomplete="new-password" required>
           <label for="code-confirm">새 인증코드 확인</label>
@@ -61,6 +63,7 @@
         <p class="hint">바꾸면 이전 코드로는 가입할 수 없습니다. 이미 만든 계정은 그대로 쓸 수 있습니다.</p>
       </section>
     </div>
+    <div class="stack side">
     <section class="card" aria-label="지도">
       <h2>탐색 지도</h2>
       <p class="route-text">탐색 순서 <b id="route">진행 중인 탐색 없음</b></p>
@@ -69,13 +72,25 @@
       <div id="map" class="map"></div>
       <p class="hint">R1, R2는 로봇, 주황색 점은 순찰에서 본 물품입니다. 번호는 탐색 순서이고, 흰색 번호는 고객이 고르지 않아 뒤에 붙인 구역입니다. 점선은 순서를 보여 주는 예상 경로입니다. 파란색·초록색 실선은 로봇 1·2가 지금 따라가는 Nav2 경로이고, 끝의 네모가 목적지입니다.</p>
     </section>
+      <!-- 로봇별 작업 변화와 오류. 최근 것이 맨 위에 나온다. -->
+      <section class="card logs" aria-label="로봇 작업 기록">
+        <div class="log r1"><div class="head"><h2>로봇 1 작업 기록</h2><span id="log1-errors" class="chip"></span></div><ol id="log1" tabindex="0"></ol></div>
+        <div class="log r2"><div class="head"><h2>로봇 2 작업 기록</h2><span id="log2-errors" class="chip"></span></div><ol id="log2" tabindex="0"></ol></div>
+      </section>
+    </div>
   </div>
   <section class="card">
     <div class="head"><h2>순찰 관측 기록</h2>
-      <input id="words" type="search" maxlength="100" placeholder="영문 물품명" aria-label="영문 물품명 검색">
+      <input id="words" type="search" maxlength="100" placeholder="물품명" aria-label="물품명 검색">
       <select id="zone" aria-label="구역"><option value="">전체 구역</option></select></div>
     <div class="scroll"><table><thead><tr><th>사진<th>물품<th>구역<th>위치 (m)<th>마지막 관측<th>횟수<th>로봇</tr></thead><tbody id="observations"></tbody></table></div>
   </section>
 </main>
+<!-- 현재 인증코드가 틀렸을 때 나온다. -->
+<dialog id="code-wrong" class="popup" aria-labelledby="code-wrong-title">
+  <h2 id="code-wrong-title">인증코드를 바꿀 수 없습니다</h2>
+  <p id="code-wrong-text"></p>
+  <form method="dialog"><button class="primary wide" autofocus>확인</button></form>
+</dialog>
 </body>
 </html>

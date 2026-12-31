@@ -39,12 +39,13 @@ cd ros2_ws/src/trace_ui
 python3 -m backend.accounts add 아이디 --role staff    # 추가, 이미 있으면 비밀번호 변경
 python3 -m backend.accounts add 아이디 --role admin
 python3 -m backend.accounts list
+python3 -m backend.accounts code --role staff          # 인증코드를 잊어버렸을 때 새로 정하기
 python3 -m backend.accounts remove 아이디 --role staff
 ```
 
 - 계정 DB는 `runtime/logs/trace-ui-admin.sqlite3`이며 Git에 올라가지 않습니다. 위치는 `TRACE_ADMIN_DB`로 바꿀 수 있습니다. 비밀번호는 scrypt 해시로 저장합니다. 역할을 나누기 전에 만든 계정은 서버를 켤 때 관리자 계정으로 바뀝니다.
-- 회원가입 인증코드는 관리자 화면의 `회원가입 인증코드`에서 직원용과 관리자용을 따로 바꿉니다. 6자 이상이고 두 코드는 서로 달라야 합니다. 바로 적용되며 서버를 다시 켜도 남습니다. 이미 만든 계정에는 영향이 없습니다.
-- 바꾼 코드는 계정 DB의 `signup_codes`에 해시로만 저장합니다. 원문을 볼 수 없으니 잊어버리면 새로 정합니다. 계정 DB는 PC마다 따로입니다.
+- 회원가입 인증코드는 관리자 화면의 `회원가입 인증코드`에서 직원용과 관리자용을 따로 바꿉니다. **현재 코드를 맞게 넣어야** 바뀌고, 틀리면 바꿀 수 없다는 팝업이 나옵니다. 아직 정한 코드가 없으면 처음 한 번은 묻지 않습니다. 6자 이상이고 두 코드는 서로 달라야 합니다. 바로 적용되며 서버를 다시 켜도 남습니다. 이미 만든 계정에는 영향이 없습니다.
+- 바꾼 코드는 계정 DB의 `signup_codes`에 해시로만 저장합니다. 원문을 볼 수 없으니 잊어버리면 서버 PC에서 위의 `code` 명령으로 새로 정합니다. 계정 DB는 PC마다 따로입니다.
 - 화면에서 바꾼 적이 없으면 서버를 켤 때의 환경변수 `TRACE_SIGNUP_CODE`(직원), `TRACE_ADMIN_SIGNUP_CODE`(관리자)를 씁니다. 둘 다 없으면 그 역할의 회원가입을 막습니다. 첫 관리자 계정은 위 명령으로 만듭니다. 값은 커밋하지 않습니다. 예전에 코드에 있던 값은 Git 기록에 남아 있으므로 다시 쓰면 안 됩니다.
 - 로그인하면 받는 임시 표는 화면의 메모리에만 있고 12시간 뒤 만료됩니다. Gateway를 다시 켜도 다시 로그인합니다.
 - 권한은 서버에서도 확인합니다. 로그인하지 않으면 `401`, 다른 역할이면 `403`입니다. WebSocket은 로봇 위치·역할, 장애, 탐색 순서를 관리자에게만 보냅니다.
@@ -107,6 +108,8 @@ python3 -m backend.accounts remove 아이디 --role staff
 - 0.5초마다 `/ws/status`의 `robots`로 관리자에게만 보냅니다. 3초 동안 새 값이 없으면 지우고 `연결 끊김`이나 `정보 없음`으로 표시합니다. 3초는 `heartbeat_timeout_sec`와 맞춘 임시값입니다.
 - 구역은 로봇이 보낸 `zone_id`를 쓰고, 비어 있으면 `zone_areas.yaml`의 범위로 정합니다.
 - 경로는 평활화하기 전의 전역 경로라 실제 움직임과 조금 다를 수 있습니다. `ValidatePath`가 계산한 경로도 같은 토픽에 나오므로 주행 중일 때만 그립니다.
+- `로봇 1·2 작업 기록`은 임무, 주행, 비전, 위치 신호, 장애가 바뀐 때를 Gateway가 받은 시각으로 남깁니다. 관리자 화면이 닫혀 있어도 쌓이지만, 메모리에만 두므로 Gateway를 다시 켜면 비워집니다. 로봇 안의 ROS 로그(`/rosout`)를 옮긴 것은 아닙니다.
+- 지도는 가로로 보이게 왼쪽으로 90도 돌리고 로봇이 확인하지 않은 회색 여백을 잘라 보여 줍니다. 좌표 값은 그대로입니다.
 - 액션의 목표(`task_type`)는 토픽으로 나오지 않아 임무는 관제가 보낸 역할로 표시합니다.
 - 카메라는 `카메라 보기`를 켠 동안만 구독하고, 화면이 5초 동안 요청하지 않으면 구독을 끊습니다. 화면은 약 0.4초마다 바뀝니다. 마지막 한 장만 메모리에 두고 저장하지 않습니다.
 - 카메라 토픽 이름은 설계(`/{ns}/camera/rgb/compressed`)와 지금 설정(`/{ns}/camera/image_raw/compressed`)이 다르고 실물 이름은 확인 전입니다. `ros2 topic list | grep compressed`로 확인하고 다르면 Gateway를 켤 때 정합니다.
@@ -130,7 +133,8 @@ Mock의 위치·경로·카메라는 모두 합성값입니다. 카메라는 시
 | `POST /api/login` | 직원·관리자 로그인 (`role`) | 계정 DB |
 | `POST /api/signup` | 역할별 인증코드로 가입 (`role`) | 계정 DB |
 | `GET /api/signup-code` | 역할별 회원가입 가능 여부 (관리자) | 계정 DB |
-| `POST /api/signup-code` | 인증코드 변경 `{role, code}` (관리자) | 계정 DB `signup_codes` |
+| `POST /api/signup-code` | 인증코드 변경 `{role, current, code}` (관리자). 현재 코드가 틀리면 `403` | 계정 DB `signup_codes` |
+| `GET /api/robot-logs` | 로봇별 최근 작업 기록 200건 (관리자) | Gateway 메모리 |
 | `GET /api/reports` | 신고 조회 (직원) | Gateway 신고 DB |
 | `POST /api/items` | 습득물 등록 (직원) | Gateway 신고 DB `found_items` |
 | `GET /api/items?source=&words=` | 유실물 현황 (직원) | `found_items`와 `trace_storage` 읽기 |

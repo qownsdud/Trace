@@ -139,17 +139,26 @@ async def verify(base, folder):
             print("PASS 유실물 현황과 순찰 관측 검색")
 
             # 관리자가 직원용 인증코드를 바꾸면 이전 코드로는 가입할 수 없다.
-            agree = lambda dialog: asyncio.ensure_future(dialog.accept())  # noqa: E731
-            admin.on("dialog", agree)
             note = admin.locator("#code-reply")
+            # 현재 코드가 틀리면 바꾸지 않고 팝업으로 알린다.
+            await admin.locator("#code-current").fill("wrong-code")
+            await admin.locator("#code-new").fill("changed-1")
+            await admin.locator("#code-confirm").fill("changed-1")
+            await admin.locator("#code-save").click()
+            await expect(admin.locator("#code-wrong")).to_be_visible()
+            await expect(admin.locator("#code-wrong")).to_contain_text("틀렸습니다")
+            await shot(admin, "19_admin_wrong_code")
+            await admin.locator("#code-wrong button").click()
+            await expect(admin.locator("#code-wrong")).to_be_hidden()
+            await expect(admin.locator("#code-current")).to_have_value("")
             for code, again, message in (("changed-1", "changed-2", "확인이 다릅니다"), (ADMIN_CODE, ADMIN_CODE, "서로 달라야"),
                                          ("changed-1", "changed-1", "직원 인증코드를 바꿨습니다")):
+                await admin.locator("#code-current").fill(SIGNUP_CODE)
                 await admin.locator("#code-new").fill(code)
                 await admin.locator("#code-confirm").fill(again)
                 await admin.locator("#code-save").click()
                 await expect(note).to_contain_text(message)
             await expect(admin.locator("#code-new")).to_have_value("")
-            admin.remove_listener("dialog", agree)
             joiner = await contexts[1].new_page()
             await joiner.goto(base + "/staff")
             await joiner.get_by_role("button", name="회원가입").click()
@@ -161,7 +170,7 @@ async def verify(base, folder):
                 await joiner.get_by_role("button", name="가입하기").click()
                 await expect(joiner.locator("dialog.login")).to_contain_text(message)
             await joiner.close()
-            print("PASS 관리자 화면에서 인증코드 변경, 이전 코드 거절")
+            print("PASS 관리자 화면에서 인증코드 변경, 현재 코드가 틀리면 팝업, 이전 코드 거절")
 
             await user.get_by_label("물건 종류").fill("123")
             await user.get_by_label("탐색 구역 A").check()
@@ -214,6 +223,19 @@ async def verify(base, folder):
             await expect(admin.locator("polyline.route")).to_have_count(1)
             await expect(admin.locator("#route-order")).to_contain_text('{"zone_a":1,"zone_b":2,"zone_c":3}')
             await expect(staff.locator("#stage")).to_have_text("로봇 점검 중")
+            # 로봇별 작업 기록에 오류가 나오고 다른 로봇의 기록과 섞이지 않는다.
+            await expect(admin.locator("#log1 li.error").filter(has_text="ERR_COMM_LOST")).to_have_count(1)
+            await expect(admin.locator("#log1")).to_contain_text("임무: 탐색")
+            await expect(admin.locator("#log1")).to_contain_text("(으)로 이동")
+            await expect(admin.locator("#log2")).not_to_contain_text("ERR_COMM_LOST")
+            # 지도는 가로로 놓이고, 로봇 표시와 기록 칸이 지도와 화면 안에 있다.
+            box = await admin.locator("#map").bounding_box()
+            assert box["width"] > 1.5 * box["height"], box
+            for mark in await admin.locator(".marker.bot, .marker.stop, .zone-name").all():
+                spot = await mark.bounding_box()
+                assert box["x"] <= spot["x"] + spot["width"] / 2 <= box["x"] + box["width"], (box, spot)
+                assert box["y"] <= spot["y"] + spot["height"] / 2 <= box["y"] + box["height"], (box, spot)
+            print("PASS 가로 지도와 로봇별 작업 기록")
             await admin.reload()
             await expect(admin.locator("dialog.login")).to_be_visible()
             await sign_in(admin)
