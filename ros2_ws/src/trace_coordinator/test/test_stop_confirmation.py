@@ -43,7 +43,7 @@ class CoordinatorHarness:
         self._stop_batch = None
         self._finish_requested = False
         self._route_tokens = dict.fromkeys(ROBOTS)
-        self._pending_goals = set()
+        self._pending_goals = {}  # 수락 대기 토큰과 기한을 보관한다.
 
     # 정의된 관제 메서드를 이 시험 객체에 바인딩한다.
     def __getattr__(self, name):
@@ -143,7 +143,7 @@ def test_stale_goal_is_cancelled_and_result_is_ignored(mission):
     robot = 'robot2'
     old = object()
     node._route_tokens[robot] = object()
-    node._pending_goals.add(old)
+    node._pending_goals[old] = float('inf')  # 이 시험에서는 응답 기한을 넘기지 않는다.
     handle = Mock(accepted=True)
     future = Future()
     future.set_result(handle)
@@ -188,7 +188,7 @@ def test_finish_requires_fresh_stop_after_late_goal_acceptance():
     node = CoordinatorHarness()
     old = object()
     node._route_tokens['robot2'] = old
-    node._pending_goals.add(old)
+    node._pending_goals[old] = float('inf')  # 이 시험에서는 응답 기한을 넘기지 않는다.
     first, second = node.prepare_stops()
     assert node.control(ControlMission.Request.CMD_FINISH).success
     handle = Mock(accepted=True)
@@ -272,3 +272,41 @@ def test_previous_mission_goal_does_not_fail_current_finish():
     first.set_result(SimpleNamespace(success=True))
     second.set_result(SimpleNamespace(success=True))
     assert node.state == 'IDLE'
+
+
+# 기능: 수락 응답이 유실돼도 기한 뒤 새 STOP 두 건을 확인하면 종료할 수 있다.
+def test_finish_recovers_from_missing_goal_response(monkeypatch):
+    now = 100.0  # 실제로 기다리지 않고 수락 응답 기한을 넘긴다.
+    monkeypatch.setattr('trace_coordinator.coordinator_node.time.monotonic', lambda: now)
+    node = CoordinatorHarness('GUIDING_AND_GUARDING')
+    route_reply = Future()
+    node.route_cli['robot2'].send_goal_async.return_value = route_reply
+    node._send_route_goal('robot2', 'current', ExecuteRoute.Goal.TASK_GUIDE_ESCORT, [], [])
+
+    # 기한을 지나기 전에 시작한 중단·종료는 미확인 Goal 때문에 보류된다.
+    first, second = node.prepare_stops()
+    assert node.control(ControlMission.Request.CMD_ABORT).success
+    assert node.control(ControlMission.Request.CMD_FINISH).success
+    first.set_result(SimpleNamespace(success=True))
+    second.set_result(SimpleNamespace(success=True))
+    assert node.state == 'ABORTED'
+    assert '수락 응답' in node.status_message
+
+    # 기한을 넘겨도 새 STOP 두 건이 성공하기까지 종료되지 않는다.
+    now += node.stop_response_timeout_sec + 1
+    first, second = node.prepare_stops()
+    assert node.control(ControlMission.Request.CMD_FINISH).success
+    first.set_result(SimpleNamespace(success=True))
+    assert node.state == 'ABORTED'
+    second.set_result(SimpleNamespace(success=True))
+    assert node.state == 'IDLE'
+
+    # 새 미션이 시작된 뒤 수락이 도착해도 취소만 요청한다.
+    node.mission_id = 'next'
+    node.state = 'SEARCHING'
+    handle = Mock(accepted=True)
+    route_reply.set_result(handle)
+    handle.cancel_goal_async.assert_called_once()
+    handle.get_result_async.assert_not_called()
+    assert node.mission_id == 'next'
+    assert node.state == 'SEARCHING'

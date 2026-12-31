@@ -149,7 +149,7 @@ class TraceCoordinatorNode(Node):
         self.mission_id = ''
         # 미션 중 같은 로봇의 이전 경로도 구별하고 수락 대기 중인 목표를 추적한다.
         self._route_tokens: dict[str, object | None] = dict.fromkeys(ROBOTS)
-        self._pending_goals: set[object] = set()
+        self._pending_goals: dict[object, float] = {}  # Goal별 수락 대기 마감 시각이다.
         self._stop_batch: StopBatch | None = None
         self._finish_requested = False
         self.report_id = ''
@@ -483,8 +483,16 @@ class TraceCoordinatorNode(Node):
     # 기능: 두 로봇에 대한 정지 요청을 시작하고 현재 경로의 콜백을 무효화한다.
     # 입력: 선택적 픽업 인자. 출력: 외부 전송에 사용할 요청 묶음. 잠금 안에서 호출한다.
     def _begin_stop_locked(self, pickup=None) -> StopBatch:
-        self._route_tokens = dict.fromkeys(ROBOTS)
-        self._stop_batch = StopBatch(time.monotonic() + self.stop_response_timeout_sec, pickup)
+        self._route_tokens = dict.fromkeys(ROBOTS)  # 뒤늦게 수락된 경로는 취소한다.
+        now = time.monotonic()
+        if self.state in ('ABORTED', 'ARRIVED_HANDOFF'):
+            # 새 종료용 STOP을 보내기 전에 기한이 지난 수락 대기만 정리한다.
+            # 액션 Future의 콜백은 남겨 두어 늦은 수락도 취소한다.
+            self._pending_goals = {
+                token: deadline for token, deadline in self._pending_goals.items()
+                if now < deadline
+            }
+        self._stop_batch = StopBatch(now + self.stop_response_timeout_sec, pickup)
         return self._stop_batch
 
     # 기능: 양쪽 정지 요청을 전송한다. 이미 만료된 요청은 전송 단계에서 걸러진다.
@@ -596,7 +604,8 @@ class TraceCoordinatorNode(Node):
                 self.robot_route_done[robot_id] = True
                 self.get_logger().error(f'[관제] {robot_id} ExecuteRoute 전송 예외: {exc}')
                 return
-            self._pending_goals.add(token)
+            # 응답이 유실돼도 종료용 STOP 재시도를 계속 막지 않도록 대기 기한을 둔다.
+            self._pending_goals[token] = time.monotonic() + self.stop_response_timeout_sec
         future.add_done_callback(
             lambda f: self._on_goal_response(robot_id, goal_mission_id, task_type, token, f)
         )
@@ -616,7 +625,7 @@ class TraceCoordinatorNode(Node):
             goal_handle = None
         accepted = goal_handle is not None and goal_handle.accepted
         with self._lock:
-            self._pending_goals.discard(token)
+            self._pending_goals.pop(token, None)  # 종료용 STOP에서 이미 정리됐을 수 있다.
             if not self._is_current_route_locked(robot_id, goal_mission_id, token):
                 # 같은 미션의 늦은 수락과 수락 여부를 모르는 응답 오류는 새 STOP 확인이 필요하다.
                 if self._stop_batch is not None and goal_mission_id == self.mission_id:
