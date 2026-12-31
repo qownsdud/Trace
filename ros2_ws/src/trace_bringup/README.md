@@ -1,7 +1,7 @@
 # `trace_bringup`
 
 - **담당 파트:**
-  - 파트 1: `maps/`, `config/zones.yaml`, `launch/robots_bringup.launch.py`
+  - 파트 1: `maps/`, `config/zones.yaml`, `config/nav2_topdown.rviz`, `scripts/wait_initial_pose.py`, `launch/robot_nav_stack.launch.py`, `launch/robots_bringup.launch.py`
   - 파트 3: `config/trace_params.yaml`, `launch/central_system.launch.py`
 - **실행 위치:** 공용 브링업(`trace_bringup`, `central_system.launch.py` 등)은 **관제 PC(Central PC)**에서 실행하며, 각 로봇의 AMCL·Nav2 및 `/robot{1,2}/trace_navigation_node`는 파트 1 **PC A(`/robot1`) · PC B(`/robot2`)**에서 분산 실행
 - **역할:** 공통 SLAM 지도(`map.yaml`), 구역 정의(`zones.yaml`), 전체 노드 파라미터(`trace_params.yaml`)의 **SSOT** 및 시스템 실행 런치 관리
@@ -10,8 +10,11 @@
   - `config/trace_params.yaml`: 관제 PC 4개 노드 및 PC A/B 분산 주행 노드 공통/개별 파라미터 템플릿 (`# TBD` 자리값은 PoC·실장비 시험 후 확정)
   - `config/nav2.yaml`: 두 로봇이 함께 쓰는 Nav2 설정
   - `config/replan_2hz_smooth.xml`: `nav2.yaml`이 쓰는 행동 트리
+  - `config/nav2_topdown.rviz`: 로봇별 기본 `TopDownOrtho` 2D RViz 설정 (`map`, `scan`, `amcl_pose`, `plan`, `footprint`, `Global/Local Costmap` 토글, `Publish Point`)
+  - `scripts/wait_initial_pose.py`: RViz `2D Pose Estimate` 수신 및 AMCL 안정화 대기 헬퍼
   - `maps/`: 공통 지도 `map.yaml`, `map.pgm`
   - `launch/central_system.launch.py`: 관제 PC의 노드를 옵션으로 골라 켜는 통합 launch
+  - `launch/robot_nav_stack.launch.py`: 로봇 PC에서 `Localization → (3s) RViz → 수동 2D Pose 대기 → (2.5s) Nav2`를 원클릭으로 기동하는 launch (주행 노드 제외)
   - `launch/robots_bringup.launch.py`: 로봇별 주행 노드를 켜는 launch. 실행 방법은 [trace_navigation README](../trace_navigation/README.md)에 있음
 - **규약 문서:**
   - [03_high_level_design.md](../../../docs/03_high_level_design.md#4-ssot-single-source-of-truth-및-데이터-소유권-규약)
@@ -29,6 +32,31 @@ cd ros2_ws
 colcon build --packages-select trace_interfaces trace_navigation trace_bringup
 source install/setup.bash
 ```
+
+### 로봇 PC (PC A `/robot1` · PC B `/robot2`)
+
+터틀봇 접속 후 아래 한 줄을 실행하면 `Localization → (3초 대기) → RViz 2D → 수동 2D Pose Estimate 대기 → (2.5초 안정화) → Nav2` 순서로 자동 기동됩니다. 주행 노드는 옵션을 바꿔 실행할 수 있도록 별도 터미널에서 켭니다.
+
+```bash
+# 1단계: 내비게이션 스택 원클릭 기동 (PC A는 robot1, PC B는 robot2)
+ros2 launch trace_bringup robot_nav_stack.launch.py robot_ns:=robot1
+# RViz가 뜨면 상단 '2D Pose Estimate'로 로봇 초기 위치를 지정하세요. Nav2가 자동으로 켜집니다.
+
+# 2단계 (별도 터미널): 파트 1 주행 노드 실행 (옵션 변경 가능)
+ros2 launch trace_bringup robots_bringup.launch.py mode:=single robot_ns:=robot1
+```
+
+| `robot_nav_stack.launch.py` 옵션 | 기본값 | 하는 일 |
+|---|---|---|
+| `robot_ns` | `robot1` | 로봇 네임스페이스 (`robot1`, `robot2`) |
+| `map_file` | `maps/map.yaml` | SLAM 지도 YAML 경로 |
+| `nav2_file` | `config/nav2.yaml` | Nav2 파라미터 YAML 경로 |
+| `rviz_config` | `config/nav2_topdown.rviz` | TopDownOrtho 2D RViz 설정 경로 |
+| `include_rviz` | `true` | RViz2 실행 여부 (`false`면 헤드리스) |
+| `rviz_delay_sec` | `3.0` | Localization 기동 후 RViz 실행까지 대기 시간(초) |
+| `wait_for_initial_pose` | `true` | `true`면 RViz `2D Pose Estimate` 수신 후 Nav2 기동, `false`면 고정 시간 대기 |
+| `post_pose_delay_sec` | `2.5` | `2D Pose Estimate` 수신 후 AMCL TF 안정화 대기 시간(초) |
+| `nav2_fixed_delay_sec` | `8.0` | `wait_for_initial_pose:=false`일 때 Localization 이후 Nav2 기동 대기 시간(초) |
 
 ### 관제 PC
 
