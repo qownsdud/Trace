@@ -3,7 +3,7 @@
 - **담당 파트:** 파트 3
 - **대응 노드 / 모듈:** `/trace_coordinator_node` (`MOD-02`)
 - **패키지 / 실행 파일 / 노드 이름:** `trace_coordinator` / `coordinator_node` / `trace_coordinator_node`
-- **구현 상태:** 1차 구현(#27). 신고부터 안내 완료까지의 정상 흐름과 중단·종료가 있습니다. 설계 전체는 아니므로 아래 [구현 범위](#구현-범위)를 먼저 봅니다.
+- **구현 상태:** 1차 구현(#27). 신고부터 안내 완료까지의 정상 흐름과 중단·종료, 경로 실패와 미발견 처리가 있습니다. 설계 전체는 아니므로 아래 [구현 범위](#구현-범위)를 먼저 봅니다.
 - **역할:** 두 로봇(`robot1`, `robot2`) 협업 분실물 탐색·후보 확인(`PAUSE`/`RESUME`/`STOP`)·대칭 역할 전환(`GUARD`/`GUIDE`)·안내·즉시 정지(`ABORT`) 및 `trace_storage.PatrolStore` 관측/미해결 DB 관리
 - **ROS 2 인터페이스:**
   - Subscribe: `/robot{1,2}/perception/detections` (`DetectionEvent`), `/robot{1,2}/perception/guard_alert` (`GuardAlert`), `/robot{1,2}/perception/status` (`PerceptionStatus`), `/system/health_status` (`SystemHealth`), `/robot{1,2}/robot_pose` (`RobotPose`)
@@ -31,15 +31,15 @@
 | 신고 접수와 구역 배정 | `COO-F01` | 구현됨 | 접수 직전에 두 로봇의 위치·비전 수신 시각, `is_localized`, 빈 `error_code`, `nav_control`, `set_perception_mode`, `execute_route` 가용성을 다시 확인. 준비되지 않으면 응답에 로봇과 원인을 적어 거절. 접수한 구역은 신고 순서대로 로봇 1, 로봇 2, 로봇 1에 번갈아 배정. 로봇과 구역의 거리는 보지 않음 |
 | 탐색 명령 | `IT-06` | 구현됨 | 신고 접수와 같은 잠금 구간에서 배정된 로봇에 `TASK_SEARCH`와 `MODE_ACTIVE_SEARCH`를 요청. 후보 처리는 두 탐색 Goal 요청을 보낸 뒤 가능하며, Goal 수락 콜백은 잠금 밖에서 연결 |
 | 후보 발견 | `COO-F03` | 구현됨 | 두 로봇 `CMD_PAUSE`, 화면에 사진 표시, 순찰 DB에 판정 구역과 관측 저장 |
-| 후보 거절 | `COO-F04` | 일부 | 거절 좌표를 비전에 다시 보내고 `CMD_RESUME`. `found_items`에는 저장하지 않음(관측 기록만 남음) |
+| 후보 거절 | `COO-F04` | 일부 | 남은 탐색 경로가 있으면 거절 좌표를 비전에 다시 보내고 해당 로봇만 `CMD_RESUME`. 모든 배정 경로가 정상 완료됐다면 미발견 처리. 거절한 후보는 관측 기록만 남김 |
 | 후보 수락 | `COO-Q01` | 구현됨 | 발견 로봇 `GUARD`, 다른 로봇 `GUIDE`. 두 로봇의 `CMD_STOP` 성공 응답을 확인한 뒤 안내 로봇이 대기 지점으로 이동 |
 | 출발 확인과 안내 | `COO-F05` | 구현됨 | 확인 뒤 판정 구역의 `safe_arrival_pose`로 이동, 도착하면 `mission_result=1`. 구역을 판정할 수 없으면 사유를 표시하고 픽업과 안내를 시작하지 않음 |
 | 현장 가림 알림 | `IT-04` | 구현됨 | 후보 수락 후 정지 응답 대기 중에도 현재 미션의 지킴이 알림을 `guard_missing`과 화면 문구에 반영함. 정지 성공을 확인한 뒤 안내를 시작함 |
 | 중단, 종료 | `COO-F06` | 일부 | `CMD_ABORT` 직후 `CMD_FINISH`를 접수할 수 있으며, 진행 중인 정지 요청을 공유. 중단 시 이미 실패한 정지 응답이 있으면 두 로봇에 STOP을 다시 보내고, 먼저 접수된 종료 요청과 이전 경로의 수락 문제는 유지. 두 로봇의 정지 확인 뒤에만 `IDLE` 전환. 정지 실패 후 같은 미션으로 `CMD_FINISH` 재요청 가능. `CMD_RESUME`과 틀린 미션·후보 ID는 거부 |
 | 정기 순찰 | `COO-F02` | **없음** | 스케줄러와 `TASK_PATROL` 명령이 없음 |
 | 과거 기록 조회와 현장 확인 | `COO-F09` | **없음** | 신고를 받으면 바로 탐색 |
-| 못 찾았을 때 | `COO-F10` | **없음** | 탐색이 끝나도 `SEARCHING`에 머묾. 전체 구역 확대와 `RESULT_NOT_FOUND` 없음 |
-| 길 막힘, 주행 실패 | `COO-F07` | **없음** | `STATUS_BLOCKED`, `STATUS_FAILED`를 받아도 상태가 그대로임. 도크 앞 복귀 명령 없음 |
+| 못 찾았을 때 | `COO-F10` | 일부 | 배정된 모든 로봇이 `STATUS_COMPLETED`를 반환하고 미확인 구역이 없으면 `RESULT_NOT_FOUND`를 발행하고 미해결 DB에 `NOT_FOUND`로 저장. 후보 확인 중에는 완료 여부만 기록하고, 거절 후 남은 경로가 없을 때 판정. `CMD_FINISH`로 종료 |
+| 길 막힘, 주행 실패 | `COO-F07` | 일부 | 탐색·픽업·에스코트 중 `STATUS_BLOCKED`, `STATUS_FAILED`, Goal 거절 또는 액션 서버 미준비 시 `RESULT_ABORTED`와 사유를 발행. 두 로봇에 `CMD_STOP` 및 비전 `MODE_IDLE` 요청 후 `CMD_FINISH`로 종료 |
 | 신호 끊김 정지와 재개 | `COO-F08` | **없음** | 접수한 미션 진행 중에 위치나 비전이 끊겨도 자동으로 멈추지 않음 |
 | 끝난 뒤 복귀 | - | **없음** | 안내나 중단 뒤 로봇은 그 자리에 섬 |
 | 사용자 지정 좌표 보정 | `NAV-F05` | **없음** | `/navigation/validate_path`를 부르지 않음 |
@@ -59,8 +59,8 @@ Goal 수락 응답의 대기 기한은 전송 후 `stop_response_timeout_sec`(�
 
 실물로 시험할 때 알아 둘 것입니다.
 
-- **신고가 `accepted=true`여도 로봇이 움직인다는 뜻은 아닙니다.** 서버 가용성은 접수 직전 조회 결과입니다. `require_ready_before_submit=false`이면 주행 서버가 없어도 경고를 남기고 신고를 접수할 수 있습니다.
-- 못 찾았거나 길이 막히면 `CMD_ABORT`와 `CMD_FINISH`를 차례로 보내야 다음 신고를 받습니다.
+- **신고가 `accepted=true`여도 로봇이 움직인다는 뜻은 아닙니다.** 서버 가용성은 접수 직전 조회 결과입니다. `require_ready_before_submit=false`이면 신고는 접수하며 배정된 로봇의 주행 서버가 없으면 주행 실패로 종료합니다.
+- 미발견과 경로 실패 시 `status_message`에 사유가 표시됩니다. 현재 미션 ID로 `/ui/control_mission`에 `CMD_FINISH`를 보내고 두 로봇의 정지가 확인되면 다음 신고를 받습니다. 확대 탐색, 탐색 재시도와 도크 복귀는 구현 범위 밖입니다.
 - 미션 진행 중 위치나 통신이 끊겨도 스스로 멈추지 않으므로 로봇 옆에 즉시 멈출 사람이 있어야 합니다.
 - 비전에 보내는 `text_prompts`에 신고 문구가 그대로 들어갑니다. 영어로 바꾸지 않습니다.
 
@@ -104,6 +104,8 @@ pytest ros2_ws/src/trace_coordinator/test -v
 `test_stop_confirmation.py`는 ROS 실행기와 통신 없이 가짜 Future로 양쪽 정지 확인, 응답 시간 초과, 일부 정지 실패 후 중단 시 두 로봇에 STOP 재전송, 정지 응답 대기 중 가림 알림 유지, 수락 응답 유실 후 종료 재시도, 늦은 액션 콜백, 신고 직후 후보 발견·거절 시 두 탐색 Goal 유지와 재개 요청을 확인합니다.
 
 `test_detection_zone.py`는 ROS 실행기와 통신 없이 구역 A·B·C의 빈 ID 탐지가 해당 구역의 `safe_arrival_pose`로 이어지고 순찰 DB 저장 요청에 같은 구역이 쓰이는지 확인합니다. 탐색 피드백 대체와 판정 실패 시 안내 차단도 시험합니다.
+
+`test_route_terminal.py`는 ROS 실행기와 통신 없이 경로 실패와 Goal 거절·서버 미준비, 배정 경로의 정상 완료, 후보 확인 중 완료와 거절 뒤 미발견, 양쪽 정지와 종료를 확인합니다.
 
 `test_fakes_integration.py`는 가짜 노드로 안내 완료, 거절 후 중단, 도착 후 물건 없음의 세 흐름을 확인합니다. 이 변경의 ROS 통합 시험은 외부 스크립트에서 실행합니다.
 

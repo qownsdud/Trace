@@ -7,7 +7,7 @@
 - 후보 발견 시 두 로봇 `CMD_PAUSE` → 거절 시 `CMD_RESUME`, 수락 시 `CMD_STOP` 후 대칭 `GUARD`/`GUIDE` 전환
 - `ABORT` 시 두 로봇 즉시 정지(`CMD_STOP`) 및 `ABORT → FINISH` 연속 명령 지원
 - `trace_storage.PatrolStore`로 후보 관측 등록(`record_observation`), 인계 완료 삭제(`remove_observation`),
-  중단 미해결 기록(`add_unresolved`) 관리
+  중단·미발견 미해결 기록(`add_unresolved`) 관리
 """
 
 from __future__ import annotations
@@ -511,12 +511,56 @@ class TraceCoordinatorNode(Node):
         else:
             future.add_done_callback(after_nav)
 
+    # 기능: 경로 실패 또는 탐색 미발견을 확정하고 비전을 대기로 전환한다.
+    # 입력: 종료 상태와 표시 사유. 출력: 잠금 밖에서 두 로봇에 STOP을 보낼 함수.
+    def _end_route_locked(self, state: str, reason: str) -> Callable[[], None]:
+        self.state = state
+        self.fc_stage = 'FC-09'
+        self.mission_result = (
+            MissionUiState.RESULT_NOT_FOUND if state == 'NOT_FOUND'
+            else MissionUiState.RESULT_ABORTED
+        )
+        self.pending_candidate = None  # 종료 뒤 후보나 출발을 확인할 수 없게 한다.
+        self.waiting_departure_confirm = False
+        self.guard_missing = False
+        self.robot_roles = dict.fromkeys(ROBOTS, MissionUiState.ROLE_IDLE)
+        batch = self._begin_stop_locked()  # 기존 경로 콜백과 추가 이동을 차단한다.
+        for robot in ROBOTS:
+            self._call_set_perception_mode(robot, SetPerceptionMode.Request.MODE_IDLE)
+        self.status_message = reason
+        self._publish_ui_state_locked()
+        return lambda: self._stop_both_robots(batch, reason)
+
+    # 기능: 후보 확인 중에는 기다리고, 배정된 탐색 모두가 정상 완료된 경우만 미발견을 저장한다.
+    # 출력: 미발견이면 잠금 밖에서 STOP을 보낼 함수, 탐색을 계속하면 None.
+    def _check_not_found_locked(self) -> Callable[[], None] | None:
+        if self.state != 'SEARCHING':
+            return None
+        assigned = [robot for robot in ROBOTS if self.robot_assigned_zones[robot]]
+        # 배정된 경로의 done은 정상 완료에만 기록한다. 실패는 바로 종료한다.
+        if not assigned or not all(self.robot_route_done[robot] for robot in assigned):
+            return None
+        reason = '배정된 구역을 모두 탐색했지만 물품을 찾지 못했습니다. 종료를 눌러 주세요.'
+        try:
+            self.store.add_unresolved(
+                mission_id=self.mission_id,
+                item_type=self.request_item_type,
+                reason='NOT_FOUND',
+                color=self.request_color,
+                features=self.request_features,
+                selected_zones=self.selected_zones,
+            )
+        except Exception as exc:  # noqa: BLE001
+            self.get_logger().error(f'[관제] PatrolStore.add_unresolved 실패: {exc}')
+            reason += ' 미해결 요청을 저장하지 못했습니다.'
+        return self._end_route_locked('NOT_FOUND', reason)
+
     # 기능: 두 로봇에 대한 정지 요청을 시작하고 현재 경로의 콜백을 무효화한다.
     # 입력: 선택적 픽업 인자. 출력: 외부 전송에 사용할 요청 묶음. 잠금 안에서 호출한다.
     def _begin_stop_locked(self, pickup=None) -> StopBatch:
         self._route_tokens = dict.fromkeys(ROBOTS)  # 뒤늦게 수락된 경로는 취소한다.
         now = time.monotonic()
-        if self.state in ('ABORTED', 'ARRIVED_HANDOFF'):
+        if self.state in ('ABORTED', 'ARRIVED_HANDOFF', 'ROUTE_FAILED', 'NOT_FOUND'):
             # 새 종료용 STOP을 보내기 전에 기한이 지난 수락 대기만 정리한다.
             # 액션 Future의 콜백은 남겨 두어 늦은 수락도 취소한다.
             self._pending_goals = {
@@ -577,7 +621,10 @@ class TraceCoordinatorNode(Node):
                 if self.state == 'STOP_FAILED'
                 else '종료를 다시 요청해 주세요.'
             )
-            self.status_message = f'정지 확인 실패. 이동을 금지합니다. {retry} ' + ' / '.join(failures)
+            message = f'정지 확인 실패. 이동을 금지합니다. {retry} ' + ' / '.join(failures)
+            if self.state in ('ROUTE_FAILED', 'NOT_FOUND'):
+                message = f'{self.status_message} {message}'  # 최초 종료 사유도 표시한다.
+            self.status_message = message
             self._publish_ui_state_locked()
             return None
         if finish:
@@ -613,7 +660,7 @@ class TraceCoordinatorNode(Node):
             register_response()
 
     # 기능: 현재 미션과 단계에 맞으면 주행 Goal을 전송한다.
-    # 입력: 로봇·미션·작업과 경로. 출력: 전송 성공 시 수락 콜백을 연결하는 함수.
+    # 입력: 로봇·미션·작업과 경로. 출력: 수락 콜백 연결 또는 실패 후 정지 요청 함수.
     # 주의: 잠금 안에서 요청만 전송한다. 반환한 함수는 잠금 밖에서 호출한다.
     def _send_route_goal_locked(
         self, robot_id: str, goal_mission_id: str, task_type: int,
@@ -632,8 +679,9 @@ class TraceCoordinatorNode(Node):
             return None
         cli = self.route_cli[robot_id]
         if not cli.server_is_ready():
-            self.get_logger().warn(f'[관제] /{robot_id}/execute_route 액션 서버 미준비')
-            return None
+            return self._end_route_locked(
+                'ROUTE_FAILED', f'{robot_id} ExecuteRoute 액션 서버 미준비. 종료를 눌러 주세요.',
+            )
 
         # 현재 미션의 경로 메시지를 구성한다.
         goal = ExecuteRoute.Goal()
@@ -656,9 +704,9 @@ class TraceCoordinatorNode(Node):
             else:
                 future = cli.send_goal_async(goal)  # 안내 경로의 피드백은 구역 판정에 쓰지 않는다.
         except Exception as exc:  # noqa: BLE001
-            self.robot_route_done[robot_id] = True
-            self.get_logger().error(f'[관제] {robot_id} ExecuteRoute 전송 예외: {exc}')
-            return None
+            return self._end_route_locked(
+                'ROUTE_FAILED', f'{robot_id} ExecuteRoute 전송 실패: {exc}. 종료를 눌러 주세요.',
+            )
         # 응답이 유실돼도 종료용 STOP 재시도를 계속 막지 않도록 대기 기한을 둔다.
         self._pending_goals[token] = time.monotonic() + self.stop_response_timeout_sec
 
@@ -710,13 +758,31 @@ class TraceCoordinatorNode(Node):
                         self.get_logger().error(f'[관제] {robot_id} 이전 Goal 취소 요청 실패: {exc}')
                 return
             if not accepted:
-                self.robot_route_done[robot_id] = True
-                self.get_logger().warn(f'[관제] {robot_id} ExecuteRoute Goal 수락 실패 (task={task_type})')
-                return
-        res_fut = goal_handle.get_result_async()
+                reason = response_error or f'{robot_id} ExecuteRoute Goal 거절'
+                stop = self._end_route_locked('ROUTE_FAILED', f'{reason}. 종료를 눌러 주세요.')
+        if not accepted:
+            stop()  # 정지 응답 콜백은 잠금 밖에서 연결한다.
+            return
+        try:
+            res_fut = goal_handle.get_result_async()
+        except Exception as exc:  # noqa: BLE001
+            # 결과 요청 자체가 실패해도 동일한 경로 실패 처리를 사용한다.
+            self._fail_route(robot_id, goal_mission_id, token, f'결과 요청 실패: {exc}')
+            return
         res_fut.add_done_callback(
             lambda f: self._on_route_result(robot_id, goal_mission_id, task_type, token, f)
         )
+
+    # 기능: 현재 경로의 실패만 화면에 표시하고 두 로봇을 정지한다.
+    # 입력: 로봇, 미션, 경로 식별자와 실패 사유. 출력: 없음.
+    def _fail_route(self, robot_id: str, mission_id: str, token: object, reason: str) -> None:
+        with self._lock:
+            if not self._is_current_route_locked(robot_id, mission_id, token):
+                return  # 후보 수락과 중단으로 무효화한 경로는 건드리지 않는다.
+            stop = self._end_route_locked(
+                'ROUTE_FAILED', f'{robot_id} {reason}. 종료를 눌러 주세요.',
+            )
+        stop()
 
     # 기능: 특정 구역 목록에 대한 탐색 웨이포인트와 구역 ID 배열을 zones.yaml에서 조립한다.
     # 입력: zone_ids(구역 ID 순서 목록). 출력: (waypoints, expanded_zone_ids) 튜플.
@@ -867,7 +933,7 @@ class TraceCoordinatorNode(Node):
     # ExecuteRoute 액션 결과 콜백 (픽업 도착 / 안내 완료)
     # -----------------------------------------------------------------
 
-    # 기능: ExecuteRoute 완료 결과를 받아 픽업 도착·안내 완료 상태로 전이한다.
+    # 기능: ExecuteRoute 결과로 탐색 종료와 픽업·안내 상태를 결정한다.
     # 입력: robot_id, goal_mission_id, task_type, get_result_async Future. 출력: 없음.
     # 주의: 미션과 경로 식별자가 모두 일치해야 상태를 바꾼다.
     def _on_route_result(self, robot_id: str, goal_mission_id: str, task_type: int, token, fut) -> None:
@@ -875,25 +941,44 @@ class TraceCoordinatorNode(Node):
             wrapped = fut.result()
             result: ExecuteRoute.Result = wrapped.result
         except Exception as exc:  # noqa: BLE001
-            self.get_logger().error(f'[관제] {robot_id} ExecuteRoute 결과 수신 예외: {exc}')
+            self._fail_route(robot_id, goal_mission_id, token, f'경로 결과 수신 실패: {exc}')
             return
 
+        stop = None
         start_escort_args: tuple[str, str, str] | None = None
 
         with self._lock:
             # 이미 끝났거나 다른 미션의 결과라면 무시한다.
             if not self._is_current_route_locked(robot_id, goal_mission_id, token):
                 return
-            self.robot_route_done[robot_id] = True
+            # 현재 경로만 판정한다. 정지로 무효화한 이전 경로의 결과는 위에서 걸러진다.
+            completed = (
+                result.status == ExecuteRoute.Result.STATUS_COMPLETED
+                and not result.unverified_zones
+            )
+            if completed:
+                self.robot_route_done[robot_id] = True
+            if not completed:
+                reason = {
+                    ExecuteRoute.Result.STATUS_BLOCKED: '경로가 막혔습니다',
+                    ExecuteRoute.Result.STATUS_FAILED: '주행에 실패했습니다',
+                    ExecuteRoute.Result.STATUS_CANCELED: '현재 경로가 취소됐습니다',
+                }.get(result.status, '확인하지 못한 경로가 있습니다')
+                if result.unverified_zones:
+                    reason += ' (미확인 구역: ' + ', '.join(result.unverified_zones) + ')'
+                if result.message:
+                    reason += f' ({result.message})'
+                stop = self._end_route_locked(
+                    'ROUTE_FAILED', f'{robot_id} {reason}. 종료를 눌러 주세요.',
+                )
 
-            # 취소된 경로 결과(예: GUARD/GUIDE 전환 시 기존 탐색 종료)는 정상 흐름이므로 무시한다.
-            if result.status == ExecuteRoute.Result.STATUS_CANCELED:
-                return
+            # 후보 확인 중에도 완료 여부는 보관하고 화면 전이는 보류한다.
+            elif task_type == ExecuteRoute.Goal.TASK_SEARCH:
+                stop = self._check_not_found_locked()
 
             # 1) GUIDE 1차 픽업(대기 지점 도착) 완료 -> 출발 확인 대기 또는 즉시 안내 시작
-            if (
+            elif (
                 task_type == ExecuteRoute.Goal.TASK_GUIDE_PICKUP
-                and result.status == ExecuteRoute.Result.STATUS_COMPLETED
                 and self.state == 'ROLE_SWITCHING'
                 and robot_id == self.guide_robot
             ):
@@ -914,7 +999,6 @@ class TraceCoordinatorNode(Node):
             # 2) GUIDE 2차 에스코트(안전 도착 지점 도착) 완료 -> mission_result=1 발행 후 FINISH 대기
             elif (
                 task_type == ExecuteRoute.Goal.TASK_GUIDE_ESCORT
-                and result.status == ExecuteRoute.Result.STATUS_COMPLETED
                 and self.state == 'GUIDING_AND_GUARDING'
                 and robot_id == self.guide_robot
             ):
@@ -931,6 +1015,8 @@ class TraceCoordinatorNode(Node):
                 self.get_logger().info('[관제] 안내 완료 -> mission_result=1 발행 및 FINISH 대기')
 
         # Lock 밖에서 후속 비동기 명령을 보낸다.
+        if stop is not None:
+            stop()
         if start_escort_args is not None:
             self._start_escort_move(*start_escort_args)
 
@@ -1044,6 +1130,8 @@ class TraceCoordinatorNode(Node):
                     )
                     if register_response is not None:
                         register_responses.append(register_response)
+                    if self.state != 'SEARCHING':
+                        break  # 한 로봇의 전송 실패 뒤 추가 탐색이나 비전 활성화를 막는다.
                     self._call_set_perception_mode(
                         robot, SetPerceptionMode.Request.MODE_ACTIVE_SEARCH,
                         mission_id=mission_id, raw_query_ko=raw_query_ko,
@@ -1053,8 +1141,12 @@ class TraceCoordinatorNode(Node):
                     self.robot_roles[robot] = MissionUiState.ROLE_IDLE
                     self.robot_route_done[robot] = True
 
-            # 탐색 시작 상태를 UI에 즉시 발행한다.
-            self._publish_ui_state_locked()
+            # 전송 중 실패했으면 종료 상태가 이미 발행됐다.
+            if self.state == 'SEARCHING':
+                self._publish_ui_state_locked()
+            res.message = (
+                '분실물 탐색을 시작했습니다.' if self.state == 'SEARCHING' else self.status_message
+            )
 
         # 응답이 이미 도착했더라도 수락 콜백은 잠금 밖에서 실행되도록 연결한다.
         for register_response in register_responses:
@@ -1066,7 +1158,6 @@ class TraceCoordinatorNode(Node):
         )
         res.accepted = True
         res.mission_id = mission_id
-        res.message = '분실물 탐색을 시작했습니다.'
         return res
 
     # 기능: 후보 확인 팝업 응답(수락/거절)을 처리해 재개(RESUME) 또는 역할 전환(GUARD/GUIDE)을 수행한다.
@@ -1081,6 +1172,7 @@ class TraceCoordinatorNode(Node):
         raw_query_ko = ''
         text_prompts: list[str] = []
         accept_action: StopBatch | None = None
+        stop = None  # 후보 거절 시 남은 탐색이 없으면 STOP을 보낸다.
 
         with self._lock:
             # 후보 확인 대기 중이며 미션·후보 ID가 일치하는 요청만 처리한다.
@@ -1114,16 +1206,18 @@ class TraceCoordinatorNode(Node):
                 self.state = 'SEARCHING'
                 self.fc_stage = 'FC-04'
                 self.status_message = '후보를 제외하고 남은 구역 탐색을 재개합니다.'
-                for robot in ROBOTS:
-                    if self.robot_assigned_zones[robot] and not self.robot_route_done[robot]:
-                        resume_robots.append(robot)
-                        self._call_set_perception_mode(
-                            robot, SetPerceptionMode.Request.MODE_ACTIVE_SEARCH,
-                            mission_id=mission_id, raw_query_ko=raw_query_ko,
-                            text_prompts=text_prompts, active_zones=self.robot_assigned_zones[robot],
-                            rejected_points=rejected_copy,
-                        )
-                self._publish_ui_state_locked()
+                stop = self._check_not_found_locked()
+                if stop is None:  # 아직 진행 중인 로봇만 탐색을 재개한다.
+                    for robot in ROBOTS:
+                        if self.robot_assigned_zones[robot] and not self.robot_route_done[robot]:
+                            resume_robots.append(robot)
+                            self._call_set_perception_mode(
+                                robot, SetPerceptionMode.Request.MODE_ACTIVE_SEARCH,
+                                mission_id=mission_id, raw_query_ko=raw_query_ko,
+                                text_prompts=text_prompts, active_zones=self.robot_assigned_zones[robot],
+                                rejected_points=rejected_copy,
+                            )
+                    self._publish_ui_state_locked()
             else:
                 # 수락: 발견 로봇 = GUARD, 반대 로봇 = GUIDE(픽업 이동)로 대칭 역할을 배정한다.
                 guard_robot = cand.robot_id
@@ -1160,6 +1254,13 @@ class TraceCoordinatorNode(Node):
                 )
                 self._call_set_perception_mode(guide_robot, SetPerceptionMode.Request.MODE_IDLE)
                 self._publish_ui_state_locked()
+
+        # 남은 경로가 없으면 재개 대신 미발견 정지를 처리한다.
+        if stop is not None:
+            stop()
+            res.processed = True
+            res.message = '후보를 거절했습니다. 남은 탐색 경로가 없습니다.'
+            return res
 
         # Lock 밖에서 거절 재개 또는 수락 역할 전환 명령을 보낸다.
         if accept_action is None:
@@ -1236,7 +1337,7 @@ class TraceCoordinatorNode(Node):
 
             # 1) CMD_ABORT(1): 두 로봇 즉시 정지 + 미해결 DB 기록 + mission_result=3 발행(FINISH 대기)
             if req.command == ControlMission.Request.CMD_ABORT:
-                if self.state in ('BOOT', 'IDLE', 'ABORTED'):
+                if self.state in ('BOOT', 'IDLE', 'ABORTED', 'ROUTE_FAILED', 'NOT_FOUND'):
                     res.success = False
                     res.message = '현재 상태에서는 중단할 수 없습니다.'
                     return res
@@ -1284,7 +1385,7 @@ class TraceCoordinatorNode(Node):
 
             # 2) CMD_FINISH(2): 진행 중인 중단 정지를 공유하거나 새 정지 요청을 보낸다.
             elif req.command == ControlMission.Request.CMD_FINISH:
-                if self.state not in ('ARRIVED_HANDOFF', 'ABORTED'):
+                if self.state not in ('ARRIVED_HANDOFF', 'ABORTED', 'ROUTE_FAILED', 'NOT_FOUND'):
                     res.success = False
                     res.message = '종료할 수 있는 상태가 아닙니다.'
                     return res
@@ -1293,7 +1394,8 @@ class TraceCoordinatorNode(Node):
                     batch_to_send = self._begin_stop_locked()
                     for robot in ROBOTS:
                         self._call_set_perception_mode(robot, SetPerceptionMode.Request.MODE_IDLE)
-                self.status_message = '미션 종료를 위해 두 로봇의 정지를 확인하고 있습니다.'
+                if self.state not in ('ROUTE_FAILED', 'NOT_FOUND'):
+                    self.status_message = '미션 종료를 위해 두 로봇의 정지를 확인하고 있습니다.'
                 self._publish_ui_state_locked()
                 stop_reason = stop_reason or f'미션 종료({self.mission_id})'
                 res.success = True

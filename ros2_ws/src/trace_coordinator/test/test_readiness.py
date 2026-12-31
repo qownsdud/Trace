@@ -1,12 +1,14 @@
 """실행기와 통신 없이 관제의 준비 확인과 신고 접수를 재현한다."""
 
+from types import SimpleNamespace
 from unittest.mock import Mock
 
 import pytest
 
 from test_stop_confirmation import CoordinatorHarness
 from trace_coordinator.coordinator_node import (
-    PerceptionStatus, ROBOTS, RobotPose, SetPerceptionMode, SubmitLostItem,
+    ControlMission, MissionUiState, PerceptionStatus, ROBOTS, RobotPose,
+    SetPerceptionMode, SubmitLostItem,
 )
 
 
@@ -87,16 +89,26 @@ def test_submit_rechecks_readiness_after_idle(node, fault, reason):
     node._call_set_perception_mode.assert_not_called()
 
 
-# 기능: 준비 검사 옵션을 끄면 최신 비전 신호와 서버가 없어도 기존대로 신고를 접수한다.
+# 기능: 준비 검사를 꺼도 신고는 접수하고, 주행 서버 미준비 사유를 표시한 뒤 종료할 수 있다.
 def test_submit_can_bypass_readiness(node):
     node.state = 'IDLE'
     node.require_ready_before_submit = False
+    stops = node.prepare_stops()  # 양쪽 정지 확인 시점을 직접 제어한다.
     for robot in ROBOTS:
         node.route_cli[robot].server_is_ready.return_value = False
 
     response = node._srv_submit(SubmitLostItem.Request(), SubmitLostItem.Response())
     assert response.accepted
-    assert node.state == 'SEARCHING'
+    assert response.mission_id == node.mission_id
+    assert '액션 서버 미준비' in response.message
+    assert node.mission_result == MissionUiState.RESULT_ABORTED
+    for robot in ROBOTS:
+        node.route_cli[robot].send_goal_async.assert_not_called()
+        node._call_set_perception_mode.assert_any_call(robot, SetPerceptionMode.Request.MODE_IDLE)
+    assert node.control(ControlMission.Request.CMD_FINISH).success
+    for future in stops:
+        future.set_result(SimpleNamespace(success=True))
+    assert node.state == 'IDLE'
 
 
 # 기능: 비전 오류 때문에 거절된 신고를 비전 복구 후 다시 접수할 수 있는지 확인한다.
