@@ -20,9 +20,10 @@ from pydantic import AwareDatetime, BaseModel, Field, FiniteFloat, StringConstra
 import yaml
 
 from .accounts import ROLE_NAMES, AccountStore, Sessions, account_path, check_code, signup_open
+from .robots import TIMEOUT, Robots
 from .route import RoutePlanner, visited_zones, zone_at
-from .contract import (ABORTED, BRINGUP, COMMANDS, COMPLETED, MAX_BLOCKED_RETRIES, NOT_FOUND, load_zones,
-                       pose_stamped)
+from .contract import (ABORTED, BRINGUP, COMMANDS, COMPLETED, MAX_BLOCKED_RETRIES, NOT_FOUND, camera_topic,
+                       load_zones, pose_stamped)
 from .store import DESCRIPTION_LIMIT, ReportStore, describe, valid_phone
 
 # contract가 trace_storage 경로를 준비한 뒤에 불러온다.
@@ -33,6 +34,7 @@ HERE = Path(__file__).resolve().parent
 FRONTEND = HERE.parent / "frontend/src"
 UI = FRONTEND / "pages/verification"
 ID = re.compile(r"[A-Za-z0-9_-]{1,128}")
+STATUS_PERIOD = 0.5  # 관리자 화면에 로봇 상태를 보내는 간격(초). 위치는 15 Hz로 와서 받을 때마다 보내지 않는다.
 Text = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=128)]
 
 
@@ -103,8 +105,9 @@ class ContactRequest(BaseModel):
 
 # 최신 미션과 로봇별 건강 상태가 재접속에서 바로 보이도록 보관한다.
 class Snapshots:
-    def __init__(self, folder, mode):
+    def __init__(self, folder, mode, robots):
         self.folder = folder
+        self.robots = robots
         self.mode = mode
         self.mission = None
         self.route = None   # 마지막으로 관제에 보낸 탐색 순서
@@ -194,11 +197,11 @@ class Snapshots:
             mission = mission and {name: value for name, value in mission.items()
                                    if not name.startswith(("robot1_", "robot2_"))}
             return {"type": "status", "role": role, "transport": self.mode, "mission": mission,
-                    "result": result, "health": {}, "route": None, "contacts": self.contacts if role else 0}
+                    "result": result, "health": {}, "robots": {}, "route": None, "contacts": self.contacts if role else 0}
         # 순서는 그 미션이 진행 중일 때만 보낸다.
         current = self.route and self.mission and self.route["mission_id"] == self.mission["mission_id"]
         return {"type": "status", "role": role, "transport": self.mode, "mission": mission,
-                "result": result, "health": self.health, "contacts": self.contacts,
+                "result": result, "health": self.health, "robots": self.robots.payload(), "contacts": self.contacts,
                 "route": self.route if current else None}
 
 
@@ -215,7 +218,8 @@ async def lifespan(app):
     patrol_path = Path(os.environ.get("TRACE_PATROL_DB", str(data_dir / "patrol.sqlite3")))
     app.state.patrol = PatrolStore(patrol_path, read_only=True)
     app.state.zones = load_zones(provisional=mode == "mock")
-    app.state.status = Snapshots(data_dir / "snapshots", mode)
+    app.state.robots = Robots(app.state.zones["zones"])
+    app.state.status = Snapshots(data_dir / "snapshots", mode, app.state.robots)
     app.state.status.route = app.state.reports.last_route()
 
     # 브라우저에는 PGM 대신 PNG와 좌표 변환용 메타데이터를 제공한다.
@@ -240,10 +244,11 @@ async def lifespan(app):
         bridge = MockBridge(app.state.status.on_mission, app.state.status.on_health,
                             os.environ.get("TRACE_FAKE_FAULT") == "1", writer,
                             int(os.environ.get("TRACE_FAKE_BLOCKED") or 0),
-                            os.environ.get("TRACE_FAKE_GUARD") == "1")
+                            os.environ.get("TRACE_FAKE_GUARD") == "1",
+                            app.state.robots.put, app.state.planner)
     elif mode == "real":
         from .ros_bridge import ROSBridge
-        bridge = ROSBridge(app.state.status.on_mission, app.state.status.on_health)
+        bridge = ROSBridge(app.state.status.on_mission, app.state.status.on_health, app.state.robots.put)
     else:
         raise ValueError("ROS_MODE must be mock or real")
     app.state.bridge = bridge
@@ -361,6 +366,18 @@ def reports():
 @app.get("/api/observations", dependencies=[Depends(admin_only)])
 def observations(words: str = Query(default="", max_length=100), zone_id: str | None = None):
     return app.state.patrol.find_observations(words, zone_id)
+
+
+# 로봇 카메라의 가장 최근 화면 한 장을 준다. 공항 이용객이 찍힐 수 있어 관리자에게만 보내고 저장하지 않는다.
+# 요청이 있는 동안만 토픽을 구독하므로 처음 몇 번은 204(아직 없음)가 나올 수 있다.
+@app.get("/api/robots/{robot_id}/camera", dependencies=[Depends(admin_only)])
+async def camera(robot_id: Literal["robot1", "robot2"]):
+    frame = app.state.bridge.camera(robot_id)
+    headers = {"Cache-Control": "no-store", "X-Camera-Topic": camera_topic().format(ns=robot_id)}
+    # 끊긴 화면을 지금 화면으로 착각하지 않게 오래된 사진은 보내지 않는다.
+    if frame is None or frame["age"] > TIMEOUT:
+        return Response(status_code=204, headers=headers)
+    return Response(frame["data"], media_type=frame["media_type"], headers=headers)
 
 
 @app.get("/api/unresolved", dependencies=[Depends(staff_only)])
@@ -533,7 +550,12 @@ async def status(websocket: WebSocket):
     update = asyncio.create_task(signal.wait())
     try:
         while True:
-            done, _ = await asyncio.wait({receive, update}, return_when=asyncio.FIRST_COMPLETED)
+            # 관리자에게는 새 미션 상태가 없어도 로봇 상태를 일정한 간격으로 보낸다.
+            period = STATUS_PERIOD if app.state.sessions.role(token) == "admin" else None
+            done, _ = await asyncio.wait({receive, update}, timeout=period, return_when=asyncio.FIRST_COMPLETED)
+            if not done:
+                await websocket.send_json(cache.payload(app.state.sessions.role(token)))
+                continue
             if receive in done:
                 message = receive.result()
                 if message["type"] == "websocket.disconnect":

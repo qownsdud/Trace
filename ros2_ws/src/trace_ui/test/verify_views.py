@@ -195,10 +195,20 @@ async def verify(base, folder):
             await admin.get_by_role("button", name="재개").click()
             await expect(admin.locator("#reply")).to_contain_text("처리했습니다")
             print("PASS 오류 표시, 회복 전 재개 거절, 회복 후 재개")
+            # 재개하면 로봇이 다시 움직이고 지도에 로봇별 경로와 목적지가 나온다.
+            await expect(admin.locator("polyline.plan.r1")).to_have_count(1)
+            await expect(admin.locator(".marker.goal.r1")).to_have_count(1)
+            await expect(admin.locator("#robots .r1")).to_contain_text("(으)로 이동")
+            await expect(admin.locator("#robots .r1")).to_contain_text("목적지까지")
+            await expect(admin.locator(".marker.bot.heading")).to_have_count(2)
+            await shot(admin, "18_admin_plan")
+            print("PASS 로봇별 주행, 구역, 경로 계획 표시")
 
             await expect(user.locator("#candidate")).to_be_visible(timeout=WAIT)
             await user.wait_for_function("document.querySelector('#photo').naturalWidth > 0")
             await shot(user, "3_user_candidate")
+            await expect(admin.locator("polyline.plan")).to_have_count(0)
+            await expect(admin.locator("#robots .r1")).to_contain_text("주행 명령 없음")
             await expect(other.locator("#message")).to_contain_text("다른 요청을 처리")
             await expect(other.locator("#candidate")).to_be_hidden()
             await expect(other.locator("#submit")).to_be_disabled()
@@ -206,6 +216,26 @@ async def verify(base, folder):
             await user.reload()
             await expect(user.locator("#candidate")).to_be_visible(timeout=WAIT)
             print("PASS 후보 사진, 다른 이용객에게 숨김, 새로고침 후 복원")
+            # 카메라는 관리자가 켰을 때만 받는다.
+            await expect(admin.locator("#robots .r2")).to_contain_text("위치 수신 중")
+            await expect(admin.locator("#robots .r2")).to_contain_text("현재 구역")
+            await expect(admin.locator("#cameras")).to_be_hidden()
+            asked = []
+            admin.on("request", lambda request: asked.append(request.url) if "/camera" in request.url else None)
+            await admin.get_by_role("button", name="카메라 보기").click()
+            for number in (1, 2):
+                await admin.wait_for_function(f"document.querySelector('#camera{number}').naturalWidth > 0")
+            first = await admin.locator("#camera1").get_attribute("src")
+            await expect(admin.locator("#camera1")).not_to_have_attribute("src", first)
+            await shot(admin, "19_admin_camera")
+            await admin.get_by_role("button", name="카메라 끄기").click()
+            await expect(admin.locator("#cameras")).to_be_hidden()
+            await admin.wait_for_timeout(600)
+            count = len(asked)
+            await admin.wait_for_timeout(1000)
+            assert count == len(asked), "카메라를 끈 뒤에도 요청이 계속됨"
+            await expect(staff.locator("#cameras")).to_have_count(0)
+            print("PASS 로봇 카메라 켜기·갱신·끄기, 직원 화면에는 없음")
 
             # 진행 중에 처음 화면으로 가면 새로고침해도 유지되고, 요청을 다시 열 수 있다.
             await user.get_by_role("button", name="처음 화면으로").click()

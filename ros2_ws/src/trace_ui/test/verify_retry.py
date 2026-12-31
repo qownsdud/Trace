@@ -40,7 +40,7 @@ async def verify(base, folder):
             await alone.route_web_socket("**/ws/status", without_monitor)
             await alone.goto(base + "/admin")
             await sign_in(alone)
-            await expect(alone.locator("#robots")).to_contain_text("상태: 정보 없음")
+            await expect(alone.locator("#robots")).to_contain_text("장애 감시정보 없음")
             await expect(alone.locator("#system")).to_contain_text("정보 없음")
             await expect(alone.locator("#robots")).not_to_contain_text("정상")
             await expect(alone.locator("#observations tr")).to_have_count(3)

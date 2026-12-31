@@ -23,6 +23,14 @@ export function staffPhoto(uri) {
   return photos.get(uri);
 }
 
+// 로봇 카메라의 최근 화면을 받는다. 아직 화면이 없으면 blob이 null이다.
+export async function cameraFrame(robot) {
+  const response = await fetch(`/api/robots/${robot}/camera`, {headers: headers({})});
+  checkLogin(response.status === 401);
+  if (!response.ok) throw new Error("카메라 화면을 받지 못했습니다.");
+  return {blob: response.status === 204 ? null : await response.blob(), topic: response.headers.get("X-Camera-Topic")};
+}
+
 // REST 요청을 보내고 실패하면 화면에 보여 줄 문장으로 오류를 던진다.
 export async function api(path, body) {
   const options = body === undefined ? {headers: headers({})} : {
@@ -150,8 +158,20 @@ export function createMap(container, info, zones, onPick) {
     for (const marker of markers) {
       const node = make("span", marker.text, `marker ${kind} ${marker.style || ""}`);
       place(node, marker.position);
+      // 방향을 아는 로봇은 보는 쪽에 화살표를 붙인다. 화면의 각도는 시계 방향이라 부호를 바꾼다.
+      if (marker.yaw !== undefined) {
+        node.classList.add("heading");
+        node.style.setProperty("--turn", `${yaw - marker.yaw}rad`);
+      }
       container.append(node);
     }
+  }
+
+  // 로봇별 Nav2 경로와 목적지를 바꾼다. 목록의 값은 {points, style}이다.
+  function setPlans(plans) {
+    drawing.querySelectorAll(".plan").forEach((node) => node.remove());
+    for (const plan of plans) draw("polyline", plan.points, `plan ${plan.style}`);
+    setMarkers("goal", plans.map((plan) => ({position: plan.points.at(-1), text: "", style: plan.style})));
   }
 
   // 탐색 순서의 선과 번호를 바꾼다. route가 없으면 지운다.
@@ -162,15 +182,17 @@ export function createMap(container, info, zones, onPick) {
       position: zones.find((zone) => zone.zone_id === id).search_waypoints[0], text: index + 1,
       style: route.visited.includes(id) ? "" : "added"})));
   }
-  return {setMarkers, setRoute};
+  return {setMarkers, setRoute, setPlans};
 }
 
 // 구역 이름에서 A, B처럼 짧은 이름만 남긴다.
 export const shortName = (name) => name.replace("탐색 구역 ", "");
 
-// 미션 상태에서 위치를 받은 로봇만 지도 표시로 바꾼다.
-export function robotMarkers(mission) {
+// 로봇이 직접 보낸 위치를 먼저 쓰고, 없으면 관제가 보낸 위치를 지도 표시로 바꾼다.
+export function robotMarkers(mission, robots) {
   return [1, 2].flatMap((number) => {
+    const live = robots[`robot${number}`]?.pose;
+    if (live) return [{position: live, yaw: live.yaw, text: `R${number}`, style: `r${number}`}];
     const pose = mission?.[`robot${number}_pose`];
     // 아직 위치를 받지 못한 PoseStamped는 frame_id가 비어 있다.
     return pose?.header.frame_id ? [{position: pose.pose.position, text: `R${number}`, style: `r${number}`}] : [];

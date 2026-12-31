@@ -31,7 +31,7 @@ cd ros2_ws/src/trace_ui
 | 역할 | 화면 | 사용하는 사람 | 할 수 있는 일 |
 | --- | --- | --- | --- |
 | 직원 `staff` | `/staff` | 공항 직원 | 습득물 등록, 유실물 현황, 미해결 요청·신고·연락처, 답 없이 끝난 요청 마치기 |
-| 관리자 `admin` | `/admin` | 로봇 유지보수 담당자 | 로봇 위치·역할·장애, 탐색 순서, 재개·중단·종료, 순찰 관측 기록 |
+| 관리자 `admin` | `/admin` | 로봇 유지보수 담당자 | 로봇별 임무·구역·경로·카메라·장애, 탐색 순서, 재개·중단·종료, 순찰 관측 기록 |
 
 두 화면 모두 열거나 새로고침할 때마다 로그인해야 합니다. 계정은 역할마다 따로이며 상대 화면에는 로그인할 수 없습니다. 로그인 팝업의 `회원가입`에서 역할별 인증코드를 넣어 만들거나, 서버 PC에서 아래 명령으로 추가합니다. 비밀번호는 입력해도 화면에 보이지 않습니다.
 
@@ -87,6 +87,33 @@ python3 -m backend.accounts remove 아이디 --role staff
 
 구역 범위와 구역 D는 지도 그림을 보고 정한 임시값입니다. D는 `zones.yaml`에 없어서 Mock에서만 쓰며, 파트 1이 `zones.yaml`에 넣으면 실제 모드에도 적용됩니다. `zones.yaml`의 구역에 `area`를 넣으면 그 값을 먼저 씁니다.
 
+### 로봇 상태 보기 (관리자)
+
+관리자 화면은 아래 토픽을 **구독만** 합니다. 로봇이나 관제에 명령을 보내지 않고 IDL도 바꾸지 않았습니다. 관제 노드가 꺼져 있어도 받은 항목은 표시합니다.
+
+| 화면 항목 | 토픽 (`{ns}`는 `robot1`, `robot2`) | 형식 |
+| --- | --- | --- |
+| 임무(역할) | `/mission/ui_state` | `MissionUiState` |
+| 현재 구역, 좌표, 방향, 위치 추정 | `/{ns}/robot_pose` | `RobotPose` |
+| 주행 목적 구역, 지점 순서, 완료율 | `/{ns}/execute_route/_action/feedback`, `.../status` | `ExecuteRoute` 액션이 스스로 발행 |
+| 경로 계획과 남은 거리 | `/{ns}/plan` | `nav_msgs/Path` (Nav2 `planner_server`) |
+| 비전 모드, 카메라 수신 | `/{ns}/perception/status` | `PerceptionStatus` |
+| 카메라 화면 | `trace_params.yaml`의 `camera_topic_template` | `sensor_msgs/CompressedImage` (JPEG, PNG) |
+| 장애 감시 | `/system/health_status` | `SystemHealth` (선택) |
+
+- 0.5초마다 `/ws/status`의 `robots`로 관리자에게만 보냅니다. 3초 동안 새 값이 없으면 지우고 `연결 끊김`이나 `정보 없음`으로 표시합니다. 3초는 `heartbeat_timeout_sec`와 맞춘 임시값입니다.
+- 구역은 로봇이 보낸 `zone_id`를 쓰고, 비어 있으면 `zone_areas.yaml`의 범위로 정합니다.
+- 경로는 평활화하기 전의 전역 경로라 실제 움직임과 조금 다를 수 있습니다. `ValidatePath`가 계산한 경로도 같은 토픽에 나오므로 주행 중일 때만 그립니다.
+- 액션의 목표(`task_type`)는 토픽으로 나오지 않아 임무는 관제가 보낸 역할로 표시합니다.
+- 카메라는 `카메라 보기`를 켠 동안만 구독하고, 화면이 5초 동안 요청하지 않으면 구독을 끊습니다. 화면은 약 0.4초마다 바뀝니다. 마지막 한 장만 메모리에 두고 저장하지 않습니다.
+- 카메라 토픽 이름은 설계(`/{ns}/camera/rgb/compressed`)와 지금 설정(`/{ns}/camera/image_raw/compressed`)이 다르고 실물 이름은 확인 전입니다. `ros2 topic list | grep compressed`로 확인하고 다르면 Gateway를 켤 때 정합니다.
+
+```bash
+export TRACE_CAMERA_TOPIC='/{ns}/확인한/토픽/compressed'
+```
+
+Mock의 위치·경로·카메라는 모두 합성값입니다. 카메라는 시험 사진에 `MOCK`과 시각을 적은 화면입니다.
+
 ### REST / WebSocket
 
 | 주소 | 용도 | 연결 대상 |
@@ -103,8 +130,9 @@ python3 -m backend.accounts remove 아이디 --role staff
 | `POST /api/items` | 습득물 등록 (직원) | Gateway 신고 DB `found_items` |
 | `GET /api/items?source=&words=` | 유실물 현황 (직원) | `found_items`와 `trace_storage` 읽기 |
 | `GET /api/observations?words=&zone_id=` | 순찰 관측 조회 (관리자) | [`trace_storage`](../trace_storage/README.md) 읽기 전용 |
+| `GET /api/robots/{robot_id}/camera` | 로봇 카메라 최근 화면 (관리자). 없으면 `204` | 카메라 토픽 |
 | `GET /api/unresolved` | 미해결 요청 조회 (직원) | `trace_storage` 읽기 전용 |
-| `WS /ws/status` | 상태 수신 | `/mission/ui_state`, `/system/health_status` |
+| `WS /ws/status` | 상태 수신 | `/mission/ui_state`, `/system/health_status`, 관리자는 로봇별 토픽 |
 
 #### `/api/items`
 

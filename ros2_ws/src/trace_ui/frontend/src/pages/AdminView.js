@@ -1,11 +1,15 @@
 // 로봇 관리자(유지보수) 화면. 제어 명령의 최종 판단은 관제가 하고 화면은 결과를 표시한다.
-import {api, byId, connectStatus, createMap, fill, make, reply, robotMarkers, ROLES, SEVERITIES, setToken, shortName, shortTime,
+import {api, byId, cameraFrame, connectStatus, createMap, fill, make, reply, robotMarkers, ROLES, SEVERITIES, setToken, shortName, shortTime,
   showConnection, thumbnail} from "/static/api/gateway.js";
 import {login} from "/static/api/login.js";
 
 const zoneNames = new Map();
 let setMarkers = () => {};
 let setRoute = () => {};
+let setPlans = () => {};
+const ROBOTS = [1, 2];
+// 번호의 뜻은 SetPerceptionMode.srv의 MODE_*와 같다.
+const MODES = ["쉬는 중", "순찰", "순찰·재탐색", "탐색", "현장 재확인", "현장 관찰"];
 let routeKey = null; // 지도에 그려 둔 순서의 미션 ID
 let connected = false;
 let busy = false;
@@ -49,6 +53,98 @@ function renderButtons() {
     button.disabled = !connected || busy || !mission?.mission_id || !usable[button.dataset.command];
 }
 
+// 로봇 한 대의 임무, 구역, 경로, 비전, 건강 상태를 카드로 만든다.
+// 토픽마다 따로 오므로 받지 못한 항목은 "정보 없음"으로 두고 다른 항목은 그대로 보여 준다.
+function robotCard(number, frame) {
+  const card = make("div", "", `robot r${number}`);
+  const robot = frame.robots[`robot${number}`] || {};
+  const {pose, nav, plan, vision} = robot;
+  const health = frame.health[`robot${number}`];
+  const zone = (id) => zoneNames.get(id) || id;
+  const list = make("dl");
+  const row = (name, value, error = false) => list.append(make("dt", name), make("dd", value, error ? "error" : ""));
+
+  const head = make("div", "", "robot-head");
+  const lost = robot.last_seen_sec !== null && robot.last_seen_sec !== undefined;
+  head.append(make("b", `로봇 ${number}`), make("span", pose ? "위치 수신 중" : lost ? "연결 끊김" : "위치 정보 없음",
+    `chip ${pose ? "good" : lost ? "bad" : ""}`));
+  card.append(head);
+
+  row("임무", ROLES[frame.mission?.[`robot${number}_role`]] || "정보 없음");
+  row("주행", !nav ? "정보 없음" : !nav.active ? "정지 (주행 명령 없음)" : !nav.total ? "주행 중"
+    : `${zone(nav.zone_id) || "지정 위치"}(으)로 이동 · 지점 ${nav.index + 1}/${nav.total} · 완료 ${Math.round(100 * (nav.progress ?? 0))}%`);
+  row("현재 구역", pose ? zone(pose.zone_id) || "등록된 구역 밖" : lost ? `${Math.round(robot.last_seen_sec)}초 전부터 위치 없음` : "정보 없음", !pose && lost);
+  // 로봇이 직접 보낸 위치가 없으면 관제가 보낸 위치라도 보여 준다.
+  const known = frame.mission?.[`robot${number}_pose`];
+  const relayed = known?.header.frame_id ? known.pose.position : null;
+  row("좌표", pose ? `${pose.x.toFixed(2)}, ${pose.y.toFixed(2)} m · ${Math.round(pose.yaw * 180 / Math.PI)}°`
+    : relayed ? `${relayed.x.toFixed(2)}, ${relayed.y.toFixed(2)} m (관제가 보낸 값)` : "정보 없음");
+  row("경로 계획", plan ? `목적지까지 ${plan.distance_m.toFixed(1)} m` : "잡힌 경로 없음");
+  if (pose) row("위치 추정", `${pose.is_localized ? "확인됨" : "위치를 찾는 중"} · 오차 분산 ${pose.covariance ?? "없음"}`, !pose.is_localized);
+  row("비전", !vision ? "정보 없음" : [MODES[vision.mode] || `모드 ${vision.mode}`, vision.error_code,
+    vision.frame_age_sec === null ? "카메라 화면 없음" : `카메라 ${vision.frame_age_sec.toFixed(1)}초 전`].filter(Boolean).join(" · "),
+    Boolean(vision?.error_code));
+  // Monitor는 선택 항목이라 상태를 받지 못한 경우와 오류를 구분한다.
+  row("장애 감시", !health ? "정보 없음" : [SEVERITIES[health.severity], health.error_code,
+    health.severity ? health.message : ""].filter(Boolean).join(" · "), Boolean(health?.severity));
+  card.append(list);
+  if (nav?.active && nav.total) {
+    const bar = make("progress");
+    bar.max = 1;
+    bar.value = nav.progress ?? 0;
+    bar.title = `경로 진행률 ${Math.round(100 * bar.value)}%`;
+    bar.ariaLabel = bar.title;
+    card.append(bar);
+  }
+  return card;
+}
+
+// 관리자가 켠 동안만 카메라를 받는다. 앞 화면을 받은 뒤 다음을 요청하므로 느린 연결에서도 밀리지 않는다.
+let watching = 0; // 켤 때마다 바뀌는 번호. 0이면 꺼짐이다.
+let watches = 0;
+async function watchCamera(number, turn) {
+  const image = byId(`camera${number}`);
+  const note = byId(`camera${number}-note`);
+  while (watching === turn) {
+    // 다른 탭을 보고 있으면 요청을 쉬어 서버가 구독을 끊게 한다.
+    if (!document.hidden) {
+      let blob = null;
+      let text;
+      try {
+        const frame = await cameraFrame(`robot${number}`);
+        blob = frame.blob;
+        text = blob ? "" : `화면을 기다리는 중입니다. (${frame.topic})`;
+      } catch {
+        text = "카메라 화면을 받지 못했습니다. 다시 시도합니다.";
+      }
+      if (watching !== turn) return;
+      const old = image.src;
+      // 끊긴 화면을 지금 화면으로 착각하지 않게 새 화면이 없으면 숨긴다.
+      image.hidden = !blob;
+      if (blob) image.src = URL.createObjectURL(blob);
+      else image.removeAttribute("src");
+      if (old) URL.revokeObjectURL(old);
+      note.textContent = text;
+    }
+    await new Promise((done) => setTimeout(done, 400));
+  }
+}
+
+byId("camera-toggle").onclick = () => {
+  watching = watching ? 0 : ++watches;
+  byId("camera-toggle").textContent = watching ? "카메라 끄기" : "카메라 보기";
+  byId("cameras").hidden = !watching;
+  for (const number of ROBOTS) {
+    const image = byId(`camera${number}`);
+    if (watching) watchCamera(number, watching);
+    else {
+      if (image.src) URL.revokeObjectURL(image.src);
+      image.removeAttribute("src");
+      image.hidden = true;
+    }
+  }
+};
+
 // 관제 상태와 건강 상태를 그대로 표시한다.
 function render(frame) {
   mission = frame.mission;
@@ -56,23 +152,15 @@ function render(frame) {
   byId("message").textContent = mission?.status_message || "관제 상태를 기다리고 있습니다.";
   byId("mission").textContent = mission?.mission_id ? `미션 ${mission.mission_id}` : "진행 중인 미션 없음";
   byId("status").dataset.alert = mission?.fc_stage === "FC-09";
-  byId("robots").replaceChildren(...[1, 2].map((number) => {
-    const card = make("div", "", `robot r${number}`);
-    const pose = mission?.[`robot${number}_pose`];
-    const health = frame.health[`robot${number}`];
-    const at = pose?.header.frame_id ? `${pose.pose.position.x.toFixed(2)}, ${pose.pose.position.y.toFixed(2)} m` : "수신 대기";
-    card.append(make("b", `로봇 ${number}`), make("p", `역할: ${ROLES[mission?.[`robot${number}_role`]] || "수신 대기"}`),
-      make("p", `위치: ${at}`));
-    // Monitor는 선택 항목이라 상태를 받지 못한 경우와 오류를 구분한다.
-    if (!health) card.append(make("p", "상태: 정보 없음"));
-    else card.append(make("p", `상태: ${[SEVERITIES[health.severity], health.error_code, health.severity ? health.message : ""].filter(Boolean).join(" · ")}`,
-      health.severity ? "error" : ""));
-    return card;
-  }));
+  byId("robots").replaceChildren(...ROBOTS.map((number) => robotCard(number, frame)));
   const system = frame.health.system;
   byId("system").textContent = system ? `시스템: ${[SEVERITIES[system.severity], system.error_code].filter(Boolean).join(" · ")}` : "시스템: 정보 없음 (Monitor를 켜지 않았을 수 있습니다)";
   byId("guard").hidden = !(mission?.mission_id && mission.guard_missing);
-  setMarkers("bot", robotMarkers(mission));
+  setMarkers("bot", robotMarkers(mission, frame.robots));
+  setPlans(ROBOTS.flatMap((number) => {
+    const plan = frame.robots[`robot${number}`]?.plan;
+    return plan ? [{points: plan.points, style: `r${number}`}] : [];
+  }));
   renderRoute(frame.route);
   renderButtons();
   // 단계가 바뀔 때만 목록을 다시 읽는다.
@@ -111,7 +199,7 @@ async function start() {
     zoneNames.set(zone.zone_id, zone.name);
     byId("zone").add(new Option(zone.name, zone.zone_id));
   }
-  ({setMarkers, setRoute} = createMap(byId("map"), info, settings.zones));
+  ({setMarkers, setRoute, setPlans} = createMap(byId("map"), info, settings.zones));
   connectStatus(render, (open) => {
     connected = open;
     // 다시 연결되면 끊긴 동안 바뀐 목록도 새로 읽는다.

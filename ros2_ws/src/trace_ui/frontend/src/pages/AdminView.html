@@ -27,6 +27,14 @@
         <p id="system" class="hint"></p>
       </section>
       <section class="card">
+        <div class="head"><h2>로봇 카메라</h2><button id="camera-toggle" type="button">카메라 보기</button></div>
+        <div id="cameras" class="robots" hidden>
+          <figure><figcaption>로봇 1</figcaption><img id="camera1" class="photo" alt="로봇 1 카메라 화면" hidden><p id="camera1-note" class="hint"></p></figure>
+          <figure><figcaption>로봇 2</figcaption><img id="camera2" class="photo" alt="로봇 2 카메라 화면" hidden><p id="camera2-note" class="hint"></p></figure>
+        </div>
+        <p class="hint">켜 둔 동안만 로봇에서 화면을 받으며 저장하지 않습니다.</p>
+      </section>
+      <section class="card">
         <h2>미션 제어</h2>
         <label for="reason">사유 (선택)</label>
         <input id="reason" maxlength="200" placeholder="예) 통신 회복 확인">
@@ -43,7 +51,7 @@
       <p class="route-text">탐색 순서 <b id="route">진행 중인 탐색 없음</b></p>
       <p id="route-info" class="hint"></p>
       <div id="map" class="map"></div>
-      <p class="hint">R1, R2는 로봇, 주황색 점은 순찰에서 본 물품입니다. 번호는 탐색 순서이고, 흰색 번호는 고객이 고르지 않아 뒤에 붙인 구역입니다. 선은 순서를 보여 주는 예상 경로이며 실제 주행 경로와 다를 수 있습니다.</p>
+      <p class="hint">R1, R2는 로봇, 주황색 점은 순찰에서 본 물품입니다. 번호는 탐색 순서이고, 흰색 번호는 고객이 고르지 않아 뒤에 붙인 구역입니다. 점선은 순서를 보여 주는 예상 경로입니다. 파란색·초록색 실선은 로봇 1·2가 지금 따라가는 Nav2 경로이고, 끝의 네모가 목적지입니다.</p>
     </section>
   </div>
   <section class="card">
