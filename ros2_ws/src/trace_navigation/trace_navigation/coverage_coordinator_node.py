@@ -524,13 +524,32 @@ class CoverageCoordinatorNode(Node):
                             self._grid.mark_viewpoint_visited(gx, gy, gyaw)
                 else:
                     self._completed_inspects += 1
-            elif status in (ExecuteRoute.Result.STATUS_BLOCKED,
-                            ExecuteRoute.Result.STATUS_FAILED):
-                index = self._feedback_index[ns]  # 멈춘 웨이포인트
+            elif status == ExecuteRoute.Result.STATUS_BLOCKED:
+                index = self._feedback_index[ns]  # 물리 차단으로 멈춘 웨이포인트 번호
                 if index < len(track.active_goals) and self._grid is not None:
-                    x, y = track.active_goals[index][:2]
-                    self._grid.mark_temporarily_blocked(x, y, now)  # 쿨다운 등록
+                    x, y = track.active_goals[index][:2]  # 차단된 목표 좌표
+                    self._grid.mark_temporarily_blocked(x, y, now)  # 공유 지도 쿨다운 등록
+                    self.get_logger().warning(
+                        f'{ns} 경로 차단(STATUS_BLOCKED): wp={index}, '
+                        f'xy=({x:.2f}, {y:.2f}) 쿨다운 등록')
+                else:
+                    self.get_logger().warning(
+                        f'{ns} 경로 차단(STATUS_BLOCKED): wp={index}')
                 if task is None and self._grid is not None:  # 멈추기 전에 끝낸 시점만 기록
+                    for gx, gy, gyaw, _ in track.active_goals[:index]:
+                        self._grid.mark_viewpoint_visited(gx, gy, gyaw)
+                if task is not None:  # 같은 시점을 즉시 반복하지 않고 실패로 기록
+                    self._failed_inspects.append(
+                        {'points': task.target_points, 'reason': f'status={status}'})
+            elif status == ExecuteRoute.Result.STATUS_FAILED:
+                index = self._feedback_index[ns]  # 실패 시점 웨이포인트 번호
+                # 한 로봇의 Nav2 비활성 등이 공유 지도 후보를 오염시키지 않도록 쿨다운 대신 재시도 대기만 건다.
+                backoff = float(self._params['robot_stale_sec'])
+                self._retry_after[ns] = now + backoff
+                self.get_logger().warning(
+                    f'{ns} 주행 실패(STATUS_FAILED): wp={index}, '
+                    f'{backoff:.1f}초 후 재시도 (Nav2 bt_navigator 활성 상태 확인 필요)')
+                if task is None and self._grid is not None:  # 실패 전 완료된 선행 시점만 기록
                     for gx, gy, gyaw, _ in track.active_goals[:index]:
                         self._grid.mark_viewpoint_visited(gx, gy, gyaw)
                 if task is not None:  # 같은 시점을 즉시 반복하지 않고 실패로 기록
