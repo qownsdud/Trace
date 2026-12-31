@@ -1,0 +1,180 @@
+[lifecycle_manager-14] [INFO] [1798697885.934253502] [robot1.lifecycle_manager_navigation]: Activating docking_server
+[opennav_docking-13] [INFO] [1798697885.935096878] [robot1.docking_server]: Activating docking_server
+[opennav_docking-13] [INFO] [1798697885.949366900] [robot1.docking_server]: Creating bond (docking_server) to lifecycle manager.
+[lifecycle_manager-14] [INFO] [1798697886.061926565] [robot1.lifecycle_manager_navigation]: Server docking_server connected with bond.
+[lifecycle_manager-14] [INFO] [1798697886.061982128] [robot1.lifecycle_manager_navigation]: Managed nodes are active
+[lifecycle_manager-14] [INFO] [1798697886.062000364] [robot1.lifecycle_manager_navigation]: Creating bond timer...
+[amcl-2] [INFO] [1798697886.393465280] [robot1.amcl]: initialPoseReceived
+[amcl-2] [WARN] [1798697886.393524423] [robot1.amcl]: Failed to transform initial pose in time (Lookup would require extrapolation into the future.  Requested time 1798697886.393496 but the latest data is at time 1798697886.317530, when looking up transform from frame [base_link] to frame [odom])
+[amcl-2] [INFO] [1798697886.393530608] [robot1.amcl]: Setting pose (1798697886.393531): -0.714 -0.026 3.142
+[amcl-2] [INFO] [1798697886.893303332] [robot1.amcl]: initialPoseReceived
+[amcl-2] [WARN] [1798697886.893353263] [robot1.amcl]: Failed to transform initial pose in time (Lookup would require extrapolation into the future.  Requested time 1798697886.893331 but the latest data is at time 1798697886.829731, when looking up transform from frame [base_link] to frame [odom])
+[amcl-2] [INFO] [1798697886.893360104] [robot1.amcl]: Setting pose (1798697886.893360): -0.714 -0.026 3.142
+[amcl-2] [INFO] [1798697887.393311721] [robot1.amcl]: initialPoseReceived
+[amcl-2] [WARN] [1798697887.393368363] [robot1.amcl]: Failed to transform initial pose in time (Lookup would require extrapolation into the future.  Requested time 1798697887.393342 but the latest data is at time 1798697887.326268, when looking up transform from frame [base_link] to frame [odom])
+[amcl-2] [INFO] [1798697887.393374267] [robot1.amcl]: Setting pose (1798697887.393374): -0.714 -0.026 3.142
+[amcl-2] [INFO] [1798697887.893296586] [robot1.amcl]: initialPoseReceived
+[amcl-2] [WARN] [1798697887.893352433] [robot1.amcl]: Failed to transform initial pose in time (Lookup would require extrapolation into the future.  Requested time 1798697887.893326 but the latest data is at time 1798697887.822340, when looking up transform from frame [base_link] to frame [odom])
+[amcl-2] [INFO] [1798697887.893358962] [robot1.amcl]: Setting pose (1798697887.893359): -0.714 -0.026 3.142
+[bt_navigator-9] [INFO] [1798698001.134027089] [robot1.bt_navigator]: Begin navigating from current location (-0.78, -0.05) to (-2.21, 2.88)
+[planner_server-6] [WARN] [1798698001.135770875] [robot1.planner_server]: GridBased plugin failed to plan from (-0.78, -0.05) to (-2.21, 2.88): "Failed to create plan with tolerance of: 0.500000"
+[planner_server-6] [WARN] [1798698001.135842640] [robot1.planner_server]: [compute_path_to_pose] [ActionServer] Aborting handle.
+[planner_server-6] [INFO] [1798698001.154630441] [robot1.global_costmap.global_costmap]: Received request to clear entirely the global_costmap
+[planner_server-6] [WARN] [1798698001.485346894] [robot1.planner_server]: GridBased plugin failed to plan from (-0.78, -0.05) to (-2.21, 2.88): "Failed to create plan with tolerance of: 0.500000"
+[planner_server-6] [WARN] [1798698001.485384675] [robot1.planner_server]: [compute_path_to_pose] [ActionServer] Aborting handle.
+[controller_server-4] [INFO] [1798698001.504506922] [robot1.local_costmap.local_costmap]: Received request to clear entirely the local_costmap
+[planner_server-6] [INFO] [1798698001.504684861] [robot1.global_costmap.global_costmap]: Received request to clear entirely the global_costmap
+[planner_server-6] [WARN] [1798698001.815309218] [robot1.planner_server]: GridBased plugin failed to plan from (-0.78, -0.05) to (-2.21, 2.88): "Failed to create plan with tolerance of: 0.500000"
+[planner_server-6] [WARN] [1798698001.815346087] [robot1.planner_server]: [compute_path_to_pose] [ActionServer] Aborting handle.
+[planner_server-6] [INFO] [1798698001.834470475] [robot1.global_costmap.global_costmap]: Received request to clear entirely the global_costmap
+[planner_server-6] [WARN] [1798698002.154951945] [robot1.planner_server]: GridBased plugin failed to plan from (-0.78, -0.05) to (-2.21, 2.88): "Failed to create plan with tolerance of: 0.500000"
+[planner_server-6] [WARN] [1798698002.154989084] [robot1.planner_server]: [compute_path_to_pose] [ActionServer] Aborting handle.
+[behavior_server-8] [INFO] [1798698002.174939444] [robot1.behavior_server]: Running spin
+[behavior_server-8] [INFO] [1798698002.175150146] [robot1.behavior_server]: Turning 1.57 for spin behavior.
+[behavior_server-8] [INFO] [1798698004.175291193] [robot1.behavior_server]: spin completed successfully
+[planner_server-6] [WARN] [1798698004.194733671] [robot1.planner_server]: GridBased plugin failed to plan from (-0.97, -0.17) to (-2.21, 2.88): "Failed to create plan with tolerance of: 0.500000"
+[planner_server-6] [WARN] [1798698004.194762343] [robot1.planner_server]: [compute_path_to_pose] [ActionServer] Aborting handle.
+[planner_server-6] [INFO] [1798698004.214580611] [robot1.global_costmap.global_costmap]: Received request to clear entirely the global_costmap
+[smoother_server-5] [INFO] [1798698004.511093006] [robot1.smoother_server]: Received a path to smooth.
+[smoother_server-5] [ERROR] [1798698004.511654600] [robot1.smoother_server]: Smoothed path leads to a collision at x: -1.043000, y: -0.287000, theta: 0.463041
+[smoother_server-5] [ERROR] [1798698004.511722323] [robot1.smoother_server]: Smoothed Path collided atX: -1.043000Y: -0.287000Theta: 0.463041
+[smoother_server-5] [WARN] [1798698004.511730606] [robot1.smoother_server]: [smooth_path] [ActionServer] Aborting handle.
+[controller_server-4] [INFO] [1798698004.525185894] [robot1.controller_server]: Received a goal, begin computing control effort.
+[controller_server-4] [WARN] [1798698004.525253911] [robot1.controller_server]: No goal checker was specified in parameter 'current_goal_checker'. Server will use only plugin loaded general_goal_checker . This warning will appear once.
+[controller_server-4] [WARN] [1798698004.525301718] [robot1.controller_server]: No progress checker was specified in parameter 'current_progress_checker'. Server will use only plugin loaded progress_checker . This warning will appear once.
+[planner_server-6] [WARN] [1798698005.034722856] [robot1.planner_server]: GridBased plugin failed to plan from (-1.12, -0.41) to (-2.21, 2.88): "Failed to create plan with tolerance of: 0.500000"
+[planner_server-6] [WARN] [1798698005.034757939] [robot1.planner_server]: [compute_path_to_pose] [ActionServer] Aborting handle.
+[planner_server-6] [INFO] [1798698005.044403601] [robot1.global_costmap.global_costmap]: Received request to clear entirely the global_costmap
+[planner_server-6] [WARN] [1798698005.155359968] [robot1.planner_server]: GridBased plugin failed to plan from (-1.14, -0.44) to (-2.21, 2.88): "Failed to create plan with tolerance of: 0.500000"
+[planner_server-6] [WARN] [1798698005.155400652] [robot1.planner_server]: [compute_path_to_pose] [ActionServer] Aborting handle.
+[controller_server-4] [INFO] [1798698005.175402148] [robot1.controller_server]: Cancellation was successful. Stopping the robot.
+[controller_server-4] [INFO] [1798698005.175435080] [robot1.controller_server]: [follow_path] [ActionServer] Client requested to cancel the goal. Cancelling.
+[behavior_server-8] [INFO] [1798698005.175780227] [robot1.behavior_server]: Running wait
+[behavior_server-8] [INFO] [1798698010.175949604] [robot1.behavior_server]: wait completed successfully
+[planner_server-6] [WARN] [1798698010.194823463] [robot1.planner_server]: GridBased plugin failed to plan from (-1.15, -0.54) to (-2.21, 2.88): "Failed to create plan with tolerance of: 0.500000"
+[planner_server-6] [WARN] [1798698010.194856306] [robot1.planner_server]: [compute_path_to_pose] [ActionServer] Aborting handle.
+[planner_server-6] [INFO] [1798698010.214376568] [robot1.global_costmap.global_costmap]: Received request to clear entirely the global_costmap
+[smoother_server-5] [INFO] [1798698010.504810521] [robot1.smoother_server]: Received a path to smooth.
+[smoother_server-5] [ERROR] [1798698010.505014572] [robot1.smoother_server]: Smoothed path leads to a collision at x: -1.293000, y: 0.163000, theta: 2.356194
+[smoother_server-5] [ERROR] [1798698010.505078913] [robot1.smoother_server]: Smoothed Path collided atX: -1.293000Y: 0.163000Theta: 2.356194
+[smoother_server-5] [WARN] [1798698010.505091143] [robot1.smoother_server]: [smooth_path] [ActionServer] Aborting handle.
+[controller_server-4] [INFO] [1798698010.524736585] [robot1.controller_server]: Received a goal, begin computing control effort.
+[smoother_server-5] [INFO] [1798698011.054675502] [robot1.smoother_server]: Received a path to smooth.
+[smoother_server-5] [ERROR] [1798698011.054902747] [robot1.smoother_server]: Smoothed path leads to a collision at x: -1.293000, y: 0.163000, theta: 2.356194
+[smoother_server-5] [ERROR] [1798698011.054959273] [robot1.smoother_server]: Smoothed Path collided atX: -1.293000Y: 0.163000Theta: 2.356194
+[smoother_server-5] [WARN] [1798698011.054971759] [robot1.smoother_server]: [smooth_path] [ActionServer] Aborting handle.
+[controller_server-4] [INFO] [1798698011.074866197] [robot1.controller_server]: Passing new path to controller.
+[planner_server-6] [WARN] [1798698011.584701257] [robot1.planner_server]: GridBased plugin failed to plan from (-1.15, -0.54) to (-2.21, 2.88): "Failed to create plan with tolerance of: 0.500000"
+[planner_server-6] [WARN] [1798698011.584734857] [robot1.planner_server]: [compute_path_to_pose] [ActionServer] Aborting handle.
+[planner_server-6] [INFO] [1798698011.604552546] [robot1.global_costmap.global_costmap]: Received request to clear entirely the global_costmap
+[smoother_server-5] [INFO] [1798698011.834757920] [robot1.smoother_server]: Received a path to smooth.
+[smoother_server-5] [ERROR] [1798698011.834952412] [robot1.smoother_server]: Smoothed path leads to a collision at x: -1.398009, y: 0.977071, theta: 3.057157
+[smoother_server-5] [ERROR] [1798698011.835042662] [robot1.smoother_server]: Smoothed Path collided atX: -1.398009Y: 0.977071Theta: 3.057157
+[smoother_server-5] [WARN] [1798698011.835075588] [robot1.smoother_server]: [smooth_path] [ActionServer] Aborting handle.
+[controller_server-4] [INFO] [1798698011.874861526] [robot1.controller_server]: Passing new path to controller.
+[smoother_server-5] [INFO] [1798698012.384584506] [robot1.smoother_server]: Received a path to smooth.
+[smoother_server-5] [ERROR] [1798698012.384794275] [robot1.smoother_server]: Smoothed path leads to a collision at x: -1.493000, y: 0.913000, theta: 2.356194
+[smoother_server-5] [ERROR] [1798698012.384848049] [robot1.smoother_server]: Smoothed Path collided atX: -1.493000Y: 0.913000Theta: 2.356194
+[smoother_server-5] [WARN] [1798698012.384854697] [robot1.smoother_server]: [smooth_path] [ActionServer] Aborting handle.
+[controller_server-4] [INFO] [1798698012.424859145] [robot1.controller_server]: Passing new path to controller.
+[planner_server-6] [WARN] [1798698012.914789753] [robot1.planner_server]: GridBased plugin failed to plan from (-1.21, -0.57) to (-2.21, 2.88): "Failed to create plan with tolerance of: 0.500000"
+[planner_server-6] [WARN] [1798698012.914832435] [robot1.planner_server]: [compute_path_to_pose] [ActionServer] Aborting handle.
+[planner_server-6] [INFO] [1798698012.934424475] [robot1.global_costmap.global_costmap]: Received request to clear entirely the global_costmap
+[smoother_server-5] [INFO] [1798698013.174609068] [robot1.smoother_server]: Received a path to smooth.
+[smoother_server-5] [ERROR] [1798698013.175384290] [robot1.smoother_server]: Smoothed path leads to a collision at x: -1.551412, y: 1.046308, theta: 2.930885
+[smoother_server-5] [ERROR] [1798698013.175437991] [robot1.smoother_server]: Smoothed Path collided atX: -1.551412Y: 1.046308Theta: 2.930885
+[smoother_server-5] [WARN] [1798698013.175443086] [robot1.smoother_server]: [smooth_path] [ActionServer] Aborting handle.
+[controller_server-4] [INFO] [1798698013.224859802] [robot1.controller_server]: Passing new path to controller.
+[smoother_server-5] [INFO] [1798698013.714708620] [robot1.smoother_server]: Received a path to smooth.
+[controller_server-4] [INFO] [1798698013.774861852] [robot1.controller_server]: Passing new path to controller.
+[planner_server-6] [WARN] [1798698014.234971101] [robot1.planner_server]: GridBased plugin failed to plan from (-1.05, -0.32) to (-2.21, 2.88): "Failed to create plan with tolerance of: 0.500000"
+[planner_server-6] [WARN] [1798698014.235015759] [robot1.planner_server]: [compute_path_to_pose] [ActionServer] Aborting handle.
+[planner_server-6] [INFO] [1798698014.254424937] [robot1.global_costmap.global_costmap]: Received request to clear entirely the global_costmap
+[planner_server-6] [WARN] [1798698014.484907308] [robot1.planner_server]: GridBased plugin failed to plan from (-1.04, -0.26) to (-2.21, 2.88): "Failed to create plan with tolerance of: 0.500000"
+[planner_server-6] [WARN] [1798698014.484943355] [robot1.planner_server]: [compute_path_to_pose] [ActionServer] Aborting handle.
+[bt_navigator-9] [ERROR] [1798698014.524649063] [robot1.bt_navigator_navigate_to_pose_rclcpp_node]: Failed to get result for follow_path in node halt!
+[controller_server-4] [INFO] [1798698014.524863157] [robot1.controller_server]: Cancellation was successful. Stopping the robot.
+[controller_server-4] [INFO] [1798698014.524884385] [robot1.controller_server]: [follow_path] [ActionServer] Client requested to cancel the goal. Cancelling.
+[behavior_server-8] [INFO] [1798698014.525245529] [robot1.behavior_server]: Running backup
+[behavior_server-8] [WARN] [1798698024.525401166] [robot1.behavior_server]: Exceeded time allowance before reaching the DriveOnHeading goal - Exiting DriveOnHeading
+[behavior_server-8] [WARN] [1798698024.525439829] [robot1.behavior_server]: backup failed
+[behavior_server-8] [WARN] [1798698024.525448760] [robot1.behavior_server]: [backup] [ActionServer] Aborting handle.
+[controller_server-4] [INFO] [1798698024.525893197] [robot1.local_costmap.local_costmap]: Received request to clear entirely the local_costmap
+[planner_server-6] [INFO] [1798698024.526225393] [robot1.global_costmap.global_costmap]: Received request to clear entirely the global_costmap
+[planner_server-6] [WARN] [1798698024.816867832] [robot1.planner_server]: GridBased plugin failed to plan from (-1.06, -0.29) to (-2.21, 2.88): "Failed to create plan with tolerance of: 0.500000"
+[planner_server-6] [WARN] [1798698024.816902622] [robot1.planner_server]: [compute_path_to_pose] [ActionServer] Aborting handle.
+[planner_server-6] [INFO] [1798698024.835770638] [robot1.global_costmap.global_costmap]: Received request to clear entirely the global_costmap
+[planner_server-6] [WARN] [1798698025.156334808] [robot1.planner_server]: GridBased plugin failed to plan from (-1.06, -0.29) to (-2.21, 2.88): "Failed to create plan with tolerance of: 0.500000"
+[planner_server-6] [WARN] [1798698025.156369171] [robot1.planner_server]: [compute_path_to_pose] [ActionServer] Aborting handle.
+[behavior_server-8] [INFO] [1798698025.175890409] [robot1.behavior_server]: Running spin
+[behavior_server-8] [INFO] [1798698025.175972072] [robot1.behavior_server]: Turning 1.57 for spin behavior.
+[behavior_server-8] [INFO] [1798698028.076114071] [robot1.behavior_server]: spin completed successfully
+[planner_server-6] [WARN] [1798698028.096047258] [robot1.planner_server]: GridBased plugin failed to plan from (-1.08, -0.19) to (-2.21, 2.88): "Failed to create plan with tolerance of: 0.500000"
+[planner_server-6] [WARN] [1798698028.096091165] [robot1.planner_server]: [compute_path_to_pose] [ActionServer] Aborting handle.
+[planner_server-6] [INFO] [1798698028.115639246] [robot1.global_costmap.global_costmap]: Received request to clear entirely the global_costmap
+[smoother_server-5] [INFO] [1798698028.175814920] [robot1.smoother_server]: Received a path to smooth.
+[smoother_server-5] [ERROR] [1798698028.175987259] [robot1.smoother_server]: Smoothed path leads to a collision at x: -1.097861, y: 0.545110, theta: 1.681619
+[smoother_server-5] [ERROR] [1798698028.181726588] [robot1.smoother_server]: Smoothed Path collided atX: -1.097861Y: 0.545110Theta: 1.681619
+[smoother_server-5] [WARN] [1798698028.181772065] [robot1.smoother_server]: [smooth_path] [ActionServer] Aborting handle.
+[controller_server-4] [INFO] [1798698028.195847286] [robot1.controller_server]: Received a goal, begin computing control effort.
+[smoother_server-5] [INFO] [1798698028.725797335] [robot1.smoother_server]: Received a path to smooth.
+[smoother_server-5] [ERROR] [1798698028.725914082] [robot1.smoother_server]: Smoothed path leads to a collision at x: -1.393000, y: 1.013000, theta: -0.785398
+[smoother_server-5] [ERROR] [1798698028.725958718] [robot1.smoother_server]: Smoothed Path collided atX: -1.393000Y: 1.013000Theta: -0.785398
+[smoother_server-5] [WARN] [1798698028.725963128] [robot1.smoother_server]: [smooth_path] [ActionServer] Aborting handle.
+[controller_server-4] [INFO] [1798698028.745981148] [robot1.controller_server]: Passing new path to controller.
+[planner_server-6] [WARN] [1798698029.245971220] [robot1.planner_server]: GridBased plugin failed to plan from (-1.10, -0.21) to (-2.21, 2.88): "Failed to create plan with tolerance of: 0.500000"
+[planner_server-6] [WARN] [1798698029.246014068] [robot1.planner_server]: [compute_path_to_pose] [ActionServer] Aborting handle.
+[planner_server-6] [INFO] [1798698029.255953849] [robot1.global_costmap.global_costmap]: Received request to clear entirely the global_costmap
+[planner_server-6] [WARN] [1798698029.486503668] [robot1.planner_server]: GridBased plugin failed to plan from (-1.11, -0.21) to (-2.21, 2.88): "Failed to create plan with tolerance of: 0.500000"
+[planner_server-6] [WARN] [1798698029.486538706] [robot1.planner_server]: [compute_path_to_pose] [ActionServer] Aborting handle.
+[bt_navigator-9] [ERROR] [1798698029.525935814] [robot1.bt_navigator_navigate_to_pose_rclcpp_node]: Failed to get result for follow_path in node halt!
+[behavior_server-8] [INFO] [1798698029.526443454] [robot1.behavior_server]: Running wait
+[controller_server-4] [INFO] [1798698029.545993748] [robot1.controller_server]: Cancellation was successful. Stopping the robot.
+[controller_server-4] [INFO] [1798698029.546039786] [robot1.controller_server]: [follow_path] [ActionServer] Client requested to cancel the goal. Cancelling.
+[behavior_server-8] [INFO] [1798698034.526617232] [robot1.behavior_server]: wait completed successfully
+[planner_server-6] [WARN] [1798698034.527378319] [robot1.planner_server]: GridBased plugin failed to plan from (-1.11, -0.21) to (-2.21, 2.88): "Failed to create plan with tolerance of: 0.500000"
+[planner_server-6] [WARN] [1798698034.527403443] [robot1.planner_server]: [compute_path_to_pose] [ActionServer] Aborting handle.
+[planner_server-6] [INFO] [1798698034.547040654] [robot1.global_costmap.global_costmap]: Received request to clear entirely the global_costmap
+[planner_server-6] [WARN] [1798698034.817771057] [robot1.planner_server]: GridBased plugin failed to plan from (-1.11, -0.21) to (-2.21, 2.88): "Failed to create plan with tolerance of: 0.500000"
+[planner_server-6] [WARN] [1798698034.817817158] [robot1.planner_server]: [compute_path_to_pose] [ActionServer] Aborting handle.
+[bt_navigator-9] [WARN] [1798698034.846929736] [robot1.bt_navigator]: [navigate_to_pose] [ActionServer] Aborting handle.
+[bt_navigator-9] [ERROR] [1798698034.847179744] [robot1.bt_navigator]: Goal failed
+[bt_navigator-9] [INFO] [1798698036.901230485] [robot1.bt_navigator]: Begin navigating from current location (-1.11, -0.21) to (-2.21, 2.88)
+[planner_server-6] [WARN] [1798698036.901927532] [robot1.planner_server]: GridBased plugin failed to plan from (-1.11, -0.21) to (-2.21, 2.88): "Failed to create plan with tolerance of: 0.500000"
+[planner_server-6] [WARN] [1798698036.901972058] [robot1.planner_server]: [compute_path_to_pose] [ActionServer] Aborting handle.
+[planner_server-6] [INFO] [1798698036.921605911] [robot1.global_costmap.global_costmap]: Received request to clear entirely the global_costmap
+[planner_server-6] [WARN] [1798698037.152140452] [robot1.planner_server]: GridBased plugin failed to plan from (-1.11, -0.21) to (-2.21, 2.88): "Failed to create plan with tolerance of: 0.500000"
+[planner_server-6] [WARN] [1798698037.152189129] [robot1.planner_server]: [compute_path_to_pose] [ActionServer] Aborting handle.
+[controller_server-4] [INFO] [1798698037.171641346] [robot1.local_costmap.local_costmap]: Received request to clear entirely the local_costmap
+[planner_server-6] [INFO] [1798698037.171878617] [robot1.global_costmap.global_costmap]: Received request to clear entirely the global_costmap
+[planner_server-6] [WARN] [1798698037.482550621] [robot1.planner_server]: GridBased plugin failed to plan from (-1.11, -0.21) to (-2.21, 2.88): "Failed to create plan with tolerance of: 0.500000"
+[planner_server-6] [WARN] [1798698037.482596126] [robot1.planner_server]: [compute_path_to_pose] [ActionServer] Aborting handle.
+[planner_server-6] [INFO] [1798698037.501651397] [robot1.global_costmap.global_costmap]: Received request to clear entirely the global_costmap
+[smoother_server-5] [INFO] [1798698037.841846170] [robot1.smoother_server]: Received a path to smooth.
+[smoother_server-5] [ERROR] [1798698037.842002181] [robot1.smoother_server]: Smoothed path leads to a collision at x: -1.084039, y: 0.275507, theta: 1.603471
+[smoother_server-5] [ERROR] [1798698037.842054326] [robot1.smoother_server]: Smoothed Path collided atX: -1.084039Y: 0.275507Theta: 1.603471
+[smoother_server-5] [WARN] [1798698037.842063649] [robot1.smoother_server]: [smooth_path] [ActionServer] Aborting handle.
+[controller_server-4] [INFO] [1798698037.861910185] [robot1.controller_server]: Received a goal, begin computing control effort.
+[planner_server-6] [WARN] [1798698038.371929351] [robot1.planner_server]: GridBased plugin failed to plan from (-1.11, -0.21) to (-2.21, 2.88): "Failed to create plan with tolerance of: 0.500000"
+[planner_server-6] [WARN] [1798698038.371978941] [robot1.planner_server]: [compute_path_to_pose] [ActionServer] Aborting handle.
+[planner_server-6] [INFO] [1798698038.391644465] [robot1.global_costmap.global_costmap]: Received request to clear entirely the global_costmap
+[smoother_server-5] [INFO] [1798698038.501871233] [robot1.smoother_server]: Received a path to smooth.
+[controller_server-4] [INFO] [1798698038.562013033] [robot1.controller_server]: Passing new path to controller.
+[smoother_server-5] [INFO] [1798698039.051909440] [robot1.smoother_server]: Received a path to smooth.
+[controller_server-4] [INFO] [1798698039.112019171] [robot1.controller_server]: Passing new path to controller.
+[smoother_server-5] [INFO] [1798698039.591852936] [robot1.smoother_server]: Received a path to smooth.
+[controller_server-4] [INFO] [1798698039.612014631] [robot1.controller_server]: Passing new path to controller.
+[planner_server-6] [WARN] [1798698040.121897673] [robot1.planner_server]: GridBased plugin failed to plan from (-1.14, -0.20) to (-2.21, 2.88): "Failed to create plan with tolerance of: 0.500000"
+[planner_server-6] [WARN] [1798698040.121941507] [robot1.planner_server]: [compute_path_to_pose] [ActionServer] Aborting handle.
+[planner_server-6] [INFO] [1798698040.141599685] [robot1.global_costmap.global_costmap]: Received request to clear entirely the global_costmap
+[planner_server-6] [WARN] [1798698040.152140972] [robot1.planner_server]: GridBased plugin failed to plan from (-1.14, -0.20) to (-2.21, 2.88): "Failed to create plan with tolerance of: 0.500000"
+[planner_server-6] [WARN] [1798698040.152177550] [robot1.planner_server]: [compute_path_to_pose] [ActionServer] Aborting handle.
+[bt_navigator-9] [ERROR] [1798698040.191767215] [robot1.bt_navigator_navigate_to_pose_rclcpp_node]: Failed to get result for follow_path in node halt!
+[behavior_server-8] [INFO] [1798698040.192066507] [robot1.behavior_server]: Running spin
+[behavior_server-8] [INFO] [1798698040.192142711] [robot1.behavior_server]: Turning 1.57 for spin behavior.
+[controller_server-4] [INFO] [1798698040.212050649] [robot1.controller_server]: Cancellation was successful. Stopping the robot.
+[controller_server-4] [INFO] [1798698040.212091858] [robot1.controller_server]: [follow_path] [ActionServer] Client requested to cancel the goal. Cancelling.
+[behavior_server-8] [INFO] [1798698041.292226127] [robot1.behavior_server]: Canceling spin
+[behavior_server-8] [INFO] [1798698041.292282360] [robot1.behavior_server]: [spin] [ActionServer] Client requested to cancel the goal. Cancelling.
+[bt_navigator-9] [INFO] [1798698041.292455271] [robot1.bt_navigator]: [navigate_to_pose] [ActionServer] Client requested to cancel the goal. Cancelling.
+[bt_navigator-9] [INFO] [1798698041.292599519] [robot1.bt_navigator]: Goal canceled
