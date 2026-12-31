@@ -1,0 +1,16 @@
+label,scenario,trial,mttd_sec,mttr_sec,stop_cmd_sec,stop_confirm_sec,new_move_cmds_after_fault,next_submit_possible,recovery_success
+baseline,not_found,1,NA,NA,NA,0.042,0,False,False
+baseline,not_found,2,NA,NA,NA,0.042,0,False,False
+baseline,not_found,3,NA,NA,NA,0.051,0,False,False
+baseline,nav_blocked,1,NA,NA,NA,2.034,0,False,False
+baseline,nav_blocked,2,NA,NA,NA,2.041,0,False,False
+baseline,nav_blocked,3,NA,NA,NA,2.0,0,False,False
+baseline,stop_cmd_fail,1,0.009,NA,0.009,NA,0,False,False
+baseline,stop_cmd_fail,2,0.009,NA,0.009,NA,0,False,False
+baseline,stop_cmd_fail,3,0.008,NA,0.008,NA,0,False,False
+baseline,camera_disconnect,1,NA,NA,NA,6.0,0,False,False
+baseline,camera_disconnect,2,NA,NA,NA,6.036,0,False,False
+baseline,camera_disconnect,3,NA,NA,NA,6.0,0,False,False
+baseline,localization_loss,1,NA,NA,NA,12.037,0,False,False
+baseline,localization_loss,2,NA,NA,NA,12.1,0,False,False
+baseline,localization_loss,3,NA,NA,NA,12.1,0,False,False

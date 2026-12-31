@@ -1,0 +1,28 @@
+{
+  "scenario": "camera_disconnect",
+  "trial": 2,
+  "use_health_monitor": false,
+  "t_fault": 6401.890947718,
+  "timeline": [
+    {
+      "event": "ready",
+      "t": 6399.882189966
+    },
+    {
+      "event": "submit_accepted",
+      "t": 6399.888906409,
+      "mission_id": "MIS-6BD5DED3"
+    },
+    {
+      "event": "fault_injected",
+      "t": 6401.890947718
+    },
+    {
+      "event": "next_submit_checked",
+      "accepted": false,
+      "message": "이미 진행 중인 미션이 있습니다(SEARCHING)."
+    }
+  ],
+  "ui_state_count": 119,
+  "health_count": 0
+}

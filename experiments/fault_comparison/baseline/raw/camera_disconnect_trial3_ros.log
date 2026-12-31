@@ -1,0 +1,25 @@
+[INFO] [launch]: All log files can be found below /home/eunjeong/.ros/log/2027-01-01-02-20-06-422239-jeong-37407
+[INFO] [launch]: Default logging verbosity is set to INFO
+[INFO] [launch.user]: 가짜 노드를 켭니다. scenario: not_found
+[INFO] [coordinator_node-1]: process started with pid [37410]
+[INFO] [fake_navigation_node-2]: process started with pid [37411]
+[INFO] [fake_navigation_node-3]: process started with pid [37412]
+[INFO] [fake_perception_node-4]: process started with pid [37413]
+[INFO] [fake_perception_node-5]: process started with pid [37414]
+[fake_perception_node-4] [WARN] [1798737606.802447187] [rcl]: ROS_LOCALHOST_ONLY is deprecated but still honored if it is enabled. Use ROS_AUTOMATIC_DISCOVERY_RANGE and ROS_STATIC_PEERS instead.
+[fake_perception_node-4] [WARN] [1798737606.802462732] [rcl]: 'localhost_only' is enabled, 'automatic_discovery_range' and 'static_peers' will be ignored.
+[fake_perception_node-5] [WARN] [1798737606.802447208] [rcl]: ROS_LOCALHOST_ONLY is deprecated but still honored if it is enabled. Use ROS_AUTOMATIC_DISCOVERY_RANGE and ROS_STATIC_PEERS instead.
+[fake_perception_node-5] [WARN] [1798737606.802462574] [rcl]: 'localhost_only' is enabled, 'automatic_discovery_range' and 'static_peers' will be ignored.
+[coordinator_node-1] [WARN] [1798737606.847885911] [rcl]: ROS_LOCALHOST_ONLY is deprecated but still honored if it is enabled. Use ROS_AUTOMATIC_DISCOVERY_RANGE and ROS_STATIC_PEERS instead.
+[coordinator_node-1] [WARN] [1798737606.848289529] [rcl]: 'localhost_only' is enabled, 'automatic_discovery_range' and 'static_peers' will be ignored.
+[coordinator_node-1] [INFO] [1798737607.030350358] [trace_coordinator_node]: [관제] trace_coordinator_node 시작 (zones=/home/eunjeong/.gemini/antigravity-cli/worktrees/89307cab-ede9-4378-95cc-70bdd498fe8b/swarm-fault-eval-e21ae9b5/ros2_ws/install/trace_bringup/share/trace_bringup/config/zones.yaml, patrol_db=/tmp/trace_eval_camera_disconnect_3_u4phhz3d/patrol.sqlite3)
+[fake_navigation_node-2] [WARN] [1798737607.162166624] [rcl]: ROS_LOCALHOST_ONLY is deprecated but still honored if it is enabled. Use ROS_AUTOMATIC_DISCOVERY_RANGE and ROS_STATIC_PEERS instead.
+[fake_navigation_node-2] [WARN] [1798737607.162176768] [rcl]: 'localhost_only' is enabled, 'automatic_discovery_range' and 'static_peers' will be ignored.
+[fake_navigation_node-3] [WARN] [1798737607.167884186] [rcl]: ROS_LOCALHOST_ONLY is deprecated but still honored if it is enabled. Use ROS_AUTOMATIC_DISCOVERY_RANGE and ROS_STATIC_PEERS instead.
+[fake_navigation_node-3] [WARN] [1798737607.167894249] [rcl]: 'localhost_only' is enabled, 'automatic_discovery_range' and 'static_peers' will be ignored.
+[fake_perception_node-5] [WARN] [1798737613.019767254] [robot2.fake_perception_node]: 가짜 노드: robot2의 비전을 흉내 냅니다. 실제 카메라와 모델을 쓰지 않습니다.
+[fake_perception_node-4] [WARN] [1798737613.022014453] [robot1.fake_perception_node]: 가짜 노드: robot1의 비전을 흉내 냅니다. 실제 카메라와 모델을 쓰지 않습니다.
+[fake_navigation_node-2] [WARN] [1798737613.272378135] [robot1.fake_navigation_node]: 가짜 노드: robot1의 주행을 흉내 냅니다. 실제 로봇은 움직이지 않습니다.
+[fake_navigation_node-3] [WARN] [1798737613.274218686] [robot2.fake_navigation_node]: 가짜 노드: robot2의 주행을 흉내 냅니다. 실제 로봇은 움직이지 않습니다.
+[coordinator_node-1] [INFO] [1798737614.007652813] [trace_coordinator_node]: [관제] FC-01 READY 달성 -> IDLE 대기 상태 진입
+[coordinator_node-1] [INFO] [1798737614.013477280] [trace_coordinator_node]: [관제] 미션 접수(MIS-2225D86C, report=REP-EVAL-camera_disconnect-3) -> 배정: robot1=['zone_a', 'zone_c'], robot2=['zone_b']

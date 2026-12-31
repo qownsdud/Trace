@@ -1,0 +1,28 @@
+{
+  "scenario": "camera_disconnect",
+  "trial": 3,
+  "use_health_monitor": false,
+  "t_fault": 6431.919192049,
+  "timeline": [
+    {
+      "event": "ready",
+      "t": 6429.876560307
+    },
+    {
+      "event": "submit_accepted",
+      "t": 6429.883993432,
+      "mission_id": "MIS-2225D86C"
+    },
+    {
+      "event": "fault_injected",
+      "t": 6431.919192049
+    },
+    {
+      "event": "next_submit_checked",
+      "accepted": false,
+      "message": "이미 진행 중인 미션이 있습니다(SEARCHING)."
+    }
+  ],
+  "ui_state_count": 117,
+  "health_count": 0
+}

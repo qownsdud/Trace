@@ -1,0 +1,28 @@
+{
+  "scenario": "localization_loss",
+  "trial": 3,
+  "use_health_monitor": false,
+  "t_fault": 6521.985873737,
+  "timeline": [
+    {
+      "event": "ready",
+      "t": 6519.954577274
+    },
+    {
+      "event": "submit_accepted",
+      "t": 6519.961834119,
+      "mission_id": "MIS-0D60F89D"
+    },
+    {
+      "event": "fault_injected",
+      "t": 6521.985873737
+    },
+    {
+      "event": "next_submit_checked",
+      "accepted": false,
+      "message": "이미 진행 중인 미션이 있습니다(SEARCHING)."
+    }
+  ],
+  "ui_state_count": 117,
+  "health_count": 0
+}
