@@ -1,0 +1,12 @@
+﻿group,name,total,v1_pct,v4_pct
+augmentation,bright,72,88.89,97.22
+augmentation,dark,73,90.41,91.78
+augmentation,gaussian_blur,71,94.37,88.73
+augmentation,low_contrast,73,86.3,93.15
+augmentation,motion_blur,70,94.29,91.43
+augmentation,noise,74,85.14,90.54
+augmentation,original,72,90.28,90.28
+category,bag,169,94.67,95.27
+category,laptop,224,87.05,95.98
+category,tumbler,28,71.43,53.57
+category,wallet,84,94.05,86.9
