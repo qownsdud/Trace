@@ -104,11 +104,11 @@ class CoverageGrid:
         zones: Optional[Dict[str, ZoneSpec]] = None,
         min_clearance_m: float = 0.40,
         fallback_clearance_m: float = 0.30,
-        candidate_spacing_m: float = 0.60,
+        candidate_spacing_m: float = 0.40,
         candidate_yaw_steps: int = 8,
         doorway_margin_m: float = 0.25,
         camera_fov_deg: float = 60.0,
-        camera_min_range_m: float = 0.35,
+        camera_min_range_m: float = 0.70,
         camera_max_range_m: float = 1.60,
         required_seen_sec: float = 1.5,
         max_linear_vel_mps: float = 0.30,
@@ -122,8 +122,8 @@ class CoverageGrid:
         blocked_radius_m: float = 0.60,
         blocked_cooldown_sec: float = 20.0,
         blocked_max_retries: int = 2,
-        vantage_min_range_m: float = 0.45,
-        vantage_max_range_m: float = 1.40,
+        vantage_min_range_m: float = 0.70,
+        vantage_max_range_m: float = 1.50,
     ):
         """다운샘플 격자와 파라미터를 초기화하고 벽 여유·구역·후보 정보를 준비한다.
 
@@ -475,12 +475,38 @@ class CoverageGrid:
     def _selectable(
         self, candidates: List[ViewpointCandidate],
     ) -> List[ViewpointCandidate]:
-        """한 구역의 후보에 벽 여유 폴백과 방 내부 우선 규칙을 적용한다."""
-        wide = [c for c in candidates if c.clearance_m >= self.min_clearance_m - 1e-9]
-        result = wide or candidates  # 기본 여유 후보가 없을 때만 폴백
-        if result and not self.zones[result[0].zone_id].allow_multi_robot:
-            result = [c for c in result if c.is_interior] or result
-        return result
+        """한 구역의 후보에 방 내부 우선 및 계층적 벽 여유 폴백 규칙을 적용한다.
+
+        입력: 동일 구역의 후보 시점 목록.
+        출력: 넓은 구역(로비)은 기본 여유(`min_clearance_m`) 후보만 유지하고,
+        좁은 방 등에서 0.70 m 근거리 사각 등으로 미커버 셀이 남을 때만
+        해당 셀을 보완하는 폴백 여유(`fallback_clearance_m`) 후보를 추가한 목록.
+        """
+        if not candidates:  # 후보가 없으면 그대로 빈 목록 반환
+            return []
+        spec = self.zones[candidates[0].zone_id]  # 후보가 속한 구역 메타정보
+        if not spec.allow_multi_robot:  # 독립 방은 문턱 여백 안쪽 후보를 우선(Active-Zone Lock 유지)
+            pool = [c for c in candidates if c.is_interior] or candidates
+        else:  # 로비는 전체 후보를 대상으로 검사
+            pool = candidates
+        wide = [c for c in pool if c.clearance_m >= self.min_clearance_m - 1e-9]  # 기본 여유 후보
+        if not wide:  # 기본 여유 후보가 전혀 없으면 폴백 여유 후보 전체 허용
+            return pool
+        all_covered: Set[Tuple[int, int]] = set()  # 폴백 포함 시 구역 내 관측 가능 바닥
+        for cand in pool:
+            all_covered |= self._visible_now(cand) & spec.cells
+        wide_covered: Set[Tuple[int, int]] = set()  # 기본 여유 후보만으로 관측 가능한 바닥
+        for cand in wide:
+            wide_covered |= self._visible_now(cand) & spec.cells
+        missing = all_covered - wide_covered  # 기본 여유 후보로 못 보지만 폴백으로 보완 가능한 바닥
+        if len(missing) < max(1, self.min_gain_cells):  # 최소 이득 미만이면 기본 여유 후보만 유지
+            return wide
+        extra = [  # 미커버 셀을 실제로 볼 수 있는 폴백 여유 후보만 추가
+            c for c in pool
+            if c.clearance_m < self.min_clearance_m - 1e-9
+            and (self._visible_now(c) & missing)
+        ]
+        return wide + extra
 
     def _rebuild_coverable(self) -> None:
         """선택 가능한 후보가 자기 구역에서 볼 수 있는 바닥의 합집합을 계산한다."""

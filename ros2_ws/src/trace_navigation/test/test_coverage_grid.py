@@ -1,15 +1,16 @@
 """`CoverageGrid` 및 `CoverageCoordinatorNode` 단위·시뮬레이션·가짜 통합 테스트 모음.
 
-검증 시나리오 (9종):
+검증 시나리오 (10종):
 1. 실제 `map.pgm` + `zones.yaml` 측지선(Geodesic) 무-하드코딩 구역 분할 및 `zones.yaml` 없음 전역 바닥 동작
 2. 벽/실시간 장애물 가림(`bresenham_cells`) 우회 관측 및 동적 장애물(사람) 제거 후 바닥 복원
 3. 고속 이동/회전 시 모션 블러 방지(`seen_time` 미누적) 및 저속/정지 `1.5s` 확정
-4. 벽 안전 여유(`clearance >= 0.40 m`) 준수 및 방 내부 탐색 중 미완료 문 밖 이탈 0건(`Active-Zone Lock`)
+4. 계층적 벽 여유 준수(로비 `0.40 m`, 좁은 방 폴백 `0.30 m`) 및 방 내부 탐색 중 미완료 문 밖 이탈 0건(`Active-Zone Lock`)
 5. 독립 방 배타 점유(`1방 = 최대 1로봇`) 및 로비 2대 동시 비겹침(`reserved` + `0.80 m` 이격)
 6. 1대 단독 / 2대 동시 / 1대 진행 중 2호기 동적 합류 / 1대 이탈 인계 + Gain-Rate vs Bircher 지수 감쇠 정량 비교
 7. 선반/장애물 위 특정 좌표 `compute_vantage_pose()` 안전 관측 위치·정면 yaw 역산
 8. 일시 차단(`STATUS_BLOCKED`) 쿨다운 우회 탐색 후 지연 재방문 복구
 9. ROS 2 `CoverageCoordinatorNode` + Fake 환경 동적 스팟 선점(`/clicked_point`), `set_priority`, 완료 검증
+10. 비전 하한 `0.70 m` 근거리 사각 미완료 처리, 실제 지도 좁은 방 커버리지 및 `spot_inspect` 거리 범위 검증
 """
 import json  # 명령 JSON 생성
 import math  # 각도·거리 계산
@@ -243,7 +244,7 @@ def test_motion_blur_guard_and_dwell_accumulation():
 
 
 def test_clearance_and_active_zone_lock_no_early_exit():
-    """시나리오 4: 벽 여유 준수 및 방 미완료 상태에서 문 밖 이탈 0건."""
+    """시나리오 4: 계층적 벽 여유(로비 `0.40 m`, 좁은 방 폴백 `0.30 m`) 준수 및 방 미완료 중 문 밖 이탈 0건."""
     grid = _real_grid()
     pose = _start_poses(grid)['robot1']
     locked, visited, now = '', [], 0.0  # visited: 연속 중복을 뺀 방문 구역 순서
@@ -253,10 +254,11 @@ def test_clearance_and_active_zone_lock_no_early_exit():
             break
         for x, y, yaw, zone_id in batch:
             cell = grid._to_grid(x, y)
-            wide = any(c.clearance_m >= grid.min_clearance_m - 1e-9  # 기본 여유 후보 존재 여부
-                       for c in grid._candidates if c.zone_id == zone_id)
-            required = grid.min_clearance_m if wide else grid.fallback_clearance_m
-            assert grid._clearance_m[cell] >= required - 1e-9
+            if zone_id == LOBBY_ZONE_ID:  # 넓은 로비는 기본 여유(0.40 m) 후보만 유지
+                required = grid.min_clearance_m
+            else:  # 좁은 방은 0.70 m 사각 보완 폴백(0.30 m)까지 허용
+                required = grid.fallback_clearance_m
+            assert grid._clearance_m[cell] >= required - 1e-9, (zone_id, grid._clearance_m[cell])
             if not visited or visited[-1] != zone_id:
                 visited.append(zone_id)
             grid.mark_visible(x, y, yaw, grid.dwell_sec)
@@ -429,3 +431,66 @@ def test_coordinator_node_dynamic_inspect_and_priority_with_fake_harness(monkeyp
                 item.destroy_node()
         harness.stop()
         rclpy.try_shutdown()
+
+
+def test_min_range_070_blind_spot_and_narrow_room_coverage():
+    """시나리오 10: 비전 하한 `0.70 m` 근거리 사각 미완료 처리, 좁은 방 커버리지, 긴급 확인 거리 검증."""
+    # 1) 합성 격자에서 거리별 가시성 및 SEEN 확정 여부 확인 (셀 크기 0.20 m)
+    open_grid = _open_grid()
+    pose = (*open_grid._to_world(3, 10), 0.0)  # +X 방향을 정면으로 보는 로봇
+    visible = open_grid._compute_visible_cells(*pose)
+    blind_040 = (5, 10)  # 전방 0.40 m (2칸): 비전 하한 미만
+    blind_060 = (6, 10)  # 전방 0.60 m (3칸): 비전 하한 미만
+    valid_080 = (7, 10)  # 전방 0.80 m (4칸): 유효 구간
+    valid_140 = (10, 10)  # 전방 1.40 m (7칸): 유효 구간
+    far_180 = (12, 10)  # 전방 1.80 m (9칸): 최대 거리 초과
+
+    assert blind_040 not in visible
+    assert blind_060 not in visible
+    assert valid_080 in visible
+    assert valid_140 in visible
+    assert far_180 not in visible
+
+    open_grid.mark_visible(*pose, 2.0)  # 확정 시간(1.5 s) 이상 정지 관측
+    assert not open_grid.is_cell_seen(*blind_040)
+    assert not open_grid.is_cell_seen(*blind_060)
+    assert open_grid.is_cell_seen(*valid_080)
+    assert open_grid.is_cell_seen(*valid_140)
+    assert not open_grid.is_cell_seen(*far_180)
+
+    # 2) 실제 지도에서 계층적 벽 여유 폴백이 좁은 방 커버리지 급락을 방지하는지 확인
+    real = _real_grid()
+    for zone_id in ('zone_a', 'zone_b', 'zone_c', LOBBY_ZONE_ID):
+        spec = real.zones[zone_id]  # 구역 소속 전체 바닥 셀
+        coverable_count = len(spec.cells & real.coverable_cells)  # 선택 가능 후보 기준 가시 셀
+        coverable_ratio = coverable_count / len(spec.cells)
+        print(f"coverable {zone_id}: {coverable_count}/{len(spec.cells)} ({coverable_ratio:.3f})")
+        assert coverable_ratio >= 0.85, (zone_id, coverable_ratio)
+
+    # 3) 2대 시뮬레이션 후 전체 바닥 및 각 방의 실제 SEEN 비율 확인
+    sim_grid = _real_grid()
+    sim_result = _simulate(sim_grid, ['robot1', 'robot2'])
+    total_floor = sum(sim_grid.floor_mask)  # 정적 도달 가능 전체 바닥 셀 수
+    total_seen = sum(
+        1 for spec in sim_grid.zones.values() for cell in spec.cells
+        if sim_grid.is_cell_seen(*cell)
+    )
+    total_seen_ratio = total_seen / total_floor
+    print(f"sim_total_seen: {total_seen}/{total_floor} ({total_seen_ratio:.3f}), "
+          f"time={sim_result['time_s']:.1f} s")
+    assert total_seen_ratio >= 0.85, total_seen_ratio
+    for room_id in ('zone_a', 'zone_b', 'zone_c'):
+        spec = sim_grid.zones[room_id]
+        room_seen = sum(1 for cell in spec.cells if sim_grid.is_cell_seen(*cell))
+        room_ratio = room_seen / len(spec.cells)
+        print(f"sim_seen {room_id}: {room_seen}/{len(spec.cells)} ({room_ratio:.3f})")
+        assert room_ratio >= 0.80, (room_id, room_ratio)
+
+    # 4) 실제 지도 안내 데스크 앞 긴급 확인 시점이 0.70~1.50 m 범위 안에 있는지 확인
+    target_x, target_y = -0.66, -0.58  # zones.yaml wait_desk 기준 좌표
+    vantage = real.compute_vantage_pose(target_x, target_y, -0.714, -0.026)
+    assert vantage is not None
+    vantage_x, vantage_y, _ = vantage
+    vantage_dist = math.hypot(target_x - vantage_x, target_y - vantage_y)
+    print(f"vantage wait_desk: ({vantage_x:.2f}, {vantage_y:.2f}), dist={vantage_dist:.2f} m")
+    assert 0.70 - 1e-9 <= vantage_dist <= 1.50 + 1e-9, vantage_dist

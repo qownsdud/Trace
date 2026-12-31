@@ -21,8 +21,8 @@ coverage_search_node:
     min_clearance_m: 0.40
     # 구역 내 기본 여유 후보가 없을 때만 허용하는 폴백 벽 여유 거리(m)
     fallback_clearance_m: 0.30
-    # 후보 시점 간격(m): 0.20 m 격자 기준 3~4칸 간격으로 촘촘하게 샘플링
-    candidate_spacing_m: 0.60
+    # 후보 시점 간격(m): 0.20 m 격자 2칸 간격. 0.70 m 최소 관측 거리 적용 시 1.0~1.6 m 폭의 좁은 방 양끝에서 반대편 바닥을 교차 조준할 수 있도록 보강
+    candidate_spacing_m: 0.40
     # 후보 방향 수: 45도 간격 8방향 (장애물 뒤 사각지대 및 구석 정면 조준 유리)
     candidate_yaw_steps: 8
     # 방 문턱 경계 안쪽 여백(m): 방 내부 탐색 중 몸체가 문 밖으로 나갔다 들어오는 이탈 방지
@@ -30,8 +30,8 @@ coverage_search_node:
 
     # 카메라 유효 수평 화각(도): OAK-D RGB 안정 탐지 범위(중심부 60도, 반각 30도)
     camera_fov_deg: 60.0
-    # 카메라 바닥 유효 최소 거리(m): 로봇 범퍼 직전 사각 제외
-    camera_min_range_m: 0.35
+    # 카메라 바닥 유효 최소 거리(m): 비전 6중 후보 검증 하한(0.7~3.0 m) 및 OAK-D 근거리 바닥 사각과 정합 (0.70 m 미만은 완료 처리하지 않음)
+    camera_min_range_m: 0.70
     # 카메라 바닥 유효 최대 거리(m): 소형 분실물(지갑·휴대폰) 안정 탐지 유효 거리
     camera_max_range_m: 1.60
 
@@ -63,9 +63,9 @@ coverage_search_node:
     # 차단 위치 최대 지연 재시도 횟수 (초과 시 미확인 영역으로 종료 기록)
     blocked_max_retries: 2
 
-    # 특정 좌표 긴급 확인(spot_inspect) 시 목표물 안전 관측 거리 범위(m)
-    vantage_min_range_m: 0.45
-    vantage_max_range_m: 1.40
+    # 특정 좌표 긴급 확인(spot_inspect) 시 목표물 안전 관측 거리 범위(m): 비전 하한 0.70 m 이상 확보 및 camera_max_range_m(1.60 m) 이내 관측 창
+    vantage_min_range_m: 0.70
+    vantage_max_range_m: 1.50
 
     # ExecuteRoute 1회당 묶어 보낼 최대 시점 수 (공유기 부담 및 감속 지연 완화)
     batch_size: 2

@@ -58,11 +58,11 @@ _DEFAULT_PARAMS = {
     'downsample_factor': 4,  # 격자 다운샘플 배율
     'min_clearance_m': 0.40,  # 기본 벽 여유
     'fallback_clearance_m': 0.30,  # 폴백 벽 여유
-    'candidate_spacing_m': 0.60,  # 후보 간격
+    'candidate_spacing_m': 0.40,  # 후보 간격 (0.20 m 격자 2칸, 좁은 방 교차 조준용)
     'candidate_yaw_steps': 8,  # 후보 방향 수
     'doorway_margin_m': 0.25,  # 문턱 여백
     'camera_fov_deg': 60.0,  # 수평 화각
-    'camera_min_range_m': 0.35,  # 최소 관측 거리
+    'camera_min_range_m': 0.70,  # 최소 관측 거리 (비전 6중 검증 하한 0.70 m 정합)
     'camera_max_range_m': 1.60,  # 최대 관측 거리
     'required_seen_sec': 1.5,  # 확정 누적 시간
     'max_linear_vel_mps': 0.30,  # 누적 허용 선속도
@@ -77,8 +77,8 @@ _DEFAULT_PARAMS = {
     'blocked_radius_m': 0.60,  # 차단 반경
     'blocked_cooldown_sec': 20.0,  # 1차 쿨다운
     'blocked_max_retries': 2,  # 최대 재시도
-    'vantage_min_range_m': 0.45,  # 긴급 확인 최소 거리
-    'vantage_max_range_m': 1.40,  # 긴급 확인 최대 거리
+    'vantage_min_range_m': 0.70,  # 긴급 확인 최소 거리 (비전 하한 0.70 m 정합)
+    'vantage_max_range_m': 1.50,  # 긴급 확인 최대 거리 (camera_max_range_m 이내)
     'batch_size': 2,  # 한 번에 보낼 시점 수
     'robot_stale_sec': 5.0,  # 통신 두절 판정
     'route_task_type': 2,  # TASK_SPOT_VERIFY
