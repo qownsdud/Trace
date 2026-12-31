@@ -20,6 +20,7 @@
 | SR | [docs/02_system_requirements.md](./docs/02_system_requirements.md) | `SR-01`~`SR-09`, `SR-NFR-01`~`SR-NFR-05`, `YOLOE-26n/26s` 탐지 및 파인튜닝 전략, RTM | `ST-01` ~ `ST-09`, `ST-NFR-01` ~ `ST-NFR-05` |
 | HLD | [docs/03_high_level_design.md](./docs/03_high_level_design.md) | `ADR-01`~`ADR-05`, 중앙·분산 노드 구조, **SSOT 7대 원칙**, 시퀀스도, 통신 인터페이스(`trace_interfaces` 14종)·REST/WS API | `IT-01` ~ `IT-08` |
 | DD | [docs/04_detailed_design.md](./docs/04_detailed_design.md) | 전체 폴더구조, `trace_interfaces` IDL 14종, 코드·데이터 흐름(`Phase 0`~`4`), FSM, 의사코드, `trace_params.yaml` | `UT-01` ~ `UT-10` |
+| 통합 실행 | [docs/05_integration_guide.md](./docs/05_integration_guide.md) | 관제·주행·비전·웹을 함께 켜는 순서, RViz 없이 위치 맞추기, 문제 해결 | `IT-01`, `IT-06` 예비 확인 |
 
 ---
 
@@ -31,7 +32,7 @@
 | --- | :---: | --- | --- |
 | **파트 1. 플랫폼·맵핑·주행** | 3명 | `trace_navigation/`, `trace_bringup/maps/`, `trace_bringup/config/zones.yaml`, `robots_bringup.launch.py` | `/robot{1,2}/trace_navigation_node` (`MOD-04`, PC A·PC B 분산) |
 | **파트 2. 비전·필터링·파인튜닝** | 3명 | `trace_perception/` | `/trace_perception_node` (`MOD-03`) |
-| **파트 3. 코디네이터·안전 감시·UI·통합** | 3명 | `trace_coordinator/`, `trace_monitor/`, `trace_ui/`, `trace_interfaces/`, `trace_fakes/`, `central_system.launch.py`, `trace_params.yaml` | `/trace_coordinator_node` (`MOD-02`), `/trace_health_monitor_node` (`MOD-05`), `/trace_gateway_node`·`UserView`·`StaffView` (`MOD-01`) |
+| **파트 3. 코디네이터·안전 감시·UI·통합** | 3명 | `trace_coordinator/`, `trace_monitor/`, `trace_ui/`, `trace_interfaces/`, `trace_fakes/`, `trace_storage/`, `central_system.launch.py`, `trace_params.yaml` | `/trace_coordinator_node` (`MOD-02`), `/trace_health_monitor_node` (`MOD-05`), `/trace_gateway_node`·`UserView`·`StaffView` (`MOD-01`) |
 
 `experiments/`는 모든 파트가 함께 쓰며, 각자 자기 실험 폴더만 수정합니다.
 
@@ -55,7 +56,7 @@
 
 ```text
 Trace/
-├── docs/                                # V-모델 기준 설계 문서 (01~04)
+├── docs/                                # V-모델 기준 설계 문서 (01~04), 통합 실행 안내 (05)
 ├── experiments/                         # 시험 기준, 기록 도구, 실험 결과 (모든 파트)
 ├── runtime/                             # 런타임 생성물 (Git ignore)
 │   ├── snapshots/                       # 후보 BBox JPEG 이미지
@@ -68,17 +69,25 @@ Trace/
     ├── trace_coordinator/               # 미션/로봇 FSM 단일 SSOT (파트 3)
     ├── trace_monitor/                   # 건전성·타임아웃 감시 (파트 3)
     ├── trace_fakes/                     # 시험용 가짜 주행·비전 노드 (파트 3)
+    ├── trace_storage/                   # 순찰 관측·미해결 요청 SQLite 라이브러리 (파트 3)
     └── trace_ui/                        # backend · frontend (파트 3)
 ```
 
 ## 현재 상태
 
-- **main에 있는 것:** 주행 노드, 로봇·관제 launch, 가짜 주행·비전 노드, 시험 기준과 기록 도구
-- **아직 없는 것:** 관제 노드, 비전 노드, 웹(PR #15 작업 중), Monitor(선택 기능)
+2026-12-31 기준입니다.
+
+- **main에 있는 것:** 주행 노드, 관제 노드 1차, 웹(이용객·직원·관리자 화면), 순찰 DB 라이브러리, 로봇·관제 launch, 가짜 주행·비전 노드, 시험 기준과 기록 도구
+- **아직 없는 것:** 비전 노드(`trace_perception`은 시험용 코드만 있음), Monitor(선택 기능)
+- **함께 돌려 본 것:** 실물 로봇 + 관제 + 웹 + **가짜 비전**. 신고를 넣으면 실물 로봇이 구역으로 움직이는 것까지 확인했습니다([기록](./experiments/system_hybrid_check/20261231-154822-4b09/README.md)). 후보 수락 뒤의 안내, 미발견, 길 막힘은 실물에서 확인하지 않았습니다.
+- **관제의 구현 범위:** [trace_coordinator README](./ros2_ws/src/trace_coordinator/README.md#구현-범위). 순찰, 과거 기록 조회, 미발견 처리, 길 막힘 복귀, 신호 끊김 정지는 아직 없습니다.
 - **구현과 시험의 자세한 상태:** [요구사항·시험 추적표](./experiments/traceability.md)
 
 빌드와 실행 방법은 각 README에 있습니다.
 
+- [통합 실행 안내](./docs/05_integration_guide.md): 전체를 함께 켜는 순서
 - [trace_bringup](./ros2_ws/src/trace_bringup/README.md): 관제 PC launch
 - [trace_navigation](./ros2_ws/src/trace_navigation/README.md): 로봇 launch와 주행 노드
+- [trace_coordinator](./ros2_ws/src/trace_coordinator/README.md): 관제 노드와 구현 범위
+- [trace_ui](./ros2_ws/src/trace_ui/README.md): 웹 화면과 Gateway
 - [trace_fakes](./ros2_ws/src/trace_fakes/README.md): 로봇 없이 시험하기

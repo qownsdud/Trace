@@ -19,7 +19,7 @@
 | `NAV-F05` | 경로 유효성 검사 | `SR-03`, `IT-06` | `ValidatePath`가 갈 수 있는 좌표에는 `valid=true`, 갈 수 없는 좌표에는 `valid=false`와 사유를 반환한다 |
 | `NAV-F06` | 재시도 후 실패 보고 | `UT-08`, `SR-NFR-04` | 재시도 한도(`TBD`)까지만 다시 시도하고 그 뒤 차단 또는 실패 상태를 반환한다 |
 | `NAV-F07` | 안내 지점까지 이동 | `SR-07`, `IT-06` | `TASK_GUIDE_PICKUP`과 `TASK_GUIDE_ESCORT`가 각각 지정한 지점에서 `STATUS_COMPLETED`로 끝난다. 실물 시험은 사용자 대기 지점 좌표를 확정한 뒤 한다 |
-| `NAV-F08` | 도크 앞 복귀. **구현됨, 가상 시험 통과([파트 1 기록](../p1_08_part1_integration_fake/20261230-201811/README.md)), 실물 전** | `SR-09`, `SR-NFR-04`, `IT-06` | `TASK_RETURN_DOCK`을 받으면 `zones.yaml`의 `dock_approach_poses`까지 이동해 `STATUS_COMPLETED`를 반환한다. 복귀 길이 막히면 그 자리에서 정지하고 `STATUS_BLOCKED`를 반환한다. 충전기 접속은 하지 않는다 |
+| `NAV-F08` | 도크 앞 복귀. **실물 2대 각 1회 완료([T7](../p1_08_part1_integration/20261230-215335-dual-scan/README.md)). 실물 차단 시험(T7b)은 미실행** | `SR-09`, `SR-NFR-04`, `IT-06` | `TASK_RETURN_DOCK`을 받으면 `zones.yaml`의 `dock_approach_poses`까지 이동해 `STATUS_COMPLETED`를 반환한다. 복귀 길이 막히면 그 자리에서 정지하고 `STATUS_BLOCKED`를 반환한다. 충전기 접속은 하지 않는다 |
 
 ## NAV-Q01 목표점 도착 정확도
 

@@ -24,7 +24,7 @@ source install/setup.bash
 ros2 launch trace_bringup central_system.launch.py use_fake_navigation:=true use_fake_perception:=true scenario:=robot1_finds
 ```
 
-같은 이름의 서버가 있는지 6초 동안 확인한 뒤 노드가 켜집니다. `가짜 노드`라는 문구가 4번 나오면 준비된 것입니다. 관제 패키지가 준비되면 같은 명령에 `use_coordinator:=true`를 더합니다.
+같은 이름의 서버가 있는지 6초 동안 확인한 뒤 노드가 켜집니다. `가짜 노드`라는 문구가 4번 나오면 준비된 것입니다. 관제까지 함께 시험하려면 `trace_storage`와 `trace_coordinator`도 빌드하고, 같은 명령에 `use_coordinator:=true`를 더합니다.
 
 ### 시나리오별 기대 동작
 
@@ -37,7 +37,8 @@ ros2 launch trace_bringup central_system.launch.py use_fake_navigation:=true use
 | `robot2_blocked` | 로봇 2가 첫 지점으로 가다가 `STATUS_BLOCKED`를 반환 | 로봇 1을 취소하고 두 로봇이 도크 앞으로 가는지 |
 
 - 후보 시나리오는 `use_fake_perception`, 길 막힘 시나리오는 `use_fake_navigation`을 켜야 동작합니다.
-- 관제가 보낸 `active_zones`에 물품 구역이 없으면 후보를 보내지 않습니다. 위 구역은 상세 설계 6-1절의 배정 방법으로 계산한 것입니다. 관제의 배정이 다르면 `item_zone`을 바꿉니다.
+- 관제가 보낸 `active_zones`에 물품 구역이 없으면 후보를 보내지 않습니다. 관제는 신고에 적힌 순서대로 로봇 1, 로봇 2, 로봇 1에 번갈아 배정합니다. 그래서 `robot1_finds`는 `zone_a`를 첫 번째로, `robot2_finds`는 `zone_b`를 두 번째로 신고해야 후보가 나옵니다. 다르게 신고하면 `item_zone`을 바꿉니다.
+- `not_found`와 길 막힘 시나리오의 `관제에서 확인할 것`은 설계 기준입니다. 관제 1차 구현은 이 결과를 처리하지 않아 `SEARCHING`에 머뭅니다([구현 범위](../trace_coordinator/README.md#구현-범위)).
 
 ### 실행 중에 상황 바꾸기
 
@@ -135,7 +136,7 @@ ros2 action send_goal --feedback /robot1/execute_route trace_interfaces/action/E
 ## 실제 노드와 다른 점
 
 - **경로 규칙:** 목표 수락 조건, 일시 정지·재개·정지, 구역 집계는 실제 `trace_navigation`의 코드를 그대로 씁니다. 이동만 직선 계산으로 대신하며 벽과 다른 로봇을 피하지 않습니다.
-- **도크 복귀:** 실제 주행 노드도 `TASK_RETURN_DOCK`을 받습니다. 다만 실물 로봇에서는 아직 시험 전이므로, 가짜에서 통과해도 실제 복귀가 확인된 것은 아닙니다. 가짜와 실제 모두 도킹 전 위치까지만 이동하고 도킹은 하지 않습니다.
+- **도크 복귀:** 실제 주행 노드도 `TASK_RETURN_DOCK`을 받습니다. 실물 2대의 도크 앞 복귀는 파트 1 통합 시험(T7)에서 확인됐지만([기록](../../../experiments/p1_08_part1_integration/20261230-215335-dual-scan/README.md)), 가짜에서 통과한 것이 실제 통과를 뜻하지는 않습니다. 가짜와 실제 모두 도킹 전 위치까지만 이동하고 도킹은 하지 않습니다.
 - **시간:** 지점마다 멈춰 살피는 시간과 길 막힘 뒤의 재시도 시간이 없습니다. 실제 차단 보고는 더 늦습니다.
 - **경로 확인:** `/navigation/validate_path`는 지도를 검사하지 않고 받은 좌표를 그대로 유효하다고 답합니다.
 - **비전:** 영상을 받거나 추론하지 않습니다. 점수는 고정값 0.9이고 사진은 직접 그린 시험용 그림입니다. 로봇이 물품 근처에 있는지도 확인하지 않습니다.

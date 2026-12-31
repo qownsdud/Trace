@@ -76,6 +76,16 @@ python3 experiments/tools/record_run.py export --name system_scenario --run-id <
 
 계산 규칙은 `python3 experiments/tools/test_record_run.py`로 시험합니다. ROS 2가 없어도 됩니다.
 
+### RViz 없이 초기 위치 맞추기
+
+`fix_pose.py`는 라이다를 지도에 맞춰 로봇의 위치를 찾습니다. 로봇을 움직이지 않으며, `--apply`를 붙일 때만 AMCL에 초기 위치를 보냅니다. 확실하지 않으면 적용하지 않습니다. 쓰는 방법은 [통합 실행 안내](../docs/05_integration_guide.md#6-초기-위치-맞추기)에 있습니다.
+
+```bash
+python3 experiments/tools/fix_pose.py robot1            # 확인만
+python3 experiments/tools/fix_pose.py robot1 --apply    # 적용
+python3 experiments/tools/test_fix_pose.py              # 계산 시험, ROS 2가 없어도 됨
+```
+
 ## 4. 폴더 구성
 
 ```text

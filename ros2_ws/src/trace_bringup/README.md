@@ -29,7 +29,7 @@
 ```bash
 source /opt/ros/jazzy/setup.bash
 cd ros2_ws
-colcon build --packages-select trace_interfaces trace_navigation trace_bringup
+colcon build --packages-select trace_interfaces trace_storage trace_navigation trace_bringup trace_fakes trace_coordinator
 source install/setup.bash
 ```
 
@@ -64,7 +64,7 @@ ros2 launch trace_bringup robots_bringup.launch.py mode:=single robot_ns:=robot1
 # 옵션 목록 보기
 ros2 launch trace_bringup central_system.launch.py --show-args
 
-# 관제 노드 켜기 (trace_coordinator 패키지가 main에 들어온 뒤 사용)
+# 관제 노드 켜기
 ros2 launch trace_bringup central_system.launch.py use_coordinator:=true
 ```
 
@@ -83,6 +83,12 @@ ros2 launch trace_bringup central_system.launch.py use_coordinator:=true
 - 켠 노드의 패키지나 실행 파일, 설정 파일이 없으면 이유를 알려 주고 노드를 하나도 켜지 않습니다.
 - `config/`의 파일을 고친 뒤에는 다시 빌드해야 기본값에 반영됩니다.
 
+관제는 두 로봇의 `RobotPose`(`is_localized=true`)와 `PerceptionStatus`가 모두 들어와야 신고를 받습니다. 비전 노드가 아직 없으므로 지금은 가짜 비전을 함께 켭니다.
+
+### 실물 로봇, 관제, 웹을 함께 켤 때
+
+[통합 실행 안내](../../../docs/05_integration_guide.md)의 순서를 따릅니다. SSH처럼 화면이 없는 환경에서 켜는 방법도 그 문서에 있습니다.
+
 ### 로봇 없이 시험할 때
 
 가짜 노드를 쓰기 전에 [trace_fakes README](../trace_fakes/README.md)의 안전 설정을 먼저 적용합니다. 시나리오와 실제 노드를 섞어 쓰는 방법도 그 문서에 있습니다.
@@ -98,6 +104,6 @@ ros2 launch trace_bringup central_system.launch.py use_perception:=true
 
 ### 아직 연결하지 않은 것
 
-- 관제, 비전, Monitor는 아직 ROS 패키지가 아니어서 켜면 오류가 납니다. 실행 파일 이름 `coordinator_node`, `perception_node`, `health_monitor_node`는 제안이며, 다르면 launch 파일의 `CENTRAL_NODES`만 고칩니다.
-- 웹 Gateway는 이 launch에 없습니다. PR #15가 병합된 뒤 후속 작업으로 연결합니다.
+- 비전과 Monitor는 아직 ROS 패키지가 아니어서 켜면 오류가 납니다. 실행 파일 이름 `perception_node`, `health_monitor_node`는 제안이며, 다르면 launch 파일의 `CENTRAL_NODES`만 고칩니다. 관제 `coordinator_node`는 연결됐습니다.
+- 웹 Gateway는 이 launch에 없습니다. 따로 켭니다([통합 실행 안내](../../../docs/05_integration_guide.md#8-웹-켜기)).
 - Nav2, 위치 추정, 주행 노드는 주행 PC에서 켜므로 이 launch에 넣지 않습니다.
