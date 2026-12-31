@@ -265,7 +265,7 @@ async function start() {
     zoneNames.set(zone.zone_id, zone.name);
     byId("zone").add(new Option(zone.name, zone.zone_id));
   }
-  ({setMarkers, setRoute, setPlans} = createMap(byId("map"), info, settings.zones, null, true));
+  ({setMarkers, setRoute, setPlans} = createMap(byId("map"), info, settings.zones));
   connectStatus(render, (open) => {
     connected = open;
     // 다시 연결되면 끊긴 동안 바뀐 목록도 새로 읽는다.

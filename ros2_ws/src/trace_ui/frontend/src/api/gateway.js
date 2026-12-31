@@ -97,19 +97,15 @@ export function make(tag, text = "", className = "") {
 }
 
 // 지도 이미지와 표시를 그린다. 벽과 구역 색은 서버가 그린 그림에 들어 있다.
-// turned가 true이면 오른쪽으로 90도 돌려 가로로 넓게 보여 준다. 가로 지도에서는 위치를 고르지 않는다.
-export function createMap(container, info, zones, onPick, turned = false) {
+// 세 화면 모두 그림을 오른쪽으로 90도 돌려 가로로 넓게 보여 준다. 화면의 오른쪽이 map의 +y, 아래쪽이 +x이다.
+export function createMap(container, info, zones, onPick) {
   const [originX, originY, yaw] = info.origin;
   const image = make("img");
   image.src = info.image_url;
   image.alt = "탐색 지도";
-  container.style.setProperty("--ratio", turned ? info.height / info.width : info.width / info.height);
+  container.style.setProperty("--ratio", info.height / info.width);
   container.append(image);
-  if (turned) {
-    container.classList.add("turned");
-    image.style.width = `${100 * info.width / info.height}%`;
-    image.style.left = "100%";
-  }
+  image.style.width = `${100 * info.width / info.height}%`;
 
   // map 좌표(m)를 이미지의 칸 위치로 바꾼다. 이미지의 y축은 아래로 증가한다.
   function pixel(position) {
@@ -117,10 +113,10 @@ export function createMap(container, info, zones, onPick, turned = false) {
     const dy = position.y - originY;
     const column = (Math.cos(yaw) * dx + Math.sin(yaw) * dy) / info.resolution;
     const row = info.height - (Math.cos(yaw) * dy - Math.sin(yaw) * dx) / info.resolution;
-    return turned ? [info.height - row, column] : [column, row];
+    return [info.height - row, column];
   }
 
-  const [wide, high] = turned ? [info.height, info.width] : [info.width, info.height];
+  const [wide, high] = [info.height, info.width];
   function place(node, position) {
     const [column, row] = pixel(position);
     node.style.left = `${100 * column / wide}%`;
@@ -152,8 +148,9 @@ export function createMap(container, info, zones, onPick, turned = false) {
     container.classList.add("pickable");
     image.onclick = (event) => {
       const box = image.getBoundingClientRect();
-      const mx = (event.clientX - box.left) / box.width * info.width * info.resolution;
-      const my = (1 - (event.clientY - box.top) / box.height) * info.height * info.resolution;
+      // 돌린 그림이라 화면의 세로 위치가 그림의 가로, 화면의 가로 위치가 그림의 세로가 된다.
+      const mx = (event.clientY - box.top) / box.height * info.width * info.resolution;
+      const my = (event.clientX - box.left) / box.width * info.height * info.resolution;
       onPick({x: originX + Math.cos(yaw) * mx - Math.sin(yaw) * my,
               y: originY + Math.sin(yaw) * mx + Math.cos(yaw) * my, z: 0});
     };
@@ -168,7 +165,7 @@ export function createMap(container, info, zones, onPick, turned = false) {
       // 방향을 아는 로봇은 보는 쪽에 화살표를 붙인다. 화면의 각도는 시계 방향이라 부호를 바꾼다.
       if (marker.yaw !== undefined) {
         node.classList.add("heading");
-        node.style.setProperty("--turn", `${yaw - marker.yaw + (turned ? Math.PI / 2 : 0)}rad`);
+        node.style.setProperty("--turn", `${yaw - marker.yaw + Math.PI / 2}rad`);
       }
       container.append(node);
     }

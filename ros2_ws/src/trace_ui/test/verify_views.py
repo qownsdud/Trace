@@ -187,8 +187,9 @@ async def verify(base, folder):
 
             async def press(x, y):
                 box = await user.locator("#map img").bounding_box()
-                left = (x - info["origin"][0]) / info["resolution"] / info["width"]
-                down = 1 - (y - info["origin"][1]) / info["resolution"] / info["height"]
+                # 가로로 돌린 지도라 화면의 오른쪽이 map의 +y, 아래쪽이 +x이다.
+                left = (y - info["origin"][1]) / info["resolution"] / info["height"]
+                down = (x - info["origin"][0]) / info["resolution"] / info["width"]
                 await user.locator("#map img").click(position={"x": box["width"] * left, "y": box["height"] * down})
 
             # 구역 A 안을 눌러 지점을 고르고 다시 지운다.

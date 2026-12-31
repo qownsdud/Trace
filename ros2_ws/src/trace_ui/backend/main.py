@@ -262,9 +262,10 @@ async def lifespan(app):
     metadata = yaml.safe_load((maps / "map.yaml").read_text(encoding="utf-8"))
     with Image.open(maps / metadata["image"]) as image:
         app.state.planner = RoutePlanner(app.state.zones["zones"], image, metadata)
-        # 화면에는 벽을 다듬고 확인한 부분만 자른 그림을 준다. 거리 계산은 원본 지도로 한다.
-        app.state.image, view = map_image.render(image, metadata, app.state.zones["zones"])
-        app.state.map = {**view, "frame_id": app.state.zones["map_frame"], "image_url": "/map.png"}
+    # 화면에는 벽을 반듯하게 편 그림을 준다. 거리 계산은 원본 지도로 한다.
+    layout = yaml.safe_load((HERE.parent / "config/map_layout.yaml").read_text(encoding="utf-8"))
+    app.state.image, view = map_image.render(layout, metadata["resolution"], app.state.zones["zones"])
+    app.state.map = {**view, "frame_id": app.state.zones["map_frame"], "image_url": "/map.png"}
 
     if mode == "mock":
         from .fixture import MockBridge, record_patrol
