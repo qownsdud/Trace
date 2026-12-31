@@ -1,0 +1,6 @@
+10 초 비율 0.06 {'zone_a': 0.0, 'zone_b': 0.0, 'zone_c': 0.0, 'zone_lobby': 0.09} 경로 2 {'robot1': 'RUNNING', 'robot2': 'RUNNING'}
+22 초 비율 0.16 {'zone_a': 0.0, 'zone_b': 0.0, 'zone_c': 0.0, 'zone_lobby': 0.22} 경로 8 {'robot1': 'RUNNING', 'robot2': 'RUNNING'}
+34 초 비율 0.25 {'zone_a': 0.0, 'zone_b': 0.0, 'zone_c': 0.0, 'zone_lobby': 0.35} 경로 14 {'robot1': 'RUNNING', 'robot2': 'SENDING'}
+46 초 비율 0.33 {'zone_a': 0.0, 'zone_b': 0.0, 'zone_c': 0.0, 'zone_lobby': 0.46} 경로 18 {'robot1': 'RUNNING', 'robot2': 'RUNNING'}
+시간 {'정지': 85.70003062301112, '이동': 10.199681174992293}
+1.5초 이상 본 물건/30 {'zone_a': 0, 'zone_b': 0, 'zone_c': 0} 최대 관측(초) {'zone_a': 0.0, 'zone_b': 0.0, 'zone_c': 0.0}

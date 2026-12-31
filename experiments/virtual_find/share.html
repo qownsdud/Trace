@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AMR 시험 공유 안내</title>
+<meta name="claude:search" content="로봇 두 대가 가상 물건을 찾고, 못 찾은 로봇이 이용객을 안내하는 시험의 한 장짜리 공유 안내입니다. 지도 위 시나리오 그림과 PC A, PC B, 관제 PC가 할 일, 복사해서 쓰는 명령어가 있습니다. 흰 바탕에 빨강과 파랑을 쓴 팀 안내문입니다.">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;800&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e0e0e);--ink:light-dark(#0b0b0b,#f4f4f4);--soft:light-dark(#f0f0f0,#1f1f1f);--red:#d00027;--blue:#0057b8}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Archivo,"Noto Sans KR",sans-serif;word-break:keep-all;overflow-wrap:anywhere;overflow-x:clip}
+section,header{padding:clamp(24px,4vw,44px) max(5vw,16px)}section>*,header>*{max-width:1100px;margin-inline:auto}
+h1{font-size:clamp(32px,5vw,48px);line-height:1.12;font-weight:900;margin-block:0 10px}h2{font-size:28px;line-height:1.2;font-weight:900;margin-block:0 6px}
+p{margin-block:0 14px}.pic{overflow-x:auto;margin-block:18px}.pic svg{display:block;width:100%;min-width:620px;height:auto}
+.flow{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:18px;list-style:none;padding:0;margin-block:0}.flow li{border-top:6px solid var(--ink);padding-top:10px}.flow b{display:block;font-size:19px;font-weight:900}
+.head{color:#fff;padding-block:20px}.r1{background:var(--red)}.r2{background:var(--blue)}.c{background:#0b0b0b}.head p{margin:0}
+ol.do{padding-left:1.4em;margin-block:0 10px}ol.do li{padding:5px 0}ol.do li::marker{font-weight:900}
+.cmd{margin-block:0 20px}.cmd div{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:4px}
+button{flex:none;min-height:44px;padding:8px 16px;font:inherit;font-weight:700;color:var(--bg);background:var(--ink);border:0;cursor:pointer}:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+pre{overflow-x:auto;margin:0;padding:14px 16px;background:var(--soft);font:15px/1.7 ui-monospace,Consolas,monospace;overflow-wrap:normal}code{font:.95em ui-monospace,Consolas,monospace}
+.big pre{border:4px solid var(--red)}.warn{border:3px solid var(--red);padding:12px 14px;font-weight:500}
+h3{font-size:20px;font-weight:900;margin-block:26px 8px}
+</style></head><body>
+<header><h1>먼저 찾으면 지키고, 못 찾은 로봇이 안내한다</h1>
+<p>로봇 1이 방 C에서 먼저 찾은 경우입니다. 로봇 2가 먼저 찾으면 역할이 바뀝니다.</p>
+<div class="pic"><svg viewBox="0 0 1190 690" role="img" aria-label="지도 위의 시나리오. 로봇 1이 방 C에서 물건을 찾아 지키고, 로봇 2가 대기 지점의 이용객을 방 C 앞까지 안내한다." font-family="Archivo,'Noto Sans KR',sans-serif"><rect width="1190" height="690" fill="#e9e9e9"/><path d="M322.1 97.1h8v8h-8zM322.1 105.1h8v8h-8zM746.1 105.1h24v8h-24zM778.1 105.1h120v8h-120zM922.1 105.1h8v8h-8zM938.1 105.1h152v8h-152zM50.1 113.1h16v8h-16zM610.1 113.1h288v8h-288zM922.1 113.1h168v8h-168zM2.1 121.1h8v8h-8zM490.1 121.1h408v8h-408zM922.1 121.1h176v8h-176zM250.1 129.1h40v8h-40zM314.1 129.1h584v8h-584zM922.1 129.1h168v8h-168zM42.1 137.1h248v8h-248zM314.1 137.1h584v8h-584zM922.1 137.1h168v8h-168zM42.1 145.1h248v8h-248zM314.1 145.1h584v8h-584zM914.1 145.1h176v8h-176zM34.1 153.1h256v8h-256zM314.1 153.1h584v8h-584zM922.1 153.1h168v8h-168zM42.1 161.1h256v8h-256zM314.1 161.1h584v8h-584zM922.1 161.1h176v8h-176zM42.1 169.1h256v8h-256zM314.1 169.1h584v8h-584zM914.1 169.1h184v8h-184zM42.1 177.1h256v8h-256zM314.1 177.1h584v8h-584zM914.1 177.1h184v8h-184zM42.1 185.1h264v8h-264zM314.1 185.1h584v8h-584zM914.1 185.1h176v8h-176zM42.1 193.1h856v8h-856zM914.1 193.1h184v8h-184zM42.1 201.1h856v8h-856zM914.1 201.1h176v8h-176zM42.1 209.1h856v8h-856zM914.1 209.1h176v8h-176zM42.1 217.1h856v8h-856zM914.1 217.1h184v8h-184zM42.1 225.1h848v8h-848zM914.1 225.1h184v8h-184zM42.1 233.1h848v8h-848zM906.1 233.1h192v8h-192zM42.1 241.1h856v8h-856zM906.1 241.1h192v8h-192zM42.1 249.1h1056v8h-1056zM1130.1 249.1h8v8h-8zM1146.1 249.1h16v8h-16zM42.1 257.1h1056v8h-1056zM42.1 265.1h1120v8h-1120zM50.1 273.1h1112v8h-1112zM50.1 281.1h1112v8h-1112zM50.1 289.1h264v8h-264zM322.1 289.1h840v8h-840zM50.1 297.1h256v8h-256zM322.1 297.1h840v8h-840zM50.1 305.1h256v8h-256zM330.1 305.1h448v8h-448zM794.1 305.1h368v8h-368zM50.1 313.1h256v8h-256zM330.1 313.1h448v8h-448zM794.1 313.1h368v8h-368zM50.1 321.1h256v8h-256zM330.1 321.1h448v8h-448zM794.1 321.1h368v8h-368zM50.1 329.1h256v8h-256zM330.1 329.1h448v8h-448zM794.1 329.1h368v8h-368zM50.1 337.1h256v8h-256zM330.1 337.1h448v8h-448zM794.1 337.1h368v8h-368zM50.1 345.1h152v8h-152zM330.1 345.1h448v8h-448zM794.1 345.1h368v8h-368zM298.1 353.1h480v8h-480zM794.1 353.1h368v8h-368zM74.1 361.1h704v8h-704zM794.1 361.1h368v8h-368zM50.1 369.1h728v8h-728zM794.1 369.1h368v8h-368zM50.1 377.1h728v8h-728zM794.1 377.1h264v8h-264zM1106.1 377.1h8v8h-8zM1146.1 377.1h8v8h-8zM50.1 385.1h728v8h-728zM794.1 385.1h128v8h-128zM50.1 393.1h728v8h-728zM986.1 393.1h184v8h-184zM50.1 401.1h728v8h-728zM866.1 401.1h304v8h-304zM50.1 409.1h728v8h-728zM802.1 409.1h368v8h-368zM50.1 417.1h728v8h-728zM794.1 417.1h376v8h-376zM50.1 425.1h728v8h-728zM794.1 425.1h376v8h-376zM50.1 433.1h728v8h-728zM794.1 433.1h376v8h-376zM50.1 441.1h1120v8h-1120zM50.1 449.1h1120v8h-1120zM50.1 457.1h1120v8h-1120zM50.1 465.1h1120v8h-1120zM50.1 473.1h1120v8h-1120zM50.1 481.1h1120v8h-1120zM50.1 489.1h1120v8h-1120zM50.1 497.1h1120v8h-1120zM50.1 505.1h1120v8h-1120zM50.1 513.1h568v8h-568zM626.1 513.1h544v8h-544zM50.1 521.1h560v8h-560zM634.1 521.1h544v8h-544zM50.1 529.1h560v8h-560zM634.1 529.1h544v8h-544zM50.1 537.1h560v8h-560zM634.1 537.1h544v8h-544zM50.1 545.1h560v8h-560zM634.1 545.1h544v8h-544zM50.1 553.1h560v8h-560zM634.1 553.1h536v8h-536zM50.1 561.1h568v8h-568zM634.1 561.1h536v8h-536zM50.1 569.1h568v8h-568zM634.1 569.1h536v8h-536zM50.1 577.1h568v8h-568zM642.1 577.1h288v8h-288zM1162.1 577.1h8v8h-8zM50.1 585.1h568v8h-568zM642.1 585.1h160v8h-160zM1106.1 585.1h8v8h-8zM1122.1 585.1h48v8h-48zM50.1 593.1h568v8h-568zM642.1 593.1h72v8h-72zM1170.1 593.1h8v8h-8zM50.1 601.1h568v8h-568zM642.1 601.1h8v8h-8zM874.1 601.1h8v8h-8zM50.1 609.1h536v8h-536zM50.1 617.1h440v8h-440zM50.1 625.1h296v8h-296zM354.1 625.1h16v8h-16zM610.1 625.1h8v8h-8zM58.1 633.1h160v8h-160zM66.1 641.1h16v8h-16z" fill="#fff"/><path d="M706.1 81.1h24v8h-24zM738.1 81.1h16v8h-16zM762.1 81.1h24v8h-24zM794.1 81.1h8v8h-8zM818.1 81.1h8v8h-8zM834.1 81.1h8v8h-8zM858.1 81.1h8v8h-8zM882.1 81.1h32v8h-32zM690.1 89.1h248v8h-248zM946.1 89.1h8v8h-8zM1034.1 89.1h8v8h-8zM1090.1 89.1h8v8h-8zM298.1 97.1h8v8h-8zM314.1 97.1h8v8h-8zM482.1 97.1h8v8h-8zM538.1 97.1h8v8h-8zM570.1 97.1h552v8h-552zM18.1 105.1h16v8h-16zM154.1 105.1h8v8h-8zM178.1 105.1h8v8h-8zM282.1 105.1h40v8h-40zM330.1 105.1h40v8h-40zM378.1 105.1h24v8h-24zM418.1 105.1h328v8h-328zM770.1 105.1h8v8h-8zM898.1 105.1h24v8h-24zM930.1 105.1h8v8h-8zM1090.1 105.1h24v8h-24zM10.1 113.1h40v8h-40zM122.1 113.1h8v8h-8zM146.1 113.1h72v8h-72zM250.1 113.1h8v8h-8zM282.1 113.1h328v8h-328zM898.1 113.1h24v8h-24zM1090.1 113.1h24v8h-24zM10.1 121.1h480v8h-480zM898.1 121.1h24v8h-24zM1098.1 121.1h16v8h-16zM2.1 129.1h248v8h-248zM290.1 129.1h24v8h-24zM898.1 129.1h24v8h-24zM1090.1 129.1h24v8h-24zM2.1 137.1h40v8h-40zM290.1 137.1h24v8h-24zM898.1 137.1h24v8h-24zM1090.1 137.1h24v8h-24zM2.1 145.1h40v8h-40zM290.1 145.1h24v8h-24zM898.1 145.1h16v8h-16zM1090.1 145.1h24v8h-24zM2.1 153.1h32v8h-32zM290.1 153.1h24v8h-24zM898.1 153.1h24v8h-24zM1090.1 153.1h24v8h-24zM2.1 161.1h40v8h-40zM298.1 161.1h16v8h-16zM898.1 161.1h24v8h-24zM1098.1 161.1h16v8h-16zM2.1 169.1h40v8h-40zM298.1 169.1h16v8h-16zM898.1 169.1h16v8h-16zM1098.1 169.1h16v8h-16zM2.1 177.1h40v8h-40zM298.1 177.1h16v8h-16zM898.1 177.1h16v8h-16zM1098.1 177.1h24v8h-24zM2.1 185.1h40v8h-40zM306.1 185.1h8v8h-8zM898.1 185.1h16v8h-16zM1090.1 185.1h32v8h-32zM2.1 193.1h40v8h-40zM898.1 193.1h16v8h-16zM1098.1 193.1h24v8h-24zM2.1 201.1h40v8h-40zM898.1 201.1h16v8h-16zM1090.1 201.1h32v8h-32zM2.1 209.1h40v8h-40zM898.1 209.1h16v8h-16zM1090.1 209.1h32v8h-32zM10.1 217.1h32v8h-32zM898.1 217.1h16v8h-16zM1098.1 217.1h24v8h-24zM10.1 225.1h32v8h-32zM890.1 225.1h24v8h-24zM1098.1 225.1h24v8h-24zM10.1 233.1h32v8h-32zM890.1 233.1h16v8h-16zM1098.1 233.1h24v8h-24zM10.1 241.1h32v8h-32zM898.1 241.1h8v8h-8zM1098.1 241.1h32v8h-32zM10.1 249.1h32v8h-32zM1098.1 249.1h32v8h-32zM1138.1 249.1h8v8h-8zM1162.1 249.1h16v8h-16zM10.1 257.1h32v8h-32zM1098.1 257.1h80v8h-80zM10.1 265.1h32v8h-32zM1162.1 265.1h16v8h-16zM10.1 273.1h40v8h-40zM1162.1 273.1h16v8h-16zM10.1 281.1h40v8h-40zM1162.1 281.1h16v8h-16zM18.1 289.1h32v8h-32zM314.1 289.1h8v8h-8zM1162.1 289.1h16v8h-16zM26.1 297.1h24v8h-24zM306.1 297.1h16v8h-16zM1162.1 297.1h16v8h-16zM26.1 305.1h24v8h-24zM306.1 305.1h24v8h-24zM778.1 305.1h16v8h-16zM1162.1 305.1h16v8h-16zM26.1 313.1h24v8h-24zM306.1 313.1h24v8h-24zM778.1 313.1h16v8h-16zM1162.1 313.1h16v8h-16zM34.1 321.1h16v8h-16zM306.1 321.1h24v8h-24zM778.1 321.1h16v8h-16zM1162.1 321.1h16v8h-16zM26.1 329.1h24v8h-24zM306.1 329.1h24v8h-24zM778.1 329.1h16v8h-16zM1162.1 329.1h16v8h-16zM26.1 337.1h24v8h-24zM306.1 337.1h24v8h-24zM778.1 337.1h16v8h-16zM1162.1 337.1h16v8h-16zM10.1 345.1h40v8h-40zM202.1 345.1h128v8h-128zM778.1 345.1h16v8h-16zM1162.1 345.1h16v8h-16zM10.1 353.1h288v8h-288zM778.1 353.1h16v8h-16zM1162.1 353.1h16v8h-16zM10.1 361.1h64v8h-64zM778.1 361.1h16v8h-16zM1162.1 361.1h16v8h-16zM10.1 369.1h40v8h-40zM778.1 369.1h16v8h-16zM1162.1 369.1h16v8h-16zM10.1 377.1h40v8h-40zM778.1 377.1h16v8h-16zM1058.1 377.1h48v8h-48zM1114.1 377.1h32v8h-32zM1154.1 377.1h24v8h-24zM10.1 385.1h40v8h-40zM778.1 385.1h16v8h-16zM922.1 385.1h256v8h-256zM10.1 393.1h40v8h-40zM778.1 393.1h208v8h-208zM1170.1 393.1h8v8h-8zM10.1 401.1h40v8h-40zM778.1 401.1h88v8h-88zM1170.1 401.1h8v8h-8zM10.1 409.1h40v8h-40zM778.1 409.1h24v8h-24zM1170.1 409.1h8v8h-8zM2.1 417.1h48v8h-48zM778.1 417.1h16v8h-16zM1170.1 417.1h8v8h-8zM10.1 425.1h40v8h-40zM778.1 425.1h16v8h-16zM1170.1 425.1h8v8h-8zM10.1 433.1h40v8h-40zM778.1 433.1h16v8h-16zM1170.1 433.1h8v8h-8zM10.1 441.1h40v8h-40zM1170.1 441.1h8v8h-8zM10.1 449.1h40v8h-40zM1170.1 449.1h8v8h-8zM2.1 457.1h48v8h-48zM1170.1 457.1h8v8h-8zM10.1 465.1h40v8h-40zM1170.1 465.1h8v8h-8zM2.1 473.1h48v8h-48zM1170.1 473.1h8v8h-8zM2.1 481.1h48v8h-48zM1170.1 481.1h8v8h-8zM2.1 489.1h48v8h-48zM1170.1 489.1h8v8h-8zM2.1 497.1h48v8h-48zM1170.1 497.1h8v8h-8zM10.1 505.1h40v8h-40zM1170.1 505.1h8v8h-8zM10.1 513.1h40v8h-40zM618.1 513.1h8v8h-8zM1170.1 513.1h8v8h-8zM10.1 521.1h40v8h-40zM610.1 521.1h24v8h-24zM2.1 529.1h48v8h-48zM610.1 529.1h24v8h-24zM10.1 537.1h40v8h-40zM610.1 537.1h24v8h-24zM10.1 545.1h40v8h-40zM610.1 545.1h24v8h-24zM10.1 553.1h40v8h-40zM610.1 553.1h24v8h-24zM1170.1 553.1h8v8h-8zM10.1 561.1h40v8h-40zM618.1 561.1h16v8h-16zM1170.1 561.1h8v8h-8zM2.1 569.1h48v8h-48zM618.1 569.1h16v8h-16zM1170.1 569.1h8v8h-8zM2.1 577.1h48v8h-48zM618.1 577.1h24v8h-24zM930.1 577.1h232v8h-232zM1170.1 577.1h8v8h-8zM10.1 585.1h40v8h-40zM618.1 585.1h24v8h-24zM802.1 585.1h288v8h-288zM1114.1 585.1h8v8h-8zM1170.1 585.1h8v8h-8zM10.1 593.1h40v8h-40zM618.1 593.1h24v8h-24zM714.1 593.1h248v8h-248zM970.1 593.1h16v8h-16zM1002.1 593.1h8v8h-8zM10.1 601.1h40v8h-40zM618.1 601.1h24v8h-24zM650.1 601.1h176v8h-176zM842.1 601.1h8v8h-8zM866.1 601.1h8v8h-8zM882.1 601.1h8v8h-8zM2.1 609.1h48v8h-48zM586.1 609.1h160v8h-160zM754.1 609.1h8v8h-8zM770.1 609.1h8v8h-8zM18.1 617.1h32v8h-32zM490.1 617.1h168v8h-168zM666.1 617.1h8v8h-8zM682.1 617.1h24v8h-24zM18.1 625.1h32v8h-32zM346.1 625.1h8v8h-8zM370.1 625.1h240v8h-240zM618.1 625.1h8v8h-8zM10.1 633.1h48v8h-48zM218.1 633.1h400v8h-400zM18.1 641.1h48v8h-48zM82.1 641.1h264v8h-264zM530.1 641.1h8v8h-8zM26.1 649.1h160v8h-160zM194.1 649.1h8v8h-8z" fill="#0b0b0b"/>
+<polygon points="173,248.5 59.7,188.8 52.9,204.1 48.1,220.1 45.5,236.7 45.1,253.4 46.8,270 50.7,286.3 56.7,302 64.6,316.7" fill="#d00027" opacity=".18"/><rect x="45.5" y="237.8" width="30" height="30" fill="#ffd000" stroke="#0b0b0b" stroke-width="3"/>
+<path d="M272 486.4Q448 476.8 512 384Q480 264 400 225.6" fill="none" stroke="#0057b8" stroke-width="7" stroke-dasharray="4 15" stroke-linecap="round"/>
+<circle cx="173.0" cy="248.5" r="30" fill="#d00027" stroke="#fff" stroke-width="4"/><path d="M173.0 248.5L142.6 249.6" stroke="#fff" stroke-width="5" stroke-linecap="round"/><circle cx="380.8" cy="193.6" r="30" fill="#0057b8" stroke="#fff" stroke-width="4"/><path d="M380.8 193.6L378.2 223.9" stroke="#fff" stroke-width="5" stroke-linecap="round"/>
+<circle cx="272.0" cy="472.4" r="11" fill="#0b0b0b"/><path d="M254.0 510.4a18 22 0 0 1 36 0z" fill="#0b0b0b"/>
+<text x="170" y="50" font-size="36" font-weight="900" fill="#0b0b0b" text-anchor="middle">방 C</text><text x="1010" y="270" font-size="36" font-weight="900" fill="#0b0b0b" text-anchor="middle">방 A</text><text x="960" y="500" font-size="36" font-weight="900" fill="#0b0b0b" text-anchor="middle">방 B</text><text x="660" y="400" font-size="36" font-weight="900" fill="#0b0b0b" text-anchor="middle">로비</text>
+<text x="112" y="176" font-size="30" font-weight="700" fill="#0b0b0b" text-anchor="middle">물건</text><text x="180" y="330" font-size="32" font-weight="900" fill="#d00027" text-anchor="middle">로봇 1 지킴</text><text x="428.8" y="187.6" font-size="34" font-weight="900" fill="#0057b8" text-anchor="start">로봇 2 안내</text>
+<text x="272.0" y="552.4" font-size="32" font-weight="900" fill="#0b0b0b" text-anchor="middle">이용객</text>
+</svg></div>
+<ol class="flow"><li><b>숨기기</b>방 안에 가상 물건을 숨깁니다. 첫 연습은 방 C입니다.</li><li><b>함께 찾기</b>5초 뒤 두 로봇이 출발해 로비와 방을 나눠 찾습니다.</li><li><b>발견</b>한 로봇이 물건을 바라보면 둘 다 멈춥니다.</li><li><b>안내</b>못 찾은 로봇이 이용객을 만나 방 앞까지 안내합니다.</li><li><b>복귀</b>안내한 로봇이 먼저, 찾은 로봇이 나중에 돌아갑니다.</li></ol></header>
+<section style="padding-top:0"><p class="warn">물건은 카메라가 아니라 로봇의 위치와 방향으로 찾는 가상 물건입니다. 실물 로봇으로는 처음 하는 시험이라, 이동 중 취소와 장애물 앞 정지 시험을 통과한 뒤 시작합니다. 대기 지점을 실측하기 전에는 안내를 빼고 연습합니다.</p>
+<p><b>성공 기준:</b> 발견 후 둘 다 정지, 올바른 방 앞까지 안내, 둘 다 복귀, 접촉 0회</p></section>
+
+<section class="head r1"><h2>PC A</h2><p>로봇 1 담당</p></section>
+<section><ol class="do"><li>시험 전에 빌드하고, 커밋해서 push합니다.</li><li><code>undocking</code> → <code>loc</code> → <code>rviz</code>에서 위치 잡기 → <code>nav2</code> → <code>navnode</code></li><li><code>robot-stop</code>을 입력만 해 두고 "로봇 1 준비"라고 알립니다.</li><li>로봇 1만 지켜보다가 위험하면 바로 Enter를 누릅니다.</li></ol></section>
+
+<section class="head r2"><h2>PC B</h2><p>로봇 2 담당</p></section>
+<section><h3 style="margin-top:0">시험 전에 한 번</h3><div class="cmd "><div><b>코드 받기와 빌드</b><button>복사</button></div><pre tabindex="0">cd ~/workspace/Trace
+git fetch origin
+git switch feat/amr-integration-test
+cd ros2_ws
+source /opt/ros/jazzy/setup.bash
+colcon build --packages-select trace_interfaces trace_navigation trace_bringup</pre></div>
+<h3>새 터미널을 열 때마다</h3><div class="cmd "><div><b>환경 준비</b><button>복사</button></div><pre tabindex="0">cd ~/workspace/Trace
+source ros2_ws/install/setup.bash
+export TRACE_ROOT=$PWD</pre></div>
+<h3>위에서부터 하나씩, 터미널을 나눠 실행</h3><div class="cmd "><div><b>1. 도크에서 내리기</b><button>복사</button></div><pre tabindex="0">ROS_SUPER_CLIENT=True ros2 action send_goal \
+  /robot2/undock \
+  irobot_create_msgs/action/Undock \
+  &quot;{}&quot;</pre></div><div class="cmd "><div><b>2. 위치 추정</b><button>복사</button></div><pre tabindex="0">ros2 launch turtlebot4_navigation localization.launch.py \
+  namespace:=/robot2 \
+  map:=$TRACE_ROOT/ros2_ws/src/trace_bringup/maps/map.yaml</pre></div><div class="cmd "><div><b>3. RViz: 켠 뒤 2D Pose Estimate로 위치 잡기</b><button>복사</button></div><pre tabindex="0">ROS_SUPER_CLIENT=True ros2 launch turtlebot4_viz \
+  view_navigation.launch.py \
+  namespace:=/robot2</pre></div><div class="cmd "><div><b>4. Nav2</b><button>복사</button></div><pre tabindex="0">ros2 launch turtlebot4_navigation nav2.launch.py \
+  namespace:=/robot2 \
+  params_file:=$TRACE_ROOT/ros2_ws/src/trace_bringup/config/nav2.yaml</pre></div><div class="cmd "><div><b>5. 주행 노드</b><button>복사</button></div><pre tabindex="0">ros2 launch trace_bringup robots_bringup.launch.py \
+  mode:=single \
+  robot_ns:=robot2</pre></div>
+<h3>비상 정지: 입력만 해 두고 "로봇 2 준비"라고 알리기</h3><div class="cmd big"><div><b>위험하면 바로 Enter</b><button>복사</button></div><pre tabindex="0">ROS_SUPER_CLIENT=True ros2 service call \
+  /robot2/e_stop \
+  irobot_create_msgs/srv/EStop \
+  &quot;{e_stop_on: true}&quot;</pre></div>
+<p>시험 전에 정지되는지 한 번 확인합니다. 풀 때는 <code>true</code>를 <code>false</code>로 바꿉니다.</p></section>
+
+<section class="head c"><h2>관제 PC</h2><p>전체 진행 담당</p></section>
+<section><p>코드 받기와 환경 준비는 PC B와 같습니다.</p>
+<h3>"로봇 1 준비", "로봇 2 준비"를 모두 들은 뒤</h3><div class="cmd big"><div><b>1. 물건 숨기고 출발: 5초 뒤 두 로봇이 움직임</b><button>복사</button></div><pre tabindex="0">python3 experiments/virtual_find/virtual_find.py \
+  --zone zone_c \
+  --output-dir experiments/virtual_find/results/try1</pre></div>
+<p>멈추려면 <code>Ctrl+C</code>를 한 번 누릅니다. <code>coverage_search_node</code>는 따로 켜지 않습니다.</p>
+<h3>발견한 뒤, PC A와 PC B에 멈췄는지 확인하고</h3>
+<p>아래는 로봇 1이 방 C에서 찾았을 때의 예입니다. 실제로는 발견 화면에 나온 로봇과 방을 따릅니다. 한 명령이 끝난 뒤 다음을 실행합니다.</p>
+<div class="cmd "><div><b>2. 로봇 2가 안내 (대기 지점 실측 전에는 건너뛰기)</b><button>복사</button></div><pre tabindex="0">ros2 run trace_navigation part1_integration_test \
+  --robots robot2 \
+  --scenarios T5 \
+  --guide-zone zone_c \
+  --output-dir experiments/virtual_find/results/try1/guide</pre></div>
+<div class="cmd "><div><b>3. 안내한 로봇 2가 먼저 복귀</b><button>복사</button></div><pre tabindex="0">ros2 run trace_navigation part1_integration_test \
+  --robots robot2 \
+  --scenarios T7 \
+  --output-dir experiments/virtual_find/results/try1/return_robot2</pre></div>
+<div class="cmd "><div><b>4. 찾은 로봇 1이 나중에 복귀</b><button>복사</button></div><pre tabindex="0">ros2 run trace_navigation part1_integration_test \
+  --robots robot1 \
+  --scenarios T7 \
+  --output-dir experiments/virtual_find/results/try1/return_robot1</pre></div>
+<p>다음 시도에서는 <code>try1</code>을 <code>try2</code>로 바꿉니다.</p></section>
+<script>{
+document.querySelectorAll('.cmd button').forEach(b=>b.addEventListener('click',()=>{const say=m=>{b.textContent=m;setTimeout(()=>b.textContent='복사',1300)};navigator.clipboard.writeText(b.closest('.cmd').querySelector('pre').textContent).then(()=>say('복사됨'),()=>say('직접 선택'))}));
+}</script></body></html>
