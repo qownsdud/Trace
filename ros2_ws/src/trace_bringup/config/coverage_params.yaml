@@ -1,0 +1,80 @@
+# TRACE 공유 커버리지 격자 기반 동적 전역 바닥 탐색 파라미터(SSOT)
+# 모든 수치는 nav2.yaml 물리 속도, 터틀봇 4 반경(0.189 m), 비전 3fps 확인 시간(약 1.7초)에서 유도한다.
+# 임의 퍼센트(%) 종료 조건이나 근거 없는 가중치 상수를 사용하지 않는다.
+
+coverage_search_node:
+  ros__parameters:
+    # 대상 로봇 네임스페이스 목록 (RobotPose가 들어오는 활성 로봇만 자동 등록)
+    robot_namespaces: ["robot1", "robot2"]
+    # 정적 기준 지도 프레임 이름
+    map_frame: "map"
+    # 구역 기준점 파일 경로 (비어 있으면 trace_bringup/config/zones.yaml 자동 탐색, 없어도 전체를 로비로 자동 설정)
+    zones_file: ""
+    # 관제 지정 우선 탐색 구역 순서 (비어 있으면 가까운 미완료 구역부터 자동 선택)
+    priority_zones: []
+    # 중앙 로비(방 외 도달 가능 자유 바닥) 포함 여부
+    include_lobby: true
+
+    # 격자 다운샘플 배율: 정적 map(0.05 m) * 4 = 0.20 m 셀 (전체 자유 바닥 약 440셀)
+    downsample_factor: 4
+    # 후보 시점 기본 벽 여유 거리(m): 터틀봇 4 반경(0.189 m) * 2 + 여유 (zones.yaml 기준과 정합)
+    min_clearance_m: 0.40
+    # 구역 내 기본 여유 후보가 없을 때만 허용하는 폴백 벽 여유 거리(m)
+    fallback_clearance_m: 0.30
+    # 후보 시점 간격(m): 0.20 m 격자 기준 3~4칸 간격으로 촘촘하게 샘플링
+    candidate_spacing_m: 0.60
+    # 후보 방향 수: 45도 간격 8방향 (장애물 뒤 사각지대 및 구석 정면 조준 유리)
+    candidate_yaw_steps: 8
+    # 방 문턱 경계 안쪽 여백(m): 방 내부 탐색 중 몸체가 문 밖으로 나갔다 들어오는 이탈 방지
+    doorway_margin_m: 0.25
+
+    # 카메라 유효 수평 화각(도): OAK-D RGB 안정 탐지 범위(중심부 60도, 반각 30도)
+    camera_fov_deg: 60.0
+    # 카메라 바닥 유효 최소 거리(m): 로봇 범퍼 직전 사각 제외
+    camera_min_range_m: 0.35
+    # 카메라 바닥 유효 최대 거리(m): 소형 분실물(지갑·휴대폰) 안정 탐지 유효 거리
+    camera_max_range_m: 1.60
+
+    # SEENS 확정 누적 관측 시간(초): 비전 3fps 5장 중 3장 확인(약 1.7초) 기준 정합
+    required_seen_sec: 1.5
+    # 모션 블러 방지 누적 허용 선속도 상한(m/s)
+    max_linear_vel_mps: 0.30
+    # 모션 블러 방지 누적 허용 각속도 상한(rad/s)
+    max_angular_vel_radps: 0.60
+
+    # 물리 시간 스코어링 파라미터 (nav2.yaml 실제 값과 동일)
+    nav_v_max_mps: 0.26
+    nav_w_max_radps: 1.0
+    # 후보 도착 후 정지 관찰 예상 시간(초): required_seen_sec와 일치
+    dwell_sec: 1.5
+    # 종료 기준 최소 신규 관측 셀 수: 터틀봇 4 footprint 면적(pi * 0.189^2 = 0.112 m^2) / 0.04 m^2 = 2.8 -> 3셀
+    min_gain_cells: 3
+    # 스코어링 모드: 'gain_rate' (A_new / T_est, 기본) 또는 'exp_decay' (A_new * exp(-lambda * T_est))
+    scoring_mode: "gain_rate"
+    # 지수 감쇠 비교용 lambda(1/s): gain_rate 모드에서는 사용하지 않음
+    exp_decay_lambda: 0.15
+
+    # 타 로봇 현재 위치·목표와 유지할 최소 이격 반경(m): 반경 0.189 * 2 + 양측 여유(zones.yaml 도크 간격 0.9 m 정합)
+    min_robot_goal_sep_m: 0.80
+    # 사람·임시 장애물 차단(STATUS_BLOCKED) 시 해당 위치 반경(m)
+    blocked_radius_m: 0.60
+    # 차단 위치 1차 쿨다운 시간(초): 2차 차단은 2배 적용 후 다른 구역부터 먼저 수색
+    blocked_cooldown_sec: 20.0
+    # 차단 위치 최대 지연 재시도 횟수 (초과 시 미확인 영역으로 종료 기록)
+    blocked_max_retries: 2
+
+    # 특정 좌표 긴급 확인(spot_inspect) 시 목표물 안전 관측 거리 범위(m)
+    vantage_min_range_m: 0.45
+    vantage_max_range_m: 1.40
+
+    # ExecuteRoute 1회당 묶어 보낼 최대 시점 수 (공유기 부담 및 감속 지연 완화)
+    batch_size: 2
+    # 로봇 통신 두절 판정 시간(초): 초과 시 예약 해제(단, 방 안에 정지한 로봇의 배타 잠금은 유지)
+    robot_stale_sec: 5.0
+    # PC A/B 기존 주행 노드 무수정 호환용 기본 task_type (2=TASK_SPOT_VERIFY: 360도 회전 없이 정지 관찰만 수행)
+    route_task_type: 2
+    # 실행 루프 주기(초) 및 상태·지도 발행 주기(초)
+    control_period_sec: 0.5
+    publish_period_sec: 1.0
+    # 선점(CMD_STOP) 응답 및 정지 확인 제한 시간(초)
+    preempt_stop_timeout_sec: 10.0
