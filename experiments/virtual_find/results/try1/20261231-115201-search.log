@@ -1,0 +1,2 @@
+[INFO] [1798685532.016915472] [coverage_search_node]: 커버리지 격자 생성 완료: ['zone_a', 'zone_b', 'zone_c', 'zone_lobby']
+[WARN] [1798685532.500690640] [coverage_search_node]: robot2 위치 수신이 끊겨 예약을 해제합니다.

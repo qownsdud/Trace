@@ -1,0 +1,2 @@
+scenario_id,title,status,duration_sec,detail,metrics
+T7,실행 오류,FAIL,5.004,RuntimeError: robot1: execute_route 서버를 찾지 못했습니다.,{}

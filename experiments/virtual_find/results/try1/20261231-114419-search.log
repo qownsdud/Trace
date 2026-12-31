@@ -1,0 +1,2 @@
+[INFO] [1798685067.498353775] [coverage_search_node]: 커버리지 격자 생성 완료: ['zone_a', 'zone_b', 'zone_c', 'zone_lobby']
+The following exception was never retrieved: cannot use Destroyable because destruction was requested
