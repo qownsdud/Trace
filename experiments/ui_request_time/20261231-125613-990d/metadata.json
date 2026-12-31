@@ -1,0 +1,33 @@
+{
+  "run_id": "20261231-125613-990d",
+  "experiment_name": "ui_request_time",
+  "created_at": "2026-12-31T12:56:13+09:00",
+  "test_id": "UIG-Q01",
+  "criteria": {
+    "version": "v0.3",
+    "file": "experiments/criteria/04_ui_gateway.md",
+    "git_sha": "1a8759fcf2bee831f021347872622f91dbc627c7",
+    "sha256": "06300cff083432bd3a28171efd8478664a042fd0426f9e0a10da7129ee6de02e",
+    "uncommitted": false
+  },
+  "test_type": "UT",
+  "mode": "fake",
+  "part": "ui_gateway",
+  "author": "LeoJang0",
+  "git": {
+    "branch": "test-trace-mock-verification",
+    "sha": "509ab7f6ae41a48d2d5f25b70a79daba41926f89",
+    "dirty": true,
+    "changed_files": [
+      "TRACE_UI_시스템설계도.drawio",
+      "TRACE_UI_시스템설계도.pdf",
+      "TRACE_UI_시스템아키텍처_최종.drawio",
+      "TRACE_UI_시스템아키텍처_최종.pdf",
+      "experiments/ui_design_compare/20261231-125612-27d4/README.md",
+      "experiments/ui_design_compare/20261231-125612-27d4/metadata.json",
+      "experiments/ui_request_time/20261231-125612-7d0c/README.md",
+      "experiments/ui_request_time/20261231-125612-7d0c/metadata.json"
+    ]
+  },
+  "configs": []
+}
