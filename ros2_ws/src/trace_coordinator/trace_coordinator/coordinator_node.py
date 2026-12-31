@@ -767,7 +767,8 @@ class TraceCoordinatorNode(Node):
     # 입력: robot_id, GuardAlert 메시지. 출력: 없음.
     def _on_guard_alert(self, robot_id: str, msg: GuardAlert) -> None:
         with self._lock:
-            if self.state not in ('ROLE_SWITCHING', 'GUIDING_AND_GUARDING') or self._stop_batch is not None:
+            # 지킴이는 정지 응답을 기다리는 동안에도 관찰하므로 이때 들어온 알림도 반영한다.
+            if self.state not in ('ROLE_SWITCHING', 'GUIDING_AND_GUARDING'):
                 return
             if msg.mission_id != self.mission_id or robot_id != self.guard_robot:
                 return

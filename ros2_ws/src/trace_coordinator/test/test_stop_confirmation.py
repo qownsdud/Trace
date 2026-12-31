@@ -157,6 +157,19 @@ def test_stale_goal_is_cancelled_and_result_is_ignored(mission):
     assert not node.robot_route_done[robot]
 
 
+# 기능: 정지 응답을 기다리는 동안 수신한 물품 미확인 알림이 안내 시작 뒤에도 유지되는지 확인한다.
+# 입력: 현재 미션의 지킴이 알림과 두 로봇의 정지 성공 응답. 출력: 없음(상태 검증).
+def test_guard_alert_during_stop_is_kept():
+    node = CoordinatorHarness()
+    first, second = node.prepare_stops()  # 두 정지 응답의 완료 시점을 직접 제어한다.
+    assert node.accept_candidate().processed
+    first.set_result(SimpleNamespace(success=True))  # 한 로봇은 이미 멈췄다.
+    node._on_guard_alert('robot1', SimpleNamespace(mission_id='current', is_missing=True))
+    second.set_result(SimpleNamespace(success=True))  # 나머지 로봇이 멈추면 픽업을 시작한다.
+    assert node.guard_missing
+    node.route_cli['robot2'].send_goal_async.assert_called_once()
+
+
 # 기능: 두 로봇이 모두 성공한 경우에만 GUIDE 픽업 Goal을 한 번 보낸다.
 def test_pickup_starts_after_both_stops():
     node = CoordinatorHarness()
