@@ -1,0 +1,28 @@
+{
+  "scenario": "not_found",
+  "trial": 1,
+  "use_health_monitor": false,
+  "t_fault": 6112.499010568,
+  "timeline": [
+    {
+      "event": "ready",
+      "t": 6103.487252416
+    },
+    {
+      "event": "submit_accepted",
+      "t": 6103.492916581,
+      "mission_id": "MIS-CDBDC1DD"
+    },
+    {
+      "event": "fault_injected",
+      "t": 6112.499010568
+    },
+    {
+      "event": "next_submit_checked",
+      "accepted": false,
+      "message": "이미 진행 중인 미션이 있습니다(SEARCHING)."
+    }
+  ],
+  "ui_state_count": 114,
+  "health_count": 0
+}

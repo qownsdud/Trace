@@ -1,0 +1,18 @@
+[WARN] [1798737470.907734024] [rcl]: ROS_LOCALHOST_ONLY is deprecated but still honored if it is enabled. Use ROS_AUTOMATIC_DISC[WARN] [1798737470.907734070] [rcl]: ROS_LOCALHOST_ONLY is deprecated but still honored if it is enabled. Use ROS_AUTOMATIC_DISCOVERY_RANGE and ROS_STATIC_PEERS instead.
+OVERY_RANGE and ROS_STATIC_PEERS instead.
+[WARN] [1798737470.907762630] [rcl]: 'localhost_only' is enabled, 'automatic_discovery_range' and 'static_peers' will be ignored[WARN] [1798737470.907763229] [rcl]: 'localhost_only' is enabled, 'automatic_discovery_range' and 'static_peers' will be ignored.
+.
+[WARN] [1798737470.975320541] [rcl]: ROS_LOCALHOST_ONLY is deprecated but still honored if it is enabled. Use ROS_AUTOMATIC_DISCOVERY_RANGE and ROS_STATIC_PEERS instead.
+[WARN] [1798737470.975339693] [rcl]: 'localhost_only' is enabled, 'automatic_discovery_range' and 'static_peers' will be ignored.
+[INFO] [1798737471.152340607] [trace_coordinator_node]: [관제] trace_coordinator_node 시작 (zones=/home/eunjeong/.gemini/antigravity-cli/worktrees/89307cab-ede9-4378-95cc-70bdd498fe8b/swarm-fault-eval-e21ae9b5/ros2_ws/install/trace_bringup/share/trace_bringup/config/zones.yaml, patrol_db=/tmp/trace_eval_stop_cmd_fail_2_5hf62as6/patrol.sqlite3)
+[WARN] [1798737471.253648780] [rcl]: ROS_LOCALHOST_ONLY is deprecated but still honored if it is enabled. Use ROS_AUTOMATIC_DISCOVERY_RANGE and ROS_STATIC_PEERS instead.
+[WARN] [1798737471.253665725] [rcl]: 'localhost_only' is enabled, 'automatic_discovery_range' and 'static_peers' will be ignored.
+[WARN] [1798737477.120276246] [robot2.fake_perception_node]: 가짜 노드: robot2의 비전을 흉내 냅니다. 실제 카메라와 모델을 쓰지 않습니다.
+[WARN] [1798737477.120453883] [robot1.fake_perception_node]: 가짜 노드: robot1의 비전을 흉내 냅니다. 실제 카메라와 모델을 쓰지 않습니다.
+[WARN] [1798737477.358274483] [robot2.fake_navigation_node]: 가짜 노드: robot2의 주행을 흉내 냅니다. 실제 로봇은 움직이지 않습니다.
+[INFO] [1798737478.104797195] [trace_coordinator_node]: [관제] FC-01 READY 달성 -> IDLE 대기 상태 진입
+[INFO] [1798737478.109883628] [trace_coordinator_node]: [관제] 미션 접수(MIS-23E50AB2, report=REP-EVAL-stop_cmd_fail-2) -> 배정: robot1=['zone_a', 'zone_c'], robot2=['zone_b']
+[INFO] [1798737480.119040074] [trace_coordinator_node]: [관제] PatrolStore.add_unresolved 완료 (mission_id=MIS-23E50AB2, reason=ABORTED)
+[INFO] [1798737480.120176653] [trace_coordinator_node]: [관제] 제어 명령(1) 처리 완료 -> 두 로봇 정지(stop_cmd_fail 평가)
+[INFO] [1798737480.121393153] [robot2.fake_navigation_node]: NavControl command=2 reason=stop_cmd_fail 평가
+[WARN] [1798737480.122343293] [trace_coordinator_node]: [관제] /robot1/nav_control(cmd=2) 응답 실패: 평가용 정지 명령 실패 주입 (command=2)
