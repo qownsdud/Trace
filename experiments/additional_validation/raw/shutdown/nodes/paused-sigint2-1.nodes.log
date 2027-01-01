@@ -1,0 +1,17 @@
+[WARN] [1798785386.439329873] [rcl]: ROS_LOCALHOST_ONLY is deprecated but still honored if it is enabled. Use ROS_AUTOMATIC_DISCOVERY_RANGE and ROS_STATIC_PEERS instead.
+[WARN] [1798785386.439348742] [rcl]: 'localhost_only' is enabled, 'automatic_discovery_range' and 'static_peers' will be ignored.
+[WARN] [1798785386.448536756] [rcl]: ROS_LOCALHOST_ONLY is deprecated but still honored if it is enabled. Use ROS_AUTOMATIC_DISCOVERY_RANGE and ROS_STATIC_PEERS instead.
+[WARN] [1798785386.448575572] [rcl]: 'localhost_only' is enabled, 'automatic_discovery_range' and 'static_peers' will be ignored.
+[WARN] [1798785386.499791770] [rcl]: ROS_LOCALHOST_ONLY is deprecated but still honored if it is enabled. Use ROS_AUTOMATIC_DISCOVERY_RANGE and ROS_STATIC_PEERS instead.
+[WARN] [1798785386.499809878] [rcl]: 'localhost_only' is enabled, 'automatic_discovery_range' and 'static_peers' will be ignored.
+[WARN] [1798785386.793827805] [rcl]: ROS_LOCALHOST_ONLY is deprecated but still honored if it is enabled. Use ROS_AUTOMATIC_DISCOVERY_RANGE and ROS_STATIC_PEERS instead.
+[WARN] [1798785386.793838973] [rcl]: 'localhost_only' is enabled, 'automatic_discovery_range' and 'static_peers' will be ignored.
+[WARN] [1798785386.797795135] [rcl]: ROS_LOCALHOST_ONLY is deprecated but still honored if it is enabled. Use ROS_AUTOMATIC_DISCOVERY_RANGE and ROS_STATIC_PEERS instead.
+[WARN] [1798785386.797815568] [rcl]: 'localhost_only' is enabled, 'automatic_discovery_range' and 'static_peers' will be ignored.
+[INFO] [1798785386.993748294] [trace_coordinator_node]: [관제] trace_coordinator_node 시작 (zones=~/trace-ai/final-integration/ros2_ws/install/trace_bringup/share/trace_bringup/config/zones.yaml, patrol_db=/tmp/trace_av_paused-sigint2-1_z7x4ovia/patrol.sqlite3)
+[WARN] [1798785392.658988895] [robot2.fake_perception_node]: 가짜 노드: robot2의 비전을 흉내 냅니다. 실제 카메라와 모델을 쓰지 않습니다.
+[WARN] [1798785392.672789061] [robot1.fake_perception_node]: 가짜 노드: robot1의 비전을 흉내 냅니다. 실제 카메라와 모델을 쓰지 않습니다.
+[WARN] [1798785393.058885015] [robot2.fake_navigation_node]: 가짜 노드: robot2의 주행을 흉내 냅니다. 실제 로봇은 움직이지 않습니다.
+[WARN] [1798785393.059826400] [robot1.fake_navigation_node]: 가짜 노드: robot1의 주행을 흉내 냅니다. 실제 로봇은 움직이지 않습니다.
+[INFO] [1798785393.662409991] [trace_coordinator_node]: [관제] FC-01 READY 달성 -> IDLE 대기 상태 진입
+[INFO] [1798785394.681135118] [robot1.fake_navigation_node]: NavControl command=0 reason=shutdown test

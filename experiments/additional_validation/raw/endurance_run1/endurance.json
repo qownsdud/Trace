@@ -1,0 +1,2532 @@
+{
+ "summary": {
+  "total": 30,
+  "ok": 26,
+  "wall_sec": 486.4,
+  "violations": [],
+  "shutdown": {
+   "fake_nav_robot1": {
+    "forced": false,
+    "returncode": 0
+   },
+   "fake_perc_robot1": {
+    "forced": false,
+    "returncode": 0
+   },
+   "fake_nav_robot2": {
+    "forced": false,
+    "returncode": 0
+   },
+   "fake_perc_robot2": {
+    "forced": false,
+    "returncode": 0
+   },
+   "coordinator": {
+    "forced": false,
+    "returncode": 0
+   },
+   "monitor": {
+    "forced": false,
+    "returncode": 0
+   }
+  },
+  "topics": {
+   "/mission/ui_state": {
+    "msgs": 2266,
+    "hz": 4.66,
+    "bytes_per_sec": 2400.4
+   },
+   "/robot1/robot_pose": {
+    "msgs": 4863,
+    "hz": 10.0,
+    "bytes_per_sec": 1228.7
+   },
+   "/robot1/perception/status": {
+    "msgs": 486,
+    "hz": 1.0,
+    "bytes_per_sec": 56.0
+   },
+   "/system/health_status": {
+    "msgs": 1438,
+    "hz": 2.96,
+    "bytes_per_sec": 292.0
+   }
+  }
+ },
+ "missions": [
+  {
+   "index": 1,
+   "type": "success",
+   "ok": true,
+   "error": "",
+   "duration_sec": 5.15,
+   "stages": [
+    [
+     0.007,
+     "FC-04",
+     0
+    ],
+    [
+     1.057,
+     "FC-06",
+     0
+    ],
+    [
+     1.059,
+     "FC-07",
+     0
+    ],
+    [
+     1.114,
+     "FC-07",
+     0
+    ],
+    [
+     3.124,
+     "FC-07",
+     0
+    ],
+    [
+     3.126,
+     "FC-07",
+     0
+    ],
+    [
+     5.136,
+     "FC-07",
+     1
+    ],
+    [
+     5.138,
+     "FC-07",
+     1
+    ],
+    [
+     5.147,
+     "FC-01",
+     0
+    ],
+    [
+     5.148,
+     "FC-01",
+     0
+    ]
+   ],
+   "idle_after": true,
+   "residue": {
+    "pending_goals": 0,
+    "stop_batch": false,
+    "return_job": false,
+    "handover": false,
+    "candidate": false,
+    "spot": false,
+    "rejected": 0,
+    "stop_unconfirmed": false,
+    "route_tokens": 2,
+    "goal_handles": 0,
+    "service_pending": 0,
+    "action_pending": 0,
+    "timers": 4
+   },
+   "ros_nodes": 7,
+   "rss_mib": {
+    "fake_nav_robot1": 81.43,
+    "fake_perc_robot1": 74.04,
+    "fake_nav_robot2": 81.38,
+    "fake_perc_robot2": 73.94,
+    "coordinator": 80.44,
+    "monitor": 72.21
+   },
+   "threads": {
+    "fake_nav_robot1": 17,
+    "fake_perc_robot1": 18,
+    "fake_nav_robot2": 17,
+    "fake_perc_robot2": 18,
+    "coordinator": 22,
+    "monitor": 20
+   }
+  },
+  {
+   "index": 2,
+   "type": "reject_success",
+   "ok": true,
+   "error": "",
+   "duration_sec": 7.66,
+   "stages": [
+    [
+     0.013,
+     "FC-04",
+     0
+    ],
+    [
+     1.066,
+     "FC-06",
+     0
+    ],
+    [
+     1.068,
+     "FC-04",
+     0
+    ],
+    [
+     3.611,
+     "FC-06",
+     0
+    ],
+    [
+     3.613,
+     "FC-07",
+     0
+    ],
+    [
+     3.625,
+     "FC-07",
+     0
+    ],
+    [
+     5.636,
+     "FC-07",
+     0
+    ],
+    [
+     5.637,
+     "FC-07",
+     0
+    ],
+    [
+     7.647,
+     "FC-07",
+     1
+    ],
+    [
+     7.649,
+     "FC-07",
+     1
+    ],
+    [
+     7.66,
+     "FC-01",
+     0
+    ],
+    [
+     7.661,
+     "FC-01",
+     0
+    ]
+   ],
+   "idle_after": true,
+   "residue": {
+    "pending_goals": 0,
+    "stop_batch": false,
+    "return_job": false,
+    "handover": false,
+    "candidate": false,
+    "spot": false,
+    "rejected": 0,
+    "stop_unconfirmed": false,
+    "route_tokens": 2,
+    "goal_handles": 0,
+    "service_pending": 0,
+    "action_pending": 0,
+    "timers": 4
+   },
+   "ros_nodes": 7,
+   "rss_mib": {
+    "fake_nav_robot1": 81.5,
+    "fake_perc_robot1": 74.16,
+    "fake_nav_robot2": 81.48,
+    "fake_perc_robot2": 74.09,
+    "coordinator": 80.76,
+    "monitor": 72.29
+   },
+   "threads": {
+    "fake_nav_robot1": 17,
+    "fake_perc_robot1": 18,
+    "fake_nav_robot2": 18,
+    "fake_perc_robot2": 18,
+    "coordinator": 22,
+    "monitor": 20
+   }
+  },
+  {
+   "index": 3,
+   "type": "not_found",
+   "ok": true,
+   "error": "",
+   "duration_sec": 8.05,
+   "stages": [
+    [
+     0.003,
+     "FC-04",
+     0
+    ],
+    [
+     4.021,
+     "FC-05",
+     0
+    ],
+    [
+     8.043,
+     "FC-09",
+     2
+    ],
+    [
+     8.046,
+     "FC-01",
+     0
+    ],
+    [
+     8.048,
+     "FC-01",
+     0
+    ]
+   ],
+   "idle_after": true,
+   "residue": {
+    "pending_goals": 0,
+    "stop_batch": false,
+    "return_job": false,
+    "handover": false,
+    "candidate": false,
+    "spot": false,
+    "rejected": 0,
+    "stop_unconfirmed": false,
+    "route_tokens": 2,
+    "goal_handles": 0,
+    "service_pending": 0,
+    "action_pending": 0,
+    "timers": 4
+   },
+   "ros_nodes": 7,
+   "rss_mib": {
+    "fake_nav_robot1": 81.51,
+    "fake_perc_robot1": 74.19,
+    "fake_nav_robot2": 81.5,
+    "fake_perc_robot2": 74.11,
+    "coordinator": 81.2,
+    "monitor": 72.3
+   },
+   "threads": {
+    "fake_nav_robot1": 17,
+    "fake_perc_robot1": 18,
+    "fake_nav_robot2": 18,
+    "fake_perc_robot2": 18,
+    "coordinator": 22,
+    "monitor": 20
+   }
+  },
+  {
+   "index": 4,
+   "type": "abort",
+   "ok": true,
+   "error": "",
+   "duration_sec": 3.05,
+   "stages": [
+    [
+     0.003,
+     "FC-04",
+     0
+    ],
+    [
+     2.027,
+     "FC-09",
+     3
+    ],
+    [
+     2.064,
+     "FC-09",
+     3
+    ],
+    [
+     3.04,
+     "FC-09",
+     3
+    ],
+    [
+     3.043,
+     "FC-01",
+     0
+    ],
+    [
+     3.044,
+     "FC-01",
+     0
+    ]
+   ],
+   "idle_after": true,
+   "residue": {
+    "pending_goals": 0,
+    "stop_batch": false,
+    "return_job": false,
+    "handover": false,
+    "candidate": false,
+    "spot": false,
+    "rejected": 0,
+    "stop_unconfirmed": false,
+    "route_tokens": 2,
+    "goal_handles": 0,
+    "service_pending": 0,
+    "action_pending": 0,
+    "timers": 4
+   },
+   "ros_nodes": 7,
+   "rss_mib": {
+    "fake_nav_robot1": 81.53,
+    "fake_perc_robot1": 74.22,
+    "fake_nav_robot2": 81.51,
+    "fake_perc_robot2": 74.14,
+    "coordinator": 81.38,
+    "monitor": 72.32
+   },
+   "threads": {
+    "fake_nav_robot1": 17,
+    "fake_perc_robot1": 18,
+    "fake_nav_robot2": 18,
+    "fake_perc_robot2": 18,
+    "coordinator": 22,
+    "monitor": 20
+   }
+  },
+  {
+   "index": 5,
+   "type": "fault_resume",
+   "ok": false,
+   "error": "AssertionError: 신호 안정화 중입니다(3초 필요).",
+   "trace": "Traceback (most recent call last):\n  File \"~/trace-ai/final-integration/experiments/additional_validation/scripts/endurance.py\", line 111, in main\n    mission(s, kind)\n  File \"~/trace-ai/final-integration/experiments/additional_validation/scripts/endurance.py\", line 45, in mission\n    assert r.success, r.message\n           ^^^^^^^^^\nAssertionError: 신호 안정화 중입니다(3초 필요).\n",
+   "duration_sec": 8.06,
+   "stages": [
+    [
+     0.017,
+     "FC-04",
+     0
+    ],
+    [
+     1.102,
+     "FC-06",
+     0
+    ],
+    [
+     4.036,
+     "FC-09",
+     0
+    ],
+    [
+     4.037,
+     "FC-09",
+     0
+    ],
+    [
+     4.04,
+     "FC-09",
+     0
+    ],
+    [
+     4.083,
+     "FC-09",
+     0
+    ],
+    [
+     4.13,
+     "FC-09",
+     0
+    ],
+    [
+     6.232,
+     "FC-09",
+     0
+    ]
+   ],
+   "idle_after": false,
+   "residue": {
+    "pending_goals": 0,
+    "stop_batch": false,
+    "return_job": false,
+    "handover": false,
+    "candidate": true,
+    "spot": false,
+    "rejected": 0,
+    "stop_unconfirmed": false,
+    "route_tokens": 0,
+    "goal_handles": 0,
+    "service_pending": 0,
+    "action_pending": 0,
+    "timers": 4
+   },
+   "ros_nodes": 7,
+   "rss_mib": {
+    "fake_nav_robot1": 81.6,
+    "fake_perc_robot1": 74.39,
+    "fake_nav_robot2": 81.61,
+    "fake_perc_robot2": 74.21,
+    "coordinator": 81.74,
+    "monitor": 72.4
+   },
+   "threads": {
+    "fake_nav_robot1": 17,
+    "fake_perc_robot1": 18,
+    "fake_nav_robot2": 18,
+    "fake_perc_robot2": 18,
+    "coordinator": 22,
+    "monitor": 20
+   }
+  },
+  {
+   "index": 6,
+   "type": "blocked",
+   "ok": true,
+   "error": "",
+   "duration_sec": 7.19,
+   "stages": [
+    [
+     0.001,
+     "FC-01",
+     0
+    ],
+    [
+     0.084,
+     "FC-04",
+     0
+    ],
+    [
+     0.106,
+     "FC-04",
+     0
+    ],
+    [
+     3.119,
+     "FC-09",
+     3
+    ],
+    [
+     3.168,
+     "FC-09",
+     3
+    ],
+    [
+     5.177,
+     "FC-09",
+     3
+    ],
+    [
+     7.187,
+     "FC-01",
+     0
+    ]
+   ],
+   "idle_after": true,
+   "residue": {
+    "pending_goals": 0,
+    "stop_batch": false,
+    "return_job": false,
+    "handover": false,
+    "candidate": false,
+    "spot": false,
+    "rejected": 0,
+    "stop_unconfirmed": false,
+    "route_tokens": 2,
+    "goal_handles": 0,
+    "service_pending": 0,
+    "action_pending": 0,
+    "timers": 4
+   },
+   "ros_nodes": 7,
+   "rss_mib": {
+    "fake_nav_robot1": 81.69,
+    "fake_perc_robot1": 74.46,
+    "fake_nav_robot2": 81.67,
+    "fake_perc_robot2": 74.29,
+    "coordinator": 82.04,
+    "monitor": 72.45
+   },
+   "threads": {
+    "fake_nav_robot1": 17,
+    "fake_perc_robot1": 18,
+    "fake_nav_robot2": 18,
+    "fake_perc_robot2": 18,
+    "coordinator": 22,
+    "monitor": 20
+   }
+  },
+  {
+   "index": 7,
+   "type": "success",
+   "ok": true,
+   "error": "",
+   "duration_sec": 5.15,
+   "stages": [
+    [
+     0.008,
+     "FC-04",
+     0
+    ],
+    [
+     1.102,
+     "FC-06",
+     0
+    ],
+    [
+     1.105,
+     "FC-07",
+     0
+    ],
+    [
+     1.117,
+     "FC-07",
+     0
+    ],
+    [
+     3.126,
+     "FC-07",
+     0
+    ],
+    [
+     3.128,
+     "FC-07",
+     0
+    ],
+    [
+     5.138,
+     "FC-07",
+     1
+    ],
+    [
+     5.14,
+     "FC-07",
+     1
+    ],
+    [
+     5.149,
+     "FC-01",
+     0
+    ],
+    [
+     5.151,
+     "FC-01",
+     0
+    ]
+   ],
+   "idle_after": true,
+   "residue": {
+    "pending_goals": 0,
+    "stop_batch": false,
+    "return_job": false,
+    "handover": false,
+    "candidate": false,
+    "spot": false,
+    "rejected": 0,
+    "stop_unconfirmed": false,
+    "route_tokens": 2,
+    "goal_handles": 0,
+    "service_pending": 0,
+    "action_pending": 0,
+    "timers": 4
+   },
+   "ros_nodes": 7,
+   "rss_mib": {
+    "fake_nav_robot1": 81.77,
+    "fake_perc_robot1": 74.56,
+    "fake_nav_robot2": 81.72,
+    "fake_perc_robot2": 74.34,
+    "coordinator": 82.23,
+    "monitor": 72.48
+   },
+   "threads": {
+    "fake_nav_robot1": 18,
+    "fake_perc_robot1": 18,
+    "fake_nav_robot2": 18,
+    "fake_perc_robot2": 18,
+    "coordinator": 22,
+    "monitor": 20
+   }
+  },
+  {
+   "index": 8,
+   "type": "reject_success",
+   "ok": true,
+   "error": "",
+   "duration_sec": 7.67,
+   "stages": [
+    [
+     0.015,
+     "FC-04",
+     0
+    ],
+    [
+     1.067,
+     "FC-06",
+     0
+    ],
+    [
+     1.068,
+     "FC-04",
+     0
+    ],
+    [
+     3.611,
+     "FC-06",
+     0
+    ],
+    [
+     3.614,
+     "FC-07",
+     0
+    ],
+    [
+     3.63,
+     "FC-07",
+     0
+    ],
+    [
+     5.641,
+     "FC-07",
+     0
+    ],
+    [
+     5.642,
+     "FC-07",
+     0
+    ],
+    [
+     7.652,
+     "FC-07",
+     1
+    ],
+    [
+     7.655,
+     "FC-07",
+     1
+    ],
+    [
+     7.665,
+     "FC-01",
+     0
+    ],
+    [
+     7.666,
+     "FC-01",
+     0
+    ]
+   ],
+   "idle_after": true,
+   "residue": {
+    "pending_goals": 0,
+    "stop_batch": false,
+    "return_job": false,
+    "handover": false,
+    "candidate": false,
+    "spot": false,
+    "rejected": 0,
+    "stop_unconfirmed": false,
+    "route_tokens": 2,
+    "goal_handles": 0,
+    "service_pending": 0,
+    "action_pending": 0,
+    "timers": 4
+   },
+   "ros_nodes": 7,
+   "rss_mib": {
+    "fake_nav_robot1": 81.84,
+    "fake_perc_robot1": 74.69,
+    "fake_nav_robot2": 81.79,
+    "fake_perc_robot2": 74.46,
+    "coordinator": 82.34,
+    "monitor": 72.55
+   },
+   "threads": {
+    "fake_nav_robot1": 18,
+    "fake_perc_robot1": 18,
+    "fake_nav_robot2": 18,
+    "fake_perc_robot2": 18,
+    "coordinator": 22,
+    "monitor": 20
+   }
+  },
+  {
+   "index": 9,
+   "type": "not_found",
+   "ok": true,
+   "error": "",
+   "duration_sec": 8.05,
+   "stages": [
+    [
+     0.003,
+     "FC-04",
+     0
+    ],
+    [
+     4.02,
+     "FC-05",
+     0
+    ],
+    [
+     8.042,
+     "FC-09",
+     2
+    ],
+    [
+     8.046,
+     "FC-01",
+     0
+    ],
+    [
+     8.047,
+     "FC-01",
+     0
+    ]
+   ],
+   "idle_after": true,
+   "residue": {
+    "pending_goals": 0,
+    "stop_batch": false,
+    "return_job": false,
+    "handover": false,
+    "candidate": false,
+    "spot": false,
+    "rejected": 0,
+    "stop_unconfirmed": false,
+    "route_tokens": 2,
+    "goal_handles": 0,
+    "service_pending": 0,
+    "action_pending": 0,
+    "timers": 4
+   },
+   "ros_nodes": 7,
+   "rss_mib": {
+    "fake_nav_robot1": 81.87,
+    "fake_perc_robot1": 74.72,
+    "fake_nav_robot2": 81.8,
+    "fake_perc_robot2": 74.49,
+    "coordinator": 82.43,
+    "monitor": 72.56
+   },
+   "threads": {
+    "fake_nav_robot1": 18,
+    "fake_perc_robot1": 18,
+    "fake_nav_robot2": 18,
+    "fake_perc_robot2": 18,
+    "coordinator": 22,
+    "monitor": 20
+   }
+  },
+  {
+   "index": 10,
+   "type": "abort",
+   "ok": true,
+   "error": "",
+   "duration_sec": 3.05,
+   "stages": [
+    [
+     0.004,
+     "FC-04",
+     0
+    ],
+    [
+     2.027,
+     "FC-09",
+     3
+    ],
+    [
+     2.062,
+     "FC-09",
+     3
+    ],
+    [
+     3.041,
+     "FC-09",
+     3
+    ],
+    [
+     3.044,
+     "FC-01",
+     0
+    ],
+    [
+     3.046,
+     "FC-01",
+     0
+    ]
+   ],
+   "idle_after": true,
+   "residue": {
+    "pending_goals": 0,
+    "stop_batch": false,
+    "return_job": false,
+    "handover": false,
+    "candidate": false,
+    "spot": false,
+    "rejected": 0,
+    "stop_unconfirmed": false,
+    "route_tokens": 2,
+    "goal_handles": 0,
+    "service_pending": 0,
+    "action_pending": 0,
+    "timers": 4
+   },
+   "ros_nodes": 7,
+   "rss_mib": {
+    "fake_nav_robot1": 81.89,
+    "fake_perc_robot1": 74.75,
+    "fake_nav_robot2": 81.82,
+    "fake_perc_robot2": 74.52,
+    "coordinator": 82.7,
+    "monitor": 72.58
+   },
+   "threads": {
+    "fake_nav_robot1": 18,
+    "fake_perc_robot1": 18,
+    "fake_nav_robot2": 18,
+    "fake_perc_robot2": 18,
+    "coordinator": 22,
+    "monitor": 20
+   }
+  },
+  {
+   "index": 11,
+   "type": "fault_resume",
+   "ok": false,
+   "error": "AssertionError: 신호 안정화 중입니다(3초 필요).",
+   "trace": "Traceback (most recent call last):\n  File \"~/trace-ai/final-integration/experiments/additional_validation/scripts/endurance.py\", line 111, in main\n    mission(s, kind)\n  File \"~/trace-ai/final-integration/experiments/additional_validation/scripts/endurance.py\", line 45, in mission\n    assert r.success, r.message\n           ^^^^^^^^^\nAssertionError: 신호 안정화 중입니다(3초 필요).\n",
+   "duration_sec": 7.96,
+   "stages": [
+    [
+     0.017,
+     "FC-04",
+     0
+    ],
+    [
+     1.103,
+     "FC-06",
+     0
+    ],
+    [
+     3.937,
+     "FC-09",
+     0
+    ],
+    [
+     3.939,
+     "FC-09",
+     0
+    ],
+    [
+     3.942,
+     "FC-09",
+     0
+    ],
+    [
+     3.983,
+     "FC-09",
+     0
+    ],
+    [
+     4.028,
+     "FC-09",
+     0
+    ],
+    [
+     6.039,
+     "FC-09",
+     0
+    ]
+   ],
+   "idle_after": false,
+   "residue": {
+    "pending_goals": 0,
+    "stop_batch": false,
+    "return_job": false,
+    "handover": false,
+    "candidate": true,
+    "spot": false,
+    "rejected": 0,
+    "stop_unconfirmed": false,
+    "route_tokens": 0,
+    "goal_handles": 0,
+    "service_pending": 0,
+    "action_pending": 0,
+    "timers": 4
+   },
+   "ros_nodes": 7,
+   "rss_mib": {
+    "fake_nav_robot1": 81.95,
+    "fake_perc_robot1": 74.89,
+    "fake_nav_robot2": 81.91,
+    "fake_perc_robot2": 74.57,
+    "coordinator": 82.77,
+    "monitor": 72.65
+   },
+   "threads": {
+    "fake_nav_robot1": 18,
+    "fake_perc_robot1": 18,
+    "fake_nav_robot2": 18,
+    "fake_perc_robot2": 18,
+    "coordinator": 22,
+    "monitor": 20
+   }
+  },
+  {
+   "index": 12,
+   "type": "blocked",
+   "ok": true,
+   "error": "",
+   "duration_sec": 7.14,
+   "stages": [
+    [
+     0.002,
+     "FC-01",
+     0
+    ],
+    [
+     0.004,
+     "FC-04",
+     0
+    ],
+    [
+     0.056,
+     "FC-04",
+     0
+    ],
+    [
+     3.067,
+     "FC-09",
+     3
+    ],
+    [
+     3.116,
+     "FC-09",
+     3
+    ],
+    [
+     5.126,
+     "FC-09",
+     3
+    ],
+    [
+     7.136,
+     "FC-01",
+     0
+    ]
+   ],
+   "idle_after": true,
+   "residue": {
+    "pending_goals": 0,
+    "stop_batch": false,
+    "return_job": false,
+    "handover": false,
+    "candidate": false,
+    "spot": false,
+    "rejected": 0,
+    "stop_unconfirmed": false,
+    "route_tokens": 2,
+    "goal_handles": 0,
+    "service_pending": 0,
+    "action_pending": 0,
+    "timers": 4
+   },
+   "ros_nodes": 7,
+   "rss_mib": {
+    "fake_nav_robot1": 82.02,
+    "fake_perc_robot1": 74.95,
+    "fake_nav_robot2": 81.95,
+    "fake_perc_robot2": 74.63,
+    "coordinator": 82.88,
+    "monitor": 72.69
+   },
+   "threads": {
+    "fake_nav_robot1": 18,
+    "fake_perc_robot1": 18,
+    "fake_nav_robot2": 18,
+    "fake_perc_robot2": 18,
+    "coordinator": 22,
+    "monitor": 20
+   }
+  },
+  {
+   "index": 13,
+   "type": "success",
+   "ok": true,
+   "error": "",
+   "duration_sec": 5.16,
+   "stages": [
+    [
+     0.011,
+     "FC-04",
+     0
+    ],
+    [
+     1.072,
+     "FC-06",
+     0
+    ],
+    [
+     1.075,
+     "FC-07",
+     0
+    ],
+    [
+     1.119,
+     "FC-07",
+     0
+    ],
+    [
+     3.129,
+     "FC-07",
+     0
+    ],
+    [
+     3.13,
+     "FC-07",
+     0
+    ],
+    [
+     5.141,
+     "FC-07",
+     1
+    ],
+    [
+     5.143,
+     "FC-07",
+     1
+    ],
+    [
+     5.153,
+     "FC-01",
+     0
+    ],
+    [
+     5.155,
+     "FC-01",
+     0
+    ]
+   ],
+   "idle_after": true,
+   "residue": {
+    "pending_goals": 0,
+    "stop_batch": false,
+    "return_job": false,
+    "handover": false,
+    "candidate": false,
+    "spot": false,
+    "rejected": 0,
+    "stop_unconfirmed": false,
+    "route_tokens": 2,
+    "goal_handles": 0,
+    "service_pending": 0,
+    "action_pending": 0,
+    "timers": 4
+   },
+   "ros_nodes": 7,
+   "rss_mib": {
+    "fake_nav_robot1": 82.06,
+    "fake_perc_robot1": 75.04,
+    "fake_nav_robot2": 81.99,
+    "fake_perc_robot2": 74.68,
+    "coordinator": 82.93,
+    "monitor": 72.71
+   },
+   "threads": {
+    "fake_nav_robot1": 18,
+    "fake_perc_robot1": 18,
+    "fake_nav_robot2": 18,
+    "fake_perc_robot2": 18,
+    "coordinator": 22,
+    "monitor": 20
+   }
+  },
+  {
+   "index": 14,
+   "type": "reject_success",
+   "ok": true,
+   "error": "",
+   "duration_sec": 7.67,
+   "stages": [
+    [
+     0.019,
+     "FC-04",
+     0
+    ],
+    [
+     1.073,
+     "FC-06",
+     0
+    ],
+    [
+     1.074,
+     "FC-04",
+     0
+    ],
+    [
+     3.611,
+     "FC-06",
+     0
+    ],
+    [
+     3.614,
+     "FC-07",
+     0
+    ],
+    [
+     3.633,
+     "FC-07",
+     0
+    ],
+    [
+     5.643,
+     "FC-07",
+     0
+    ],
+    [
+     5.644,
+     "FC-07",
+     0
+    ],
+    [
+     7.655,
+     "FC-07",
+     1
+    ],
+    [
+     7.656,
+     "FC-07",
+     1
+    ],
+    [
+     7.666,
+     "FC-01",
+     0
+    ],
+    [
+     7.667,
+     "FC-01",
+     0
+    ]
+   ],
+   "idle_after": true,
+   "residue": {
+    "pending_goals": 0,
+    "stop_batch": false,
+    "return_job": false,
+    "handover": false,
+    "candidate": false,
+    "spot": false,
+    "rejected": 0,
+    "stop_unconfirmed": false,
+    "route_tokens": 2,
+    "goal_handles": 0,
+    "service_pending": 0,
+    "action_pending": 0,
+    "timers": 4
+   },
+   "ros_nodes": 7,
+   "rss_mib": {
+    "fake_nav_robot1": 82.14,
+    "fake_perc_robot1": 75.16,
+    "fake_nav_robot2": 82.06,
+    "fake_perc_robot2": 74.79,
+    "coordinator": 83.07,
+    "monitor": 72.78
+   },
+   "threads": {
+    "fake_nav_robot1": 18,
+    "fake_perc_robot1": 18,
+    "fake_nav_robot2": 18,
+    "fake_perc_robot2": 18,
+    "coordinator": 22,
+    "monitor": 20
+   }
+  },
+  {
+   "index": 15,
+   "type": "not_found",
+   "ok": true,
+   "error": "",
+   "duration_sec": 8.05,
+   "stages": [
+    [
+     0.003,
+     "FC-04",
+     0
+    ],
+    [
+     4.02,
+     "FC-05",
+     0
+    ],
+    [
+     8.042,
+     "FC-09",
+     2
+    ],
+    [
+     8.045,
+     "FC-01",
+     0
+    ],
+    [
+     8.047,
+     "FC-01",
+     0
+    ]
+   ],
+   "idle_after": true,
+   "residue": {
+    "pending_goals": 0,
+    "stop_batch": false,
+    "return_job": false,
+    "handover": false,
+    "candidate": false,
+    "spot": false,
+    "rejected": 0,
+    "stop_unconfirmed": false,
+    "route_tokens": 2,
+    "goal_handles": 0,
+    "service_pending": 0,
+    "action_pending": 0,
+    "timers": 4
+   },
+   "ros_nodes": 7,
+   "rss_mib": {
+    "fake_nav_robot1": 82.16,
+    "fake_perc_robot1": 75.19,
+    "fake_nav_robot2": 82.08,
+    "fake_perc_robot2": 74.82,
+    "coordinator": 83.09,
+    "monitor": 72.8
+   },
+   "threads": {
+    "fake_nav_robot1": 18,
+    "fake_perc_robot1": 18,
+    "fake_nav_robot2": 18,
+    "fake_perc_robot2": 18,
+    "coordinator": 22,
+    "monitor": 20
+   }
+  },
+  {
+   "index": 16,
+   "type": "abort",
+   "ok": true,
+   "error": "",
+   "duration_sec": 3.05,
+   "stages": [
+    [
+     0.004,
+     "FC-04",
+     0
+    ],
+    [
+     2.027,
+     "FC-09",
+     3
+    ],
+    [
+     2.063,
+     "FC-09",
+     3
+    ],
+    [
+     3.041,
+     "FC-09",
+     3
+    ],
+    [
+     3.043,
+     "FC-01",
+     0
+    ],
+    [
+     3.045,
+     "FC-01",
+     0
+    ]
+   ],
+   "idle_after": true,
+   "residue": {
+    "pending_goals": 0,
+    "stop_batch": false,
+    "return_job": false,
+    "handover": false,
+    "candidate": false,
+    "spot": false,
+    "rejected": 0,
+    "stop_unconfirmed": false,
+    "route_tokens": 2,
+    "goal_handles": 0,
+    "service_pending": 0,
+    "action_pending": 0,
+    "timers": 4
+   },
+   "ros_nodes": 7,
+   "rss_mib": {
+    "fake_nav_robot1": 82.18,
+    "fake_perc_robot1": 75.21,
+    "fake_nav_robot2": 82.11,
+    "fake_perc_robot2": 74.84,
+    "coordinator": 83.18,
+    "monitor": 72.82
+   },
+   "threads": {
+    "fake_nav_robot1": 18,
+    "fake_perc_robot1": 18,
+    "fake_nav_robot2": 18,
+    "fake_perc_robot2": 18,
+    "coordinator": 22,
+    "monitor": 20
+   }
+  },
+  {
+   "index": 17,
+   "type": "fault_resume",
+   "ok": false,
+   "error": "AssertionError: 신호 안정화 중입니다(3초 필요).",
+   "trace": "Traceback (most recent call last):\n  File \"~/trace-ai/final-integration/experiments/additional_validation/scripts/endurance.py\", line 111, in main\n    mission(s, kind)\n  File \"~/trace-ai/final-integration/experiments/additional_validation/scripts/endurance.py\", line 45, in mission\n    assert r.success, r.message\n           ^^^^^^^^^\nAssertionError: 신호 안정화 중입니다(3초 필요).\n",
+   "duration_sec": 8.02,
+   "stages": [
+    [
+     0.019,
+     "FC-04",
+     0
+    ],
+    [
+     1.126,
+     "FC-06",
+     0
+    ],
+    [
+     4.01,
+     "FC-09",
+     0
+    ],
+    [
+     4.012,
+     "FC-09",
+     0
+    ],
+    [
+     4.013,
+     "FC-09",
+     0
+    ],
+    [
+     4.037,
+     "FC-09",
+     0
+    ],
+    [
+     4.054,
+     "FC-09",
+     0
+    ],
+    [
+     6.057,
+     "FC-09",
+     0
+    ]
+   ],
+   "idle_after": false,
+   "residue": {
+    "pending_goals": 0,
+    "stop_batch": false,
+    "return_job": false,
+    "handover": false,
+    "candidate": true,
+    "spot": false,
+    "rejected": 0,
+    "stop_unconfirmed": false,
+    "route_tokens": 0,
+    "goal_handles": 0,
+    "service_pending": 0,
+    "action_pending": 0,
+    "timers": 4
+   },
+   "ros_nodes": 7,
+   "rss_mib": {
+    "fake_nav_robot1": 82.23,
+    "fake_perc_robot1": 75.35,
+    "fake_nav_robot2": 82.18,
+    "fake_perc_robot2": 74.89,
+    "coordinator": 83.32,
+    "monitor": 72.87
+   },
+   "threads": {
+    "fake_nav_robot1": 18,
+    "fake_perc_robot1": 18,
+    "fake_nav_robot2": 18,
+    "fake_perc_robot2": 18,
+    "coordinator": 22,
+    "monitor": 20
+   }
+  },
+  {
+   "index": 18,
+   "type": "blocked",
+   "ok": true,
+   "error": "",
+   "duration_sec": 7.15,
+   "stages": [
+    [
+     0.002,
+     "FC-01",
+     0
+    ],
+    [
+     0.005,
+     "FC-04",
+     0
+    ],
+    [
+     0.057,
+     "FC-04",
+     0
+    ],
+    [
+     3.07,
+     "FC-09",
+     3
+    ],
+    [
+     3.121,
+     "FC-09",
+     3
+    ],
+    [
+     5.131,
+     "FC-09",
+     3
+    ],
+    [
+     7.141,
+     "FC-01",
+     0
+    ]
+   ],
+   "idle_after": true,
+   "residue": {
+    "pending_goals": 0,
+    "stop_batch": false,
+    "return_job": false,
+    "handover": false,
+    "candidate": false,
+    "spot": false,
+    "rejected": 0,
+    "stop_unconfirmed": false,
+    "route_tokens": 2,
+    "goal_handles": 0,
+    "service_pending": 0,
+    "action_pending": 0,
+    "timers": 4
+   },
+   "ros_nodes": 7,
+   "rss_mib": {
+    "fake_nav_robot1": 82.3,
+    "fake_perc_robot1": 75.41,
+    "fake_nav_robot2": 82.22,
+    "fake_perc_robot2": 74.95,
+    "coordinator": 83.37,
+    "monitor": 72.91
+   },
+   "threads": {
+    "fake_nav_robot1": 18,
+    "fake_perc_robot1": 18,
+    "fake_nav_robot2": 18,
+    "fake_perc_robot2": 18,
+    "coordinator": 22,
+    "monitor": 20
+   }
+  },
+  {
+   "index": 19,
+   "type": "success",
+   "ok": true,
+   "error": "",
+   "duration_sec": 5.11,
+   "stages": [
+    [
+     0.012,
+     "FC-04",
+     0
+    ],
+    [
+     1.032,
+     "FC-06",
+     0
+    ],
+    [
+     1.034,
+     "FC-07",
+     0
+    ],
+    [
+     1.071,
+     "FC-07",
+     0
+    ],
+    [
+     3.083,
+     "FC-07",
+     0
+    ],
+    [
+     3.084,
+     "FC-07",
+     0
+    ],
+    [
+     5.095,
+     "FC-07",
+     1
+    ],
+    [
+     5.096,
+     "FC-07",
+     1
+    ],
+    [
+     5.105,
+     "FC-01",
+     0
+    ],
+    [
+     5.107,
+     "FC-01",
+     0
+    ]
+   ],
+   "idle_after": true,
+   "residue": {
+    "pending_goals": 0,
+    "stop_batch": false,
+    "return_job": false,
+    "handover": false,
+    "candidate": false,
+    "spot": false,
+    "rejected": 0,
+    "stop_unconfirmed": false,
+    "route_tokens": 2,
+    "goal_handles": 0,
+    "service_pending": 0,
+    "action_pending": 0,
+    "timers": 4
+   },
+   "ros_nodes": 7,
+   "rss_mib": {
+    "fake_nav_robot1": 82.33,
+    "fake_perc_robot1": 75.5,
+    "fake_nav_robot2": 82.26,
+    "fake_perc_robot2": 74.99,
+    "coordinator": 83.4,
+    "monitor": 72.93
+   },
+   "threads": {
+    "fake_nav_robot1": 18,
+    "fake_perc_robot1": 18,
+    "fake_nav_robot2": 18,
+    "fake_perc_robot2": 18,
+    "coordinator": 22,
+    "monitor": 20
+   }
+  },
+  {
+   "index": 20,
+   "type": "reject_success",
+   "ok": true,
+   "error": "",
+   "duration_sec": 7.73,
+   "stages": [
+    [
+     0.019,
+     "FC-04",
+     0
+    ],
+    [
+     1.103,
+     "FC-06",
+     0
+    ],
+    [
+     1.111,
+     "FC-04",
+     0
+    ],
+    [
+     3.644,
+     "FC-06",
+     0
+    ],
+    [
+     3.646,
+     "FC-07",
+     0
+    ],
+    [
+     3.685,
+     "FC-07",
+     0
+    ],
+    [
+     5.695,
+     "FC-07",
+     0
+    ],
+    [
+     5.696,
+     "FC-07",
+     0
+    ],
+    [
+     7.707,
+     "FC-07",
+     1
+    ],
+    [
+     7.711,
+     "FC-07",
+     1
+    ],
+    [
+     7.721,
+     "FC-01",
+     0
+    ],
+    [
+     7.723,
+     "FC-01",
+     0
+    ]
+   ],
+   "idle_after": true,
+   "residue": {
+    "pending_goals": 0,
+    "stop_batch": false,
+    "return_job": false,
+    "handover": false,
+    "candidate": false,
+    "spot": false,
+    "rejected": 0,
+    "stop_unconfirmed": false,
+    "route_tokens": 2,
+    "goal_handles": 0,
+    "service_pending": 0,
+    "action_pending": 0,
+    "timers": 4
+   },
+   "ros_nodes": 7,
+   "rss_mib": {
+    "fake_nav_robot1": 82.39,
+    "fake_perc_robot1": 75.62,
+    "fake_nav_robot2": 82.32,
+    "fake_perc_robot2": 75.1,
+    "coordinator": 83.53,
+    "monitor": 72.99
+   },
+   "threads": {
+    "fake_nav_robot1": 18,
+    "fake_perc_robot1": 18,
+    "fake_nav_robot2": 18,
+    "fake_perc_robot2": 18,
+    "coordinator": 22,
+    "monitor": 20
+   }
+  },
+  {
+   "index": 21,
+   "type": "not_found",
+   "ok": true,
+   "error": "",
+   "duration_sec": 8.05,
+   "stages": [
+    [
+     0.003,
+     "FC-04",
+     0
+    ],
+    [
+     4.02,
+     "FC-05",
+     0
+    ],
+    [
+     8.041,
+     "FC-09",
+     2
+    ],
+    [
+     8.044,
+     "FC-01",
+     0
+    ],
+    [
+     8.046,
+     "FC-01",
+     0
+    ]
+   ],
+   "idle_after": true,
+   "residue": {
+    "pending_goals": 0,
+    "stop_batch": false,
+    "return_job": false,
+    "handover": false,
+    "candidate": false,
+    "spot": false,
+    "rejected": 0,
+    "stop_unconfirmed": false,
+    "route_tokens": 2,
+    "goal_handles": 0,
+    "service_pending": 0,
+    "action_pending": 0,
+    "timers": 4
+   },
+   "ros_nodes": 7,
+   "rss_mib": {
+    "fake_nav_robot1": 82.42,
+    "fake_perc_robot1": 75.65,
+    "fake_nav_robot2": 82.34,
+    "fake_perc_robot2": 75.12,
+    "coordinator": 83.55,
+    "monitor": 73.01
+   },
+   "threads": {
+    "fake_nav_robot1": 18,
+    "fake_perc_robot1": 18,
+    "fake_nav_robot2": 18,
+    "fake_perc_robot2": 18,
+    "coordinator": 22,
+    "monitor": 20
+   }
+  },
+  {
+   "index": 22,
+   "type": "abort",
+   "ok": true,
+   "error": "",
+   "duration_sec": 3.05,
+   "stages": [
+    [
+     0.005,
+     "FC-04",
+     0
+    ],
+    [
+     2.028,
+     "FC-09",
+     3
+    ],
+    [
+     2.067,
+     "FC-09",
+     3
+    ],
+    [
+     3.042,
+     "FC-09",
+     3
+    ],
+    [
+     3.045,
+     "FC-01",
+     0
+    ],
+    [
+     3.047,
+     "FC-01",
+     0
+    ]
+   ],
+   "idle_after": true,
+   "residue": {
+    "pending_goals": 0,
+    "stop_batch": false,
+    "return_job": false,
+    "handover": false,
+    "candidate": false,
+    "spot": false,
+    "rejected": 0,
+    "stop_unconfirmed": false,
+    "route_tokens": 2,
+    "goal_handles": 0,
+    "service_pending": 0,
+    "action_pending": 0,
+    "timers": 4
+   },
+   "ros_nodes": 7,
+   "rss_mib": {
+    "fake_nav_robot1": 82.44,
+    "fake_perc_robot1": 75.68,
+    "fake_nav_robot2": 82.36,
+    "fake_perc_robot2": 75.15,
+    "coordinator": 83.64,
+    "monitor": 73.02
+   },
+   "threads": {
+    "fake_nav_robot1": 18,
+    "fake_perc_robot1": 18,
+    "fake_nav_robot2": 18,
+    "fake_perc_robot2": 18,
+    "coordinator": 22,
+    "monitor": 20
+   }
+  },
+  {
+   "index": 23,
+   "type": "fault_resume",
+   "ok": false,
+   "error": "AssertionError: 신호 안정화 중입니다(3초 필요).",
+   "trace": "Traceback (most recent call last):\n  File \"~/trace-ai/final-integration/experiments/additional_validation/scripts/endurance.py\", line 111, in main\n    mission(s, kind)\n  File \"~/trace-ai/final-integration/experiments/additional_validation/scripts/endurance.py\", line 45, in mission\n    assert r.success, r.message\n           ^^^^^^^^^\nAssertionError: 신호 안정화 중입니다(3초 필요).\n",
+   "duration_sec": 8.03,
+   "stages": [
+    [
+     0.024,
+     "FC-04",
+     0
+    ],
+    [
+     1.08,
+     "FC-06",
+     0
+    ],
+    [
+     4.026,
+     "FC-09",
+     0
+    ],
+    [
+     4.028,
+     "FC-09",
+     0
+    ],
+    [
+     4.044,
+     "FC-09",
+     0
+    ],
+    [
+     4.109,
+     "FC-09",
+     0
+    ],
+    [
+     6.225,
+     "FC-09",
+     0
+    ]
+   ],
+   "idle_after": false,
+   "residue": {
+    "pending_goals": 0,
+    "stop_batch": false,
+    "return_job": false,
+    "handover": false,
+    "candidate": true,
+    "spot": false,
+    "rejected": 0,
+    "stop_unconfirmed": false,
+    "route_tokens": 0,
+    "goal_handles": 0,
+    "service_pending": 0,
+    "action_pending": 0,
+    "timers": 4
+   },
+   "ros_nodes": 7,
+   "rss_mib": {
+    "fake_nav_robot1": 82.5,
+    "fake_perc_robot1": 75.8,
+    "fake_nav_robot2": 82.44,
+    "fake_perc_robot2": 75.2,
+    "coordinator": 83.69,
+    "monitor": 73.06
+   },
+   "threads": {
+    "fake_nav_robot1": 18,
+    "fake_perc_robot1": 18,
+    "fake_nav_robot2": 18,
+    "fake_perc_robot2": 18,
+    "coordinator": 22,
+    "monitor": 20
+   }
+  },
+  {
+   "index": 24,
+   "type": "blocked",
+   "ok": true,
+   "error": "",
+   "duration_sec": 7.15,
+   "stages": [
+    [
+     0.002,
+     "FC-01",
+     0
+    ],
+    [
+     0.004,
+     "FC-04",
+     0
+    ],
+    [
+     0.056,
+     "FC-04",
+     0
+    ],
+    [
+     3.069,
+     "FC-09",
+     3
+    ],
+    [
+     3.12,
+     "FC-09",
+     3
+    ],
+    [
+     5.13,
+     "FC-09",
+     3
+    ],
+    [
+     7.141,
+     "FC-01",
+     0
+    ]
+   ],
+   "idle_after": true,
+   "residue": {
+    "pending_goals": 0,
+    "stop_batch": false,
+    "return_job": false,
+    "handover": false,
+    "candidate": false,
+    "spot": false,
+    "rejected": 0,
+    "stop_unconfirmed": false,
+    "route_tokens": 2,
+    "goal_handles": 0,
+    "service_pending": 0,
+    "action_pending": 0,
+    "timers": 4
+   },
+   "ros_nodes": 7,
+   "rss_mib": {
+    "fake_nav_robot1": 82.56,
+    "fake_perc_robot1": 75.87,
+    "fake_nav_robot2": 82.48,
+    "fake_perc_robot2": 75.27,
+    "coordinator": 83.73,
+    "monitor": 73.1
+   },
+   "threads": {
+    "fake_nav_robot1": 18,
+    "fake_perc_robot1": 18,
+    "fake_nav_robot2": 18,
+    "fake_perc_robot2": 18,
+    "coordinator": 22,
+    "monitor": 20
+   }
+  },
+  {
+   "index": 25,
+   "type": "success",
+   "ok": true,
+   "error": "",
+   "duration_sec": 5.17,
+   "stages": [
+    [
+     0.013,
+     "FC-04",
+     0
+    ],
+    [
+     1.102,
+     "FC-06",
+     0
+    ],
+    [
+     1.105,
+     "FC-07",
+     0
+    ],
+    [
+     1.124,
+     "FC-07",
+     0
+    ],
+    [
+     3.14,
+     "FC-07",
+     0
+    ],
+    [
+     3.141,
+     "FC-07",
+     0
+    ],
+    [
+     5.153,
+     "FC-07",
+     1
+    ],
+    [
+     5.155,
+     "FC-07",
+     1
+    ],
+    [
+     5.165,
+     "FC-01",
+     0
+    ],
+    [
+     5.167,
+     "FC-01",
+     0
+    ]
+   ],
+   "idle_after": true,
+   "residue": {
+    "pending_goals": 0,
+    "stop_batch": false,
+    "return_job": false,
+    "handover": false,
+    "candidate": false,
+    "spot": false,
+    "rejected": 0,
+    "stop_unconfirmed": false,
+    "route_tokens": 2,
+    "goal_handles": 0,
+    "service_pending": 0,
+    "action_pending": 0,
+    "timers": 4
+   },
+   "ros_nodes": 7,
+   "rss_mib": {
+    "fake_nav_robot1": 82.59,
+    "fake_perc_robot1": 75.95,
+    "fake_nav_robot2": 82.51,
+    "fake_perc_robot2": 75.31,
+    "coordinator": 83.75,
+    "monitor": 73.13
+   },
+   "threads": {
+    "fake_nav_robot1": 18,
+    "fake_perc_robot1": 18,
+    "fake_nav_robot2": 18,
+    "fake_perc_robot2": 18,
+    "coordinator": 22,
+    "monitor": 20
+   }
+  },
+  {
+   "index": 26,
+   "type": "reject_success",
+   "ok": true,
+   "error": "",
+   "duration_sec": 7.73,
+   "stages": [
+    [
+     0.023,
+     "FC-04",
+     0
+    ],
+    [
+     1.105,
+     "FC-06",
+     0
+    ],
+    [
+     1.107,
+     "FC-04",
+     0
+    ],
+    [
+     3.65,
+     "FC-06",
+     0
+    ],
+    [
+     3.652,
+     "FC-07",
+     0
+    ],
+    [
+     3.689,
+     "FC-07",
+     0
+    ],
+    [
+     5.699,
+     "FC-07",
+     0
+    ],
+    [
+     5.701,
+     "FC-07",
+     0
+    ],
+    [
+     7.712,
+     "FC-07",
+     1
+    ],
+    [
+     7.715,
+     "FC-07",
+     1
+    ],
+    [
+     7.725,
+     "FC-01",
+     0
+    ],
+    [
+     7.727,
+     "FC-01",
+     0
+    ]
+   ],
+   "idle_after": true,
+   "residue": {
+    "pending_goals": 0,
+    "stop_batch": false,
+    "return_job": false,
+    "handover": false,
+    "candidate": false,
+    "spot": false,
+    "rejected": 0,
+    "stop_unconfirmed": false,
+    "route_tokens": 2,
+    "goal_handles": 0,
+    "service_pending": 0,
+    "action_pending": 0,
+    "timers": 4
+   },
+   "ros_nodes": 7,
+   "rss_mib": {
+    "fake_nav_robot1": 82.66,
+    "fake_perc_robot1": 76.07,
+    "fake_nav_robot2": 82.57,
+    "fake_perc_robot2": 75.41,
+    "coordinator": 83.81,
+    "monitor": 73.18
+   },
+   "threads": {
+    "fake_nav_robot1": 18,
+    "fake_perc_robot1": 18,
+    "fake_nav_robot2": 18,
+    "fake_perc_robot2": 18,
+    "coordinator": 22,
+    "monitor": 20
+   }
+  },
+  {
+   "index": 27,
+   "type": "not_found",
+   "ok": true,
+   "error": "",
+   "duration_sec": 8.05,
+   "stages": [
+    [
+     0.003,
+     "FC-04",
+     0
+    ],
+    [
+     4.022,
+     "FC-05",
+     0
+    ],
+    [
+     8.043,
+     "FC-09",
+     2
+    ],
+    [
+     8.046,
+     "FC-01",
+     0
+    ]
+   ],
+   "idle_after": true,
+   "residue": {
+    "pending_goals": 0,
+    "stop_batch": false,
+    "return_job": false,
+    "handover": false,
+    "candidate": false,
+    "spot": false,
+    "rejected": 0,
+    "stop_unconfirmed": false,
+    "route_tokens": 2,
+    "goal_handles": 0,
+    "service_pending": 0,
+    "action_pending": 0,
+    "timers": 4
+   },
+   "ros_nodes": 7,
+   "rss_mib": {
+    "fake_nav_robot1": 82.68,
+    "fake_perc_robot1": 76.09,
+    "fake_nav_robot2": 82.59,
+    "fake_perc_robot2": 75.43,
+    "coordinator": 83.83,
+    "monitor": 73.19
+   },
+   "threads": {
+    "fake_nav_robot1": 18,
+    "fake_perc_robot1": 18,
+    "fake_nav_robot2": 18,
+    "fake_perc_robot2": 18,
+    "coordinator": 22,
+    "monitor": 20
+   }
+  },
+  {
+   "index": 28,
+   "type": "abort",
+   "ok": true,
+   "error": "",
+   "duration_sec": 3.06,
+   "stages": [
+    [
+     0.005,
+     "FC-04",
+     0
+    ],
+    [
+     2.033,
+     "FC-09",
+     3
+    ],
+    [
+     2.067,
+     "FC-09",
+     3
+    ],
+    [
+     3.05,
+     "FC-09",
+     3
+    ],
+    [
+     3.053,
+     "FC-01",
+     0
+    ],
+    [
+     3.055,
+     "FC-01",
+     0
+    ]
+   ],
+   "idle_after": true,
+   "residue": {
+    "pending_goals": 0,
+    "stop_batch": false,
+    "return_job": false,
+    "handover": false,
+    "candidate": false,
+    "spot": false,
+    "rejected": 0,
+    "stop_unconfirmed": false,
+    "route_tokens": 2,
+    "goal_handles": 0,
+    "service_pending": 0,
+    "action_pending": 0,
+    "timers": 4
+   },
+   "ros_nodes": 7,
+   "rss_mib": {
+    "fake_nav_robot1": 82.71,
+    "fake_perc_robot1": 76.12,
+    "fake_nav_robot2": 82.61,
+    "fake_perc_robot2": 75.46,
+    "coordinator": 83.85,
+    "monitor": 73.21
+   },
+   "threads": {
+    "fake_nav_robot1": 18,
+    "fake_perc_robot1": 18,
+    "fake_nav_robot2": 18,
+    "fake_perc_robot2": 18,
+    "coordinator": 22,
+    "monitor": 20
+   }
+  },
+  {
+   "index": 29,
+   "type": "fault_resume",
+   "ok": true,
+   "error": "",
+   "duration_sec": 12.07,
+   "stages": [
+    [
+     0.029,
+     "FC-04",
+     0
+    ],
+    [
+     1.068,
+     "FC-06",
+     0
+    ],
+    [
+     4.002,
+     "FC-09",
+     0
+    ],
+    [
+     4.048,
+     "FC-09",
+     0
+    ],
+    [
+     7.103,
+     "FC-09",
+     0
+    ],
+    [
+     8.022,
+     "FC-06",
+     0
+    ],
+    [
+     8.024,
+     "FC-07",
+     0
+    ],
+    [
+     8.027,
+     "FC-07",
+     0
+    ],
+    [
+     10.039,
+     "FC-07",
+     0
+    ],
+    [
+     10.041,
+     "FC-07",
+     0
+    ],
+    [
+     12.051,
+     "FC-07",
+     1
+    ],
+    [
+     12.053,
+     "FC-07",
+     1
+    ],
+    [
+     12.064,
+     "FC-01",
+     0
+    ],
+    [
+     12.066,
+     "FC-01",
+     0
+    ]
+   ],
+   "idle_after": true,
+   "residue": {
+    "pending_goals": 0,
+    "stop_batch": false,
+    "return_job": false,
+    "handover": false,
+    "candidate": false,
+    "spot": false,
+    "rejected": 0,
+    "stop_unconfirmed": false,
+    "route_tokens": 2,
+    "goal_handles": 0,
+    "service_pending": 0,
+    "action_pending": 0,
+    "timers": 4
+   },
+   "ros_nodes": 7,
+   "rss_mib": {
+    "fake_nav_robot1": 82.78,
+    "fake_perc_robot1": 76.27,
+    "fake_nav_robot2": 82.71,
+    "fake_perc_robot2": 75.54,
+    "coordinator": 83.91,
+    "monitor": 73.27
+   },
+   "threads": {
+    "fake_nav_robot1": 18,
+    "fake_perc_robot1": 18,
+    "fake_nav_robot2": 18,
+    "fake_perc_robot2": 18,
+    "coordinator": 22,
+    "monitor": 20
+   }
+  },
+  {
+   "index": 30,
+   "type": "blocked",
+   "ok": true,
+   "error": "",
+   "duration_sec": 7.1,
+   "stages": [
+    [
+     0.006,
+     "FC-04",
+     0
+    ],
+    [
+     3.018,
+     "FC-09",
+     3
+    ],
+    [
+     3.07,
+     "FC-09",
+     3
+    ],
+    [
+     5.08,
+     "FC-09",
+     3
+    ],
+    [
+     7.091,
+     "FC-01",
+     0
+    ]
+   ],
+   "idle_after": true,
+   "residue": {
+    "pending_goals": 0,
+    "stop_batch": false,
+    "return_job": false,
+    "handover": false,
+    "candidate": false,
+    "spot": false,
+    "rejected": 0,
+    "stop_unconfirmed": false,
+    "route_tokens": 2,
+    "goal_handles": 0,
+    "service_pending": 0,
+    "action_pending": 0,
+    "timers": 4
+   },
+   "ros_nodes": 7,
+   "rss_mib": {
+    "fake_nav_robot1": 82.83,
+    "fake_perc_robot1": 76.3,
+    "fake_nav_robot2": 82.74,
+    "fake_perc_robot2": 75.57,
+    "coordinator": 83.94,
+    "monitor": 73.29
+   },
+   "threads": {
+    "fake_nav_robot1": 18,
+    "fake_perc_robot1": 18,
+    "fake_nav_robot2": 18,
+    "fake_perc_robot2": 18,
+    "coordinator": 22,
+    "monitor": 20
+   }
+  }
+ ]
+}

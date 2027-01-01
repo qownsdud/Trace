@@ -1,0 +1,48 @@
+{
+ "scenario": "freeze_nav1",
+ "started": 1798783760.8418522,
+ "violations": [],
+ "shutdown": {
+  "fake_nav_robot1": {
+   "forced": false,
+   "returncode": 0
+  },
+  "fake_perc_robot1": {
+   "forced": false,
+   "returncode": 0
+  },
+  "fake_nav_robot2": {
+   "forced": false,
+   "returncode": 0
+  },
+  "fake_perc_robot2": {
+   "forced": false,
+   "returncode": 0
+  },
+  "coordinator": {
+   "forced": false,
+   "returncode": 0
+  }
+ },
+ "checks": [
+  {
+   "id": "F1",
+   "condition": "robot1 주행 노드 응답 없음(SIGSTOP): 장애 중 새 Goal 0·재개 거절, 신호 복귀 뒤 재개",
+   "pass": true,
+   "evidence": {
+    "detect_sec": 2.918,
+    "stop_send_sec": 2.92,
+    "stop_result": "STOP_FAILED",
+    "stop_result_sec": 17.959,
+    "status": "장애로 일시 중단했습니다(robot1: 위치 신호 시간 초과). 정지 확인 실패. 이동을 금지합니다(robot1: 정지 응답 시간 초과 (15초)). 조치 후 재개 또는 중단해 주세요.",
+    "goals_while_faulted": 0,
+    "resume_while_faulted": false,
+    "recovered": true,
+    "recover_request_sec": 10.04,
+    "resume_message": "장애 직전 단계로 재개합니다.",
+    "goals_after_resume": 2
+   }
+  }
+ ],
+ "duration_sec": 42.4
+}

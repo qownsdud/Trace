@@ -1,0 +1,23 @@
+INFO:     Started server process [327382]
+INFO:     Waiting for application startup.
+[WARN] [1798785075.618228200] [rcl]: ROS_LOCALHOST_ONLY is deprecated but still honored if it is enabled. Use ROS_AUTOMATIC_DISCOVERY_RANGE and ROS_STATIC_PEERS instead.
+[WARN] [1798785075.618242852] [rcl]: 'localhost_only' is enabled, 'automatic_discovery_range' and 'static_peers' will be ignored.
+[WARN] [1798785075.757962030] [trace_gateway_node]: 도킹 여부를 볼 수 없습니다. ros-jazzy-irobot-create-msgs를 설치해 주세요.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:13117 (Press CTRL+C to quit)
+INFO:     127.0.0.1:57094 - "GET /api/zones HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57104 - "POST /api/signup HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57116 - "POST /api/login HTTP/1.1" 200 OK
+INFO:     127.0.0.1:36340 - "POST /api/missions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:36350 - "POST /api/candidates/robot1-fe58827a/decision HTTP/1.1" 200 OK
+INFO:     127.0.0.1:39310 - "POST /api/missions/MIS-0498F75F/departure HTTP/1.1" 200 OK
+INFO:     127.0.0.1:39322 - "POST /api/missions/MIS-0498F75F/control HTTP/1.1" 200 OK
+INFO:     127.0.0.1:39334 - "POST /api/missions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:40896 - "POST /api/missions/MIS-37DF034D/contact HTTP/1.1" 422 Unprocessable Entity
+INFO:     127.0.0.1:40912 - "POST /api/missions/MIS-37DF034D/control HTTP/1.1" 200 OK
+INFO:     127.0.0.1:40920 - "GET /api/robots/robot1/camera HTTP/1.1" 204 No Content
+INFO:     127.0.0.1:40922 - "GET /api/robot-logs HTTP/1.1" 200 OK
+INFO:     Shutting down
+INFO:     Waiting for application shutdown.
+INFO:     Application shutdown complete.
+INFO:     Finished server process [327382]

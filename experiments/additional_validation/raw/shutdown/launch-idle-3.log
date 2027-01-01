@@ -1,0 +1,51 @@
+[INFO] [launch]: All log files can be found below ~/.ros/log/2027-01-01-15-39-06-033739-jeong-335331
+[INFO] [launch]: Default logging verbosity is set to INFO
+[INFO] [launch.user]: [trace_bringup] ROS_DOMAIN_ID=91, central=['use_coordinator'], real_perception=[], fakes=['use_fake_navigation', 'use_fake_perception'], coordinator_use_health_monitor=False
+[INFO] [launch.user]: 가짜 노드를 켭니다. scenario: robot1_finds
+[INFO] [coordinator_node-1]: process started with pid [335343]
+[INFO] [fake_navigation_node-2]: process started with pid [335344]
+[INFO] [fake_navigation_node-3]: process started with pid [335345]
+[INFO] [fake_perception_node-4]: process started with pid [335346]
+[INFO] [fake_perception_node-5]: process started with pid [335347]
+[fake_perception_node-4] [WARN] [1798785546.413753765] [rcl]: ROS_LOCALHOST_ONLY is deprecated but still honored if it is enabled. Use ROS_AUTOMATIC_DISCOVERY_RANGE and ROS_STATIC_PEERS instead.
+[fake_perception_node-4] [WARN] [1798785546.414044140] [rcl]: 'localhost_only' is enabled, 'automatic_discovery_range' and 'static_peers' will be ignored.
+[fake_perception_node-5] [WARN] [1798785546.419188005] [rcl]: ROS_LOCALHOST_ONLY is deprecated but still honored if it is enabled. Use ROS_AUTOMATIC_DISCOVERY_RANGE and ROS_STATIC_PEERS instead.
+[fake_perception_node-5] [WARN] [1798785546.419428016] [rcl]: 'localhost_only' is enabled, 'automatic_discovery_range' and 'static_peers' will be ignored.
+[coordinator_node-1] [WARN] [1798785546.464345103] [rcl]: ROS_LOCALHOST_ONLY is deprecated but still honored if it is enabled. Use ROS_AUTOMATIC_DISCOVERY_RANGE and ROS_STATIC_PEERS instead.
+[coordinator_node-1] [WARN] [1798785546.464357827] [rcl]: 'localhost_only' is enabled, 'automatic_discovery_range' and 'static_peers' will be ignored.
+[coordinator_node-1] [INFO] [1798785546.637609656] [trace_coordinator_node]: [관제] trace_coordinator_node 시작 (zones=~/trace-ai/final-integration/ros2_ws/install/trace_bringup/share/trace_bringup/config/zones.yaml, patrol_db=~/trace-ai/final-integration/experiments/additional_validation/raw/shutdown/launch.sqlite3)
+[fake_navigation_node-3] [WARN] [1798785546.762686677] [rcl]: ROS_LOCALHOST_ONLY is deprecated but still honored if it is enabled. Use ROS_AUTOMATIC_DISCOVERY_RANGE and ROS_STATIC_PEERS instead.
+[fake_navigation_node-3] [WARN] [1798785546.762697348] [rcl]: 'localhost_only' is enabled, 'automatic_discovery_range' and 'static_peers' will be ignored.
+[fake_navigation_node-2] [WARN] [1798785546.771590019] [rcl]: ROS_LOCALHOST_ONLY is deprecated but still honored if it is enabled. Use ROS_AUTOMATIC_DISCOVERY_RANGE and ROS_STATIC_PEERS instead.
+[fake_navigation_node-2] [WARN] [1798785546.771600174] [rcl]: 'localhost_only' is enabled, 'automatic_discovery_range' and 'static_peers' will be ignored.
+[fake_perception_node-4] [WARN] [1798785552.629643919] [robot1.fake_perception_node]: 가짜 노드: robot1의 비전을 흉내 냅니다. 실제 카메라와 모델을 쓰지 않습니다.
+[fake_perception_node-5] [WARN] [1798785552.633391673] [robot2.fake_perception_node]: 가짜 노드: robot2의 비전을 흉내 냅니다. 실제 카메라와 모델을 쓰지 않습니다.
+[fake_navigation_node-3] [WARN] [1798785552.868115746] [robot2.fake_navigation_node]: 가짜 노드: robot2의 주행을 흉내 냅니다. 실제 로봇은 움직이지 않습니다.
+[fake_navigation_node-2] [WARN] [1798785552.878025117] [robot1.fake_navigation_node]: 가짜 노드: robot1의 주행을 흉내 냅니다. 실제 로봇은 움직이지 않습니다.
+[coordinator_node-1] [INFO] [1798785553.618535808] [trace_coordinator_node]: [관제] FC-01 READY 달성 -> IDLE 대기 상태 진입
+[WARNING] [launch]: user interrupted with ctrl-c (SIGINT)
+[INFO] [fake_perception_node-5]: sending signal 'SIGINT' to process[fake_perception_node-5]
+[INFO] [fake_perception_node-4]: sending signal 'SIGINT' to process[fake_perception_node-4]
+[INFO] [fake_navigation_node-3]: sending signal 'SIGINT' to process[fake_navigation_node-3]
+[INFO] [fake_navigation_node-2]: sending signal 'SIGINT' to process[fake_navigation_node-2]
+[INFO] [coordinator_node-1]: sending signal 'SIGINT' to process[coordinator_node-1]
+[coordinator_node-1] Traceback (most recent call last):
+[coordinator_node-1]   File "~/trace-ai/final-integration/ros2_ws/install/trace_coordinator/lib/trace_coordinator/coordinator_node", line 33, in <module>
+[coordinator_node-1]     sys.exit(load_entry_point('trace-coordinator==0.1.0', 'console_scripts', 'coordinator_node')())
+[coordinator_node-1]              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+[coordinator_node-1]   File "~/trace-ai/final-integration/ros2_ws/install/trace_coordinator/lib/python3.12/site-packages/trace_coordinator/coordinator_node.py", line 2795, in main
+[coordinator_node-1]     node.destroy_node()
+[coordinator_node-1]   File "/opt/ros/jazzy/lib/python3.12/site-packages/rclpy/node.py", line 1958, in destroy_node
+[coordinator_node-1]     self.destroy_subscription(self._subscriptions[0])
+[coordinator_node-1]   File "/opt/ros/jazzy/lib/python3.12/site-packages/rclpy/node.py", line 1852, in destroy_subscription
+[coordinator_node-1]     self.__waitables.remove(event_handler)
+[coordinator_node-1] KeyboardInterrupt
+[ERROR] [coordinator_node-1]: process has died [pid 335343, exit code -2, cmd '~/trace-ai/final-integration/ros2_ws/install/trace_coordinator/lib/trace_coordinator/coordinator_node --ros-args -p zones_file:=~/trace-ai/final-integration/ros2_ws/install/trace_bringup/share/trace_bringup/config/zones.yaml -p use_health_monitor:=false -p patrol_db_path:=~/trace-ai/final-integration/experiments/additional_validation/raw/shutdown/launch.sqlite3 --ros-args -r __node:=trace_coordinator_node -r __ns:=/ --params-file ~/trace-ai/final-integration/ros2_ws/install/trace_bringup/share/trace_bringup/config/trace_params.yaml --params-file /tmp/launch_params_ua5pw61l'].
+[INFO] [fake_perception_node-5]: process has finished cleanly [pid 335347]
+[INFO] [launch]: process[fake_perception_node-5] was required: shutting down launched system
+[INFO] [fake_perception_node-4]: process has finished cleanly [pid 335346]
+[INFO] [launch]: process[fake_perception_node-4] was required: shutting down launched system
+[INFO] [fake_navigation_node-2]: process has finished cleanly [pid 335344]
+[INFO] [launch]: process[fake_navigation_node-2] was required: shutting down launched system
+[INFO] [fake_navigation_node-3]: process has finished cleanly [pid 335345]
+[INFO] [launch]: process[fake_navigation_node-3] was required: shutting down launched system

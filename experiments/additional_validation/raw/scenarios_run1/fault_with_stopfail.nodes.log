@@ -1,0 +1,38 @@
+[WARN] [1798783873.733113157] [rcl]: ROS_LOCALHOST_ONLY is deprecated but still honored if it is enabled. Use ROS_AUTOMATIC_DISCOVERY_RANGE and ROS_STATIC_PEERS instead.
+[WARN] [1798783873.733128547] [rcl]: 'localhost_only' is enabled, 'automatic_discovery_range' and 'static_peers' will be ignored.
+[WARN] [1798783873.735353167] [rcl]: ROS_LOCALHOST_ONLY is deprecated but still honored if it is enabled. Use ROS_AUTOMATIC_DISCOVERY_RANGE and ROS_STATIC_PEERS instead.
+[WARN] [1798783873.735363382] [rcl]: 'localhost_only' is enabled, 'automatic_discovery_range' and 'static_peers' will be ignored.
+[WARN] [1798783873.780074929] [rcl]: ROS_LOCALHOST_ONLY is deprecated but still honored if it is enabled. Use ROS_AUTOMATIC_DISCOVERY_RANGE and ROS_STATIC_PEERS instead.
+[WARN] [1798783873.780085139] [rcl]: 'localhost_only' is enabled, 'automatic_discovery_range' and 'static_peers' will be ignored.
+[INFO] [1798783873.970629870] [trace_coordinator_node]: [관제] trace_coordinator_node 시작 (zones=~/trace-ai/final-integration/ros2_ws/install/trace_bringup/share/trace_bringup/config/zones.yaml, patrol_db=/tmp/trace_av_fault_with_stopfail_s17oebt7/patrol.sqlite3)
+[WARN] [1798783874.105463409] [rcl]: ROS_LOCALHOST_ONLY is deprecated but still honored if it is enabled. Use ROS_AUTOMATIC_DISCOVERY_RANGE and ROS_STATIC_PEERS instead.
+[WARN] [1798783874.105474048] [rcl]: 'localhost_only' is enabled, 'automatic_discovery_range' and 'static_peers' will be ignored.
+[WARN] [1798783874.118025834] [rcl]: ROS_LOCALHOST_ONLY is deprecated but still honored if it is enabled. Use ROS_AUTOMATIC_DISCOVERY_RANGE and ROS_STATIC_PEERS instead.
+[WARN] [1798783874.118036251] [rcl]: 'localhost_only' is enabled, 'automatic_discovery_range' and 'static_peers' will be ignored.
+[WARN] [1798783879.954655740] [robot1.fake_perception_node]: 가짜 노드: robot1의 비전을 흉내 냅니다. 실제 카메라와 모델을 쓰지 않습니다.
+[WARN] [1798783879.963810569] [robot2.fake_perception_node]: 가짜 노드: robot2의 비전을 흉내 냅니다. 실제 카메라와 모델을 쓰지 않습니다.
+[WARN] [1798783880.212605095] [robot1.fake_navigation_node]: 가짜 노드: robot1의 주행을 흉내 냅니다. 실제 로봇은 움직이지 않습니다.
+[WARN] [1798783880.223609830] [robot2.fake_navigation_node]: 가짜 노드: robot2의 주행을 흉내 냅니다. 실제 로봇은 움직이지 않습니다.
+[INFO] [1798783880.950120816] [trace_coordinator_node]: [관제] FC-01 READY 달성 -> IDLE 대기 상태 진입
+[INFO] [1798783880.960588042] [trace_coordinator_node]: [관제] 미션 접수(MIS-E0B8CCE7, report=fault_with_stopfail-0) -> 배정: robot1=['zone_a'], robot2=['zone_b']
+[INFO] [1798783885.939928357] [trace_coordinator_node]: [장애기록] mission=MIS-E0B8CCE7 event=DETECTED at=2027-01-01T15:11:25.939+09:00 stage=SEARCHING robot2: 위치 신호 시간 초과
+[INFO] [1798783885.943162543] [robot2.fake_navigation_node]: NavControl command=2 reason=장애 안전 정지: robot2: 위치 신호 시간 초과
+[WARN] [1798783885.943978493] [trace_coordinator_node]: [관제] robot1 nav_control(cmd=2): 정지 미확인: 가짜 정지 실패입니다.
+[INFO] [1798783885.974645484] [trace_coordinator_node]: [장애기록] mission=MIS-E0B8CCE7 event=STOP_FAILED at=2027-01-01T15:11:25.973+09:00 robot1: 정지 미확인: 가짜 정지 실패입니다.
+[INFO] [1798783886.005018159] [robot2.fake_navigation_node]: NavControl command=2 reason=장애 신호 복귀 후 정지 재확인
+[WARN] [1798783886.006848728] [trace_coordinator_node]: [관제] robot1 nav_control(cmd=2): 정지 미확인: 가짜 정지 실패입니다.
+[INFO] [1798783886.007326725] [trace_coordinator_node]: [장애기록] mission=MIS-E0B8CCE7 event=STOP_FAILED at=2027-01-01T15:11:26.006+09:00 robot1: 정지 미확인: 가짜 정지 실패입니다.
+[INFO] [1798783889.006531893] [trace_coordinator_node]: [장애기록] mission=MIS-E0B8CCE7 event=STABLE at=2027-01-01T15:11:29.005+09:00 
+[INFO] [1798783891.995572717] [robot2.fake_navigation_node]: NavControl command=2 reason=재개 전 정지 재확인
+[WARN] [1798783891.997392583] [trace_coordinator_node]: [관제] robot1 nav_control(cmd=2): 정지 미확인: 가짜 정지 실패입니다.
+[INFO] [1798783891.997799360] [trace_coordinator_node]: [장애기록] mission=MIS-E0B8CCE7 event=STOP_FAILED at=2027-01-01T15:11:31.997+09:00 robot1: 정지 미확인: 가짜 정지 실패입니다.
+[INFO] [1798783892.003742605] [robot1.fake_navigation_node]: NavControl command=2 reason=재개 전 정지 재확인
+[INFO] [1798783892.004210754] [robot2.fake_navigation_node]: NavControl command=2 reason=재개 전 정지 재확인
+[INFO] [1798783892.006362462] [trace_coordinator_node]: [장애기록] mission=MIS-E0B8CCE7 event=STOPPED at=2027-01-01T15:11:32.005+09:00 
+[INFO] [1798783894.015228429] [trace_coordinator_node]: [장애기록] mission=MIS-E0B8CCE7 event=RESUMED at=2027-01-01T15:11:34.014+09:00 stage=SEARCHING
+[INFO] [1798783894.024961789] [trace_coordinator_node]: [관제] PatrolStore.add_unresolved 완료 (mission_id=MIS-E0B8CCE7, reason=ABORTED)
+[INFO] [1798783894.026670057] [robot2.fake_navigation_node]: NavControl command=2 reason=fault_with_stopfail
+[INFO] [1798783894.027152637] [robot1.fake_navigation_node]: NavControl command=2 reason=fault_with_stopfail
+[INFO] [1798783895.536535783] [robot1.fake_navigation_node]: NavControl command=2 reason=fault_with_stopfail
+[INFO] [1798783895.536895854] [robot2.fake_navigation_node]: NavControl command=2 reason=fault_with_stopfail
+[WARN] [1798783896.594581357] [robot1.fake_navigation_node.action_server]: Failed to send result response (the client may have gone away)

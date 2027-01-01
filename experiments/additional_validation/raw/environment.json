@@ -1,0 +1,95 @@
+{
+ "git_head_at_test": "e6d44e5b94fc858e0c1dc9179d476efab2c138ea",
+ "product_code_sha": "55f5df64 (이후 ros2_ws 변경은 README 1줄)",
+ "origin_main": "48e5d2d15aa88a5b29aca759d32362849ddc57d9",
+ "ui_branch": "dddf449cde40ab319a43b634a29ceb63b61a99ac",
+ "os": "Linux-6.8.0-155-generic-x86_64-with-glibc2.39",
+ "cpu": "Intel Core i5-9400F (6 core)",
+ "ram_gib": 31,
+ "ros": "Jazzy, rmw_fastrtps_cpp",
+ "network": "ROS_LOCALHOST_ONLY=1",
+ "mode": "FAKE (실물 로봇·카메라·Nav2 없음)",
+ "instrumentation": "scripts/traced_node.py가 원본 함수를 감싸 사건을 기록. 제품 코드는 바꾸지 않음",
+ "runs": {
+  "scenarios_run1": {
+   "first_file": "2027-01-01T14:57:15",
+   "last_file": "2027-01-01T15:12:08",
+   "ros_domain_id": 88,
+   "command": "source /opt/ros/jazzy/setup.bash && source ros2_ws/install/setup.bash && flock -w 30 -x ~/trace-ai/night.lock python3 experiments/additional_validation/scripts/scenarios.py <OUT>",
+   "fault": "가짜 노드 파라미터, SIGSTOP, 드라이버 발행",
+   "criteria": "scenarios.py의 조건별 식"
+  },
+  "scenarios_run2": {
+   "first_file": "2027-01-01T15:01:29",
+   "last_file": "2027-01-01T15:01:29",
+   "ros_domain_id": 88,
+   "command": "source /opt/ros/jazzy/setup.bash && source ros2_ws/install/setup.bash && flock -w 30 -x ~/trace-ai/night.lock python3 experiments/additional_validation/scripts/scenarios.py <OUT> s10_spot",
+   "fault": "robot1 재검출 끔",
+   "criteria": "같음"
+  },
+  "scenarios_run3": {
+   "first_file": "2027-01-01T15:07:04",
+   "last_file": "2027-01-01T15:09:20",
+   "ros_domain_id": 88,
+   "command": "source /opt/ros/jazzy/setup.bash && source ros2_ws/install/setup.bash && flock -w 30 -x ~/trace-ai/night.lock python3 experiments/additional_validation/scripts/scenarios.py <OUT> s10_spot race_submit_patrol_detection race_accept_fault",
+   "fault": "같음",
+   "criteria": "같음"
+  },
+  "scenarios_run4": {
+   "first_file": "2027-01-01T15:13:03",
+   "last_file": "2027-01-01T15:15:30",
+   "ros_domain_id": 88,
+   "command": "source /opt/ros/jazzy/setup.bash && source ros2_ws/install/setup.bash && flock -w 30 -x ~/trace-ai/night.lock python3 experiments/additional_validation/scripts/scenarios.py <OUT> s10_spot fault_before_accept freeze_*",
+   "fault": "같음",
+   "criteria": "같음"
+  },
+  "endurance_run1": {
+   "first_file": "2027-01-01T15:24:11",
+   "last_file": "2027-01-01T15:24:12",
+   "ros_domain_id": 88,
+   "command": "source /opt/ros/jazzy/setup.bash && source ros2_ws/install/setup.bash && flock -w 30 -x ~/trace-ai/night.lock python3 experiments/additional_validation/scripts/endurance.py <OUT> 30",
+   "fault": "robot2 위치 발행 중지, robot1 길 막힘",
+   "criteria": "미션 종료와 IDLE 복귀, 재개는 복귀 4초 뒤 1회"
+  },
+  "endurance_run2": {
+   "first_file": "2027-01-01T15:30:35",
+   "last_file": "2027-01-01T15:30:36",
+   "ros_domain_id": 88,
+   "command": "source /opt/ros/jazzy/setup.bash && source ros2_ws/install/setup.bash && flock -w 30 -x ~/trace-ai/night.lock python3 experiments/additional_validation/scripts/endurance.py <OUT> 30",
+   "fault": "같음",
+   "criteria": "재개는 0.5초마다 재요청, 최대 15초"
+  },
+  "uicompat": {
+   "first_file": "2027-01-01T15:31:13",
+   "last_file": "2027-01-01T15:31:40",
+   "ros_domain_id": 89,
+   "command": "source /opt/ros/jazzy/setup.bash && source ros2_ws/install/setup.bash && flock -w 30 -x ~/trace-ai/night.lock python3 experiments/additional_validation/scripts/uicompat.py <OUT> ui_main|ui_branch_dddf449 <UI_ROOT>",
+   "fault": "없음(합성 신고)",
+   "criteria": "uicompat.py"
+  },
+  "uicompat_run2": {
+   "first_file": "2027-01-01T15:32:15",
+   "last_file": "2027-01-01T15:32:42",
+   "ros_domain_id": 89,
+   "command": "source /opt/ros/jazzy/setup.bash && source ros2_ws/install/setup.bash && flock -w 30 -x ~/trace-ai/night.lock python3 같음",
+   "fault": "없음",
+   "criteria": "같음(연락처를 E.164 형식으로 수정)"
+  },
+  "shutdown": {
+   "first_file": "2027-01-01T15:32:50",
+   "last_file": "2027-01-01T15:40:08",
+   "ros_domain_id": "90, 91",
+   "command": "source /opt/ros/jazzy/setup.bash && source ros2_ws/install/setup.bash && flock -w 30 -x ~/trace-ai/night.lock python3 experiments/additional_validation/scripts/shutdown.py <OUT>",
+   "fault": "상태별 SIGINT·SIGINT 2회·SIGTERM",
+   "criteria": "신호 뒤 10초(launch는 25초) 안에 종료"
+  },
+  "p2": {
+   "first_file": "2027-01-01T15:40:52",
+   "last_file": "2027-01-01T15:51:56",
+   "ros_domain_id": 88,
+   "command": "source /opt/ros/jazzy/setup.bash && source ros2_ws/install/setup.bash && flock -w 30 -x ~/trace-ai/night.lock python3 experiments/additional_validation/scripts/p2.py <OUT> hangdump sensitivity, 이어서 overhead",
+   "fault": "robot1 위치·비전 상태 발행 중지",
+   "criteria": "측정만(합격 기준 없음)"
+  }
+ }
+}

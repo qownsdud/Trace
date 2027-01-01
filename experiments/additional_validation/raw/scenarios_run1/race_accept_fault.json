@@ -1,0 +1,30 @@
+{
+ "scenario": "race_accept_fault",
+ "started": 1798783467.2444463,
+ "error": "Traceback (most recent call last):\n  File \"~/trace-ai/final-integration/experiments/additional_validation/scripts/scenarios.py\", line 707, in run\n    fn(s, checks)\n  File \"~/trace-ai/final-integration/experiments/additional_validation/scripts/scenarios.py\", line 450, in race_accept_fault\n    s.wait(lambda m: m.has_pending_candidate, 30, '후보')\n  File \"~/trace-ai/final-integration/experiments/additional_validation/scripts/stack.py\", line 181, in wait\n    raise TimeoutError(f'{what} 대기 초과: fc={getattr(self.ui, \"fc_stage\", None)} '\nTimeoutError: 후보 대기 초과: fc=FC-09 status=배정된 구역을 모두 탐색했지만 물품을 찾지 못했습니다. 종료를 눌러 주세요.\n",
+ "violations": [],
+ "shutdown": {
+  "fake_nav_robot1": {
+   "forced": false,
+   "returncode": 0
+  },
+  "fake_perc_robot1": {
+   "forced": false,
+   "returncode": 0
+  },
+  "fake_nav_robot2": {
+   "forced": false,
+   "returncode": 0
+  },
+  "fake_perc_robot2": {
+   "forced": false,
+   "returncode": 0
+  },
+  "coordinator": {
+   "forced": false,
+   "returncode": 0
+  }
+ },
+ "checks": [],
+ "duration_sec": 52.3
+}

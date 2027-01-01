@@ -1,0 +1,91 @@
+id,scenario,condition,result,evidence,history
+F6,action_server_gone,대기 중 robot2 주행 노드 사망: 신고 거절,PASS,raw/scenarios_run1/action_server_gone.json,PASS
+F5,dock_return_fail,도크 앞 복귀 실패 뒤 다른 로봇을 출발시키지 않음,PASS,raw/scenarios_run1/dock_return_fail.json,PASS
+F4-1,fault_with_stopfail,"한 로봇 STOP 실패: 재개 거절, 새 Goal 0",PASS,raw/scenarios_run1/fault_with_stopfail.json,PASS
+F4-2,fault_with_stopfail,해제 뒤 STOP 재확인 후 재개,PASS,raw/scenarios_run1/fault_with_stopfail.json,PASS
+F1,freeze_nav1,"robot1 주행 노드 응답 없음(SIGSTOP): 장애 중 새 Goal 0·재개 거절, 신호 복귀 뒤 재개",PASS,raw/scenarios_run4/freeze_nav1.json,PASS>PASS
+F2,freeze_nav2,"robot2 주행 노드 응답 없음(SIGSTOP): 장애 중 새 Goal 0·재개 거절, 신호 복귀 뒤 재개",PASS,raw/scenarios_run4/freeze_nav2.json,PASS>PASS
+F3,freeze_perc1,"robot1 비전(카메라) 노드 응답 없음: 장애 중 새 Goal 0·재개 거절, 신호 복귀 뒤 재개",PASS,raw/scenarios_run4/freeze_perc1.json,PASS>PASS
+R4-5,guard_alert_order,이전 미션의 GuardAlert 무시,PASS,raw/scenarios_run1/guard_alert_order.json,PASS
+M8,guard_alert_order,"다시 보임(최신) 뒤에 더 오래된 ""안 보임""이 도착",HOLD,raw/scenarios_run1/guard_alert_order.json,HOLD
+R2,race_detection_abort,"후보 발견과 중단 동시: 중단 성공, 팝업 잔류 0, 새 주행·RESUME 0",PASS,raw/scenarios_run1/race_detection_abort.json,PASS
+R1,race_submit_patrol_detection,"순찰 탐지와 신규 신고 동시: 접수 1건, 팝업 0, 로봇별 탐색 Goal 1개",PASS,raw/scenarios_run3/race_submit_patrol_detection.json,FAIL>PASS
+S01-1,s01_s02_order,15초 안에 IDLE(FC-01 READY). 가짜 노드의 6초 중복 검사 포함,PASS,raw/scenarios_run1/s01_s02_order.json,PASS
+S01-2,s01_s02_order,로봇별 주행 액션 서버 1개,PASS,raw/scenarios_run1/s01_s02_order.json,PASS
+S02-1,s01_s02_order,두 로봇 STOP 확인 뒤에만 픽업 Goal,PASS,raw/scenarios_run1/s01_s02_order.json,PASS
+S02-2,s01_s02_order,인계 종료 뒤 DB 관측 삭제,PASS,raw/scenarios_run1/s01_s02_order.json,PASS
+S02-3,s01_s02_order,종료 뒤 mission_id 빈 값,PASS,raw/scenarios_run1/s01_s02_order.json,PASS
+S03-1,s03_resume,미완료 로봇만 CMD_RESUME,PASS,raw/scenarios_run1/s03_resume.json,PASS
+S03-2,s03_resume,거절 좌표를 비전에 전달,PASS,raw/scenarios_run1/s03_resume.json,PASS
+S03-3,s03_resume,완료 로봇 ACTIVE_SEARCH 재개 없음,PASS,raw/scenarios_run1/s03_resume.json,PASS
+S03-4,s03_resume,60cm 안 재알림 0건,PASS,raw/scenarios_run1/s03_resume.json,PASS
+S04-1,s04_s05_expand,zone_a 완료 전 확대 없음,PASS,raw/scenarios_run1/s04_s05_expand.json,PASS
+S04-2,s04_s05_expand,"zone_a 재방문 없음, 거절 Goal 0",PASS,raw/scenarios_run1/s04_s05_expand.json,PASS
+S05-1,s04_s05_expand,NOT_FOUND 미해결 기록 저장,PASS,raw/scenarios_run1/s04_s05_expand.json,PASS
+S05-2,s04_s05_expand,FINISH 뒤 새 신고 접수,PASS,raw/scenarios_run1/s04_s05_expand.json,PASS
+S06-1,s06_blocked,"막힘 직후 양 로봇 STOP(1초 이내, 이 시험의 관측 기준)",PASS,raw/scenarios_run1/s06_blocked.json,PASS
+S06-2,s06_blocked,미확인 구역 표시,PASS,raw/scenarios_run1/s06_blocked.json,PASS
+S06-3,s06_blocked,확대 탐색 없음,PASS,raw/scenarios_run1/s06_blocked.json,PASS
+S07-1,s07_stopfail,정지 실패 중 새 Goal 0건,PASS,raw/scenarios_run1/s07_stopfail.json,PASS
+S07-2,s07_stopfail,IDLE로 넘어가지 않음,PASS,raw/scenarios_run1/s07_stopfail.json,PASS
+S07-3,s07_stopfail,해제 후 ABORT+FINISH로 IDLE,PASS,raw/scenarios_run1/s07_stopfail.json,PASS
+S08-1,s08_camera,3.5초 안에 PAUSED_FAULT와 STOP,PASS,raw/scenarios_run1/s08_camera.json,PASS
+S08-2,s08_camera,안정화 전 재개 거절,PASS,raw/scenarios_run1/s08_camera.json,PASS
+S08-3,s08_camera,자동 재개 없음,PASS,raw/scenarios_run1/s08_camera.json,PASS
+S08-4,s08_camera,재개 뒤 완료 구역(zone_a) 재탐색 없음,PASS,raw/scenarios_run1/s08_camera.json,PASS
+S08-5,s08_camera,[장애기록] DETECTED·STOPPED·STABLE·RESUMED,PASS,raw/scenarios_run1/s08_camera.json,PASS
+S09-1,s09_pose,"3.5초 안에 감지·STOP 전송(위치 끊김 3회, 추정 해제 3회)",PASS,raw/scenarios_run1/s09_pose.json,PASS
+S10-1,s10_spot,FC-03은 1대만 출동,PASS,raw/scenarios_run4/s10_spot.json,PASS>PASS>PASS>PASS
+S10-2,s10_spot,"재확인 실패 시 일반 탐색(경로가 남았으면 STOP 확인 뒤), 재확인 로봇이 그 구역을 받음",PASS,raw/scenarios_run4/s10_spot.json,FAIL>FAIL>FAIL>PASS
+S10-3,s10_spot,원본 관측 유지,PASS,raw/scenarios_run4/s10_spot.json,PASS>PASS>PASS>PASS
+S10-4,s10_spot,인계 뒤 원본·재검출 기록 삭제,PASS,raw/scenarios_run4/s10_spot.json,PASS>PASS>PASS>PASS
+S13-1,s13_s14_patrol,같은 위치를 두 번 순찰해도 행이 늘지 않음(50cm),PASS,raw/scenarios_run1/s13_s14_patrol.json,PASS
+S13-2,s13_s14_patrol,순찰 탐지에 후보 팝업 없음,PASS,raw/scenarios_run1/s13_s14_patrol.json,PASS
+S14-1,s13_s14_patrol,순찰 중 신고 접수,PASS,raw/scenarios_run1/s13_s14_patrol.json,PASS
+S14-2,s13_s14_patrol,순찰 관측 보존,PASS,raw/scenarios_run1/s13_s14_patrol.json,PASS
+S14-3,s13_s14_patrol,이전 순찰 콜백이 새 미션을 끝내지 않음,PASS,raw/scenarios_run1/s13_s14_patrol.json,PASS
+S16-1,s15_s16_health,IDLE에서 CRITICAL이면 신고 거절,PASS,raw/scenarios_run1/s15_s16_health.json,PASS
+S16-2,s15_s16_health,UNKNOWN은 이전 CRITICAL 판단 유지,PASS,raw/scenarios_run1/s15_s16_health.json,PASS
+S16-3,s15_s16_health,미션 중 CRITICAL이면 PAUSED_FAULT와 STOP,PASS,raw/scenarios_run1/s15_s16_health.json,PASS
+P1-02-H1,s15_s16_health,6초보다 오래된 OK는 CRITICAL을 풀지 않음,PASS,raw/scenarios_run1/s15_s16_health.json,PASS
+P1-02-H2,s15_s16_health,CRITICAL보다 이전 시각의 OK(6초 이내) 역순 도착,HOLD,raw/scenarios_run1/s15_s16_health.json,HOLD
+R4-1,stale_and_duplicate,이전 mission_id 탐지 무시,PASS,raw/scenarios_run1/stale_and_duplicate.json,PASS
+R4-2,stale_and_duplicate,이전 후보 수락 거절,PASS,raw/scenarios_run1/stale_and_duplicate.json,PASS
+R4-3,stale_and_duplicate,이전 mission_id 중단 거절,PASS,raw/scenarios_run1/stale_and_duplicate.json,PASS
+R4-4,stale_and_duplicate,이전 mission_id 출발 확인 거절,PASS,raw/scenarios_run1/stale_and_duplicate.json,PASS
+M1,stale_and_duplicate,활성 미션 중 중복 신고 거절,PASS,raw/scenarios_run1/stale_and_duplicate.json,PASS
+M2,stale_and_duplicate,"같은 DetectionEvent 3번: 팝업 1번, PAUSE 로봇당 1번, DB 1행",PASS,raw/scenarios_run1/stale_and_duplicate.json,PASS
+M3,stale_and_duplicate,거절 두 번 누름: 두 번째 거절,PASS,raw/scenarios_run1/stale_and_duplicate.json,PASS
+M4,stale_and_duplicate,거절한 후보의 지연 재전송 무시(같은 좌표),PASS,raw/scenarios_run1/stale_and_duplicate.json,PASS
+M5,stale_and_duplicate,거절한 candidate_id가 다른 좌표로 다시 옴,HOLD,raw/scenarios_run1/stale_and_duplicate.json,HOLD
+M6,stale_and_duplicate,1시간 전 header.stamp의 현재 미션 탐지,HOLD,raw/scenarios_run1/stale_and_duplicate.json,HOLD
+M7,stale_and_duplicate,취소된 Action의 늦은 결과가 상태를 바꾸지 않음,PASS,raw/scenarios_run1/stale_and_duplicate.json,PASS
+R3,race_accept_fault,"후보 수락과 장애 동시: 장애 중 새 Goal 0, 재개 뒤 완료, 픽업 Goal 중복 없음",PASS,raw/scenarios_run3/race_accept_fault.json,PASS
+R3b-1,fault_before_accept,"장애가 먼저면 후보 수락 거절, 새 Goal 0",PASS,raw/scenarios_run4/fault_before_accept.json,PASS
+R3b-2,fault_before_accept,재개하면 같은 후보를 다시 표시,PASS,raw/scenarios_run4/fault_before_accept.json,PASS
+R3b-3,fault_before_accept,이후 수락·안내·종료 완료,PASS,raw/scenarios_run4/fault_before_accept.json,PASS
+F3b,freeze_perc2,"robot2 비전(카메라) 노드 응답 없음: 장애 중 새 Goal 0·재개 거절, 신호 복귀 뒤 재개",PASS,raw/scenarios_run4/freeze_perc2.json,PASS
+ui_branch_dddf449:UI-1,ui_branch_dddf449,HTTP 신고 접수와 관제 수락,PASS,raw/uicompat_run2/ui_branch_dddf449.json,PASS>PASS
+ui_branch_dddf449:UI-2,ui_branch_dddf449,비전 검색어(text_prompts)가 영문,FAIL,raw/uicompat_run2/ui_branch_dddf449.json,FAIL>FAIL
+ui_branch_dddf449:UI-3,ui_branch_dddf449,고객이 고른 zone_a만 먼저 탐색(확대 탐색 구분),FAIL,raw/uicompat_run2/ui_branch_dddf449.json,FAIL>FAIL
+ui_branch_dddf449:UI-4,ui_branch_dddf449,/ui/zone_order 발행 내용,HOLD,raw/uicompat_run2/ui_branch_dddf449.json,HOLD>HOLD
+ui_branch_dddf449:UI-5,ui_branch_dddf449,HTTP 후보 수락,PASS,raw/uicompat_run2/ui_branch_dddf449.json,PASS>PASS
+ui_branch_dddf449:UI-6,ui_branch_dddf449,HTTP 출발 확인,PASS,raw/uicompat_run2/ui_branch_dddf449.json,PASS>PASS
+ui_branch_dddf449:UI-7,ui_branch_dddf449,HTTP 종료,PASS,raw/uicompat_run2/ui_branch_dddf449.json,PASS>PASS
+ui_branch_dddf449:S05-web,ui_branch_dddf449,미발견 뒤 연락처(합성 번호) 저장,PASS,raw/uicompat_run2/ui_branch_dddf449.json,FAIL>PASS
+ui_branch_dddf449:UI-8,ui_branch_dddf449,관리자 카메라 API(가짜 스택에는 카메라 토픽 없음),HOLD,raw/uicompat_run2/ui_branch_dddf449.json,HOLD>HOLD
+ui_branch_dddf449:UI-9,ui_branch_dddf449,로봇별 작업 기록 API,HOLD,raw/uicompat_run2/ui_branch_dddf449.json,HOLD>HOLD
+ui_branch_dddf449:S17-D,ui_branch_dddf449,길 막힘 미션에서 관리자 종료 버튼 활성(코드 확인),FAIL,raw/uicompat_run2/ui_branch_dddf449.json,FAIL>FAIL
+ui_branch_dddf449:INV,ui_branch_dddf449,관제 불변식 위반 0,PASS,raw/uicompat_run2/ui_branch_dddf449.json,PASS>PASS
+ui_main:UI-1,ui_main,HTTP 신고 접수와 관제 수락,PASS,raw/uicompat_run2/ui_main.json,PASS>PASS
+ui_main:UI-2,ui_main,비전 검색어(text_prompts)가 영문,FAIL,raw/uicompat_run2/ui_main.json,FAIL>FAIL
+ui_main:UI-3,ui_main,고객이 고른 zone_a만 먼저 탐색(확대 탐색 구분),FAIL,raw/uicompat_run2/ui_main.json,FAIL>FAIL
+ui_main:UI-4,ui_main,/ui/zone_order 발행 내용,HOLD,raw/uicompat_run2/ui_main.json,HOLD>HOLD
+ui_main:UI-5,ui_main,HTTP 후보 수락,PASS,raw/uicompat_run2/ui_main.json,PASS>PASS
+ui_main:UI-6,ui_main,HTTP 출발 확인,PASS,raw/uicompat_run2/ui_main.json,PASS>PASS
+ui_main:UI-7,ui_main,HTTP 종료,PASS,raw/uicompat_run2/ui_main.json,PASS>PASS
+ui_main:S05-web,ui_main,미발견 뒤 연락처(합성 번호) 저장,PASS,raw/uicompat_run2/ui_main.json,FAIL>PASS
+ui_main:UI-8,ui_main,관리자 카메라 API(가짜 스택에는 카메라 토픽 없음),HOLD,raw/uicompat_run2/ui_main.json,HOLD>HOLD
+ui_main:UI-9,ui_main,로봇별 작업 기록 API,HOLD,raw/uicompat_run2/ui_main.json,HOLD>HOLD
+ui_main:S17-D,ui_main,길 막힘 미션에서 관리자 종료 버튼 활성(코드 확인),FAIL,raw/uicompat_run2/ui_main.json,FAIL>FAIL
+ui_main:INV,ui_main,관제 불변식 위반 0,PASS,raw/uicompat_run2/ui_main.json,PASS>PASS

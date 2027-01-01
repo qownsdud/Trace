@@ -1,0 +1,64 @@
+[WARN] [1798785654.436073996] [rcl]: ROS_LOCALHOST_ONLY is deprecated but still honored if it is enabled. Use ROS_AUTOMATIC_DISCOVERY_RANGE and ROS_STATIC_PEERS instead.
+[WARN] [1798785654.436091288] [rcl]: 'localhost_only' is enabled, 'automatic_discovery_range' and 'static_peers' will be ignored.
+[WARN] [1798785654.442307610] [rcl]: ROS_LOCALHOST_ONLY is deprecated but still honored if it is enabled. Use ROS_AUTOMATIC_DISCOVERY_RANGE and ROS_STATIC_PEERS instead.
+[WARN] [1798785654.442319326] [rcl]: 'localhost_only' is enabled, 'automatic_discovery_range' and 'static_peers' will be ignored.
+[WARN] [1798785654.447105185] [rcl]: ROS_LOCALHOST_ONLY is deprecated but still honored if it is enabled. Use ROS_AUTOMATIC_DISCOVERY_RANGE and ROS_STATIC_PEERS instead.
+[WARN] [1798785654.447116675] [rcl]: 'localhost_only' is enabled, 'automatic_discovery_range' and 'static_peers' will be ignored.
+[WARN] [1798785654.532438170] [rcl]: ROS_LOCALHOST_ONLY is deprecated but still honored if it is enabled. Use ROS_AUTOMATIC_DISCOVERY_RANGE and ROS_STATIC_PEERS instead.
+[WARN] [1798785654.532451190] [rcl]: 'localhost_only' is enabled, 'automatic_discovery_range' and 'static_peers' will be ignored.
+[INFO] [1798785654.723198725] [trace_coordinator_node]: [관제] trace_coordinator_node 시작 (zones=~/trace-ai/final-integration/ros2_ws/install/trace_bringup/share/trace_bringup/config/zones.yaml, patrol_db=/tmp/trace_av_sens-2_9w__4h68/patrol.sqlite3)
+[WARN] [1798785654.807624752] [rcl]: ROS_LOCALHOST_ONLY is deprecated but still honored if it is enabled. Use ROS_AUTOMATIC_DISCOVERY_RANGE and ROS_STATIC_PEERS instead.
+[WARN] [1798785654.807635756] [rcl]: 'localhost_only' is enabled, 'automatic_discovery_range' and 'static_peers' will be ignored.
+[WARN] [1798785654.821944122] [rcl]: ROS_LOCALHOST_ONLY is deprecated but still honored if it is enabled. Use ROS_AUTOMATIC_DISCOVERY_RANGE and ROS_STATIC_PEERS instead.
+[WARN] [1798785654.821955270] [rcl]: 'localhost_only' is enabled, 'automatic_discovery_range' and 'static_peers' will be ignored.
+[INFO] [1798785654.954204887] [trace_health_monitor_node]: [모니터] 초기 상태 [SYSTEM]: 초기 신호 대기 중 (robot1, robot2)
+[INFO] [1798785654.955300364] [trace_health_monitor_node]: [모니터] trace_health_monitor_node 시작 (robots=['robot1', 'robot2'], hb=2.0s, cam=2.0s, max_cov=0.5)
+[WARN] [1798785660.679980177] [robot2.fake_perception_node]: 가짜 노드: robot2의 비전을 흉내 냅니다. 실제 카메라와 모델을 쓰지 않습니다.
+[WARN] [1798785660.679995651] [robot1.fake_perception_node]: 가짜 노드: robot1의 비전을 흉내 냅니다. 실제 카메라와 모델을 쓰지 않습니다.
+[WARN] [1798785660.996018867] [robot2.fake_navigation_node]: 가짜 노드: robot2의 주행을 흉내 냅니다. 실제 로봇은 움직이지 않습니다.
+[WARN] [1798785660.998612081] [robot1.fake_navigation_node]: 가짜 노드: robot1의 주행을 흉내 냅니다. 실제 로봇은 움직이지 않습니다.
+[INFO] [1798785661.665956656] [trace_health_monitor_node]: [모니터] 정상 전환 [robot1]: robot1 정상 동작 중
+[INFO] [1798785661.666535878] [trace_health_monitor_node]: [모니터] 정상 전환 [SYSTEM]: 시스템 정상 동작 중
+[INFO] [1798785661.667001976] [trace_health_monitor_node]: [모니터] 정상 전환 [robot2]: robot2 정상 동작 중
+[INFO] [1798785661.672460042] [trace_coordinator_node]: [관제] FC-01 READY 달성 -> IDLE 대기 상태 진입
+[WARN] [1798785734.438159407] [trace_health_monitor_node]: [모니터] 장애 감지 [SYSTEM] (WARN, comm/ERR_COMM_LOST, fault_since=1798785734.437344): robot1 위치 신호 지연 경고 (1.6s)
+[WARN] [1798785734.438590100] [trace_health_monitor_node]: [모니터] 장애 감지 [robot1] (WARN, comm/ERR_COMM_LOST, fault_since=1798785734.437344): robot1 위치 신호 지연 경고 (1.6s)
+[WARN] [1798785734.879985493] [trace_health_monitor_node]: [모니터] 장애 감지 [SYSTEM] (CRITICAL, comm/ERR_COMM_LOST, fault_since=1798785734.437344): robot1 위치 신호 타임아웃 (2.0s > 2.0s)
+[WARN] [1798785734.880409723] [trace_health_monitor_node]: [모니터] 장애 감지 [robot1] (CRITICAL, comm/ERR_COMM_LOST, fault_since=1798785734.437344): robot1 위치 신호 타임아웃 (2.0s > 2.0s)
+[INFO] [1798785738.083926395] [trace_health_monitor_node]: [모니터] 복구 완료 [SYSTEM] at=1798785738.083: 시스템 정상 동작 중
+[INFO] [1798785738.084324069] [trace_health_monitor_node]: [모니터] 복구 완료 [robot1] at=1798785738.083: robot1 정상 복구 완료
+[WARN] [1798785743.178146223] [trace_health_monitor_node]: [모니터] 장애 감지 [SYSTEM] (WARN, comm/ERR_COMM_LOST, fault_since=1798785743.1771033): robot1 위치 신호 지연 경고 (1.6s)
+[WARN] [1798785743.178551832] [trace_health_monitor_node]: [모니터] 장애 감지 [robot1] (WARN, comm/ERR_COMM_LOST, fault_since=1798785743.1771033): robot1 위치 신호 지연 경고 (1.6s)
+[WARN] [1798785743.667186398] [trace_health_monitor_node]: [모니터] 장애 감지 [SYSTEM] (CRITICAL, comm/ERR_COMM_LOST, fault_since=1798785743.1771033): robot1 위치 신호 타임아웃 (2.1s > 2.0s)
+[WARN] [1798785743.667602995] [trace_health_monitor_node]: [모니터] 장애 감지 [robot1] (CRITICAL, comm/ERR_COMM_LOST, fault_since=1798785743.1771033): robot1 위치 신호 타임아웃 (2.1s > 2.0s)
+[INFO] [1798785746.879545196] [trace_health_monitor_node]: [모니터] 복구 완료 [SYSTEM] at=1798785746.878: 시스템 정상 동작 중
+[INFO] [1798785746.879963899] [trace_health_monitor_node]: [모니터] 복구 완료 [robot1] at=1798785746.878: robot1 정상 복구 완료
+[WARN] [1798785752.180407397] [trace_health_monitor_node]: [모니터] 장애 감지 [SYSTEM] (WARN, comm/ERR_COMM_LOST, fault_since=1798785752.179483): robot1 위치 신호 지연 경고 (1.5s)
+[WARN] [1798785752.180820674] [trace_health_monitor_node]: [모니터] 장애 감지 [robot1] (WARN, comm/ERR_COMM_LOST, fault_since=1798785752.179483): robot1 위치 신호 지연 경고 (1.5s)
+[WARN] [1798785752.791651394] [trace_health_monitor_node]: [모니터] 장애 감지 [SYSTEM] (CRITICAL, comm/ERR_COMM_LOST, fault_since=1798785752.179483): robot1 위치 신호 타임아웃 (2.1s > 2.0s)
+[WARN] [1798785752.792075452] [trace_health_monitor_node]: [모니터] 장애 감지 [robot1] (CRITICAL, comm/ERR_COMM_LOST, fault_since=1798785752.179483): robot1 위치 신호 타임아웃 (2.1s > 2.0s)
+[INFO] [1798785755.886352667] [trace_health_monitor_node]: [모니터] 복구 완료 [SYSTEM] at=1798785755.886: 시스템 정상 동작 중
+[INFO] [1798785755.886726424] [trace_health_monitor_node]: [모니터] 복구 완료 [robot1] at=1798785755.886: robot1 정상 복구 완료
+[WARN] [1798785760.668365800] [trace_health_monitor_node]: [모니터] 장애 감지 [SYSTEM] (CRITICAL, ai/ERR_DETECTOR_FAILURE, fault_since=1798785760.6675272): robot1 비전 상태 수신 타임아웃 (2.0s > 2.0s)
+[WARN] [1798785760.668789101] [trace_health_monitor_node]: [모니터] 장애 감지 [robot1] (CRITICAL, ai/ERR_DETECTOR_FAILURE, fault_since=1798785760.6675272): robot1 비전 상태 수신 타임아웃 (2.0s > 2.0s)
+[WARN] [1798785761.177449989] [trace_health_monitor_node]: [모니터] 장애 감지 [SYSTEM] (CRITICAL, camera/ERR_CAMERA_LOST, fault_since=1798785761.1765738): robot1 카메라 프레임 갱신 중단 (2.0s > 2.0s)
+[WARN] [1798785761.263245125] [trace_health_monitor_node]: [모니터] 장애 감지 [robot1] (CRITICAL, camera/ERR_CAMERA_LOST, fault_since=1798785761.1765738): robot1 카메라 프레임 갱신 중단 (2.0s > 2.0s)
+[INFO] [1798785764.666965266] [trace_health_monitor_node]: [모니터] 복구 완료 [SYSTEM] at=1798785764.666: 시스템 정상 동작 중
+[INFO] [1798785764.667346018] [trace_health_monitor_node]: [모니터] 복구 완료 [robot1] at=1798785764.666: robot1 정상 복구 완료
+[WARN] [1798785769.665138131] [trace_health_monitor_node]: [모니터] 장애 감지 [SYSTEM] (WARN, camera/ERR_CAMERA_LOST, fault_since=1798785769.6643894): robot1 카메라 프레임 지연 경고 (1.5s)
+[WARN] [1798785769.665541622] [trace_health_monitor_node]: [모니터] 장애 감지 [robot1] (WARN, camera/ERR_CAMERA_LOST, fault_since=1798785769.6643894): robot1 카메라 프레임 지연 경고 (1.5s)
+[WARN] [1798785769.747838290] [trace_health_monitor_node]: [모니터] 장애 감지 [SYSTEM] (CRITICAL, ai/ERR_DETECTOR_FAILURE, fault_since=1798785769.6776075): robot1 비전 상태 수신 타임아웃 (2.0s > 2.0s)
+[WARN] [1798785769.748271542] [trace_health_monitor_node]: [모니터] 장애 감지 [robot1] (CRITICAL, ai/ERR_DETECTOR_FAILURE, fault_since=1798785769.6776075): robot1 비전 상태 수신 타임아웃 (2.0s > 2.0s)
+[WARN] [1798785770.206674647] [trace_health_monitor_node]: [모니터] 장애 감지 [SYSTEM] (CRITICAL, camera/ERR_CAMERA_LOST, fault_since=1798785770.176973): robot1 카메라 프레임 갱신 중단 (2.0s > 2.0s)
+[WARN] [1798785770.207103944] [trace_health_monitor_node]: [모니터] 장애 감지 [robot1] (CRITICAL, camera/ERR_CAMERA_LOST, fault_since=1798785770.176973): robot1 카메라 프레임 갱신 중단 (2.0s > 2.0s)
+[INFO] [1798785773.744859239] [trace_health_monitor_node]: [모니터] 복구 완료 [SYSTEM] at=1798785773.667: 시스템 정상 동작 중
+[INFO] [1798785773.745253117] [trace_health_monitor_node]: [모니터] 복구 완료 [robot1] at=1798785773.667: robot1 정상 복구 완료
+[WARN] [1798785778.665332444] [trace_health_monitor_node]: [모니터] 장애 감지 [SYSTEM] (WARN, camera/ERR_CAMERA_LOST, fault_since=1798785778.6644723): robot1 카메라 프레임 지연 경고 (1.5s)
+[WARN] [1798785778.665730121] [trace_health_monitor_node]: [모니터] 장애 감지 [robot1] (WARN, camera/ERR_CAMERA_LOST, fault_since=1798785778.6644723): robot1 카메라 프레임 지연 경고 (1.5s)
+[WARN] [1798785778.709243965] [trace_health_monitor_node]: [모니터] 장애 감지 [SYSTEM] (CRITICAL, ai/ERR_DETECTOR_FAILURE, fault_since=1798785778.6853309): robot1 비전 상태 수신 타임아웃 (2.0s > 2.0s)
+[WARN] [1798785778.709668180] [trace_health_monitor_node]: [모니터] 장애 감지 [robot1] (CRITICAL, ai/ERR_DETECTOR_FAILURE, fault_since=1798785778.6853309): robot1 비전 상태 수신 타임아웃 (2.0s > 2.0s)
+[WARN] [1798785779.178182405] [trace_health_monitor_node]: [모니터] 장애 감지 [SYSTEM] (CRITICAL, camera/ERR_CAMERA_LOST, fault_since=1798785779.1769037): robot1 카메라 프레임 갱신 중단 (2.0s > 2.0s)
+[WARN] [1798785779.182770668] [trace_health_monitor_node]: [모니터] 장애 감지 [robot1] (CRITICAL, camera/ERR_CAMERA_LOST, fault_since=1798785779.1769037): robot1 카메라 프레임 갱신 중단 (2.0s > 2.0s)
+[INFO] [1798785782.677313892] [trace_health_monitor_node]: [모니터] 복구 완료 [SYSTEM] at=1798785782.676: 시스템 정상 동작 중
+[INFO] [1798785782.677689868] [trace_health_monitor_node]: [모니터] 복구 완료 [robot1] at=1798785782.676: robot1 정상 복구 완료
+The following exception was never retrieved: cannot use Destroyable because destruction was requested

@@ -1,0 +1,100 @@
+{
+ "scenario": "s04_s05_expand",
+ "started": 1798783062.0115964,
+ "violations": [],
+ "shutdown": {
+  "fake_nav_robot1": {
+   "forced": false,
+   "returncode": 0
+  },
+  "fake_perc_robot1": {
+   "forced": false,
+   "returncode": 0
+  },
+  "fake_nav_robot2": {
+   "forced": false,
+   "returncode": 0
+  },
+  "fake_perc_robot2": {
+   "forced": false,
+   "returncode": 0
+  },
+  "coordinator": {
+   "forced": false,
+   "returncode": 0
+  }
+ },
+ "checks": [
+  {
+   "id": "S04-1",
+   "condition": "zone_a 완료 전 확대 없음",
+   "pass": true,
+   "evidence": {
+    "goals": [
+     [
+      "robot1",
+      [
+       "zone_a"
+      ]
+     ],
+     [
+      "robot1",
+      [
+       "zone_b"
+      ]
+     ],
+     [
+      "robot2",
+      [
+       "zone_c"
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "id": "S04-2",
+   "condition": "zone_a 재방문 없음, 거절 Goal 0",
+   "pass": true,
+   "evidence": {
+    "goals": [
+     [
+      "robot1",
+      [
+       "zone_a"
+      ]
+     ],
+     [
+      "robot1",
+      [
+       "zone_b"
+      ]
+     ],
+     [
+      "robot2",
+      [
+       "zone_c"
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "id": "S05-1",
+   "condition": "NOT_FOUND 미해결 기록 저장",
+   "pass": true,
+   "evidence": {
+    "rows": 1
+   }
+  },
+  {
+   "id": "S05-2",
+   "condition": "FINISH 뒤 새 신고 접수",
+   "pass": true,
+   "evidence": {
+    "message": "도크 복귀를 멈춘 뒤 탐색을 시작합니다."
+   }
+  }
+ ],
+ "duration_sec": 18.3
+}

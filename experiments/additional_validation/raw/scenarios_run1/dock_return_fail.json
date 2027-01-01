@@ -1,0 +1,42 @@
+{
+ "scenario": "dock_return_fail",
+ "started": 1798783896.7787044,
+ "violations": [],
+ "shutdown": {
+  "fake_nav_robot1": {
+   "forced": false,
+   "returncode": 0
+  },
+  "fake_perc_robot1": {
+   "forced": false,
+   "returncode": 0
+  },
+  "fake_nav_robot2": {
+   "forced": false,
+   "returncode": 0
+  },
+  "fake_perc_robot2": {
+   "forced": false,
+   "returncode": 0
+  },
+  "coordinator": {
+   "forced": false,
+   "returncode": 0
+  }
+ },
+ "checks": [
+  {
+   "id": "F5",
+   "condition": "도크 앞 복귀 실패 뒤 다른 로봇을 출발시키지 않음",
+   "pass": true,
+   "evidence": {
+    "dock_goals": [
+     "robot1"
+    ],
+    "goals_after_fail": 0,
+    "status": "robot1 경로가 막혔습니다 (ERR_PATH_BLOCKED: 가짜 길 막힘입니다.). 종료를 눌러 주세요. 미확인 구역: zone_a, zone_b, zone_c 도크 복귀 실패: robot1 복귀 길이 막혔습니다"
+   }
+  }
+ ],
+ "duration_sec": 17.3
+}

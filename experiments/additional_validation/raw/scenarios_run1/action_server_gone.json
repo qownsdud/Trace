@@ -1,0 +1,38 @@
+{
+ "scenario": "action_server_gone",
+ "started": 1798783914.1267061,
+ "violations": [],
+ "shutdown": {
+  "fake_nav_robot1": {
+   "forced": false,
+   "returncode": 0
+  },
+  "fake_perc_robot1": {
+   "forced": false,
+   "returncode": 0
+  },
+  "fake_nav_robot2": {
+   "forced": false,
+   "returncode": -9
+  },
+  "fake_perc_robot2": {
+   "forced": false,
+   "returncode": 0
+  },
+  "coordinator": {
+   "forced": false,
+   "returncode": 0
+  }
+ },
+ "checks": [
+  {
+   "id": "F6",
+   "condition": "대기 중 robot2 주행 노드 사망: 신고 거절",
+   "pass": true,
+   "evidence": {
+    "message": "로봇 준비 미완료: robot2: 위치 신호 시간 초과"
+   }
+  }
+ ],
+ "duration_sec": 14.8
+}

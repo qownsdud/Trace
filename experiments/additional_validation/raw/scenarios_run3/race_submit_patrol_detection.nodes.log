@@ -1,0 +1,65 @@
+[WARN] [1798783624.621283947] [rcl]: ROS_LOCALHOST_ONLY is deprecated but still honored if it is enabled. Use ROS_AUTOMATIC_DISCOVERY_RANGE and ROS_STATIC_PEERS instead.
+[WARN] [1798783624.621299027] [rcl]: 'localhost_only' is enabled, 'automatic_discovery_range' and 'static_peers' will be ignored.
+[WARN] [1798783624.622914890] [rcl]: ROS_LOCALHOST_ONLY is deprecated but still honored if it is enabled. Use ROS_AUTOMATIC_DISCOVERY_RANGE and ROS_STATIC_PEERS instead.
+[WARN] [1798783624.622925409] [rcl]: 'localhost_only' is enabled, 'automatic_discovery_range' and 'static_peers' will be ignored.
+[WARN] [1798783624.683622255] [rcl]: ROS_LOCALHOST_ONLY is deprecated but still honored if it is enabled. Use ROS_AUTOMATIC_DISCOVERY_RANGE and ROS_STATIC_PEERS instead.
+[WARN] [1798783624.683633319] [rcl]: 'localhost_only' is enabled, 'automatic_discovery_range' and 'static_peers' will be ignored.
+[INFO] [1798783624.877423333] [trace_coordinator_node]: [관제] trace_coordinator_node 시작 (zones=~/trace-ai/final-integration/ros2_ws/install/trace_bringup/share/trace_bringup/config/zones.yaml, patrol_db=/tmp/trace_av_race_submit_patrol_detection_ne37w10t/patrol.sqlite3)
+[WARN] [1798783624.989770290] [rcl]: ROS_LOCALHOST_ONLY is deprecated but still honored if it is enabled. Use ROS_AUTOMATIC_DISCOVERY_RANGE and ROS_STATIC_PEERS instead.
+[WARN] [1798783624.989781574] [rcl]: 'localhost_only' is enabled, 'automatic_discovery_range' and 'static_peers' will be ignored.
+[WARN] [1798783624.995981577] [rcl]: ROS_LOCALHOST_ONLY is deprecated but still honored if it is enabled. Use ROS_AUTOMATIC_DISCOVERY_RANGE and ROS_STATIC_PEERS instead.
+[WARN] [1798783624.995991924] [rcl]: 'localhost_only' is enabled, 'automatic_discovery_range' and 'static_peers' will be ignored.
+[WARN] [1798783630.842810747] [robot2.fake_perception_node]: 가짜 노드: robot2의 비전을 흉내 냅니다. 실제 카메라와 모델을 쓰지 않습니다.
+[WARN] [1798783630.845059451] [robot1.fake_perception_node]: 가짜 노드: robot1의 비전을 흉내 냅니다. 실제 카메라와 모델을 쓰지 않습니다.
+[WARN] [1798783631.094322486] [robot2.fake_navigation_node]: 가짜 노드: robot2의 주행을 흉내 냅니다. 실제 로봇은 움직이지 않습니다.
+[WARN] [1798783631.103611694] [robot1.fake_navigation_node]: 가짜 노드: robot1의 주행을 흉내 냅니다. 실제 로봇은 움직이지 않습니다.
+[INFO] [1798783631.832403258] [trace_coordinator_node]: [관제] FC-01 READY 달성 -> IDLE 대기 상태 진입
+[INFO] [1798783632.933394478] [robot1.fake_navigation_node]: NavControl command=2 reason=신고 접수로 순찰을 중단합니다
+[INFO] [1798783632.933884429] [robot2.fake_navigation_node]: NavControl command=2 reason=신고 접수로 순찰을 중단합니다
+[INFO] [1798783632.934768835] [trace_coordinator_node]: [관제] 미션 접수(MIS-1F7FBCB0, report=race_submit_patrol_detection-0) -> 배정: robot1=['zone_a'], robot2=['zone_b']
+[INFO] [1798783635.951388344] [trace_coordinator_node]: [관제] PatrolStore.add_unresolved 완료 (mission_id=MIS-1F7FBCB0, reason=ABORTED)
+[INFO] [1798783635.953119280] [robot1.fake_navigation_node]: NavControl command=2 reason=race_submit_patrol_detection
+[INFO] [1798783635.953380045] [robot2.fake_navigation_node]: NavControl command=2 reason=race_submit_patrol_detection
+[INFO] [1798783637.463133030] [robot1.fake_navigation_node]: NavControl command=2 reason=race_submit_patrol_detection
+[INFO] [1798783637.463765893] [robot2.fake_navigation_node]: NavControl command=2 reason=race_submit_patrol_detection
+[INFO] [1798783640.476346557] [robot1.fake_navigation_node]: 즉시 완료 임무(task_type=5, zone=dock_approach): 관찰·회전 스캔 생략
+[INFO] [1798783643.489196208] [robot2.fake_navigation_node]: 즉시 완료 임무(task_type=5, zone=dock_approach): 관찰·회전 스캔 생략
+[INFO] [1798783644.893636168] [robot1.fake_navigation_node]: NavControl command=2 reason=신고 접수로 순찰을 중단합니[INFO] [1798783644.893642917] [robot2.fake_navigation_node]: NavControl command=2 reason=신고 접수로 순찰을 중단합니다
+다
+[INFO] [1798783644.894221126] [trace_coordinator_node]: [관제] 미션 접수(MIS-CAB56FC1, report=race_submit_patrol_detection-1) -> 배정: robot1=['zone_a'], robot2=['zone_b']
+[INFO] [1798783647.910362319] [trace_coordinator_node]: [관제] PatrolStore.add_unresolved 완료 (mission_id=MIS-CAB56FC1, reason=ABORTED)
+[INFO] [1798783647.911852718] [robot2.fake_navigation_node]: NavControl command=2 reason=race_submit_patrol_detection
+[INFO] [1798783647.912926300] [robot1.fake_navigation_node]: NavControl command=2 reason=race_submit_patrol_detection
+[INFO] [1798783649.422831834] [robot1.fake_navigation_node]: NavControl command=2 reason=race_submit_patrol_detection
+[INFO] [1798783649.423083170] [robot2.fake_navigation_node]: NavControl command=2 reason=race_submit_patrol_detection
+[INFO] [1798783652.434959948] [robot1.fake_navigation_node]: 즉시 완료 임무(task_type=5, zone=dock_approach): 관찰·회전 스캔 생략
+[INFO] [1798783655.447916406] [robot2.fake_navigation_node]: 즉시 완료 임무(task_type=5, zone=dock_approach): 관찰·회전 스캔 생략
+[INFO] [1798783656.873713077] [robot1.fake_navigation_node]: NavControl command=2 reason=신고 접수로 순찰을 중단합니다
+[INFO] [1798783656.873824469] [robot2.fake_navigation_node]: NavControl command=2 reason=신고 접수로 순찰을 중단합니다
+[INFO] [1798783656.874035789] [trace_coordinator_node]: [관제] 미션 접수(MIS-2A471F40, report=race_submit_patrol_detection-2) -> 배정: robot1=['zone_a'], robot2=['zone_b']
+[INFO] [1798783659.892781263] [trace_coordinator_node]: [관제] PatrolStore.add_unresolved 완료 (mission_id=MIS-2A471F40, reason=ABORTED)
+[INFO] [1798783659.894063238] [robot1.fake_navigation_node]: NavControl command=2 reason=race_submit_patrol_detection
+[INFO] [1798783659.894163929] [robot2.fake_navigation_node]: NavControl command=2 reason=race_submit_patrol_detection
+[INFO] [1798783661.402543747] [robot2.fake_navigation_node]: NavControl command=2 reason=race_submit_patrol_detection
+[INFO] [1798783661.402694884] [robot1.fake_navigation_node]: NavControl command=2 reason=race_submit_patrol_detection
+[INFO] [1798783664.415613293] [robot1.fake_navigation_node]: 즉시 완료 임무(task_type=5, zone=dock_approach): 관찰·회전 스캔 생략
+[INFO] [1798783667.428799179] [robot2.fake_navigation_node]: 즉시 완료 임무(task_type=5, zone=dock_approach): 관찰·회전 스캔 생략
+[INFO] [1798783668.862660906] [robot2.fake_navigation_node]: NavControl command=2 reason=신고 접수로 순찰을 중단합니다
+[INFO] [1798783668.862754137] [robot1.fake_navigation_node]: NavControl command=2 reason=신고 접수로 순찰을 중단합니다
+[INFO] [1798783668.866556573] [trace_coordinator_node]: [관제] 미션 접수(MIS-40A59BBA, report=race_submit_patrol_detection-3) -> 배정: robot1=['zone_a'], robot2=['zone_b']
+[INFO] [1798783671.892062983] [trace_coordinator_node]: [관제] PatrolStore.add_unresolved 완료 (mission_id=MIS-40A59BBA, reason=ABORTED)
+[INFO] [1798783671.893231282] [robot1.fake_navigation_node]: NavControl command=2 reason=race_submit_patrol_detection
+[INFO] [1798783671.893926045] [robot2.fake_navigation_node]: NavControl command=2 reason=race_submit_patrol_detection
+[INFO] [1798783673.402381396] [robot1.fake_navigation_node]: NavControl command=2 reason=race_submit_patrol_detection
+[INFO] [1798783673.402645677] [robot2.fake_navigation_node]: NavControl command=2 reason=race_submit_patrol_detection
+[INFO] [1798783676.415381676] [robot1.fake_navigation_node]: 즉시 완료 임무(task_type=5, zone=dock_approach): 관찰·회전 스캔 생략
+[INFO] [1798783679.428579530] [robot2.fake_navigation_node]: 즉시 완료 임무(task_type=5, zone=dock_approach): 관찰·회전 스캔 생략
+[INFO] [1798783680.882246068] [robot1.fake_navigation_node]: NavControl command=2 reason=신고 접수로 순찰을 중단합니다
+[INFO] [1798783680.882278386] [robot2.fake_navigation_node]: NavControl command=2 reason=신고 접수로 순찰을 중단합니다
+[INFO] [1798783680.883675916] [trace_coordinator_node]: [관제] 미션 접수(MIS-9EDEA92F, report=race_submit_patrol_detection-4) -> 배정: robot1=['zone_a'], robot2=['zone_b']
+[INFO] [1798783683.950591820] [trace_coordinator_node]: [관제] PatrolStore.add_unresolved 완료 (mission_id=MIS-9EDEA92F, reason=ABORTED)
+[INFO] [1798783683.951882848] [robot2.fake_navigation_node]: NavControl command=2 reason=race_submit_patrol_detection
+[INFO] [1798783683.952282169] [robot1.fake_navigation_node]: NavControl command=2 reason=race_submit_patrol_detection
+[INFO] [1798783685.464161199] [robot1.fake_navigation_node]: NavControl command=2 reason=race_submit_patrol_detection
+[INFO] [1798783685.464495749] [robot2.fake_navigation_node]: NavControl command=2 reason=race_submit_patrol_detection
+[WARN] [1798783686.522099754] [robot1.fake_navigation_node.action_server]: Failed to send result response (the client may have gone away)

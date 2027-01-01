@@ -1,0 +1,48 @@
+{
+ "scenario": "freeze_perc1",
+ "started": 1798784083.409712,
+ "violations": [],
+ "shutdown": {
+  "fake_nav_robot1": {
+   "forced": false,
+   "returncode": 0
+  },
+  "fake_perc_robot1": {
+   "forced": false,
+   "returncode": 0
+  },
+  "fake_nav_robot2": {
+   "forced": false,
+   "returncode": 0
+  },
+  "fake_perc_robot2": {
+   "forced": false,
+   "returncode": 0
+  },
+  "coordinator": {
+   "forced": false,
+   "returncode": 0
+  }
+ },
+ "checks": [
+  {
+   "id": "F3",
+   "condition": "robot1 비전(카메라) 노드 응답 없음: 장애 중 새 Goal 0·재개 거절, 신호 복귀 뒤 재개",
+   "pass": true,
+   "evidence": {
+    "detect_sec": 2.898,
+    "stop_send_sec": 2.9,
+    "stop_result": "STOPPED",
+    "stop_result_sec": 2.914,
+    "status": "장애로 일시 중단했습니다(robot1: 비전 상태 시간 초과). 두 로봇 정지를 확인했습니다. 조치 후 재개 또는 중단해 주세요.",
+    "goals_while_faulted": 0,
+    "resume_while_faulted": false,
+    "signal_return_to_stable_sec": 3.089,
+    "recovered": true,
+    "resume_message": "장애 직전 단계로 재개합니다.",
+    "goals_after_resume": 2
+   }
+  }
+ ],
+ "duration_sec": 23.5
+}

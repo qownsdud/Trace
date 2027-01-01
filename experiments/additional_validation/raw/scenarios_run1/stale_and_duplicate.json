@@ -1,0 +1,127 @@
+{
+ "scenario": "stale_and_duplicate",
+ "started": 1798783519.5633998,
+ "violations": [],
+ "shutdown": {
+  "fake_nav_robot1": {
+   "forced": false,
+   "returncode": 0
+  },
+  "fake_perc_robot1": {
+   "forced": false,
+   "returncode": 0
+  },
+  "fake_nav_robot2": {
+   "forced": false,
+   "returncode": 0
+  },
+  "fake_perc_robot2": {
+   "forced": false,
+   "returncode": 0
+  },
+  "coordinator": {
+   "forced": false,
+   "returncode": 0
+  }
+ },
+ "checks": [
+  {
+   "id": "R4-1",
+   "condition": "이전 mission_id 탐지 무시",
+   "pass": true,
+   "evidence": {}
+  },
+  {
+   "id": "R4-2",
+   "condition": "이전 후보 수락 거절",
+   "pass": true,
+   "evidence": {
+    "message": "확인 대기 중인 후보가 없습니다."
+   }
+  },
+  {
+   "id": "R4-3",
+   "condition": "이전 mission_id 중단 거절",
+   "pass": true,
+   "evidence": {
+    "message": "활성 미션이 없거나 mission_id가 다릅니다."
+   }
+  },
+  {
+   "id": "R4-4",
+   "condition": "이전 mission_id 출발 확인 거절",
+   "pass": true,
+   "evidence": {
+    "message": "출발 확인을 기다리는 미션이 아닙니다."
+   }
+  },
+  {
+   "id": "M1",
+   "condition": "활성 미션 중 중복 신고 거절",
+   "pass": true,
+   "evidence": {
+    "message": "이미 진행 중인 미션이 있습니다(SEARCHING)."
+   }
+  },
+  {
+   "id": "M2",
+   "condition": "같은 DetectionEvent 3번: 팝업 1번, PAUSE 로봇당 1번, DB 1행",
+   "pass": true,
+   "evidence": {
+    "popups": 1,
+    "pause_sends": 2,
+    "rows": 1
+   }
+  },
+  {
+   "id": "M3",
+   "condition": "거절 두 번 누름: 두 번째 거절",
+   "pass": true,
+   "evidence": {
+    "message": "확인 대기 중인 후보가 없습니다."
+   }
+  },
+  {
+   "id": "M4",
+   "condition": "거절한 후보의 지연 재전송 무시(같은 좌표)",
+   "pass": true,
+   "evidence": {}
+  },
+  {
+   "id": "M5",
+   "condition": "거절한 candidate_id가 다른 좌표로 다시 옴",
+   "pass": null,
+   "evidence": {
+    "popup": true,
+    "note": "팝업이면 candidate_id로는 중복을 거르지 않고 좌표(0.6m)만 본다"
+   }
+  },
+  {
+   "id": "M6",
+   "condition": "1시간 전 header.stamp의 현재 미션 탐지",
+   "pass": null,
+   "evidence": {
+    "popup": true,
+    "note": "팝업이면 탐지 이벤트의 시각을 검사하지 않는다"
+   }
+  },
+  {
+   "id": "M7",
+   "condition": "취소된 Action의 늦은 결과가 상태를 바꾸지 않음",
+   "pass": true,
+   "evidence": {
+    "canceled": [
+     [
+      "robot1",
+      1
+     ],
+     [
+      "robot2",
+      1
+     ]
+    ]
+   }
+  }
+ ],
+ "duration_sec": 21.5
+}

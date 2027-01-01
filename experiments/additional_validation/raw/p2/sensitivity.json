@@ -1,0 +1,171 @@
+{
+ "faults": [
+  {
+   "limit_sec": 2.0,
+   "fault": "pose",
+   "trial": 1,
+   "detect_sec": 1.903,
+   "error_code": "ERR_COMM_LOST",
+   "recover_sec": 2.174
+  },
+  {
+   "limit_sec": 2.0,
+   "fault": "pose",
+   "trial": 2,
+   "detect_sec": 2.008,
+   "error_code": "ERR_COMM_LOST",
+   "recover_sec": 2.18
+  },
+  {
+   "limit_sec": 2.0,
+   "fault": "pose",
+   "trial": 3,
+   "detect_sec": 2.065,
+   "error_code": "ERR_COMM_LOST",
+   "recover_sec": 2.058
+  },
+  {
+   "limit_sec": 2.0,
+   "fault": "camera",
+   "trial": 1,
+   "detect_sec": 1.486,
+   "error_code": "ERR_DETECTOR_FAILURE",
+   "recover_sec": 2.967
+  },
+  {
+   "limit_sec": 2.0,
+   "fault": "camera",
+   "trial": 2,
+   "detect_sec": 1.5,
+   "error_code": "ERR_DETECTOR_FAILURE",
+   "recover_sec": 2.957
+  },
+  {
+   "limit_sec": 2.0,
+   "fault": "camera",
+   "trial": 3,
+   "detect_sec": 1.131,
+   "error_code": "ERR_DETECTOR_FAILURE",
+   "recover_sec": 2.93
+  },
+  {
+   "limit_sec": 3.0,
+   "fault": "pose",
+   "trial": 1,
+   "detect_sec": 2.984,
+   "error_code": "ERR_COMM_LOST",
+   "recover_sec": 2.156
+  },
+  {
+   "limit_sec": 3.0,
+   "fault": "pose",
+   "trial": 2,
+   "detect_sec": 2.93,
+   "error_code": "ERR_COMM_LOST",
+   "recover_sec": 2.077
+  },
+  {
+   "limit_sec": 3.0,
+   "fault": "pose",
+   "trial": 3,
+   "detect_sec": 2.999,
+   "error_code": "ERR_COMM_LOST",
+   "recover_sec": 2.026
+  },
+  {
+   "limit_sec": 3.0,
+   "fault": "camera",
+   "trial": 1,
+   "detect_sec": 2.674,
+   "error_code": "ERR_DETECTOR_FAILURE",
+   "recover_sec": 3.0
+  },
+  {
+   "limit_sec": 3.0,
+   "fault": "camera",
+   "trial": 2,
+   "detect_sec": 2.408,
+   "error_code": "ERR_DETECTOR_FAILURE",
+   "recover_sec": 2.971
+  },
+  {
+   "limit_sec": 3.0,
+   "fault": "camera",
+   "trial": 3,
+   "detect_sec": 2.155,
+   "error_code": "ERR_DETECTOR_FAILURE",
+   "recover_sec": 2.971
+  },
+  {
+   "limit_sec": 4.0,
+   "fault": "pose",
+   "trial": 1,
+   "detect_sec": 4.027,
+   "error_code": "ERR_COMM_LOST",
+   "recover_sec": 2.076
+  },
+  {
+   "limit_sec": 4.0,
+   "fault": "pose",
+   "trial": 2,
+   "detect_sec": 3.975,
+   "error_code": "ERR_COMM_LOST",
+   "recover_sec": 2.032
+  },
+  {
+   "limit_sec": 4.0,
+   "fault": "pose",
+   "trial": 3,
+   "detect_sec": 4.02,
+   "error_code": "ERR_COMM_LOST",
+   "recover_sec": 2.01
+  },
+  {
+   "limit_sec": 4.0,
+   "fault": "camera",
+   "trial": 1,
+   "detect_sec": 3.757,
+   "error_code": "ERR_DETECTOR_FAILURE",
+   "recover_sec": 2.961
+  },
+  {
+   "limit_sec": 4.0,
+   "fault": "camera",
+   "trial": 2,
+   "detect_sec": 3.441,
+   "error_code": "ERR_DETECTOR_FAILURE",
+   "recover_sec": 2.977
+  },
+  {
+   "limit_sec": 4.0,
+   "fault": "camera",
+   "trial": 3,
+   "detect_sec": 3.134,
+   "error_code": "ERR_DETECTOR_FAILURE",
+   "recover_sec": 2.946
+  }
+ ],
+ "normal": [
+  {
+   "limit_sec": 2.0,
+   "window_sec": 60,
+   "messages": 174,
+   "critical": 0,
+   "warn": 0
+  },
+  {
+   "limit_sec": 3.0,
+   "window_sec": 60,
+   "messages": 177,
+   "critical": 0,
+   "warn": 0
+  },
+  {
+   "limit_sec": 4.0,
+   "window_sec": 60,
+   "messages": 177,
+   "critical": 0,
+   "warn": 0
+  }
+ ]
+}

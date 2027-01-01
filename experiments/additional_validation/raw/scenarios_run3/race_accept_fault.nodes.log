@@ -1,0 +1,134 @@
+[WARN] [1798783687.002967784] [rcl]: ROS_LOCALHOST_ONLY is deprecated but still honored if it is enabled. Use ROS_AUTOMATIC_DISCOVERY_RANGE and ROS_STATIC_PEERS instead.
+[WARN] [1798783687.002979513] [rcl]: ROS_LOCALHOST_ONLY is deprecated but still honored if it is enabled. Use ROS_AUTOMATIC_DISC[WARN] [1798783687.002983597] [rcl]: 'localhost_only' is enabled, 'automatic_discovery_range' and 'static_peers' will be ignoredOVERY_RANGE and ROS_STATIC_PEERS instead.
+.
+[WARN] [1798783687.002987277] [rcl]: 'localhost_only' is enabled, 'automatic_discovery_range' and 'static_peers' will be ignored.
+[WARN] [1798783687.052730110] [rcl]: ROS_LOCALHOST_ONLY is deprecated but still honored if it is enabled. Use ROS_AUTOMATIC_DISCOVERY_RANGE and ROS_STATIC_PEERS instead.
+[WARN] [1798783687.052741377] [rcl]: 'localhost_only' is enabled, 'automatic_discovery_range' and 'static_peers' will be ignored.
+[INFO] [1798783687.243701377] [trace_coordinator_node]: [관제] trace_coordinator_node 시작 (zones=~/trace-ai/final-integration/ros2_ws/install/trace_bringup/share/trace_bringup/config/zones.yaml, patrol_db=/tmp/trace_av_race_accept_fault_6hsxtzib/patrol.sqlite3)
+[WARN] [1798783687.358744831] [rcl]: ROS_LOCALHOST_ONLY is deprecated but still honored if it is enabled. Use ROS_AUTOMATIC_DISCOVERY_RANGE and ROS_STATIC_PEERS instead.
+[WARN] [1798783687.358755235] [rcl]: 'localhost_only' is enabled, 'automatic_discovery_range' and 'static_peers' will be ignored.
+[WARN] [1798783687.368769839] [rcl]: ROS_LOCALHOST_ONLY is deprecated but still honored if it is enabled. Use ROS_AUTOMATIC_DISCOVERY_RANGE and ROS_STATIC_PEERS instead.
+[WARN] [1798783687.368779745] [rcl]: 'localhost_only' is enabled, 'automatic_discovery_range' and 'static_peers' will be ignored.
+[WARN] [1798783693.225421601] [robot2.fake_perception_node]: 가짜 노드: robot2의 비전을 흉내 냅니다. 실제 카메라와 모델을 쓰지 않습니다.
+[WARN] [1798783693.225483809] [robot1.fake_perception_node]: 가짜 노드: robot1의 비전을 흉내 냅니다. 실제 카메라와 모델을 쓰지 않습니다.
+[WARN] [1798783693.464799033] [robot1.fake_navigation_node]: 가짜 노드: robot1의 주행을 흉내 냅니다. 실제 로봇은 움직이지 않습니다.
+[WARN] [1798783693.474646243] [robot2.fake_navigation_node]: 가짜 노드: robot2의 주행을 흉내 냅니다. 실제 로봇은 움직이지 않습니다.
+[INFO] [1798783694.211164654] [trace_coordinator_node]: [관제] FC-01 READY 달성 -> IDLE 대기 상태 진입
+[INFO] [1798783694.218294982] [trace_coordinator_node]: [관제] 미션 접수(MIS-EF90CAF2, report=race_accept_fault-0) -> 배정: robot1=['zone_a', 'zone_c'], robot2=['zone_b']
+[INFO] [1798783695.319982832] [trace_coordinator_node]: [관제] PatrolStore.record_observation 완료 (obs_id=ef7acc32b25e49f1b4161494092ae026, status=created, label=black bag)
+[INFO] [1798783695.321621831] [robot2.fake_navigation_node]: NavControl command=0 reason=후보 확인 대기 일시 정지
+[INFO] [1798783695.321874263] [robot1.fake_navigation_node]: NavControl command=0 reason=후보 확인 대기 일시 정지
+[INFO] [1798783695.322463972] [trace_coordinator_node]: [관제] 후보 수신(robot1-48d6c862, robot1) -> 두 로봇 CMD_PAUSE 및 UI 팝업 발행
+[INFO] [1798783695.626607998] [robot1.fake_navigation_node]: NavControl command=2 reason=GUARD/GUIDE 전환: 기존 탐색 정지
+[INFO] [1798783695.626790519] [robot2.fake_navigation_node]: NavControl command=2 reason=GUARD/GUIDE 전환: 기존 탐색 정지
+[INFO] [1798783696.210926492] [trace_coordinator_node]: [장애기록] mission=MIS-EF90CAF2 event=DETECTED at=2027-01-01T15:08:16.209+09:00 stage=ROLE_SWITCHING robot2: 비전 오류(ERR_CAMERA_LOST)
+[INFO] [1798783696.212127762] [robot1.fake_navigation_node]: NavControl command=2 reason=장애 안전 정지: robot2: 비전 오류(ERR_CAMERA_LOST)
+[INFO] [1798783696.213356143] [robot2.fake_navigation_node]: NavControl command=2 reason=장애 안전 정지: robot2: 비전 오류(ERR_CAMERA_LOST)
+[INFO] [1798783696.232620672] [trace_coordinator_node]: [장애기록] mission=MIS-EF90CAF2 event=STOPPED at=2027-01-01T15:08:16.232+09:00 
+[INFO] [1798783703.226671299] [trace_coordinator_node]: [장애기록] mission=MIS-EF90CAF2 event=STABLE at=2027-01-01T15:08:23.225+09:00 
+[INFO] [1798783703.228955691] [trace_coordinator_node]: [장애기록] mission=MIS-EF90CAF2 event=RESUMED at=2027-01-01T15:08:23.228+09:00 stage=ROLE_SWITCHING
+[INFO] [1798783705.239373037] [robot2.fake_navigation_node]: 즉시 완료 임무(task_type=3, zone=wait_desk): 관찰·회전 스캔 생략
+[INFO] [1798783705.242203055] [trace_coordinator_node]: [관제] robot2 픽업 도착 -> 이용객 출발 확인 대기
+[INFO] [1798783705.247229182] [trace_coordinator_node]: [관제] 출발 확인(MIS-EF90CAF2) -> robot2 안전 도착 지점(zone_a) 안내 시작
+[INFO] [1798783707.250469005] [robot2.fake_navigation_node]: 즉시 완료 임무(task_type=4, zone=zone_a): 관찰·회전 스캔 생략
+[INFO] [1798783707.253440618] [trace_coordinator_node]: [관제] 안내 완료 -> mission_result=1 발행 및 FINISH 대기
+[INFO] [1798783707.257544564] [robot1.fake_navigation_node]: NavControl command=2 reason=race_accept_fault
+[INFO] [1798783707.257694174] [robot2.fake_navigation_node]: NavControl command=2 reason=race_accept_fault
+[INFO] [1798783707.265250459] [trace_coordinator_node]: [관제] PatrolStore.remove_observation 완료 (obs_id=ef7acc32b25e49f1b4161494092ae026, removed=True)
+[INFO] [1798783707.272745257] [trace_coordinator_node]: [관제] 미션 접수(MIS-5696CAF2, report=race_accept_fault-1) -> 배정: robot1=['zone_a', 'zone_c'], robot2=['zone_b']
+[INFO] [1798783707.272760930] [robot1.fake_navigation_node]: NavControl command=2 reason=새 탐색 전 도크 복귀 정지
+[INFO] [1798783707.272812456] [robot2.fake_navigation_node]: NavControl command=2 reason=새 탐색 전 도크 복귀 정지
+[INFO] [1798783708.418349862] [trace_coordinator_node]: [관제] PatrolStore.record_observation 완료 (obs_id=f3baa97ba9264034b9df0bdfc4e6f54b, status=created, label=black bag)
+[INFO] [1798783708.419504203] [trace_coordinator_node]: [관제] 후보 수신(robot1-1f46a0b6, robot1) -> 두 로봇 CMD_PAUSE 및 UI 팝업 발행
+[INFO] [1798783708.420022893] [robot1.fake_navigation_node]: NavControl command=0 reason=후보 확인 대기 일시 정지
+[INFO] [1798783708.420241295] [robot2.fake_navigation_node]: NavControl command=0 reason=후보 확인 대기 일시 정지
+[INFO] [1798783708.474247099] [robot1.fake_navigation_node]: NavControl command=2 reason=GUARD/GUIDE 전환: 기존 탐색 정지
+[INFO] [1798783708.474614728] [robot2.fake_navigation_node]: NavControl command=2 reason=GUARD/GUIDE 전환: 기존 탐색 정지
+[INFO] [1798783709.214115027] [trace_coordinator_node]: [장애기록] mission=MIS-5696CAF2 event=DETECTED at=2027-01-01T15:08:29.213+09:00 stage=ROLE_SWITCHING robot2: 비전 오류(ERR_CAMERA_LOST)
+[INFO] [1798783709.216254788] [robot1.fake_navigation_node]: NavControl command=2 reason=장애 안전 정지: robot2: 비전 오류(ERR_CAMERA_LOST)
+[INFO] [1798783709.216303947] [robot2.fake_navigation_node]: NavControl command=2 reason=장애 안전 정지: robot2: 비전 오류(ERR_CAMERA_LOST)
+[INFO] [1798783709.234501082] [trace_coordinator_node]: [장애기록] mission=MIS-5696CAF2 event=STOPPED at=2027-01-01T15:08:29.234+09:00 
+[INFO] [1798783716.210779131] [trace_coordinator_node]: [장애기록] mission=MIS-5696CAF2 event=STABLE at=2027-01-01T15:08:36.209+09:00 
+[INFO] [1798783716.227560500] [trace_coordinator_node]: [장애기록] mission=MIS-5696CAF2 event=RESUMED at=2027-01-01T15:08:36.227+09:00 stage=ROLE_SWITCHING
+[INFO] [1798783718.236410871] [robot2.fake_navigation_node]: 즉시 완료 임무(task_type=3, zone=wait_desk): 관찰·회전 스캔 생략
+[INFO] [1798783718.239257016] [trace_coordinator_node]: [관제] robot2 픽업 도착 -> 이용객 출발 확인 대기
+[INFO] [1798783718.240940355] [trace_coordinator_node]: [관제] 출발 확인(MIS-5696CAF2) -> robot2 안전 도착 지점(zone_a) 안내 시작
+[INFO] [1798783720.247688689] [robot2.fake_navigation_node]: 즉시 완료 임무(task_type=4, zone=zone_a): 관찰·회전 스캔 생략
+[INFO] [1798783720.251862728] [trace_coordinator_node]: [관제] 안내 완료 -> mission_result=1 발행 및 FINISH 대기
+[INFO] [1798783720.253763885] [robot2.fake_navigation_node]: NavControl command=2 reason=race_accept_fault
+[INFO] [1798783720.253848995] [robot1.fake_navigation_node]: NavControl command=2 reason=race_accept_fault
+[INFO] [1798783720.261896287] [trace_coordinator_node]: [관제] PatrolStore.remove_observation 완료 (obs_id=f3baa97ba9264034b9df0bdfc4e6f54b, removed=True)
+[INFO] [1798783720.268893179] [robot1.fake_navigation_node]: NavControl command=2 reason=새 탐색 전 도크 복귀 정지
+[INFO] [1798783720.268990297] [robot2.fake_navigation_node]: NavControl command=2 reason=새 탐색 전 도크 복귀 정지
+[INFO] [1798783720.269183517] [trace_coordinator_node]: [관제] 미션 접수(MIS-FAB976C6, report=race_accept_fault-2) -> 배정: robot1=['zone_a', 'zone_c'], robot2=['zone_b']
+[INFO] [1798783721.417976239] [trace_coordinator_node]: [관제] PatrolStore.record_observation 완료 (obs_id=b3ff9837a56d48069fad83a86849f04c, status=created, label=black bag)
+[INFO] [1798783721.419910513] [robot2.fake_navigation_node]: NavControl command=0 reason=후보 확인 대기 일시 정지
+[INFO] [1798783721.419977490] [robot1.fake_navigation_node]: NavControl command=0 reason=후보 확인 대기 일시 정지
+[INFO] [1798783721.420873085] [trace_coordinator_node]: [관제] 후보 수신(robot1-db1fd8d9, robot1) -> 두 로봇 CMD_PAUSE 및 UI 팝업 발행
+[INFO] [1798783721.424626269] [robot2.fake_navigation_node]: NavControl command=2 reason=GUARD/GUIDE 전환: 기존 탐색 정지
+[INFO] [1798783721.424881069] [robot1.fake_navigation_node]: NavControl command=2 reason=GUARD/GUIDE 전환: 기존 탐색 정지
+[INFO] [1798783722.210766961] [trace_coordinator_node]: [장애기록] mission=MIS-FAB976C6 event=DETECTED at=2027-01-01T15:08:42.209+09:00 stage=ROLE_SWITCHING robot2: 비전 오류(ERR_CAMERA_LOST)
+[INFO] [1798783722.212012338] [robot1.fake_navigation_node]: NavControl command=2 reason=장애 안전 정지: robot2: 비전 오류(ERR_CAMERA_LOST)
+[INFO] [1798783722.213345308] [robot2.fake_navigation_node]: NavControl command=2 reason=장애 안전 정지: robot2: 비전 오류(ERR_CAMERA_LOST)
+[INFO] [1798783722.232128250] [trace_coordinator_node]: [장애기록] mission=MIS-FAB976C6 event=STOPPED at=2027-01-01T15:08:42.231+09:00 
+[INFO] [1798783729.226665084] [trace_coordinator_node]: [장애기록] mission=MIS-FAB976C6 event=STABLE at=2027-01-01T15:08:49.226+09:00 
+[INFO] [1798783729.228759013] [trace_coordinator_node]: [장애기록] mission=MIS-FAB976C6 event=RESUMED at=2027-01-01T15:08:49.227+09:00 stage=ROLE_SWITCHING
+[INFO] [1798783731.238197506] [robot2.fake_navigation_node]: 즉시 완료 임무(task_type=3, zone=wait_desk): 관찰·회전 스캔 생략
+[INFO] [1798783731.240917092] [trace_coordinator_node]: [관제] robot2 픽업 도착 -> 이용객 출발 확인 대기
+[INFO] [1798783731.242459989] [trace_coordinator_node]: [관제] 출발 확인(MIS-FAB976C6) -> robot2 안전 도착 지점(zone_a) 안내 시작
+[INFO] [1798783733.249286589] [robot2.fake_navigation_node]: 즉시 완료 임무(task_type=4, zone=zone_a): 관찰·회전 스캔 생략
+[INFO] [1798783733.252208893] [trace_coordinator_node]: [관제] 안내 완료 -> mission_result=1 발행 및 FINISH 대기
+[INFO] [1798783733.257506951] [robot2.fake_navigation_node]: NavControl command=2 reason=race_accept_fault
+[INFO] [1798783733.257558679] [robot1.fake_navigation_node]: NavControl command=2 reason=race_accept_fault
+[INFO] [1798783733.265014783] [trace_coordinator_node]: [관제] PatrolStore.remove_observation 완료 (obs_id=b3ff9837a56d48069fad83a86849f04c, removed=True)
+[INFO] [1798783733.272989038] [robot1.fake_navigation_node]: NavControl command=2 reason=새 탐색 전 도크 복귀 정지
+[INFO] [1798783733.272993240] [trace_coordinator_node]: [관제] 미션 접수(MIS-E262ECFD, report=race_accept_fault-3) -> 배정: robot1=['zone_a', 'zone_c'], robot2=['zone_b']
+[INFO] [1798783733.273114763] [robot2.fake_navigation_node]: NavControl command=2 reason=새 탐색 전 도크 복귀 정지
+[INFO] [1798783734.418227851] [trace_coordinator_node]: [관제] PatrolStore.record_observation 완료 (obs_id=edba90407d3d4c8a8f1ba0093f751949, status=created, label=black bag)
+[INFO] [1798783734.419432229] [robot1.fake_navigation_node]: NavControl command=0 reason=후보 확인 대기 일시 정지
+[INFO] [1798783734.419476743] [trace_coordinator_node]: [관제] 후보 수신(robot1-80a388c0, robot1) -> 두 로봇 CMD_PAUSE 및 UI 팝업 발행
+[INFO] [1798783734.420337495] [robot2.fake_navigation_node]: NavControl command=0 reason=후보 확인 대기 일시 정지
+[INFO] [1798783734.423065985] [robot1.fake_navigation_node]: NavControl command=2 reason=GUARD/GUIDE 전환: 기존 탐색 정지
+[INFO] [1798783734.423093765] [robot2.fake_navigation_node]: NavControl command=2 reason=GUARD/GUIDE 전환: 기존 탐색 정지
+[WARN] [1798783734.430860553] [trace_coordinator_node]: [관제] robot1 nav_control(cmd=0): 경로가 이미 종료되어 일시 정지 상태가 아닙니다.
+[WARN] [1798783734.432493013] [trace_coordinator_node]: [관제] robot2 nav_control(cmd=0): 경로가 이미 종료되어 일시 정지 상태가 아닙니다.
+[INFO] [1798783735.211231355] [trace_coordinator_node]: [장애기록] mission=MIS-E262ECFD event=DETECTED at=2027-01-01T15:08:55.210+09:00 stage=ROLE_SWITCHING robot2: 비전 오류(ERR_CAMERA_LOST)
+[INFO] [1798783735.213674540] [robot2.fake_navigation_node]: NavControl command=2 reason=장애 안전 정지: robot2: 비전 오류(ERR_CAMERA_LOST)
+[INFO] [1798783735.213878159] [robot1.fake_navigation_node]: NavControl command=2 reason=장애 안전 정지: robot2: 비전 오류(ERR_CAMERA_LOST)
+[INFO] [1798783735.236206920] [trace_coordinator_node]: [장애기록] mission=MIS-E262ECFD event=STOPPED at=2027-01-01T15:08:55.235+09:00 
+[INFO] [1798783742.226737043] [trace_coordinator_node]: [장애기록] mission=MIS-E262ECFD event=STABLE at=2027-01-01T15:09:02.226+09:00 
+[INFO] [1798783742.228994245] [trace_coordinator_node]: [장애기록] mission=MIS-E262ECFD event=RESUMED at=2027-01-01T15:09:02.228+09:00 stage=ROLE_SWITCHING
+[INFO] [1798783744.237938508] [robot2.fake_navigation_node]: 즉시 완료 임무(task_type=3, zone=wait_desk): 관찰·회전 스캔 생략
+[INFO] [1798783744.240632624] [trace_coordinator_node]: [관제] robot2 픽업 도착 -> 이용객 출발 확인 대기
+[INFO] [1798783744.246408492] [trace_coordinator_node]: [관제] 출발 확인(MIS-E262ECFD) -> robot2 안전 도착 지점(zone_a) 안내 시작
+[INFO] [1798783746.247625585] [robot2.fake_navigation_node]: 즉시 완료 임무(task_type=4, zone=zone_a): 관찰·회전 스캔 생략
+[INFO] [1798783746.253561006] [trace_coordinator_node]: [관제] 안내 완료 -> mission_result=1 발행 및 FINISH 대기
+[INFO] [1798783746.255363680] [robot2.fake_navigation_node]: NavControl command=2 reason=race_accept_fault
+[INFO] [1798783746.255421614] [robot1.fake_navigation_node]: NavControl command=2 reason=race_accept_fault
+[INFO] [1798783746.264022563] [trace_coordinator_node]: [관제] PatrolStore.remove_observation 완료 (obs_id=edba90407d3d4c8a8f1ba0093f751949, removed=True)
+[INFO] [1798783746.272180397] [robot1.fake_navigation_node]: NavControl command=2 reason=새 탐색 전 도크 복귀 정지
+[INFO] [1798783746.272201235] [trace_coordinator_node]: [관제] 미션 접수(MIS-F6BDD1F5, report=race_accept_fault-4) -> 배정: robot1=['zone_a', 'zone_c'], robot2=['zone_b']
+[INFO] [1798783746.272253908] [robot2.fake_navigation_node]: NavControl command=2 reason=새 탐색 전 도크 복귀 정지
+[INFO] [1798783747.417460145] [trace_coordinator_node]: [관제] PatrolStore.record_observation 완료 (obs_id=83f2693ddfd54d8ebd2e1b57d77da183, status=created, label=black bag)
+[INFO] [1798783747.418636982] [trace_coordinator_node]: [관제] 후보 수신(robot1-aa48335c, robot1) -> 두 로봇 CMD_PAUSE 및 UI 팝업 발행
+[INFO] [1798783747.419242090] [robot2.fake_navigation_node]: NavControl command=0 reason=후보 확인 대기 일시 정지
+[INFO] [1798783747.419273369] [robot1.fake_navigation_node]: NavControl command=0 reason=후보 확인 대기 일시 정지
+[INFO] [1798783747.421877892] [robot2.fake_navigation_node]: NavControl command=2 reason=GUARD/GUIDE 전환: 기존 탐색 정지
+[INFO] [1798783747.422029743] [robot1.fake_navigation_node]: NavControl command=2 reason=GUARD/GUIDE 전환: 기존 탐색 정지
+[WARN] [1798783747.428371380] [trace_coordinator_node]: [관제] robot1 nav_control(cmd=0): 경로가 이미 종료되어 일시 정지 상태가 아닙니다.
+[WARN] [1798783747.430568766] [trace_coordinator_node]: [관제] robot2 nav_control(cmd=0): 경로가 이미 종료되어 일시 정지 상태가 아닙니다.
+[INFO] [1798783748.211437593] [trace_coordinator_node]: [장애기록] mission=MIS-F6BDD1F5 event=DETECTED at=2027-01-01T15:09:08.210+09:00 stage=ROLE_SWITCHING robot2: 비전 오류(ERR_CAMERA_LOST)
+[INFO] [1798783748.214020482] [robot1.fake_navigation_node]: NavControl command=2 reason=장애 안전 정지: robot2: 비전 오류(ERR_CAMERA_LOST)
+[INFO] [1798783748.214046244] [robot2.fake_navigation_node]: NavControl command=2 reason=장애 안전 정지: robot2: 비전 오류(ERR_CAMERA_LOST)
+[INFO] [1798783748.233901609] [trace_coordinator_node]: [장애기록] mission=MIS-F6BDD1F5 event=STOPPED at=2027-01-01T15:09:08.233+09:00 
+[INFO] [1798783755.226772016] [trace_coordinator_node]: [장애기록] mission=MIS-F6BDD1F5 event=STABLE at=2027-01-01T15:09:15.225+09:00 
+[INFO] [1798783755.229050902] [trace_coordinator_node]: [장애기록] mission=MIS-F6BDD1F5 event=RESUMED at=2027-01-01T15:09:15.228+09:00 stage=ROLE_SWITCHING
+[INFO] [1798783757.238371268] [robot2.fake_navigation_node]: 즉시 완료 임무(task_type=3, zone=wait_desk): 관찰·회전 스캔 생략
+[INFO] [1798783757.241209190] [trace_coordinator_node]: [관제] robot2 픽업 도착 -> 이용객 출발 확인 대기
+[INFO] [1798783757.243108996] [trace_coordinator_node]: [관제] 출발 확인(MIS-F6BDD1F5) -> robot2 안전 도착 지점(zone_a) 안내 시작
+[INFO] [1798783759.250077612] [robot2.fake_navigation_node]: 즉시 완료 임무(task_type=4, zone=zone_a): 관찰·회전 스캔 생략
+[INFO] [1798783759.254136822] [trace_coordinator_node]: [관제] 안내 완료 -> mission_result=1 발행 및 FINISH 대기
+[INFO] [1798783759.258710718] [robot2.fake_navigation_node]: NavControl command=2 reason=race_accept_fault
+[INFO] [1798783759.258963927] [robot1.fake_navigation_node]: NavControl command=2 reason=race_accept_fault
+[INFO] [1798783759.266819065] [trace_coordinator_node]: [관제] PatrolStore.remove_observation 완료 (obs_id=83f2693ddfd54d8ebd2e1b57d77da183, removed=True)
+[WARN] [1798783760.323037335] [robot1.fake_navigation_node.action_server]: Failed to send result response (the client may have gone away)

@@ -1,0 +1,164 @@
+{
+ "scenario": "ui_main",
+ "checks": [
+  {
+   "id": "UI-1",
+   "condition": "HTTP 신고 접수와 관제 수락",
+   "pass": true,
+   "evidence": {
+    "status": 200,
+    "body": {
+     "accepted": true,
+     "message": "분실물 탐색을 시작했습니다.",
+     "mission_id": "MIS-348209A4",
+     "error": null
+    }
+   }
+  },
+  {
+   "id": "UI-2",
+   "condition": "비전 검색어(text_prompts)가 영문",
+   "pass": false,
+   "evidence": {
+    "prompts": [
+     [
+      "검은색 가방 지퍼 있음"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "UI-3",
+   "condition": "고객이 고른 zone_a만 먼저 탐색(확대 탐색 구분)",
+   "pass": false,
+   "evidence": {
+    "goals": [
+     [
+      "robot1",
+      [
+       "zone_a",
+       "zone_c"
+      ]
+     ],
+     [
+      "robot2",
+      [
+       "zone_b"
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "id": "UI-4",
+   "condition": "/ui/zone_order 발행 내용",
+   "pass": null,
+   "evidence": {
+    "orders": []
+   }
+  },
+  {
+   "id": "UI-5",
+   "condition": "HTTP 후보 수락",
+   "pass": true,
+   "evidence": {
+    "status": 200,
+    "body": {
+     "processed": true,
+     "message": "후보를 수락했습니다. 두 로봇의 정지를 확인하고 있습니다."
+    }
+   }
+  },
+  {
+   "id": "UI-6",
+   "condition": "HTTP 출발 확인",
+   "pass": true,
+   "evidence": {
+    "status": 200,
+    "body": {
+     "started": true,
+     "message": "안내를 시작합니다."
+    }
+   }
+  },
+  {
+   "id": "UI-7",
+   "condition": "HTTP 종료",
+   "pass": true,
+   "evidence": {
+    "status": 200,
+    "body": {
+     "success": true,
+     "message": "종료 요청을 접수했습니다. 두 로봇의 정지를 확인하고 있습니다."
+    }
+   }
+  },
+  {
+   "id": "S05-web",
+   "condition": "미발견 뒤 연락처(합성 번호) 저장",
+   "pass": false,
+   "evidence": {
+    "status": 422,
+    "body": {
+     "error": "{\"detail\":\"전화번호를 확인해 주세요.\"}"
+    }
+   }
+  },
+  {
+   "id": "UI-8",
+   "condition": "관리자 카메라 API(가짜 스택에는 카메라 토픽 없음)",
+   "pass": null,
+   "evidence": {
+    "status": 404
+   }
+  },
+  {
+   "id": "UI-9",
+   "condition": "로봇별 작업 기록 API",
+   "pass": null,
+   "evidence": {
+    "status": 404,
+    "sample": "{'error': '{\"detail\":\"Not Found\"}'}"
+   }
+  },
+  {
+   "id": "S17-D",
+   "condition": "길 막힘 미션에서 관리자 종료 버튼 활성(코드 확인)",
+   "pass": false,
+   "evidence": {
+    "code_line": "const usable = {RESUME: stopped, ABORT: !ended, FINISH: (ended && mission.outcome !== \"BLOCKED\") || stopped};"
+   }
+  },
+  {
+   "id": "INV",
+   "condition": "관제 불변식 위반 0",
+   "pass": true,
+   "evidence": {
+    "violations": []
+   }
+  }
+ ],
+ "error": "",
+ "shutdown": {
+  "fake_nav_robot1": {
+   "forced": false,
+   "returncode": 0
+  },
+  "fake_perc_robot1": {
+   "forced": false,
+   "returncode": 0
+  },
+  "fake_nav_robot2": {
+   "forced": false,
+   "returncode": 0
+  },
+  "fake_perc_robot2": {
+   "forced": false,
+   "returncode": 0
+  },
+  "coordinator": {
+   "forced": false,
+   "returncode": 0
+  }
+ }
+}

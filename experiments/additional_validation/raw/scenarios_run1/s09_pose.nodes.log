@@ -1,0 +1,59 @@
+[WARN] [1798783144.207736728] [rcl]: ROS_LOCALHOST_ONLY is deprecated but still honored if it is enabled. Use ROS_AUTOMATIC_DISCOVERY_RANGE and ROS_STATIC_PEERS instead.
+[WARN] [1798783144.207751857] [rcl]: 'localhost_only' is enabled, 'automatic_discovery_range' and 'static_peers' will be ignored.
+[WARN] [1798783144.209704179] [rcl]: ROS_LOCALHOST_ONLY is deprecated but still honored if it is enabled. Use ROS_AUTOMATIC_DISCOVERY_RANGE and ROS_STATIC_PEERS instead.
+[WARN] [1798783144.209714685] [rcl]: 'localhost_only' is enabled, 'automatic_discovery_range' and 'static_peers' will be ignored.
+[WARN] [1798783144.281385701] [rcl]: ROS_LOCALHOST_ONLY is deprecated but still honored if it is enabled. Use ROS_AUTOMATIC_DISCOVERY_RANGE and ROS_STATIC_PEERS instead.
+[WARN] [1798783144.281396549] [rcl]: 'localhost_only' is enabled, 'automatic_discovery_range' and 'static_peers' will be ignored.
+[INFO] [1798783144.469765249] [trace_coordinator_node]: [관제] trace_coordinator_node 시작 (zones=~/trace-ai/final-integration/ros2_ws/install/trace_bringup/share/trace_bringup/config/zones.yaml, patrol_db=/tmp/trace_av_s09_pose_77vf0e4z/patrol.sqlite3)
+[WARN] [1798783144.573150518] [rcl]: ROS_LOCALHOST_ONLY is deprecated but still honored if it is enabled. Use ROS_AUTOMATIC_DISCOVERY_RANGE and ROS_STATIC_PEERS instead.
+[WARN] [1798783144.573161212] [rcl]: 'localhost_only' is enabled, 'automatic_discovery_range' and 'static_peers' will be ignored.
+[WARN] [1798783144.579156849] [rcl]: ROS_LOCALHOST_ONLY is deprecated but still honored if it is enabled. Use ROS_AUTOMATIC_DISCOVERY_RANGE and ROS_STATIC_PEERS instead.
+[WARN] [1798783144.579167482] [rcl]: 'localhost_only' is enabled, 'automatic_discovery_range' and 'static_peers' will be ignored.
+[WARN] [1798783150.427367433] [robot1.fake_perception_node]: 가짜 노드: robot1의 비전을 흉내 냅니다. 실제 카메라와 모델을 쓰지 않습니다.
+[WARN] [1798783150.427668142] [robot2.fake_perception_node]: 가짜 노드: robot2의 비전을 흉내 냅니다. 실제 카메라와 모델을 쓰지 않습니다.
+[WARN] [1798783150.679021997] [robot2.fake_navigation_node]: 가짜 노드: robot2의 주행을 흉내 냅니다. 실제 로봇은 움직이지 않습니다.
+[WARN] [1798783150.687166722] [robot1.fake_navigation_node]: 가짜 노드: robot1의 주행을 흉내 냅니다. 실제 로봇은 움직이지 않습니다.
+[INFO] [1798783151.415535769] [trace_coordinator_node]: [관제] FC-01 READY 달성 -> IDLE 대기 상태 진입
+[INFO] [1798783151.505492331] [trace_coordinator_node]: [관제] 미션 접수(MIS-B3FBB829, report=s09_pose-0) -> 배정: robot1=['zone_a', 'zone_c'], robot2=['zone_b']
+[INFO] [1798783156.560230142] [trace_coordinator_node]: [장애기록] mission=MIS-B3FBB829 event=DETECTED at=2027-01-01T14:59:16.559+09:00 stage=SEARCHING robot1: 위치 신호 시간 초과
+[INFO] [1798783156.561560170] [robot1.fake_navigation_node]: NavControl command=2 reason=장애 안전 정지: robot1: 위치 신호 시간 초과
+[INFO] [1798783156.562680472] [robot2.fake_navigation_node]: NavControl command=2 reason=장애 안전 정지: robot1: 위치 신호 시간 초과
+[INFO] [1798783156.571696256] [trace_coordinator_node]: [장애기록] mission=MIS-B3FBB829 event=STOPPED at=2027-01-01T14:59:16.571+09:00 
+[INFO] [1798783160.669631063] [trace_coordinator_node]: [장애기록] mission=MIS-B3FBB829 event=STABLE at=2027-01-01T14:59:20.668+09:00 
+[INFO] [1798783161.596048029] [trace_coordinator_node]: [장애기록] mission=MIS-B3FBB829 event=RESUMED at=2027-01-01T14:59:21.595+09:00 stage=SEARCHING
+[INFO] [1798783163.768007923] [trace_coordinator_node]: [장애기록] mission=MIS-B3FBB829 event=DETECTED at=2027-01-01T14:59:23.767+09:00 stage=SEARCHING robot1: 위치 추정 미완료(is_localized=false)
+[INFO] [1798783163.770577485] [robot2.fake_navigation_node]: NavControl command=2 reason=장애 안전 정지: robot1: 위치 추정 미완료(is_localized=false)
+[INFO] [1798783163.770703226] [robot1.fake_navigation_node]: NavControl command=2 reason=장애 안전 정지: robot1: 위치 추정 미완료(is_localized=false)
+[INFO] [1798783163.808780613] [trace_coordinator_node]: [장애기록] mission=MIS-B3FBB829 event=STOPPED at=2027-01-01T14:59:23.807+09:00 
+[INFO] [1798783167.871677046] [trace_coordinator_node]: [장애기록] mission=MIS-B3FBB829 event=STABLE at=2027-01-01T14:59:27.871+09:00 
+[INFO] [1798783168.805147819] [trace_coordinator_node]: [장애기록] mission=MIS-B3FBB829 event=RESUMED at=2027-01-01T14:59:28.804+09:00 stage=SEARCHING
+[INFO] [1798783174.072050055] [trace_coordinator_node]: [장애기록] mission=MIS-B3FBB829 event=DETECTED at=2027-01-01T14:59:34.071+09:00 stage=SEARCHING robot2: 위치 신호 시간 초과
+[INFO] [1798783174.074233405] [robot1.fake_navigation_node]: NavControl command=2 reason=장애 안전 정지: robot2: 위치 신호 시간 초과
+[INFO] [1798783174.074410880] [robot2.fake_navigation_node]: NavControl command=2 reason=장애 안전 정지: robot2: 위치 신호 시간 초과
+[INFO] [1798783174.125714797] [trace_coordinator_node]: [장애기록] mission=MIS-B3FBB829 event=STOPPED at=2027-01-01T14:59:34.125+09:00 
+[INFO] [1798783178.172467333] [trace_coordinator_node]: [장애기록] mission=MIS-B3FBB829 event=STABLE at=2027-01-01T14:59:38.171+09:00 
+[INFO] [1798783179.096106966] [trace_coordinator_node]: [장애기록] mission=MIS-B3FBB829 event=RESUMED at=2027-01-01T14:59:39.095+09:00 stage=SEARCHING
+[INFO] [1798783181.561292941] [trace_coordinator_node]: [장애기록] mission=MIS-B3FBB829 event=DETECTED at=2027-01-01T14:59:41.560+09:00 stage=SEARCHING robot2: 위치 추정 미완료(is_localized=false)
+[INFO] [1798783181.563318416] [robot2.fake_navigation_node]: NavControl command=2 reason=장애 안전 정지: robot2: 위치 추정 미완료(is_localized=false)
+[INFO] [1798783181.563436970] [robot1.fake_navigation_node]: NavControl command=2 reason=장애 안전 정지: robot2: 위치 추정 미완료(is_localized=false)
+[INFO] [1798783181.609387097] [trace_coordinator_node]: [장애기록] mission=MIS-B3FBB829 event=STOPPED at=2027-01-01T14:59:41.608+09:00 
+[INFO] [1798783185.661162714] [trace_coordinator_node]: [장애기록] mission=MIS-B3FBB829 event=STABLE at=2027-01-01T14:59:45.659+09:00 
+[INFO] [1798783186.596450160] [trace_coordinator_node]: [장애기록] mission=MIS-B3FBB829 event=RESUMED at=2027-01-01T14:59:46.596+09:00 stage=SEARCHING
+[INFO] [1798783192.165380831] [trace_coordinator_node]: [장애기록] mission=MIS-B3FBB829 event=DETECTED at=2027-01-01T14:59:52.164+09:00 stage=SEARCHING robot1: 위치 신호 시간 초과
+[INFO] [1798783192.166565768] [robot2.fake_navigation_node]: NavControl command=2 reason=장애 안전 정지: robot1: 위치 신호 시간 초과
+[INFO] [1798783192.167469714] [robot1.fake_navigation_node]: NavControl command=2 reason=장애 안전 정지: robot1: 위치 신호 시간 초과
+[INFO] [1798783192.217432644] [trace_coordinator_node]: [장애기록] mission=MIS-B3FBB829 event=STOPPED at=2027-01-01T14:59:52.216+09:00 
+[INFO] [1798783196.361165262] [trace_coordinator_node]: [장애기록] mission=MIS-B3FBB829 event=STABLE at=2027-01-01T14:59:56.360+09:00 
+[INFO] [1798783197.197895148] [trace_coordinator_node]: [장애기록] mission=MIS-B3FBB829 event=RESUMED at=2027-01-01T14:59:57.197+09:00 stage=SEARCHING
+[INFO] [1798783199.869480659] [trace_coordinator_node]: [장애기록] mission=MIS-B3FBB829 event=DETECTED at=2027-01-01T14:59:59.868+09:00 stage=SEARCHING robot1: 위치 추정 미완료(is_localized=false)
+[INFO] [1798783199.871705590] [robot2.fake_navigation_node]: NavControl command=2 reason=장애 안전 정지: robot1: 위치 추정 미완료(is_localized=false)
+[INFO] [1798783199.872049754] [robot1.fake_navigation_node]: NavControl command=2 reason=장애 안전 정지: robot1: 위치 추정 미완료(is_localized=false)
+[INFO] [1798783199.911753868] [trace_coordinator_node]: [장애기록] mission=MIS-B3FBB829 event=STOPPED at=2027-01-01T14:59:59.910+09:00 
+[INFO] [1798783203.968892567] [trace_coordinator_node]: [장애기록] mission=MIS-B3FBB829 event=STABLE at=2027-01-01T15:00:03.967+09:00 
+[INFO] [1798783204.906386449] [trace_coordinator_node]: [장애기록] mission=MIS-B3FBB829 event=RESUMED at=2027-01-01T15:00:04.905+09:00 stage=SEARCHING
+[INFO] [1798783204.916524198] [trace_coordinator_node]: [관제] PatrolStore.add_unresolved 완료 (mission_id=MIS-B3FBB829, reason=ABORTED)
+[INFO] [1798783204.919416822] [robot1.fake_navigation_node]: NavControl command=2 reason=s09_pose
+[INFO] [1798783204.919449114] [robot2.fake_navigation_node]: NavControl command=2 reason=s09_pose
+[INFO] [1798783206.428421072] [robot2.fake_navigation_node]: NavControl command=2 reason=s09_pose
+[INFO] [1798783206.428432460] [robot1.fake_navigation_node]: NavControl command=2 reason=s09_pose
+[WARN] [1798783207.486161925] [robot1.fake_navigation_node.action_server]: Failed to send result response (the client may have gone away)

@@ -1,0 +1,52 @@
+{
+ "scenario": "fault_before_accept",
+ "started": 1798783983.3594644,
+ "violations": [],
+ "shutdown": {
+  "fake_nav_robot1": {
+   "forced": false,
+   "returncode": 0
+  },
+  "fake_perc_robot1": {
+   "forced": false,
+   "returncode": 0
+  },
+  "fake_nav_robot2": {
+   "forced": false,
+   "returncode": 0
+  },
+  "fake_perc_robot2": {
+   "forced": false,
+   "returncode": 0
+  },
+  "coordinator": {
+   "forced": false,
+   "returncode": 0
+  }
+ },
+ "checks": [
+  {
+   "id": "R3b-1",
+   "condition": "장애가 먼저면 후보 수락 거절, 새 Goal 0",
+   "pass": true,
+   "evidence": {
+    "message": "확인 대기 중인 후보가 없습니다."
+   }
+  },
+  {
+   "id": "R3b-2",
+   "condition": "재개하면 같은 후보를 다시 표시",
+   "pass": true,
+   "evidence": {
+    "message": "장애 직전 단계로 재개합니다."
+   }
+  },
+  {
+   "id": "R3b-3",
+   "condition": "이후 수락·안내·종료 완료",
+   "pass": true,
+   "evidence": {}
+  }
+ ],
+ "duration_sec": 22.8
+}

@@ -1,0 +1,38 @@
+[WARN] [1798783983.650469427] [rcl]: ROS_LOCALHOST_ONLY is deprecated but still honored if it is enabled. Use ROS_AUTOMATIC_DISCOVERY_RANGE and ROS_STATIC_PEERS instead.
+[WARN] [1798783983.650484659] [rcl]: 'localhost_only' is enabled, 'automatic_discovery_range' and 'static_peers' will be ignored.
+[WARN] [1798783983.651768552] [rcl]: ROS_LOCALHOST_ONLY is deprecated but still honored if it is enabled. Use ROS_AUTOMATIC_DISCOVERY_RANGE and ROS_STATIC_PEERS instead.
+[WARN] [1798783983.651779254] [rcl]: 'localhost_only' is enabled, 'automatic_discovery_range' and 'static_peers' will be ignored.
+[WARN] [1798783983.709878090] [rcl]: ROS_LOCALHOST_ONLY is deprecated but still honored if it is enabled. Use ROS_AUTOMATIC_DISCOVERY_RANGE and ROS_STATIC_PEERS instead.
+[WARN] [1798783983.709889610] [rcl]: 'localhost_only' is enabled, 'automatic_discovery_range' and 'static_peers' will be ignored.
+[INFO] [1798783983.905856528] [trace_coordinator_node]: [관제] trace_coordinator_node 시작 (zones=~/trace-ai/final-integration/ros2_ws/install/trace_bringup/share/trace_bringup/config/zones.yaml, patrol_db=/tmp/trace_av_fault_before_accept_ctpmig3w/patrol.sqlite3)
+[WARN] [1798783984.017613967] [rcl]: ROS_LOCALHOST_ONLY is deprecated but still honored if it is enabled. Use ROS_AUTOMATIC_DISCOVERY_RANGE and ROS_STATIC_PEERS instead.
+[WARN] [1798783984.017625314] [rcl]: 'localhost_only' is enabled, 'automatic_discovery_range' and 'static_peers' will be ignored.
+[WARN] [1798783984.017715658] [rcl]: ROS_LOCALHOST_ONLY is deprecated but still honored if it is enabled. Use ROS_AUTOMATIC_DISCOVERY_RANGE and ROS_STATIC_PEERS instead.
+[WARN] [1798783984.017722844] [rcl]: 'localhost_only' is enabled, 'automatic_discovery_range' and 'static_peers' will be ignored.
+[WARN] [1798783989.871781100] [robot2.fake_perception_node]: 가짜 노드: robot2의 비전을 흉내 냅니다. 실제 카메�[WARN] [1798783989.871778980] [robot1.fake_perception_node]: 가짜 노드: robot1의 비전을 흉내 냅니다. 실제 카메라와 모델을 쓰지 않습니다.
+��와 모델을 쓰지 않습니다.
+[WARN] [1798783990.125275940] [robot2.fake_navigation_node]: 가짜 노드: robot2의 주행을 흉내 냅니다. 실제 로봇은 움직이지 않습니다.
+[WARN] [1798783990.126106832] [robot1.fake_navigation_node]: 가짜 노드: robot1의 주행을 흉내 냅니다. 실제 로봇은 움직이지 않습니다.
+[INFO] [1798783990.857493666] [trace_coordinator_node]: [관제] FC-01 READY 달성 -> IDLE 대기 상태 진입
+[INFO] [1798783990.866949748] [trace_coordinator_node]: [관제] 미션 접수(MIS-DC5D9690, report=fault_before_accept-0) -> 배정: robot1=['zone_a', 'zone_c'], robot2=['zone_b']
+[INFO] [1798783991.964904151] [trace_coordinator_node]: [관제] PatrolStore.record_observation 완료 (obs_id=3004b3450a2540f2ba0b903d84358733, status=created, label=black bag)
+[INFO] [1798783991.966813975] [robot1.fake_navigation_node]: NavControl command=0 reason=후보 확인 대기 일시 정지
+[INFO] [1798783991.966911244] [trace_coordinator_node]: [관제] 후보 수신(robot1-fa4e03de, robot1) -> 두 로봇 CMD_PAUSE 및 UI 팝업 발행
+[INFO] [1798783991.966960609] [robot2.fake_navigation_node]: NavControl command=0 reason=후보 확인 대기 일시 정지
+[INFO] [1798783992.857683268] [trace_coordinator_node]: [장애기록] mission=MIS-DC5D9690 event=DETECTED at=2027-01-01T15:13:12.856+09:00 stage=WAITING_USER_CONFIRM robot2: 비전 오류(ERR_CAMERA_LOST)
+[INFO] [1798783992.860128652] [robot1.fake_navigation_node]: NavControl command=2 reason=장애 안전 정지: robot2: 비전 오류(ERR_CAMERA_LOST)
+[INFO] [1798783992.860187728] [robot2.fake_navigation_node]: NavControl command=2 reason=장애 안전 정지: robot2: 비전 오류(ERR_CAMERA_LOST)
+[INFO] [1798783992.873440311] [trace_coordinator_node]: [장애기록] mission=MIS-DC5D9690 event=STOPPED at=2027-01-01T15:13:12.872+09:00 
+[INFO] [1798783998.857777060] [trace_coordinator_node]: [장애기록] mission=MIS-DC5D9690 event=STABLE at=2027-01-01T15:13:18.856+09:00 
+[INFO] [1798783999.883383230] [trace_coordinator_node]: [장애기록] mission=MIS-DC5D9690 event=RESUMED at=2027-01-01T15:13:19.882+09:00 stage=WAITING_USER_CONFIRM
+[INFO] [1798784000.890571220] [robot1.fake_navigation_node]: NavControl command=2 reason=GUARD/GUIDE 전환: 기존 탐색 정지
+[INFO] [1798784000.890677101] [robot2.fake_navigation_node]: NavControl command=2 reason=GUARD/GUIDE 전환: 기존 탐색 정지
+[INFO] [1798784002.901295562] [robot2.fake_navigation_node]: 즉시 완료 임무(task_type=3, zone=wait_desk): 관찰·회전 스캔 생략
+[INFO] [1798784002.903761431] [trace_coordinator_node]: [관제] robot2 픽업 도착 -> 이용객 출발 확인 대기
+[INFO] [1798784002.908656980] [trace_coordinator_node]: [관제] 출발 확인(MIS-DC5D9690) -> robot2 안전 도착 지점(zone_a) 안내 시작
+[INFO] [1798784004.913071319] [robot2.fake_navigation_node]: 즉시 완료 임무(task_type=4, zone=zone_a): 관찰·회전 스캔 생략
+[INFO] [1798784004.915868280] [trace_coordinator_node]: [관제] 안내 완료 -> mission_result=1 발행 및 FINISH 대기
+[INFO] [1798784004.917709937] [robot2.fake_navigation_node]: NavControl command=2 reason=fault_before_accept
+[INFO] [1798784004.918438719] [robot1.fake_navigation_node]: NavControl command=2 reason=fault_before_accept
+[INFO] [1798784004.926320549] [trace_coordinator_node]: [관제] PatrolStore.remove_observation 완료 (obs_id=3004b3450a2540f2ba0b903d84358733, removed=True)
+[WARN] [1798784005.982765999] [robot1.fake_navigation_node.action_server]: Failed to send result response (the client may have gone away)

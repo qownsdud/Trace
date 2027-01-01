@@ -1,0 +1,71 @@
+{
+ "scenario": "s15_s16_health",
+ "started": 1798783346.0391722,
+ "violations": [],
+ "shutdown": {
+  "fake_nav_robot1": {
+   "forced": false,
+   "returncode": 0
+  },
+  "fake_perc_robot1": {
+   "forced": false,
+   "returncode": 0
+  },
+  "fake_nav_robot2": {
+   "forced": false,
+   "returncode": 0
+  },
+  "fake_perc_robot2": {
+   "forced": false,
+   "returncode": 0
+  },
+  "coordinator": {
+   "forced": false,
+   "returncode": 0
+  }
+ },
+ "checks": [
+  {
+   "id": "S16-1",
+   "condition": "IDLE에서 CRITICAL이면 신고 거절",
+   "pass": true,
+   "evidence": {
+    "message": "로봇 준비 미완료: robot1: 모니터 중대 장애(ERR_COMM_LOST)"
+   }
+  },
+  {
+   "id": "S16-2",
+   "condition": "UNKNOWN은 이전 CRITICAL 판단 유지",
+   "pass": true,
+   "evidence": {
+    "message": "로봇 준비 미완료: robot1: 모니터 중대 장애(ERR_COMM_LOST)"
+   }
+  },
+  {
+   "id": "S16-3",
+   "condition": "미션 중 CRITICAL이면 PAUSED_FAULT와 STOP",
+   "pass": true,
+   "evidence": {
+    "stop_send_sec": 0.003
+   }
+  },
+  {
+   "id": "P1-02-H1",
+   "condition": "6초보다 오래된 OK는 CRITICAL을 풀지 않음",
+   "pass": true,
+   "evidence": {
+    "message": "신호가 정상이 아닙니다: robot2: 모니터 중대 장애(ERR_COMM_LOST)"
+   }
+  },
+  {
+   "id": "P1-02-H2",
+   "condition": "CRITICAL보다 이전 시각의 OK(6초 이내) 역순 도착",
+   "pass": null,
+   "evidence": {
+    "resume_success": true,
+    "note": "성공이면 header.stamp 순서를 비교하지 않는다는 뜻"
+   }
+  }
+ ],
+ "duration_sec": 25.2
+}

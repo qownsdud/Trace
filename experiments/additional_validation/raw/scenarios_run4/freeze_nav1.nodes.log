@@ -1,0 +1,31 @@
+[WARN] [1798784006.445047445] [rcl]: ROS_LOCALHOST_ONLY is deprecated but still honored if it is enabled. Use ROS_AUTOMATIC_DISCOVERY_RANGE and ROS_STATIC_PEERS instead.
+[WARN] [1798784006.445062001] [rcl]: 'localhost_only' is enabled, 'automatic_discovery_range' and 'static_peers' will be ignored.
+[WARN] [1798784006.452842614] [rcl]: ROS_LOCALHOST_ONLY is deprecated but still honored if it is enabled. Use ROS_AUTOMATIC_DISCOVERY_RANGE and ROS_STATIC_PEERS instead.
+[WARN] [1798784006.452854095] [rcl]: 'localhost_only' is enabled, 'automatic_discovery_range' and 'static_peers' will be ignored.
+[WARN] [1798784006.503601909] [rcl]: ROS_LOCALHOST_ONLY is deprecated but still honored if it is enabled. Use ROS_AUTOMATIC_DISCOVERY_RANGE and ROS_STATIC_PEERS instead.
+[WARN] [1798784006.503613831] [rcl]: 'localhost_only' is enabled, 'automatic_discovery_range' and 'static_peers' will be ignored.
+[INFO] [1798784006.694604299] [trace_coordinator_node]: [관제] trace_coordinator_node 시작 (zones=~/trace-ai/final-integration/ros2_ws/install/trace_bringup/share/trace_bringup/config/zones.yaml, patrol_db=/tmp/trace_av_freeze_nav1_v46c13ew/patrol.sqlite3)
+[WARN] [1798784006.823310234] [rcl]: ROS_LOCALHOST_ONLY is deprecated but still honored if it is enabled. Use ROS_AUTOMATIC_DISC[WARN] [1798784006.823314449] [rcl]: ROS_LOCALHOST_ONLY is deprecated but still honored if it is enabled. Use ROS_AUTOMATIC_DISCOVERY_RANGE and ROS_STATIC_PEERS instead.
+OVERY_RANGE and ROS_STATIC_PEERS instead.
+[WARN] [1798784006.823322589] [rcl]: 'localhost_only' is enabled, 'automatic_discovery_range' and 'static_peers' will be ignored[WARN] [1798784006.823323045] [rcl]: 'localhost_only' is enabled, 'automatic_discovery_range' and 'static_peers' will be ignored.
+.
+[WARN] [1798784012.665491293] [robot1.fake_perception_node]: 가짜 노드: robot1의 비전을 흉내 냅니다. 실제 카메라와 모델을 쓰지 않습니다.
+[WARN] [1798784012.676583820] [robot2.fake_perception_node]: 가짜 노드: robot2의 비전을 흉내 냅니다. 실제 카메라와 모델을 쓰지 않습니다.
+[WARN] [1798784012.932110606] [robot1.fake_navigation_node]: 가짜 노드: robot1의 주행을 흉내 냅니다. 실제 로봇은 움직이지 않습니다.
+[WARN] [1798784012.932143113] [robot2.fake_navigation_node]: 가짜 노드: robot2의 주행을 흉내 냅니다. 실제 로봇은 움직이지 않습니다.
+[INFO] [1798784013.663228227] [trace_coordinator_node]: [관제] FC-01 READY 달성 -> IDLE 대기 상태 진입
+[INFO] [1798784013.669236854] [trace_coordinator_node]: [관제] 미션 접수(MIS-5A0EE698, report=freeze_nav1-0) -> 배정: robot1=['zone_a', 'zone_c'], robot2=['zone_b']
+[INFO] [1798784018.652972887] [trace_coordinator_node]: [장애기록] mission=MIS-5A0EE698 event=DETECTED at=2027-01-01T15:13:38.651+09:00 stage=SEARCHING robot1: 위치 신호 시간 초과
+[INFO] [1798784018.656798048] [robot2.fake_navigation_node]: NavControl command=2 reason=장애 안전 정지: robot1: 위치 신호 시간 초과
+[INFO] [1798784033.677806259] [trace_coordinator_node]: [장애기록] mission=MIS-5A0EE698 event=STOP_FAILED at=2027-01-01T15:13:53.676+09:00 robot1: 정지 응답 시간 초과 (15초)
+[INFO] [1798784035.914006719] [robot2.fake_navigation_node]: NavControl command=2 reason=장애 신호 복귀 후 정지 재확인
+[INFO] [1798784035.914435681] [robot1.fake_navigation_node]: NavControl command=2 reason=장애 신호 복귀 후 정지 재확인
+[INFO] [1798784035.955517548] [trace_coordinator_node]: [장애기록] mission=MIS-5A0EE698 event=STOPPED at=2027-01-01T15:13:55.955+09:00 
+[INFO] [1798784038.914947442] [trace_coordinator_node]: [장애기록] mission=MIS-5A0EE698 event=STABLE at=2027-01-01T15:13:58.913+09:00 
+[INFO] [1798784039.969030111] [trace_coordinator_node]: [장애기록] mission=MIS-5A0EE698 event=RESUMED at=2027-01-01T15:13:59.968+09:00 stage=SEARCHING
+[INFO] [1798784041.995837873] [trace_coordinator_node]: [관제] PatrolStore.add_unresolved 완료 (mission_id=MIS-5A0EE698, reason=ABORTED)
+[INFO] [1798784041.997875931] [robot1.fake_navigation_node]: NavControl command=2 reason=freeze_nav1
+[INFO] [1798784041.997877290] [robot2.fake_navigation_node]: NavControl command=2 reason=freeze_nav1
+[INFO] [1798784043.511044420] [robot2.fake_navigation_node]: NavControl command=2 reason=freeze_nav1
+[INFO] [1798784043.511428195] [robot1.fake_navigation_node]: NavControl command=2 reason=freeze_nav1
+[WARN] [1798784044.568617830] [robot1.fake_navigation_node.action_server]: Failed to send result response (the client may have gone away)

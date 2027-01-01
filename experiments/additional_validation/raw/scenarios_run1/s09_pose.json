@@ -1,0 +1,75 @@
+{
+ "scenario": "s09_pose",
+ "started": 1798783143.9155786,
+ "violations": [],
+ "shutdown": {
+  "fake_nav_robot1": {
+   "forced": false,
+   "returncode": 0
+  },
+  "fake_perc_robot1": {
+   "forced": false,
+   "returncode": 0
+  },
+  "fake_nav_robot2": {
+   "forced": false,
+   "returncode": 0
+  },
+  "fake_perc_robot2": {
+   "forced": false,
+   "returncode": 0
+  },
+  "coordinator": {
+   "forced": false,
+   "returncode": 0
+  }
+ },
+ "checks": [
+  {
+   "id": "S09-1",
+   "condition": "3.5초 안에 감지·STOP 전송(위치 끊김 3회, 추정 해제 3회)",
+   "pass": true,
+   "evidence": {
+    "samples": [
+     {
+      "robot": "robot1",
+      "fault": "publish_pose",
+      "detect_sec": 3.044,
+      "stop_send_sec": 3.046
+     },
+     {
+      "robot": "robot1",
+      "fault": "is_localized",
+      "detect_sec": 0.023,
+      "stop_send_sec": 0.024
+     },
+     {
+      "robot": "robot2",
+      "fault": "publish_pose",
+      "detect_sec": 2.995,
+      "stop_send_sec": 2.997
+     },
+     {
+      "robot": "robot2",
+      "fault": "is_localized",
+      "detect_sec": 0.065,
+      "stop_send_sec": 0.067
+     },
+     {
+      "robot": "robot1",
+      "fault": "publish_pose",
+      "detect_sec": 3.028,
+      "stop_send_sec": 3.029
+     },
+     {
+      "robot": "robot1",
+      "fault": "is_localized",
+      "detect_sec": 0.003,
+      "stop_send_sec": 0.004
+     }
+    ]
+   }
+  }
+ ],
+ "duration_sec": 63.8
+}

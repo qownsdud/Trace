@@ -1,0 +1,22 @@
+INFO:     Started server process [331249]
+INFO:     Waiting for application startup.
+[WARN] [1798785110.549051710] [rcl]: ROS_LOCALHOST_ONLY is deprecated but still honored if it is enabled. Use ROS_AUTOMATIC_DISCOVERY_RANGE and ROS_STATIC_PEERS instead.
+[WARN] [1798785110.549069382] [rcl]: 'localhost_only' is enabled, 'automatic_discovery_range' and 'static_peers' will be ignored.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:13117 (Press CTRL+C to quit)
+INFO:     127.0.0.1:52416 - "GET /api/zones HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52426 - "POST /api/signup HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52436 - "POST /api/login HTTP/1.1" 200 OK
+INFO:     127.0.0.1:32796 - "POST /api/missions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:32812 - "POST /api/candidates/robot1-ad002466/decision HTTP/1.1" 200 OK
+INFO:     127.0.0.1:32824 - "POST /api/missions/MIS-83EF13E7/departure HTTP/1.1" 200 OK
+INFO:     127.0.0.1:32830 - "POST /api/missions/MIS-83EF13E7/control HTTP/1.1" 200 OK
+INFO:     127.0.0.1:32840 - "POST /api/missions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52476 - "POST /api/missions/MIS-9721B89D/contact HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52490 - "POST /api/missions/MIS-9721B89D/control HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52494 - "GET /api/robots/robot1/camera HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:52496 - "GET /api/robot-logs HTTP/1.1" 404 Not Found
+INFO:     Shutting down
+INFO:     Waiting for application shutdown.
+INFO:     Application shutdown complete.
+INFO:     Finished server process [331249]

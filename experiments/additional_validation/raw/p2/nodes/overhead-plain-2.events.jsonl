@@ -1,0 +1,19 @@
+{"t": 55007.259258136, "pid": 353295, "kind": "process_start", "role": "fake_perc"}
+{"t": 55007.259470685, "pid": 353293, "kind": "process_start", "role": "fake_perc"}
+{"t": 55007.265857407, "pid": 353296, "kind": "process_start", "role": "coordinator"}
+{"t": 55007.58253012, "pid": 353292, "kind": "process_start", "role": "fake_nav"}
+{"t": 55007.610310262, "pid": 353294, "kind": "process_start", "role": "fake_nav"}
+{"t": 55014.427739315, "pid": 353293, "kind": "perc_mode", "robot": "robot1", "mode": 3, "mission": "MIS-2F6D91D2", "zones": ["zone_a"], "rejected": 0, "prompts": ["black bag"]}
+{"t": 55014.427934617, "pid": 353295, "kind": "perc_mode", "robot": "robot2", "mode": 3, "mission": "MIS-2F6D91D2", "zones": ["zone_b"], "rejected": 0, "prompts": ["black bag"]}
+{"t": 55014.427987337, "pid": 353292, "kind": "nav_goal", "robot": "robot1", "accepted": true, "task": 1, "mission": "MIS-2F6D91D2", "zones": ["zone_a", "zone_a"]}
+{"t": 55014.428249046, "pid": 353294, "kind": "nav_goal", "robot": "robot2", "accepted": true, "task": 1, "mission": "MIS-2F6D91D2", "zones": ["zone_b", "zone_b"]}
+{"t": 55014.428730119, "pid": 353292, "kind": "route_start", "robot": "robot1", "task": 1}
+{"t": 55014.428732165, "pid": 353294, "kind": "route_start", "robot": "robot2", "task": 1}
+{"t": 55047.46867271, "pid": 353293, "kind": "perc_mode", "robot": "robot1", "mode": 0, "mission": "", "zones": [], "rejected": 0, "prompts": []}
+{"t": 55047.468718435, "pid": 353295, "kind": "perc_mode", "robot": "robot2", "mode": 0, "mission": "", "zones": [], "rejected": 0, "prompts": []}
+{"t": 55047.468812173, "pid": 353292, "kind": "nav_recv", "robot": "robot1", "command": 2, "state": "RUNNING"}
+{"t": 55047.46888283, "pid": 353294, "kind": "nav_recv", "robot": "robot2", "command": 2, "state": "RUNNING"}
+{"t": 55047.476911481, "pid": 353294, "kind": "route_end", "robot": "robot2", "task": 1, "status": 1}
+{"t": 55047.476925498, "pid": 353292, "kind": "route_end", "robot": "robot1", "task": 1, "status": 1}
+{"t": 55047.476965847, "pid": 353292, "kind": "nav_done", "robot": "robot1", "command": 2, "ok": true}
+{"t": 55047.476952213, "pid": 353294, "kind": "nav_done", "robot": "robot2", "command": 2, "ok": true}

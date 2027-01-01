@@ -1,0 +1,36 @@
+[WARN] [1798785641.611335324] [rcl]: ROS_LOCALHOST_ONLY is deprecated but still honored if it is enabled. Use ROS_AUTOMATIC_DISCOVERY_RANGE and ROS_STATIC_PEERS instead.
+[WARN] [1798785641.611352019] [rcl]: 'localhost_only' is enabled, 'automatic_discovery_range' and 'static_peers' will be ignored.
+[WARN] [1798785641.614590874] [rcl]: ROS_LOCALHOST_ONLY is deprecated but still honored if it is enabled. Use ROS_AUTOMATIC_DISCOVERY_RANGE and ROS_STATIC_PEERS instead.
+[WARN] [1798785641.614601976] [rcl]: 'localhost_only' is enabled, 'automatic_discovery_range' and 'static_peers' will be ignored.
+[WARN] [1798785641.665601569] [rcl]: ROS_LOCALHOST_ONLY is deprecated but still honored if it is enabled. Use ROS_AUTOMATIC_DISCOVERY_RANGE and ROS_STATIC_PEERS instead.
+[WARN] [1798785641.665613805] [rcl]: 'localhost_only' is enabled, 'automatic_discovery_range' and 'static_peers' will be ignored.
+[INFO] [1798785641.861349993] [trace_coordinator_node]: [관제] trace_coordinator_node 시작 (zones=~/trace-ai/final-integration/ros2_ws/install/trace_bringup/share/trace_bringup/config/zones.yaml, patrol_db=/tmp/trace_av_hangdump_o4y9q9ni/patrol.sqlite3)
+[WARN] [1798785641.972567537] [rcl]: ROS_LOCALHOST_ONLY is deprecated but still honored if it is enabled. Use ROS_AUTOMATIC_DISCOVERY_RANGE and ROS_STATIC_PEERS instead.
+[WARN] [1798785641.972579734] [rcl]: 'localhost_only' is enabled, 'automatic_discovery_range' and 'static_peers' will be ignored.
+[WARN] [1798785641.987106287] [rcl]: ROS_LOCALHOST_ONLY is deprecated but still honored if it is enabled. Use ROS_AUTOMATIC_DISCOVERY_RANGE and ROS_STATIC_PEERS instead.
+[WARN] [1798785641.987116967] [rcl]: 'localhost_only' is enabled, 'automatic_discovery_range' and 'static_peers' will be ignored.
+[WARN] [1798785647.838448626] [robot1.fake_perception_node]: 가짜 노드: robot1의 비전을 흉내 냅니다. 실제 카메�[WARN] [1798785647.838462529] [robot2.fake_perception_node]: 가짜 노드: robot2의 비전을 흉내 냅니다. 실제 카메라와 모델을 쓰지 않습니다.
+��와 모델을 쓰지 않습니다.
+[WARN] [1798785648.084742807] [robot1.fake_navigation_node]: 가짜 노드: robot1의 주행을 흉내 냅니다. 실제 로봇은 움직이지 않습니다.
+[WARN] [1798785648.094629519] [robot2.fake_navigation_node]: 가짜 노드: robot2의 주행을 흉내 냅니다. 실제 로봇은 움직이지 않습니다.
+[INFO] [1798785648.826772509] [trace_coordinator_node]: [관제] FC-01 READY 달성 -> IDLE 대기 상태 진입
+[INFO] [1798785649.920058801] [robot1.fake_navigation_node]: NavControl command=0 reason=hang dump
+Thread 0x00007a815c8996c0 (most recent call first):
+  File "~/trace-ai/final-integration/ros2_ws/install/trace_navigation/lib/python3.12/site-packages/trace_navigation/route_executor.py", line 456 in _wait_while_paused
+  File "~/trace-ai/final-integration/ros2_ws/install/trace_navigation/lib/python3.12/site-packages/trace_navigation/route_executor.py", line 309 in execute
+  File "~/trace-ai/final-integration/experiments/additional_validation/scripts/traced_node.py", line 30 in wrapper
+  File "/opt/ros/jazzy/lib/python3.12/site-packages/rclpy/executors.py", line 116 in await_or_execute
+  File "/opt/ros/jazzy/lib/python3.12/site-packages/rclpy/action/server.py", line 360 in _execute_goal
+  File "/opt/ros/jazzy/lib/python3.12/site-packages/rclpy/task.py", line 286 in _execute_coroutine_step
+  File "/opt/ros/jazzy/lib/python3.12/site-packages/rclpy/task.py", line 270 in __call__
+  File "/usr/lib/python3.12/concurrent/futures/thread.py", line 58 in run
+  File "/usr/lib/python3.12/concurrent/futures/thread.py", line 92 in _worker
+  File "/usr/lib/python3.12/threading.py", line 1010 in run
+  File "/usr/lib/python3.12/threading.py", line 1073 in _bootstrap_inner
+  File "/usr/lib/python3.12/threading.py", line 1030 in _bootstrap
+
+Current thread 0x00007a8170e83740 (most recent call first):
+  File "/usr/lib/python3.12/threading.py", line 1167 in _wait_for_tstate_lock
+  File "/usr/lib/python3.12/threading.py", line 1147 in join
+  File "/usr/lib/python3.12/concurrent/futures/thread.py", line 31 in _python_exit
+  File "/usr/lib/python3.12/threading.py", line 1592 in _shutdown
