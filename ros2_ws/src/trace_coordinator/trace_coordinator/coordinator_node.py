@@ -255,8 +255,8 @@ class TraceCoordinatorNode(Node):
         guide_limits = [
             self.declare_parameter(name, default).value
             for name, default in (
-                ('guide_freshness_sec', 1.0), ('guide_loss_delay_sec', 0.75),
-                ('guide_stable_sec', 0.5), ('guide_long_loss_sec', 15.0),
+                ('guide_freshness_sec', 1.0), ('guide_loss_delay_sec', 3.0),
+                ('guide_stable_sec', 1.0), ('guide_long_loss_sec', 30.0),
             )
         ]
         if any(not math.isfinite(value) or value <= 0 for value in guide_limits):
