@@ -281,4 +281,22 @@
     <tr><td>실물 비전·차단</td><td>실제 비전 카메라 후보 탐지 연동, 물리 장애물 차단(<code>T5b</code>/<code>T7b</code>), 좁은 방 장애물 배치 폴백 실측</td><td>실제 탐지 연동·차단 복구 확인</td><td>-</td><td>시험 전</td></tr>
   </tbody></table></div>
   <p><b>변경 기록.</b> 2026-12-31 <code>feat/coverage-exploration</code>에 E2E 자동 시험 러너, 로봇별 시간 단위 로그 모니터, <code>STATUS_FAILED</code> 경고 분리, 테스트 4종 및 실물 2대 E2E v2 시험 기록(<code>experiments/p1_coverage_e2e/results/20261231-142053/</code>, 가상 물건 발견·카메라 탐지 미사용)을 반영했습니다. <code>experiments/virtual_find/</code> 원본·<code>trace_interfaces</code>·<code>main</code> 미수정.</p>
+
+  <h3>2차 통합·최적화본 적용 계획 및 정량 검증 기준(v0.2) 정리</h3>
+  <p>탐색 알고리즘을 적용한 2차 통합본을 <code>main</code>에 병합하고, <code>experiments/criteria/01_navigation.md</code>(<code>v0.2</code>)에 ① 최적화본(<code>feat/part1-direct-nav2-optimized</code>) 적용·2차 통합 3단계 계획(일정 지연 시 <code>main</code> 폴백 포함)과 ② 토요일 정량 자료화 시험(20분 주행 2회, <code>NAV-Q01~Q03</code> 총 16회)을 함께 정리했습니다.</p>
+  <p><b>구현:</b> 완료 (<code>backup/1st-integration-360scan</code> 백업, PR #32 병합, <code>01_navigation.md</code> v0.2, <code>experiments/p1_nav_verification/</code> CSV 템플릿 3종·분석·시뮬 도구). <b>검증:</b> <code>main</code> <code>pytest</code> 73/73 통과, 검증 도구 <code>pytest</code> 6/6 통과, 정적 지도 기준선 <code>sim_coverage_ab_compare.py</code> 실행 확인(<code>sim</code>: <code>total_cells=440</code> 기준 1차 16.8% vs 2차 95.0%). <code>NAV-Q01~Q03</code> 실물 시험과 최적화본 2차 통합 검증은 <strong>시험 전</strong>입니다.</p>
+  <p><b>핵심 코드.</b></p>
+  <ul>
+    <li><code>analyze_part1_metrics.py</code> — 입력: <code>NAV-Q01/Q02/Q03</code> CSV / 출력: 영문 라벨 PNG, 한글 판정 요약 Markdown.</li>
+    <li><code>sim_coverage_ab_compare.py</code> — 입력: <code>map.yaml</code>, <code>zones.yaml</code> / 출력: <code>mode: sim</code> 1차 vs 2차 기준선 CSV·PNG·<code>README.md</code>(실물 결과와 분리).</li>
+    <li><code>test_part1_verification_tools.py</code> — 통계·판정 경계·PNG/요약 생성 단위 테스트 6건.</li>
+  </ul>
+  <div class="scroll"><table><thead><tr><th>항목</th><th>기준 요약 (20분 주행 2회 · 총 16회)</th><th>현재 상태</th></tr></thead><tbody>
+    <tr><td>기존 로그 재사용</td><td><code>T0~T7</code> 8/8, RPP E 7/7(AMCL <code>0.17 m</code>), 발견 5회(<code>52.9~134.7 s</code>), <code>T5a</code> 4회, <code>T7a</code> 8회</td><td>완료 (재사용)</td></tr>
+    <tr><td>1차 주행 · <code>NAV-Q03</code> (3회)</td><td>최적화본 2대 탐색(방 1 + 로비 1) + 선점 정지 1회, 발견 2/2, 커버리지 <code>85%</code> 이상, 이격 <code>0.60 m</code> 이상</td><td>시험 전</td></tr>
+    <tr><td>1차 주행 · <code>NAV-Q01</code> (6회)</td><td>대표 3지점 × 2대 × 1회 줄자 실측, 평균 <code>0.25 m</code>·최대 <code>0.35 m</code>, 성공 6/6</td><td>시험 전</td></tr>
+    <tr><td>2차 주행 · <code>NAV-Q02</code> (7회)</td><td>물리 경로 차단(부분 A 3회 + 완전 B 4회, <code>T7b</code> 포함), 충돌 0건, 보고 P95 <code>90 s</code>·최대 <code>120 s</code></td><td>시험 전</td></tr>
+    <tr><td>2차 통합 검증</td><td>파트 2·3·<code>record_run.py</code> 전환 → <code>main</code> 병합 → <code>IT-06</code>/<code>IT-07</code> 및 E2E 1회 통과 후 파트 1 동결</td><td>시험 전</td></tr>
+  </tbody></table></div>
+  <p><b>변경 기록.</b> 2027-01-01 <code>docs/part1-navigation-criteria</code> 브랜치(로컬, 미푸시)에서 <code>01_navigation.md</code>(<code>v0.2</code>), <code>experiments/p1_nav_verification/README.md</code>, 본 개발 노트에 최적화본 2차 통합 계획과 정량 자료화 시험을 통합 정리했습니다.</p>
 </section>
