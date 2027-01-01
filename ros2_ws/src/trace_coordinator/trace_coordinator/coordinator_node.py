@@ -194,6 +194,10 @@ class TraceCoordinatorNode(Node):
         self.recovery_stable_sec = self.declare_parameter('recovery_stable_sec', 3.0).value
         if not math.isfinite(self.recovery_stable_sec) or self.recovery_stable_sec <= 0.0:
             raise ValueError('recovery_stable_sec는 0보다 큰 유한한 값이어야 합니다.')
+        # Monitor 활성화 시 /system/health_status(1Hz) 수신 중단 및 오래된 캐시를 걸러내는 제한 시간(초)이다.
+        self.health_timeout_sec = self.declare_parameter('health_timeout_sec', 6.0).value
+        if not math.isfinite(self.health_timeout_sec) or self.health_timeout_sec <= 0.0:
+            raise ValueError('health_timeout_sec는 0보다 큰 유한한 값이어야 합니다.')
         # 로봇 한 대의 도크 복귀 시도를 기다리는 최대 시간이다.
         self.return_timeout_sec = self.declare_parameter(
             'return_timeout_sec', DEFAULT_RETURN_TIMEOUT_SEC,
@@ -308,6 +312,7 @@ class TraceCoordinatorNode(Node):
         self.last_perc_time: dict[str, float | None] = dict.fromkeys(ROBOTS)  # 첫 비전 수신 전이다.
         self.perception_error_code: dict[str, str] = dict.fromkeys(ROBOTS, '')  # 최신 비전 오류다.
         self.monitor_ready = False
+        self.last_health_time: float | None = None  # 마지막 유효 SystemHealth 수신 단조 시각이다.
         self.health_faults: dict[str, str] = {}  # 모니터가 CRITICAL로 알린 대상과 오류 코드다.
 
         # --- 3) Publisher: /mission/ui_state (RELIABLE + TRANSIENT_LOCAL) ---
@@ -501,12 +506,21 @@ class TraceCoordinatorNode(Node):
             issues.append('시스템 모니터 준비 미확인')
         return issues + self._health_fault_issues_locked()
 
-    # 기능: 모니터가 이미 알린 중대 장애를 사유 목록으로 만든다.
+    # 기능: 모니터 활성화 상태에서 마지막 SystemHealth 수신이 기한을 넘겼는지 확인한다.
+    # 입력: 단조 시계 기준 현재 시각. 출력: 기한 초과 시 True.
+    def _monitor_stale_locked(self, now: float) -> bool:
+        last_health = getattr(self, 'last_health_time', None)
+        timeout = float(getattr(self, 'health_timeout_sec', 6.0))
+        return bool(self.use_health_monitor and last_health is not None and (now - last_health > timeout))
+
+    # 기능: 모니터가 이미 알린 중대 장애 및 모니터 응답 단절을 사유 목록으로 만든다.
     # 입력: 없음(잠금 안에서 호출). 출력: 사유 목록. 모니터를 쓰지 않으면 빈 목록이다.
     def _health_fault_issues_locked(self) -> list[str]:
         if not self.use_health_monitor:
             return []
-        return runtime_issues(time.monotonic(), READY_FRESH_SEC, {}, self.health_faults)
+        now = time.monotonic()
+        extra = ['시스템 모니터 응답 시간 초과'] if self._monitor_stale_locked(now) else []
+        return extra + runtime_issues(now, READY_FRESH_SEC, {}, self.health_faults)
 
     # 기능: 두 로봇의 주행·비전 서버 가용성을 현재 ROS 그래프에서 확인한다.
     # 입력: 없음. 출력: 준비되지 않은 서비스·액션 이름 목록. 요청을 보내거나 응답을 기다리지 않는다.
@@ -725,6 +739,8 @@ class TraceCoordinatorNode(Node):
             },
             self.health_faults if self.use_health_monitor else {},
         )
+        if self._monitor_stale_locked(now):
+            issues.append('시스템: 모니터 응답 시간 초과')
         if issues:
             self.recovery.stable_since = None
             self.recovery.stable_logged = False
@@ -1888,9 +1904,17 @@ class TraceCoordinatorNode(Node):
 
     # 기능: 선택 기능인 모니터링 노드의 준비 상태와 중대 장애(SystemHealth)를 기록한다.
     # 입력: SystemHealth 메시지. 출력: 없음.
+    # 주의: TRANSIENT_LOCAL 캐시에 남은 오래된 과거 메시지는 header.stamp 기준으로 무시한다.
     def _on_system_health(self, msg: SystemHealth) -> None:
+        stamp_ns = int(msg.header.stamp.sec) * 1_000_000_000 + int(msg.header.stamp.nanosec)
+        if stamp_ns > 0 and hasattr(self, 'get_clock'):
+            now_ns = self.get_clock().now().nanoseconds
+            timeout_ns = int(float(getattr(self, 'health_timeout_sec', 6.0)) * 1_000_000_000)
+            if now_ns > 0 and (now_ns - stamp_ns) > timeout_ns:
+                return
         action = None
         with self._lock:
+            self.last_health_time = time.monotonic()
             if msg.robot_id == '':
                 self.monitor_ready = bool(msg.is_ready)
                 self._check_ready_locked()
@@ -1930,6 +1954,12 @@ class TraceCoordinatorNode(Node):
                 (msg.object_pose.x, msg.object_pose.y)
                 if msg.header.frame_id == self.map_frame else None
             )
+            # 이미 거절한 후보 반경(0.6m) 안에 뒤늦게 도착한 중복 DetectionEvent 레이스를 차단한다.
+            if map_xy is not None and any(
+                math.hypot(map_xy[0] - pt.x, map_xy[1] - pt.y) <= 0.6
+                for pt in getattr(self, 'rejected_points', ())
+            ):
+                return
             msg.zone_id = resolve_detection_zone(
                 msg.zone_id, map_xy, self._search_zones[robot_id],
                 self.zones_config['zones'], self._detection_areas,

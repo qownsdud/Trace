@@ -21,7 +21,7 @@ trace_coordinator_node:
     ui_state_publish_hz: 4.0          # /mission/ui_state 주기 발행 Hz
     stop_response_timeout_sec: 15.0   # 두 로봇 STOP 응답 제한(초, 주행 최대 12초 + 여유 3초)
     recovery_stable_sec: 3.0          # TBD (장애 복구 후 재개 전 신호 안정화 시간, 실측 전 임시값)
-    health_timeout_sec: 5.0           # Monitor 활성화 시 /system/health_status 수신 타임아웃(초, 1Hz 발행 대비 5회 여유)
+    health_timeout_sec: 6.0           # Monitor 활성화 시 /system/health_status 수신 타임아웃(초, 1Hz 발행 대비 6회 여유)
     return_timeout_sec: 90.0          # TBD (로봇 1대 도크 앞 순차 복귀 제한 시간, 실물 T7 약 15~41초의 2배 여유)
     spot_verify_max_age_sec: 3600.0   # TBD (과거 관측 유효 시간, 순찰 주기 1시간 기준 임시값)
     spot_verify_timeout_sec: 90.0     # TBD (이동 포함 현장 재확인 전체 제한 시간, 실측 전 임시값)

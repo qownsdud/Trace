@@ -697,3 +697,86 @@ def test_submit_rejected_while_monitor_critical(ctx, require_ready):
     assert 'robot2' in response.message
     for robot in ROBOTS:
         node.route_cli[robot].send_goal_async.assert_not_called()
+
+
+# 기능: Monitor 활성화 상태에서 Monitor 자체 종료(heartbeat 단절) 시 안전 정지하고 복구 전 재개를 차단한다.
+def test_monitor_heartbeat_timeout_pauses_and_blocks_resume(ctx):
+    node, clock = ctx
+    node.use_health_monitor = True
+    node.health_timeout_sec = 6.0
+    stops = capture_stops(node)
+    node._on_system_health(SystemHealth(robot_id='', is_ready=True, severity=SystemHealth.SEVERITY_OK))
+    assert node.state == 'SEARCHING'
+    # 로봇 위치/비전은 계속 정상이어도 Monitor 메시지가 6초 넘게 끊기면 PAUSED_FAULT로 전환한다.
+    for _ in range(7):
+        clock.now += 1.0
+        feed(node)
+    node._fault_tick()
+    assert node.state == 'PAUSED_FAULT'
+    assert any('모니터 응답 시간 초과' in r for r in node.recovery.reasons)
+    reply(stops)
+    assert not node.control(ControlMission.Request.CMD_RESUME).success
+    # Monitor가 다시 OK를 발행하고 안정화 시간이 지나면 재개할 수 있다.
+    for _ in range(4):
+        clock.now += 1.0
+        feed(node)
+        node._on_system_health(SystemHealth(robot_id='', is_ready=True, severity=SystemHealth.SEVERITY_OK))
+        node._fault_tick()
+    assert node.control(ControlMission.Request.CMD_RESUME).success
+    assert node.state == 'SEARCHING'
+
+
+# 기능: TRANSIENT_LOCAL 캐시로 뒤늦게 수신된 오래된 정상 SystemHealth는 무시한다.
+def test_stale_transient_local_system_health_is_ignored(ctx):
+    node, _clock = ctx
+    node.use_health_monitor = True
+    node.monitor_ready = False
+    node.health_timeout_sec = 6.0
+    node.get_clock = lambda: SimpleNamespace(now=lambda: SimpleNamespace(nanoseconds=100_000_000_000))
+    stale_ok = SystemHealth(robot_id='', is_ready=True, severity=SystemHealth.SEVERITY_OK)
+    stale_ok.header.stamp.sec = 80  # 현재(100s)보다 20초 오래된 캐시 메시지다.
+    node._on_system_health(stale_ok)
+    assert node.monitor_ready is False
+    assert getattr(node, 'last_health_time', None) is None
+    fresh_ok = SystemHealth(robot_id='', is_ready=True, severity=SystemHealth.SEVERITY_OK)
+    fresh_ok.header.stamp.sec = 99  # 1초 전 최신 메시지다.
+    node._on_system_health(fresh_ok)
+    assert node.monitor_ready is True
+
+
+# 기능: 이미 거절한 후보 반경(0.6m) 안의 지연 도착 DetectionEvent는 팝업을 다시 열지 않는다.
+def test_rejected_point_radius_suppresses_inflight_detection(ctx):
+    from trace_interfaces.msg import DetectionEvent
+    node, _clock = ctx
+    node.mission_id = 'MIS-RACE01'
+    node.map_frame = 'map'
+    node._spot = None
+    node._search_zones = {'robot1': 'zone_a', 'robot2': 'zone_b'}
+    node._detection_areas = {'zone_a': [[-3.0, 2.0, -1.0, 5.0]]}
+    node.rejected_points = [Point(x=-2.0, y=3.0, z=0.0)]
+    dup = DetectionEvent(mission_id='MIS-RACE01', candidate_id='cand-dup', label='bag', confidence=0.8)
+    dup.header.frame_id = 'map'
+    dup.object_pose = Point(x=-1.6, y=3.3, z=0.0)  # 거리 0.5m <= 0.6m
+    node._on_detection('robot1', dup)
+    assert node.state == 'SEARCHING' and node.pending_candidate is None
+
+
+# 기능: 두 로봇이 동시에 장애(위치 끊김 + 카메라 오류)를 겪어도 한 번만 안전 정지하고 양쪽 회복 후 재개한다.
+def test_both_robots_simultaneous_faults_pause_and_recover(ctx):
+    node, clock = ctx
+    stops = capture_stops(node)
+    clock.now += 3.2  # robot1/robot2 위치·비전 동시 타임아웃 + 카메라 오류
+    node._on_perception_status('robot2', PerceptionStatus(error_code='ERR_CAMERA_LOST'))
+    node._fault_tick()
+    assert node.state == 'PAUSED_FAULT'
+    assert commands(node, 'robot1') == [NavControl.Request.CMD_STOP]
+    assert commands(node, 'robot2') == [NavControl.Request.CMD_STOP]
+    reply(stops)
+    # robot1만 회복되고 robot2 오류가 남으면 재개를 거절한다.
+    feed(node, 'robot1')
+    clock.now += 3.5
+    assert not node.control(ControlMission.Request.CMD_RESUME).success
+    # 두 로봇 모두 정상 신호가 안정화되면 재개한다.
+    stabilize(node, clock)
+    assert node.control(ControlMission.Request.CMD_RESUME).success
+    assert node.state == 'SEARCHING'
