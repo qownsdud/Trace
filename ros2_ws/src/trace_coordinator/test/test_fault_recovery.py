@@ -265,6 +265,7 @@ def test_candidate_is_kept_and_reject_resends_search(ctx):
         mission_id='current', zone_id='zone_a', candidate_id='c1', label='bag', confidence=0.9,
         robot_id='robot1', header=SimpleNamespace(frame_id='map'),
         object_pose=SimpleNamespace(x=0.0, y=0.0, z=0.0),
+        mode=SetPerceptionMode.Request.MODE_ACTIVE_SEARCH,  # 일반 탐색의 탐지다.
     ))
     stops = capture_stops(node)
     lose_pose(node, clock)

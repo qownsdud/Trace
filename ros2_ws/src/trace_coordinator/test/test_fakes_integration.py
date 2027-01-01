@@ -29,6 +29,7 @@ from rclpy.qos import (  # /mission/ui_state 구독 QoS를 계약과 맞춘다.
     ReliabilityPolicy,
 )
 from rcl_interfaces.srv import SetParameters  # 가짜 노드의 기존 파라미터를 설정한다.
+from ros_domain import pick_free_domain  # 남은 launch와 겹치지 않는 도메인을 고른다.
 from trace_interfaces.msg import MissionUiState  # 관제가 발행하는 상태 메시지다.
 from trace_interfaces.srv import (  # 관제가 제공하는 UI 서비스 4종이다.
     ConfirmCandidate,
@@ -39,7 +40,8 @@ from trace_interfaces.srv import (  # 관제가 제공하는 UI 서비스 4종�
 from trace_storage import PatrolStore  # 관제가 기록한 SQLite DB를 읽기 전용으로 검증한다.
 
 # 실제 로봇과 분리된 시험 전용 도메인 번호다.
-TEST_DOMAIN_ID = '187'
+# 고정 번호를 쓰면 다른 작업에서 남은 launch의 관제와 섞이므로 비어 있는 번호를 고른다.
+TEST_DOMAIN_ID = pick_free_domain()
 
 
 # 기능: 관제의 /mission/ui_state를 구독하고 /ui/* 서비스 4종을 호출하는 검증 클라이언트다.

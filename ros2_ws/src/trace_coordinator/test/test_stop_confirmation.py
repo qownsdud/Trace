@@ -26,7 +26,9 @@ class CoordinatorHarness:
         self.require_ready_before_submit = False  # 제어 시험에서는 준비 검사를 건너뛴다.
         self.mission_id = 'current'
         self.current_observation_id = 'observation'
+        self.spot_source_id = None  # 재확인으로 받은 후보가 아니다.
         self.store = Mock()
+        self.store.find_observations.return_value = []  # 기본 시험에는 과거 기록이 없다.
         self.get_logger = Mock()
         self._publish_ui_state_locked = Mock()
         self._call_set_perception_mode = Mock()
@@ -58,6 +60,12 @@ class CoordinatorHarness:
         self.recovery = RecoveryState()  # 실제 관제의 초기값과 같은 빈 복구 상태다.
         self.use_health_monitor = False  # 실제 관제의 기본값이다.
         self.health_faults = {}
+        self._spot = None  # 현장 재확인 중이 아니다.
+        self.spot_verify_max_age_sec = 3600.0
+        self.spot_verify_timeout_sec = 90.0
+        self.spot_verify_observe_sec = 10.0
+        self.robot_poses = {robot: PoseStamped() for robot in ROBOTS}
+        self.perc_mode_cli = {robot: Mock() for robot in ROBOTS}
 
     # 정의된 관제 메서드를 이 시험 객체에 바인딩한다.
     def __getattr__(self, name):
