@@ -47,7 +47,7 @@
 
 ## 2. 우선 확인할 결함
 
-이번 코드 분석에서 찾은 것으로, `F-1`~`F-3`은 기존 인수인계 목록에 없다. 모두 **재현 시험 전**이고 **수정되지 않았다.**
+이번 감사에서 확인한 것이다. `F-4`는 기존 인수인계 항목의 재확인이다. 모두 **재현 시험 전**이고 **수정되지 않았다.**
 
 | ID | 우선 | 내용 | 근거 | 영향 |
 |---|---|---|---|---|
@@ -56,6 +56,19 @@
 | `F-3` | 높음 | **커버리지 탐색은 정지를 확인하지 못해도 새 경로를 보낸다.** `CMD_STOP` 응답의 `success`를 보지 않고, 제한 시간(10초)이 지나도 경고만 남긴 뒤 다음 배정을 한다. | `coverage_coordinator_node.py` `_try_finish_preempt` L393-414 | `coverage_search_node`를 실행할 때. `main` 기존 코드 |
 | `F-4` | 높음 | **`/odom`을 한 번도 받지 못하면 `is_odom_stopped()`가 `True`다.** 활성 경로가 없는 `CMD_STOP`은 정지를 관측하지 않고 성공 응답을 준다. 오래된 `odom`도 거르지 않는다. (기존 인수인계 항목 재확인) | `nav_client_wrapper.py` L134-142, `route_executor.py` L223-226 | 실물에서 정지 미확인이 정지 성공이 될 수 있음 |
 | `F-5` | 중간 | 후보 확인의 `CMD_PAUSE` 실패·시간 초과를 관제가 처리하지 않는다. 로봇이 움직이는 채 후보 팝업이 뜰 수 있다. | `관제` `_on_detection` L2242-2247, `_call_nav_control` L1274-1300 | 정지 확인 |
+| `F-6` | 높음 | **GUIDE 추적을 켠 상태에서 `CMD_PAUSE`/`CMD_RESUME` 응답이 끝내 오지 않으면 관제를 재시작할 때까지 잠긴다.** 시간 초과 때 장애 정지로 넘어가지만 `_guide_request`를 비우지 않는다. | `관제` `_guide_tick_locked` L1030-1040, `_on_guide_nav_reply` L1090-1093 | `guide_tracking_enabled=true`일 때(기본 `false`). 신규 신고, 안내 재개, 새 경로, 복귀, 순찰이 막힘 |
+
+### `F-1`, `F-5`, `F-6` 재현 조건·수정안·검증 방법
+
+`N-1`은 3절 아래에 있다. 세 건 모두 소스를 읽어 확인했고 **재현 시험과 수정 검증은 실행하지 않았다.** 수정안은 제안이며 제품 코드에 넣지 않았다.
+
+| ID | 재현 조건·절차 | 권장 수정안 | 수정 검증 방법 |
+|---|---|---|---|
+| `F-1` | 조건: Monitor ON(`use_health_monitor=true`), 실제 비전, **추론을 최소 1회 마쳐 `last_infer_stamp > 0`**. 그 뒤 `MODE_IDLE`로 바꾸고 영상은 계속 받는다. 마지막 추론 시각부터 `infer_timeout_sec + clock_skew_tolerance_sec`(기본 5.0 + 0.5 = 5.5초)를 넘겨 기다린다. `SystemHealth`가 `CRITICAL`, 관제가 `PAUSED_FAULT`가 되는지 본다. 추론을 한 번도 안 했으면 이 검사를 건너뛰어 재현되지 않는다. | `health_monitor_node.py` `_on_perception_status`가 `msg.mode`를 `HealthEvaluator.update_perception_status`에 넘기고, `_evaluate_raw_robot`은 `MODE_IDLE`에서 `infer_timeout_sec` 판정을 건너뛴다. 쉬기에서 추론 모드로 돌아온 직후에는 예전 추론 시각이 남아 있으므로, 추론 경과 시간은 모드 전환 시각과 마지막 추론 중 늦은 쪽부터 센다. 카메라·통신 검사는 그대로 둔다. | `test_health_evaluator.py`에 추가: (1) 추론 후 IDLE, 5.5초 초과 → `OK`, (2) 추론 모드에서 5.5초 초과 → `CRITICAL`, (3) IDLE → 추론 모드 직후 → `OK`, 추론 없이 5.5초 초과 → `CRITICAL`. 이어서 실제 비전 + Monitor ON으로 후보 대기와 안내를 5.5초 넘게 유지한다. |
+| `F-5` | 탐색 중인 가짜 주행 노드에 `reject_pause:=true`를 설정하고 현재 미션의 후보를 보낸다. 관제가 `WAITING_USER_CONFIRM`인데 로봇 위치가 계속 바뀌는지 본다. 응답 지연·무응답은 지연 파라미터가 없어 `nav_control` 시험 대역이 필요하다. | `_call_nav_control`이 `CMD_PAUSE`마다 응답 기한을 두고, 실패·예외·미전송·시간 초과면 `_pause_for_fault_locked`로 `CMD_STOP`을 보낸다. 늦거나 지난 미션의 응답은 무시한다. 장애 정지 뒤에는 후보 확인으로 돌아갈 수 있고, 거절하면 `routes_stopped` 경로(`_resend_search_locked`)로 다시 보내는지 확인한다. | 거절 응답·전송 예외·무응답 각각에서 `PAUSED_FAULT`와 `CMD_STOP` 호출을 확인한다. STOP도 실패하면 재개와 새 Goal이 막히는지, 정상 PAUSE 응답은 기존 흐름대로인지 본다. |
+| `F-6` | `guide_tracking_enabled=true`로 안내 중 추적 유실을 만들어 `CMD_PAUSE`를 보내게 한다. 응답을 보내기 전에 주행 노드를 종료하거나 응답을 계속 보류한다. `stop_response_timeout_sec`(기본 15초) 뒤 `PAUSED_FAULT`를 확인하고, 신호를 복구한 다음 RESUME, ABORT → FINISH, 신규 신고를 차례로 시도한다. STOP·종료는 되더라도 "이전 안내 제어의 응답을 기다립니다"로 접수가 거절되는지 본다. | 시간 초과로 장애 정지에 들어간 뒤 **STOP 성공을 확인하면** `nav_ctrl_cli[robot].remove_pending_request(future)`를 호출하고 `_guide_request`를 비운다(로봇 ID도 함께 보관). STOP 확인 전에는 지금처럼 새 Goal을 막는다. 늦은 PAUSE/RESUME이 새 경로에 적용되지 않는지는 주행 노드의 명령 도착 순서까지 확인한다. | 무응답·주행 노드 사망·늦은 응답을 각각 시험한다. STOP 확인 뒤 재개·신고가 다시 되는지, STOP 미확인이면 새 Goal이 없는지, 늦은 응답이 새 미션의 상태를 바꾸지 않는지 본다. |
+
+`F-6`에서 막히는 곳은 `_resume_from_fault_locked` L1149(안내 단계 재개), `_send_route_goal_locked` L1947, `_send_return_goal_locked` L1728, `_patrol_tick_locked` L638, `_srv_submit` L2433이다. `_abort_mission_locked`와 `_reset_to_idle_locked`도 `_guide_request`를 지우지 않는다. `_guide_request = None`은 초기화와 `_on_guide_nav_reply`에만 있으므로, 응답 콜백이 실행되면 풀리고 주행 노드가 죽어 Future가 끝나지 않으면 남는다.
 
 ### `F-2`~`F-4` 재현 절차와 고칠 곳
 
@@ -78,6 +91,13 @@
 | `I-1` 시각·순서 검사 | `PARTIAL` | `SystemHealth`는 6초보다 오래되면 버린다. 그 안의 **역순은 적용**된다. `DetectionEvent`(순찰 제외)·`GuardAlert`는 시각·순서 검사가 없다. `RobotPose`·`PerceptionStatus`는 수신 시각만 쓴다. `R2` M6·M8·H2는 `HOLD`. | `관제` `_on_system_health` L2139-2160, `_on_detection` L2165-2181, `_on_guard_alert` L2254-2267 | `09f0024` | 기존+보강 |
 | `DEF-06` 비전 모드 응답 미확인 | `PARTIAL` | 순찰만 응답을 확인한다. 탐색·재확인·GUARD·IDLE은 `success=false`를 보지 않고, 서비스가 미준비면 경고만 남긴다. 비전이 안 켜진 채 주행해 `NOT_FOUND`가 될 수 있다. | `관제` `_call_set_perception_mode` L1227-1256, `_advance_patrol_locked` L682-691 | 순찰 확인 `d184373` | 기존+보강 |
 | `/odom` 없을 때 정지 판정 | `FAIL` (코드 분석) | **참을 돌려준다.** 경로 없는 `CMD_STOP`, 취소 뒤 확인, 전송 전 취소가 모두 이 값을 쓴다. | `nav_client_wrapper.py` `is_odom_stopped` L134-142, `route_executor.py` L223-226·L301-305 | `b5491a9` | 기존 |
+
+### `N-1` 재현 조건·위험·수정안·검증 방법
+
+- **재현 조건:** 경로 실행 중 `CMD_PAUSE`가 성공해 `PAUSED`가 된 상태에서 주행 노드에 SIGINT 또는 SIGTERM을 보낸다. 프로세스가 끝나는지 본다.
+- **위험(높음):** 노드가 끝나지 않아 SIGKILL이 필요할 수 있다. 남은 채로 다시 띄우면 같은 서버가 중복될 수 있다. `ros2 launch` 종료는 SIGKILL 단계까지 간 기록이 있다(`R2`, `B-1`). 실물에서는 재현하지 않았다.
+- **권장 수정안:** `_wait_while_paused`의 대기 조건에 `self._node.context.ok()` 검사를 넣고, 종료 중이면 `False`를 돌려준다. `execute`는 지금 이 반환값을 읽지 않고 `continue`하므로(L308-310), 조건만 넣으면 바깥 반복에서 다시 대기 함수로 들어간다. 종료 중이면 `execute`도 정지 확인 결과를 남기고 경로를 끝내야 한다. 종료 중 액션 결과 전송이 실패할 수 있는 점도 처리한다.
+- **수정 검증 방법:** 일시정지 중 SIGINT·SIGTERM을 반복해(이전 기록과 같은 9회) SIGKILL 없이 끝나고 남은 프로세스가 없는지 본다. 정상 PAUSE → RESUME과 PAUSE → STOP 회귀 시험도 돌린다.
 
 ## 4. FSM: 신고부터 IDLE 복귀까지
 
@@ -113,7 +133,7 @@
 | 위치 장애와 복구 | `UNKNOWN` | 단절·`is_localized=false`를 정지로 처리한다. | `fault_recovery.py` `runtime_issues` | `1fe0dbd` | 추가 | 통과: `R2` S09 |
 | 통신 장애(관제가 로봇을 잃음) | `UNKNOWN` | STOP 응답이 없으면 실패로 확정하고 이동을 막는다. | `관제` `_expire_stop_locked` | `0f50fc6`, `1fe0dbd` | 추가 | 통과: `R2` F1·F2 |
 | 통신 장애(로봇이 관제를 잃음) | `FAIL` (코드 분석) | 주행 노드에 관제 생존 감시가 없다. 관제가 죽거나 끊기면 진행 중인 경로를 계속 달린다. 요구 여부는 합의 필요. | `navigation_node.py`, `route_executor.py` `execute` | `b5491a9` | 기존 | 없음 |
-| heartbeat(위치·비전·Monitor) | `PARTIAL` | 위치·비전 3초, Monitor 6초. 미션·순찰·복귀 중에만 정지한다. 헤더 시각은 보지 않는다. 실제 무선망 미확인. | `readiness.py` `robot_signal_issues`, `관제` `_monitor_stale_locked` | `c12c40d`, `09f0024` | 추가 | `R2` P1-03, `R1` |
+| heartbeat(위치·비전·Monitor) | `PARTIAL` | 위치·비전 3초, Monitor 6초. 미션·순찰·복귀 중에만 정지한다. 관제의 위치·비전 수신(`_on_robot_pose` L2113-2121, `_on_perception_status` L2125-2134)은 헤더 시각을 보지 않고 수신 시각만 쓴다. 관제 `_on_system_health`는 `header.stamp`가 `health_timeout_sec`(6초)보다 오래된 메시지를 버리고(시각 0은 검사 안 함), Monitor의 `_evaluate_raw_robot`은 위치·비전의 헤더 시각 경과(`pose_stamp_age`, `perc_stamp_age`)도 검사한다. 실제 무선망 미확인. | `readiness.py` `robot_signal_issues`, `관제` `_monitor_stale_locked`·`_on_system_health` L2139-2145, `health_evaluator.py` L273-281·L334-340 | `c12c40d`, `09f0024` | 추가 | `R2` P1-03, `R1` |
 | 모니터 CRITICAL / STABLE | `UNKNOWN` | CRITICAL이면 정지·접수 거절, UNKNOWN은 이전 판단 유지. STABLE 기록 누락은 `b0dbd2b`에서 수정. S16은 Monitor 대신 시험 드라이버가 발행했다. | `관제` `_on_system_health`, `_resume_from_fault_locked` | `1fe0dbd`, `09f0024`, `b0dbd2b` | 추가 | 통과: `R2` S16, `R3` |
 | Monitor OFF | `UNKNOWN` | 관제가 위치·비전 신호를 직접 감시한다. AMCL 공분산·멈춘 영상은 감시하지 않는다. | `관제` `_runtime_issues_locked` | `1fe0dbd` | 추가 | 통과: `R1` B 조건 15회 |
 | Monitor ON (FAKE) | `UNKNOWN` | Monitor 판정을 받아 정지·복구하는 경로가 있다. | `health_monitor_node.py`, `health_evaluator.py` | `6fcef79` | 추가 | 통과: `R1` C 조건, FAKE 5종 15/15 |
@@ -143,6 +163,7 @@
 | 항목 | 판정 | 확인 내용과 한계 | 근거 | 커밋 | 구분 | 과거 시험 이력 (현재 판정 아님) |
 |---|---|---|---|---|---|---|
 | 유실 PAUSE·재발견 RESUME | `UNKNOWN` | 정지 응답 뒤의 최신 odom과 안정 추적이 있어야 재개한다. | `guide_tracking.py`, `관제` `_guide_tick_locked` | `e86ca5d`, `6a4bfe4` | 추가 | FAKE 통과: `R3` G01~G15 |
+| PAUSE/RESUME 응답 없음 | `FAIL` (코드 분석) | 장애 정지 뒤에도 `_guide_request`가 남아 관제를 재시작할 때까지 접수·재개·이동이 막힐 수 있다(`F-6`). | `관제` `_guide_tick_locked`, `_on_guide_nav_reply` | `e86ca5d`, `6a4bfe4` | 추가 | 없음 |
 | 실제 추적 생산자·키오스크 인증 | `UNKNOWN` | 생산자는 가짜 노드뿐이다. 켜면 실물에서는 안내가 시작되지 않는다. | `fake_guide_tracking_node.py` | `e86ca5d` | 추가 | 없음 |
 
 ## 10. 커버리지 탐색 (`main` PR #32)
@@ -169,6 +190,6 @@
 ## 12. 남은 확인
 
 1. `6e03a2d` 병합 결과의 빌드와 전체 자동 시험. 결과를 확인하기 전에는 `UNKNOWN` 항목을 `PASS`로 올리지 않는다.
-2. `F-1`: 실제 비전(또는 쉬기 모드에서 추론 시각을 멈추는 가짜 비전) + Monitor ON으로 후보 대기 5초 이상 재현.
-3. `F-2`~`F-4`: 2절의 재현 절차 실행과 제품 코드 수정(별도 작업).
+2. `F-1`: 실제 비전(또는 쉬기 모드에서 추론 시각을 멈추는 가짜 비전) + Monitor ON으로 재현. 추론을 최소 1회 마쳐 `last_infer_stamp > 0`이 된 뒤 `MODE_IDLE`로 바꾸고, 마지막 추론부터 5.5초(`infer_timeout_sec + clock_skew_tolerance_sec`)를 넘겨야 한다.
+3. `F-2`~`F-6`, `N-1`: 2절·3절의 재현 절차 실행과 제품 코드 수정(별도 작업).
 4. 실물: odom 발행과 정지 시간, 무선 끊김, 도크 복귀, 실제 비전 ([실물 체크리스트](REAL_ROBOT_ACCEPTANCE.md)).
