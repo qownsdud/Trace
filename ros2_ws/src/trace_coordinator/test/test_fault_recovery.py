@@ -387,6 +387,22 @@ def test_fault_times_are_logged(ctx):
     assert all('at=' in line for line in lines)
 
 
+# 기능: 안정화 시간이 지난 뒤 감시 주기보다 재개가 먼저 와도 STABLE 기록이 한 번 남는지 확인한다.
+def test_stable_is_logged_when_resume_beats_watchdog(ctx):
+    node, clock = ctx
+    stops = capture_stops(node)
+    lose_pose(node, clock)
+    reply(stops)
+    feed(node)  # 모든 신호가 정상이 된 시각이 정해진다.
+    clock.now += node.recovery_stable_sec  # 감시 평가 없이 안정화 시간만 흐른다.
+    node.last_pose_time = dict.fromkeys(ROBOTS, clock.now)
+    node.last_perc_time = dict.fromkeys(ROBOTS, clock.now)
+    assert node.control(ControlMission.Request.CMD_RESUME).success
+    logger = node.get_logger.return_value
+    lines = [call.args[0] for call in logger.info.call_args_list if '[장애기록]' in call.args[0]]
+    assert sum('event=STABLE ' in line for line in lines) == 1
+
+
 def test_paused_ui_state_hides_user_buttons(ctx):
     node, clock = ctx
     node.state = 'ROLE_SWITCHING'

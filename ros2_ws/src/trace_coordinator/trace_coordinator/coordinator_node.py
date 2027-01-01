@@ -1150,6 +1150,9 @@ class TraceCoordinatorNode(Node):
                 res.message = '안내 이용객 또는 주행 정지 상태를 다시 확인해 주세요.'
                 return []
             self._guide_tracking.paused = False  # STOP으로 취소된 경로는 기존 복구 절차가 다시 보낸다.
+        if not recovery.stable_logged:  # 감시 주기보다 재개 요청이 먼저 와도 안정화 기록을 남긴다.
+            recovery.stable_logged = True
+            self._record_fault_event_locked('STABLE')
         self.state = recovery.prev_state
         self.fc_stage = recovery.prev_fc_stage
         self.status_message = recovery.prev_status
