@@ -1,0 +1,1106 @@
+EEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEE.EEEEEEEEEEEEEEEEEEEEEEEE [ 86%]
+EE.........                                                              [100%]
+==================================== ERRORS ====================================
+__________________ ERROR at setup of test_pages_are_served[/] __________________
+
+self = PosixPath('~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_ui')
+mode = 448, parents = False, exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+>           os.mkdir(self, mode)
+E           FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_ui'
+
+/usr/lib/python3.12/pathlib.py:1313: FileNotFoundError
+_______________ ERROR at setup of test_pages_are_served[/staff] ________________
+
+self = PosixPath('~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_ui')
+mode = 448, parents = False, exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+>           os.mkdir(self, mode)
+E           FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_ui'
+
+/usr/lib/python3.12/pathlib.py:1313: FileNotFoundError
+_______________ ERROR at setup of test_pages_are_served[/admin] ________________
+
+self = PosixPath('~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_ui')
+mode = 448, parents = False, exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+>           os.mkdir(self, mode)
+E           FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_ui'
+
+/usr/lib/python3.12/pathlib.py:1313: FileNotFoundError
+_______________ ERROR at setup of test_pages_are_served[/verify] _______________
+
+self = PosixPath('~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_ui')
+mode = 448, parents = False, exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+>           os.mkdir(self, mode)
+E           FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_ui'
+
+/usr/lib/python3.12/pathlib.py:1313: FileNotFoundError
+_______ ERROR at setup of test_pages_are_served[/static/api/gateway.js] ________
+
+self = PosixPath('~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_ui')
+mode = 448, parents = False, exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+>           os.mkdir(self, mode)
+E           FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_ui'
+
+/usr/lib/python3.12/pathlib.py:1313: FileNotFoundError
+______ ERROR at setup of test_pages_are_served[/static/pages/UserView.js] ______
+
+self = PosixPath('~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_ui')
+mode = 448, parents = False, exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+>           os.mkdir(self, mode)
+E           FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_ui'
+
+/usr/lib/python3.12/pathlib.py:1313: FileNotFoundError
+_____ ERROR at setup of test_pages_are_served[/static/pages/StaffView.js] ______
+
+self = PosixPath('~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_ui')
+mode = 448, parents = False, exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+>           os.mkdir(self, mode)
+E           FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_ui'
+
+/usr/lib/python3.12/pathlib.py:1313: FileNotFoundError
+_____ ERROR at setup of test_pages_are_served[/static/pages/AdminView.js] ______
+
+self = PosixPath('~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_ui')
+mode = 448, parents = False, exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+>           os.mkdir(self, mode)
+E           FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_ui'
+
+/usr/lib/python3.12/pathlib.py:1313: FileNotFoundError
+_______ ERROR at setup of test_pages_are_served[/static/pages/style.css] _______
+
+self = PosixPath('~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_ui')
+mode = 448, parents = False, exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+>           os.mkdir(self, mode)
+E           FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_ui'
+
+/usr/lib/python3.12/pathlib.py:1313: FileNotFoundError
+________ ERROR at setup of test_pages_are_served[/static/api/phone.js] _________
+
+self = PosixPath('~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_ui')
+mode = 448, parents = False, exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+>           os.mkdir(self, mode)
+E           FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_ui'
+
+/usr/lib/python3.12/pathlib.py:1313: FileNotFoundError
+_____________ ERROR at setup of test_patrol_records_are_searchable _____________
+
+self = PosixPath('~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_ui')
+mode = 448, parents = False, exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+>           os.mkdir(self, mode)
+E           FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_ui'
+
+/usr/lib/python3.12/pathlib.py:1313: FileNotFoundError
+______ ERROR at setup of test_patrol_data_is_read_only[/api/observations] ______
+
+self = PosixPath('~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_ui')
+mode = 448, parents = False, exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+>           os.mkdir(self, mode)
+E           FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_ui'
+
+/usr/lib/python3.12/pathlib.py:1313: FileNotFoundError
+_______ ERROR at setup of test_patrol_data_is_read_only[/api/unresolved] _______
+
+self = PosixPath('~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_ui')
+mode = 448, parents = False, exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+>           os.mkdir(self, mode)
+E           FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_ui'
+
+/usr/lib/python3.12/pathlib.py:1313: FileNotFoundError
+___ ERROR at setup of test_invalid_report_never_reaches_coordinator[change0] ___
+
+self = PosixPath('~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_ui')
+mode = 448, parents = False, exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+>           os.mkdir(self, mode)
+E           FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_ui'
+
+/usr/lib/python3.12/pathlib.py:1313: FileNotFoundError
+___ ERROR at setup of test_invalid_report_never_reaches_coordinator[change1] ___
+
+self = PosixPath('~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_ui')
+mode = 448, parents = False, exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+>           os.mkdir(self, mode)
+E           FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_ui'
+
+/usr/lib/python3.12/pathlib.py:1313: FileNotFoundError
+___ ERROR at setup of test_invalid_report_never_reaches_coordinator[change2] ___
+
+self = PosixPath('~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_ui')
+mode = 448, parents = False, exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+>           os.mkdir(self, mode)
+E           FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_ui'
+
+/usr/lib/python3.12/pathlib.py:1313: FileNotFoundError
+___ ERROR at setup of test_invalid_report_never_reaches_coordinator[change3] ___
+
+self = PosixPath('~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_ui')
+mode = 448, parents = False, exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+>           os.mkdir(self, mode)
+E           FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_ui'
+
+/usr/lib/python3.12/pathlib.py:1313: FileNotFoundError
+___ ERROR at setup of test_invalid_report_never_reaches_coordinator[change4] ___
+
+self = PosixPath('~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_ui')
+mode = 448, parents = False, exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+>           os.mkdir(self, mode)
+E           FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_ui'
+
+/usr/lib/python3.12/pathlib.py:1313: FileNotFoundError
+___ ERROR at setup of test_invalid_report_never_reaches_coordinator[change5] ___
+
+self = PosixPath('~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_ui')
+mode = 448, parents = False, exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+>           os.mkdir(self, mode)
+E           FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_ui'
+
+/usr/lib/python3.12/pathlib.py:1313: FileNotFoundError
+______________ ERROR at setup of test_report_is_saved_as_entered _______________
+
+self = PosixPath('~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_ui')
+mode = 448, parents = False, exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+>           os.mkdir(self, mode)
+E           FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_ui'
+
+/usr/lib/python3.12/pathlib.py:1313: FileNotFoundError
+_________________ ERROR at setup of test_timeout_keeps_report __________________
+
+self = PosixPath('~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_ui')
+mode = 448, parents = False, exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+>           os.mkdir(self, mode)
+E           FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_ui'
+
+/usr/lib/python3.12/pathlib.py:1313: FileNotFoundError
+___________ ERROR at setup of test_accept_guide_and_finish[0-roles0] ___________
+
+self = PosixPath('~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_ui')
+mode = 448, parents = False, exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+>           os.mkdir(self, mode)
+E           FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_ui'
+
+/usr/lib/python3.12/pathlib.py:1313: FileNotFoundError
+___________ ERROR at setup of test_accept_guide_and_finish[1-roles1] ___________
+
+self = PosixPath('~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_ui')
+mode = 448, parents = False, exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+>           os.mkdir(self, mode)
+E           FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_ui'
+
+/usr/lib/python3.12/pathlib.py:1313: FileNotFoundError
+_______________ ERROR at setup of test_not_found_request_is_kept _______________
+
+self = PosixPath('~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_ui')
+mode = 448, parents = False, exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+>           os.mkdir(self, mode)
+E           FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_ui'
+
+/usr/lib/python3.12/pathlib.py:1313: FileNotFoundError
+_____ ERROR at setup of test_abort_is_kept_and_invalid_control_is_refused ______
+
+self = PosixPath('~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_ui')
+mode = 448, parents = False, exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+>           os.mkdir(self, mode)
+E           FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_ui'
+
+/usr/lib/python3.12/pathlib.py:1313: FileNotFoundError
+___________ ERROR at setup of test_reconnect_receives_current_state ____________
+
+self = PosixPath('~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_ui')
+mode = 448, parents = False, exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+>           os.mkdir(self, mode)
+E           FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_ui'
+
+/usr/lib/python3.12/pathlib.py:1313: FileNotFoundError
+_ ERROR at setup of test_only_snapshots_are_exposed[/snapshots/patrol/none.jpg] _
+
+self = PosixPath('~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_ui')
+mode = 448, parents = False, exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+>           os.mkdir(self, mode)
+E           FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_ui'
+
+/usr/lib/python3.12/pathlib.py:1313: FileNotFoundError
+_ ERROR at setup of test_only_snapshots_are_exposed[/snapshots/patrol/..%2Fpatrol.sqlite3] _
+
+self = PosixPath('~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_ui')
+mode = 448, parents = False, exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+>           os.mkdir(self, mode)
+E           FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_ui'
+
+/usr/lib/python3.12/pathlib.py:1313: FileNotFoundError
+_ ERROR at setup of test_only_snapshots_are_exposed[/snapshots/..%2F..%2Fx/a.jpg] _
+
+self = PosixPath('~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_ui')
+mode = 448, parents = False, exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+>           os.mkdir(self, mode)
+E           FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_ui'
+
+/usr/lib/python3.12/pathlib.py:1313: FileNotFoundError
+_________ ERROR at setup of test_blocked_mission_ends_without_command __________
+
+self = PosixPath('~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_ui')
+mode = 448, parents = False, exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+>           os.mkdir(self, mode)
+E           FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_ui'
+
+/usr/lib/python3.12/pathlib.py:1313: FileNotFoundError
+_________________ ERROR at setup of test_blocked_while_guiding _________________
+
+self = PosixPath('~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_ui')
+mode = 448, parents = False, exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+>           os.mkdir(self, mode)
+E           FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_ui'
+
+/usr/lib/python3.12/pathlib.py:1313: FileNotFoundError
+_______________ ERROR at setup of test_retry_limit_opens_contact _______________
+
+self = PosixPath('~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_ui')
+mode = 448, parents = False, exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+>           os.mkdir(self, mode)
+E           FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_ui'
+
+/usr/lib/python3.12/pathlib.py:1313: FileNotFoundError
+_____________ ERROR at setup of test_report_id_reaches_coordinator _____________
+
+self = PosixPath('~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_ui')
+mode = 448, parents = False, exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+>           os.mkdir(self, mode)
+E           FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_ui'
+
+/usr/lib/python3.12/pathlib.py:1313: FileNotFoundError
+______________ ERROR at setup of test_status_text_is_display_only ______________
+
+self = PosixPath('~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_ui')
+mode = 448, parents = False, exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+>           os.mkdir(self, mode)
+E           FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_ui'
+
+/usr/lib/python3.12/pathlib.py:1313: FileNotFoundError
+____________ ERROR at setup of test_guard_missing_turns_on_and_off _____________
+
+self = PosixPath('~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_ui')
+mode = 448, parents = False, exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+>           os.mkdir(self, mode)
+E           FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_ui'
+
+/usr/lib/python3.12/pathlib.py:1313: FileNotFoundError
+______________ ERROR at setup of test_items_from_staff_and_robot _______________
+
+self = PosixPath('~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_ui')
+mode = 448, parents = False, exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+>           os.mkdir(self, mode)
+E           FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_ui'
+
+/usr/lib/python3.12/pathlib.py:1313: FileNotFoundError
+___________ ERROR at setup of test_invalid_item_is_refused[change0] ____________
+
+self = PosixPath('~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_ui')
+mode = 448, parents = False, exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+>           os.mkdir(self, mode)
+E           FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_ui'
+
+/usr/lib/python3.12/pathlib.py:1313: FileNotFoundError
+___________ ERROR at setup of test_invalid_item_is_refused[change1] ____________
+
+self = PosixPath('~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_ui')
+mode = 448, parents = False, exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+>           os.mkdir(self, mode)
+E           FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_ui'
+
+/usr/lib/python3.12/pathlib.py:1313: FileNotFoundError
+___________ ERROR at setup of test_invalid_item_is_refused[change2] ____________
+
+self = PosixPath('~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_ui')
+mode = 448, parents = False, exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+>           os.mkdir(self, mode)
+E           FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_ui'
+
+/usr/lib/python3.12/pathlib.py:1313: FileNotFoundError
+___________ ERROR at setup of test_invalid_item_is_refused[change3] ____________
+
+self = PosixPath('~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_ui')
+mode = 448, parents = False, exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+>           os.mkdir(self, mode)
+E           FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_ui'
+
+/usr/lib/python3.12/pathlib.py:1313: FileNotFoundError
+___________ ERROR at setup of test_invalid_item_is_refused[change4] ____________
+
+self = PosixPath('~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_ui')
+mode = 448, parents = False, exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+>           os.mkdir(self, mode)
+E           FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_ui'
+
+/usr/lib/python3.12/pathlib.py:1313: FileNotFoundError
+___________ ERROR at setup of test_invalid_item_is_refused[change5] ____________
+
+self = PosixPath('~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_ui')
+mode = 448, parents = False, exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+>           os.mkdir(self, mode)
+E           FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_ui'
+
+/usr/lib/python3.12/pathlib.py:1313: FileNotFoundError
+___________ ERROR at setup of test_invalid_item_is_refused[change6] ____________
+
+self = PosixPath('~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_ui')
+mode = 448, parents = False, exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+>           os.mkdir(self, mode)
+E           FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_ui'
+
+/usr/lib/python3.12/pathlib.py:1313: FileNotFoundError
+___________ ERROR at setup of test_invalid_item_is_refused[change7] ____________
+
+self = PosixPath('~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_ui')
+mode = 448, parents = False, exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+>           os.mkdir(self, mode)
+E           FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_ui'
+
+/usr/lib/python3.12/pathlib.py:1313: FileNotFoundError
+___________ ERROR at setup of test_invalid_item_is_refused[change8] ____________
+
+self = PosixPath('~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_ui')
+mode = 448, parents = False, exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+>           os.mkdir(self, mode)
+E           FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_ui'
+
+/usr/lib/python3.12/pathlib.py:1313: FileNotFoundError
+_________________ ERROR at setup of test_works_without_monitor _________________
+
+self = PosixPath('~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_ui')
+mode = 448, parents = False, exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+>           os.mkdir(self, mode)
+E           FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_ui'
+
+/usr/lib/python3.12/pathlib.py:1313: FileNotFoundError
+___________ ERROR at setup of test_comm_fault_is_not_a_user_question ___________
+
+self = PosixPath('~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_ui')
+mode = 448, parents = False, exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+>           os.mkdir(self, mode)
+E           FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_ui'
+
+/usr/lib/python3.12/pathlib.py:1313: FileNotFoundError
+____________ ERROR at setup of test_db_item_is_offered_and_removed _____________
+
+self = PosixPath('~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_ui')
+mode = 448, parents = False, exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+>           os.mkdir(self, mode)
+E           FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_ui'
+
+/usr/lib/python3.12/pathlib.py:1313: FileNotFoundError
+_________________ ERROR at setup of test_missing_item_is_kept __________________
+
+self = PosixPath('~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_ui')
+mode = 448, parents = False, exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+>           os.mkdir(self, mode)
+E           FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_ui'
+
+/usr/lib/python3.12/pathlib.py:1313: FileNotFoundError
+_______________ ERROR at setup of test_unknown_item_is_not_found _______________
+
+self = PosixPath('~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_ui')
+mode = 448, parents = False, exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+>           os.mkdir(self, mode)
+E           FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_ui'
+
+/usr/lib/python3.12/pathlib.py:1313: FileNotFoundError
+____________ ERROR at setup of test_route_order_reaches_coordinator ____________
+
+self = PosixPath('~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_ui')
+mode = 448, parents = False, exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+>           os.mkdir(self, mode)
+E           FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_ui'
+
+/usr/lib/python3.12/pathlib.py:1313: FileNotFoundError
+_______________ ERROR at setup of test_mock_follows_route_order ________________
+
+self = PosixPath('~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_ui')
+mode = 448, parents = False, exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+>           os.mkdir(self, mode)
+E           FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_ui'
+
+/usr/lib/python3.12/pathlib.py:1313: FileNotFoundError
+____________ ERROR at setup of test_point_outside_zones_is_refused _____________
+
+self = PosixPath('~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_ui')
+mode = 448, parents = False, exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+>           os.mkdir(self, mode)
+E           FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_ui'
+
+/usr/lib/python3.12/pathlib.py:1313: FileNotFoundError
+________________ ERROR at setup of test_staff_data_needs_login _________________
+
+self = PosixPath('~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_ui')
+mode = 448, parents = False, exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+>           os.mkdir(self, mode)
+E           FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_ui'
+
+/usr/lib/python3.12/pathlib.py:1313: FileNotFoundError
+_________ ERROR at setup of test_wrong_login_is_refused[tester-wrong] __________
+
+self = PosixPath('~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_ui')
+mode = 448, parents = False, exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+>           os.mkdir(self, mode)
+E           FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_ui'
+
+/usr/lib/python3.12/pathlib.py:1313: FileNotFoundError
+_________ ERROR at setup of test_wrong_login_is_refused[none-test-pw] __________
+
+self = PosixPath('~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_ui')
+mode = 448, parents = False, exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+>           os.mkdir(self, mode)
+E           FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_ui'
+
+/usr/lib/python3.12/pathlib.py:1313: FileNotFoundError
+_______________ ERROR at setup of test_wrong_login_is_refused[-] _______________
+
+self = PosixPath('~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_ui')
+mode = 448, parents = False, exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+>           os.mkdir(self, mode)
+E           FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_ui'
+
+/usr/lib/python3.12/pathlib.py:1313: FileNotFoundError
+_________ ERROR at setup of test_wrong_login_is_refused[' OR 1=1 ---x] _________
+
+self = PosixPath('~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_ui')
+mode = 448, parents = False, exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+>           os.mkdir(self, mode)
+E           FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_ui'
+
+/usr/lib/python3.12/pathlib.py:1313: FileNotFoundError
+_____________ ERROR at setup of test_staff_and_admin_are_separate ______________
+
+self = PosixPath('~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_ui')
+mode = 448, parents = False, exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+>           os.mkdir(self, mode)
+E           FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_ui'
+
+/usr/lib/python3.12/pathlib.py:1313: FileNotFoundError
+________________ ERROR at setup of test_status_depends_on_role _________________
+
+self = PosixPath('~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_ui')
+mode = 448, parents = False, exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+>           os.mkdir(self, mode)
+E           FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_ui'
+
+/usr/lib/python3.12/pathlib.py:1313: FileNotFoundError
+______________ ERROR at setup of test_customer_control_is_limited ______________
+
+self = PosixPath('~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_ui')
+mode = 448, parents = False, exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+>           os.mkdir(self, mode)
+E           FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_ui'
+
+/usr/lib/python3.12/pathlib.py:1313: FileNotFoundError
+__________ ERROR at setup of test_customer_cannot_finish_staff_abort ___________
+
+self = PosixPath('~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_ui')
+mode = 448, parents = False, exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+>           os.mkdir(self, mode)
+E           FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_ui'
+
+/usr/lib/python3.12/pathlib.py:1313: FileNotFoundError
+___________ ERROR at setup of test_accounts_store_no_plain_password ____________
+
+self = PosixPath('~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_ui')
+mode = 448, parents = False, exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+>           os.mkdir(self, mode)
+E           FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_ui'
+
+/usr/lib/python3.12/pathlib.py:1313: FileNotFoundError
+_______________ ERROR at setup of test_old_accounts_become_admin _______________
+
+self = PosixPath('~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_ui')
+mode = 448, parents = False, exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+>           os.mkdir(self, mode)
+E           FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_ui'
+
+/usr/lib/python3.12/pathlib.py:1313: FileNotFoundError
+_______ ERROR at setup of test_signup_needs_code_and_new_id[staff-admin] _______
+
+self = PosixPath('~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_ui')
+mode = 448, parents = False, exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+>           os.mkdir(self, mode)
+E           FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_ui'
+
+/usr/lib/python3.12/pathlib.py:1313: FileNotFoundError
+_______ ERROR at setup of test_signup_needs_code_and_new_id[admin-staff] _______
+
+self = PosixPath('~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_ui')
+mode = 448, parents = False, exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+>           os.mkdir(self, mode)
+E           FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_ui'
+
+/usr/lib/python3.12/pathlib.py:1313: FileNotFoundError
+_______ ERROR at setup of test_signup_is_closed_without_code[staff-None] _______
+
+self = PosixPath('~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_ui')
+mode = 448, parents = False, exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+>           os.mkdir(self, mode)
+E           FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_ui'
+
+/usr/lib/python3.12/pathlib.py:1313: FileNotFoundError
+_________ ERROR at setup of test_signup_is_closed_without_code[staff-] _________
+
+self = PosixPath('~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_ui')
+mode = 448, parents = False, exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+>           os.mkdir(self, mode)
+E           FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_ui'
+
+/usr/lib/python3.12/pathlib.py:1313: FileNotFoundError
+________ ERROR at setup of test_signup_is_closed_without_code[staff-  ] ________
+
+self = PosixPath('~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_ui')
+mode = 448, parents = False, exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+>           os.mkdir(self, mode)
+E           FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_ui'
+
+/usr/lib/python3.12/pathlib.py:1313: FileNotFoundError
+_______ ERROR at setup of test_signup_is_closed_without_code[admin-None] _______
+
+self = PosixPath('~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_ui')
+mode = 448, parents = False, exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+>           os.mkdir(self, mode)
+E           FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_ui'
+
+/usr/lib/python3.12/pathlib.py:1313: FileNotFoundError
+_________ ERROR at setup of test_signup_is_closed_without_code[admin-] _________
+
+self = PosixPath('~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_ui')
+mode = 448, parents = False, exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+>           os.mkdir(self, mode)
+E           FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_ui'
+
+/usr/lib/python3.12/pathlib.py:1313: FileNotFoundError
+________ ERROR at setup of test_signup_is_closed_without_code[admin-  ] ________
+
+self = PosixPath('~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_ui')
+mode = 448, parents = False, exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+>           os.mkdir(self, mode)
+E           FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_ui'
+
+/usr/lib/python3.12/pathlib.py:1313: FileNotFoundError
+________________ ERROR at setup of test_contact_after_not_found ________________
+
+self = PosixPath('~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_ui')
+mode = 448, parents = False, exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+>           os.mkdir(self, mode)
+E           FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_ui'
+
+/usr/lib/python3.12/pathlib.py:1313: FileNotFoundError
+=============================== warnings summary ===============================
+../qa/venv-ui/lib/python3.12/site-packages/fastapi/testclient.py:1
+  Warning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+- generated xml file: ~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/trace_ui.xml -
+=========================== short test summary info ============================
+ERROR ros2_ws/src/trace_ui/test/test_gateway.py::test_pages_are_served[/] - F...
+ERROR ros2_ws/src/trace_ui/test/test_gateway.py::test_pages_are_served[/staff]
+ERROR ros2_ws/src/trace_ui/test/test_gateway.py::test_pages_are_served[/admin]
+ERROR ros2_ws/src/trace_ui/test/test_gateway.py::test_pages_are_served[/verify]
+ERROR ros2_ws/src/trace_ui/test/test_gateway.py::test_pages_are_served[/static/api/gateway.js]
+ERROR ros2_ws/src/trace_ui/test/test_gateway.py::test_pages_are_served[/static/pages/UserView.js]
+ERROR ros2_ws/src/trace_ui/test/test_gateway.py::test_pages_are_served[/static/pages/StaffView.js]
+ERROR ros2_ws/src/trace_ui/test/test_gateway.py::test_pages_are_served[/static/pages/AdminView.js]
+ERROR ros2_ws/src/trace_ui/test/test_gateway.py::test_pages_are_served[/static/pages/style.css]
+ERROR ros2_ws/src/trace_ui/test/test_gateway.py::test_pages_are_served[/static/api/phone.js]
+ERROR ros2_ws/src/trace_ui/test/test_gateway.py::test_patrol_records_are_searchable
+ERROR ros2_ws/src/trace_ui/test/test_gateway.py::test_patrol_data_is_read_only[/api/observations]
+ERROR ros2_ws/src/trace_ui/test/test_gateway.py::test_patrol_data_is_read_only[/api/unresolved]
+ERROR ros2_ws/src/trace_ui/test/test_gateway.py::test_invalid_report_never_reaches_coordinator[change0]
+ERROR ros2_ws/src/trace_ui/test/test_gateway.py::test_invalid_report_never_reaches_coordinator[change1]
+ERROR ros2_ws/src/trace_ui/test/test_gateway.py::test_invalid_report_never_reaches_coordinator[change2]
+ERROR ros2_ws/src/trace_ui/test/test_gateway.py::test_invalid_report_never_reaches_coordinator[change3]
+ERROR ros2_ws/src/trace_ui/test/test_gateway.py::test_invalid_report_never_reaches_coordinator[change4]
+ERROR ros2_ws/src/trace_ui/test/test_gateway.py::test_invalid_report_never_reaches_coordinator[change5]
+ERROR ros2_ws/src/trace_ui/test/test_gateway.py::test_report_is_saved_as_entered
+ERROR ros2_ws/src/trace_ui/test/test_gateway.py::test_timeout_keeps_report - ...
+ERROR ros2_ws/src/trace_ui/test/test_gateway.py::test_accept_guide_and_finish[0-roles0]
+ERROR ros2_ws/src/trace_ui/test/test_gateway.py::test_accept_guide_and_finish[1-roles1]
+ERROR ros2_ws/src/trace_ui/test/test_gateway.py::test_not_found_request_is_kept
+ERROR ros2_ws/src/trace_ui/test/test_gateway.py::test_abort_is_kept_and_invalid_control_is_refused
+ERROR ros2_ws/src/trace_ui/test/test_gateway.py::test_reconnect_receives_current_state
+ERROR ros2_ws/src/trace_ui/test/test_gateway.py::test_only_snapshots_are_exposed[/snapshots/patrol/none.jpg]
+ERROR ros2_ws/src/trace_ui/test/test_gateway.py::test_only_snapshots_are_exposed[/snapshots/patrol/..%2Fpatrol.sqlite3]
+ERROR ros2_ws/src/trace_ui/test/test_gateway.py::test_only_snapshots_are_exposed[/snapshots/..%2F..%2Fx/a.jpg]
+ERROR ros2_ws/src/trace_ui/test/test_gateway.py::test_blocked_mission_ends_without_command
+ERROR ros2_ws/src/trace_ui/test/test_gateway.py::test_blocked_while_guiding
+ERROR ros2_ws/src/trace_ui/test/test_gateway.py::test_retry_limit_opens_contact
+ERROR ros2_ws/src/trace_ui/test/test_gateway.py::test_report_id_reaches_coordinator
+ERROR ros2_ws/src/trace_ui/test/test_gateway.py::test_status_text_is_display_only
+ERROR ros2_ws/src/trace_ui/test/test_gateway.py::test_guard_missing_turns_on_and_off
+ERROR ros2_ws/src/trace_ui/test/test_gateway.py::test_items_from_staff_and_robot
+ERROR ros2_ws/src/trace_ui/test/test_gateway.py::test_invalid_item_is_refused[change0]
+ERROR ros2_ws/src/trace_ui/test/test_gateway.py::test_invalid_item_is_refused[change1]
+ERROR ros2_ws/src/trace_ui/test/test_gateway.py::test_invalid_item_is_refused[change2]
+ERROR ros2_ws/src/trace_ui/test/test_gateway.py::test_invalid_item_is_refused[change3]
+ERROR ros2_ws/src/trace_ui/test/test_gateway.py::test_invalid_item_is_refused[change4]
+ERROR ros2_ws/src/trace_ui/test/test_gateway.py::test_invalid_item_is_refused[change5]
+ERROR ros2_ws/src/trace_ui/test/test_gateway.py::test_invalid_item_is_refused[change6]
+ERROR ros2_ws/src/trace_ui/test/test_gateway.py::test_invalid_item_is_refused[change7]
+ERROR ros2_ws/src/trace_ui/test/test_gateway.py::test_invalid_item_is_refused[change8]
+ERROR ros2_ws/src/trace_ui/test/test_gateway.py::test_works_without_monitor
+ERROR ros2_ws/src/trace_ui/test/test_gateway.py::test_comm_fault_is_not_a_user_question
+ERROR ros2_ws/src/trace_ui/test/test_gateway.py::test_db_item_is_offered_and_removed
+ERROR ros2_ws/src/trace_ui/test/test_gateway.py::test_missing_item_is_kept - ...
+ERROR ros2_ws/src/trace_ui/test/test_gateway.py::test_unknown_item_is_not_found
+ERROR ros2_ws/src/trace_ui/test/test_gateway.py::test_route_order_reaches_coordinator
+ERROR ros2_ws/src/trace_ui/test/test_gateway.py::test_mock_follows_route_order
+ERROR ros2_ws/src/trace_ui/test/test_gateway.py::test_point_outside_zones_is_refused
+ERROR ros2_ws/src/trace_ui/test/test_gateway.py::test_staff_data_needs_login
+ERROR ros2_ws/src/trace_ui/test/test_gateway.py::test_wrong_login_is_refused[tester-wrong]
+ERROR ros2_ws/src/trace_ui/test/test_gateway.py::test_wrong_login_is_refused[none-test-pw]
+ERROR ros2_ws/src/trace_ui/test/test_gateway.py::test_wrong_login_is_refused[-]
+ERROR ros2_ws/src/trace_ui/test/test_gateway.py::test_wrong_login_is_refused[' OR 1=1 ---x]
+ERROR ros2_ws/src/trace_ui/test/test_gateway.py::test_staff_and_admin_are_separate
+ERROR ros2_ws/src/trace_ui/test/test_gateway.py::test_status_depends_on_role
+ERROR ros2_ws/src/trace_ui/test/test_gateway.py::test_customer_control_is_limited
+ERROR ros2_ws/src/trace_ui/test/test_gateway.py::test_customer_cannot_finish_staff_abort
+ERROR ros2_ws/src/trace_ui/test/test_gateway.py::test_accounts_store_no_plain_password
+ERROR ros2_ws/src/trace_ui/test/test_gateway.py::test_old_accounts_become_admin
+ERROR ros2_ws/src/trace_ui/test/test_gateway.py::test_signup_needs_code_and_new_id[staff-admin]
+ERROR ros2_ws/src/trace_ui/test/test_gateway.py::test_signup_needs_code_and_new_id[admin-staff]
+ERROR ros2_ws/src/trace_ui/test/test_gateway.py::test_signup_is_closed_without_code[staff-None]
+ERROR ros2_ws/src/trace_ui/test/test_gateway.py::test_signup_is_closed_without_code[staff-]
+ERROR ros2_ws/src/trace_ui/test/test_gateway.py::test_signup_is_closed_without_code[staff-  ]
+ERROR ros2_ws/src/trace_ui/test/test_gateway.py::test_signup_is_closed_without_code[admin-None]
+ERROR ros2_ws/src/trace_ui/test/test_gateway.py::test_signup_is_closed_without_code[admin-]
+ERROR ros2_ws/src/trace_ui/test/test_gateway.py::test_signup_is_closed_without_code[admin-  ]
+ERROR ros2_ws/src/trace_ui/test/test_gateway.py::test_contact_after_not_found
+10 passed, 1 warning, 73 errors in 1.86s

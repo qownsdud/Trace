@@ -1,0 +1,37 @@
+[INFO] [launch]: All log files can be found below ~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/guide_first/test_guide_tracking_G01_0/ros-logs/2027-01-01-16-08-03-631078-jeong-371507
+[INFO] [launch]: Default logging verbosity is set to INFO
+[INFO] [launch.user]: [trace_bringup] ROS_DOMAIN_ID=95, central=['use_coordinator'], real_perception=[], fakes=['use_fake_navigation', 'use_fake_perception'], coordinator_use_health_monitor=False
+[INFO] [launch.user]: 가짜 노드를 켭니다. scenario: robot1_finds
+[INFO] [coordinator_node-1]: process started with pid [371511]
+[INFO] [fake_navigation_node-2]: process started with pid [371512]
+[INFO] [fake_navigation_node-3]: process started with pid [371513]
+[INFO] [fake_perception_node-4]: process started with pid [371514]
+[INFO] [fake_perception_node-5]: process started with pid [371515]
+[coordinator_node-1] Traceback (most recent call last):
+[coordinator_node-1]   File "~/trace-ai/local-trace-final-guide/ros2_ws/install/trace_coordinator/lib/trace_coordinator/coordinator_node", line 33, in <module>
+[coordinator_node-1]     sys.exit(load_entry_point('trace-coordinator==0.1.0', 'console_scripts', 'coordinator_node')())
+[coordinator_node-1]              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+[coordinator_node-1]   File "~/trace-ai/local-trace-final-guide/ros2_ws/install/trace_coordinator/lib/python3.12/site-packages/trace_coordinator/coordinator_node.py", line 3039, in main
+[coordinator_node-1]     node = TraceCoordinatorNode()
+[coordinator_node-1]            ^^^^^^^^^^^^^^^^^^^^^^
+[coordinator_node-1]   File "~/trace-ai/local-trace-final-guide/ros2_ws/install/trace_coordinator/lib/python3.12/site-packages/trace_coordinator/coordinator_node.py", line 374, in __init__
+[coordinator_node-1]     self.create_subscription(
+[coordinator_node-1] TypeError: Node.create_subscription() takes 5 positional arguments but 6 positional arguments (and 1 keyword-only argument) were given
+[ERROR] [coordinator_node-1]: process has died [pid 371511, exit code 1, cmd '~/trace-ai/local-trace-final-guide/ros2_ws/install/trace_coordinator/lib/trace_coordinator/coordinator_node --ros-args -p zones_file:=~/trace-ai/local-trace-final-guide/ros2_ws/install/trace_bringup/share/trace_bringup/config/zones.yaml -p use_health_monitor:=false --ros-args -r __node:=trace_coordinator_node -r __ns:=/ --params-file ~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/guide_first/test_guide_tracking_G01_0/guide.yaml --params-file /tmp/launch_params_eix7rhb4'].
+[fake_perception_node-4] [WARN] [1798787290.255635475] [robot1.fake_perception_node]: 가짜 노드: robot1의 비전을 흉내 냅니다. 실제 카메라와 모델을 쓰지 않습니다.
+[fake_perception_node-5] [WARN] [1798787290.258779711] [robot2.fake_perception_node]: 가짜 노드: robot2의 비전을 흉내 냅니다. 실제 카메라와 모델을 쓰지 않습니다.
+[fake_navigation_node-3] [WARN] [1798787290.492042568] [robot2.fake_navigation_node]: 가짜 노드: robot2의 주행을 흉내 냅니다. 실제 로봇은 움직이지 않습니다.
+[fake_navigation_node-2] [WARN] [1798787290.525894511] [robot1.fake_navigation_node]: 가짜 노드: robot1의 주행을 흉내 냅니다. 실제 로봇은 움직이지 않습니다.
+[WARNING] [launch]: user interrupted with ctrl-c (SIGINT)
+[INFO] [fake_perception_node-5]: sending signal 'SIGINT' to process[fake_perception_node-5]
+[INFO] [fake_perception_node-4]: sending signal 'SIGINT' to process[fake_perception_node-4]
+[INFO] [fake_navigation_node-3]: sending signal 'SIGINT' to process[fake_navigation_node-3]
+[INFO] [fake_navigation_node-2]: sending signal 'SIGINT' to process[fake_navigation_node-2]
+[INFO] [fake_perception_node-4]: process has finished cleanly [pid 371514]
+[INFO] [launch]: process[fake_perception_node-4] was required: shutting down launched system
+[INFO] [fake_perception_node-5]: process has finished cleanly [pid 371515]
+[INFO] [launch]: process[fake_perception_node-5] was required: shutting down launched system
+[INFO] [fake_navigation_node-2]: process has finished cleanly [pid 371512]
+[INFO] [launch]: process[fake_navigation_node-2] was required: shutting down launched system
+[INFO] [fake_navigation_node-3]: process has finished cleanly [pid 371513]
+[INFO] [launch]: process[fake_navigation_node-3] was required: shutting down launched system

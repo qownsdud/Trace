@@ -1,0 +1,30 @@
+=== TRACE Preflight (FAKE, monitor=on, live_graph=False) ===
+[PASS] PKG-trace_interfaces (static    ) trace_interfaces 소스 및 설치 산출물 확인 완료 :: executables=[]
+[PASS] PKG-trace_storage (static    ) trace_storage 소스 및 설치 산출물 확인 완료 :: executables=[]
+[PASS] PKG-trace_bringup (static    ) trace_bringup 소스 및 설치 산출물 확인 완료 :: executables=['wait_initial_pose.py']
+[PASS] PKG-trace_coordinator (static    ) trace_coordinator 소스 및 설치 산출물 확인 완료 :: executables=['coordinator_node']
+[PASS] PKG-trace_fakes  (static    ) trace_fakes 소스 및 설치 산출물 확인 완료 :: executables=['fake_navigation_node', 'fake_perception_node']
+[PASS] PKG-trace_navigation (static    ) trace_navigation 소스 및 설치 산출물 확인 완료 :: executables=['navigation_node']
+[PASS] PKG-trace_monitor (static    ) trace_monitor 소스 및 설치 산출물 확인 완료 :: executables=['health_monitor_node']
+[PASS] IDL-14           (static    ) trace_interfaces 14종(msg 6, srv 7, action 1) 확인
+[PASS] CONTRACT-1       (static    ) Coordinator ROS 2 인터페이스 계약 정적 일치
+[PASS] CONTRACT-2       (static    ) Navigation 노드 ROS 2 인터페이스 계약 정적 일치
+[PASS] CONTRACT-3       (static    ) Perception 노드 ROS 2 인터페이스 계약 정적 일치
+[PASS] CONTRACT-4       (static    ) UI Gateway ROS 2 인터페이스 계약 정적 일치
+[PASS] CONTRACT-5       (static    ) Health Monitor 노드 ROS 2 인터페이스 계약 정적 일치
+[PASS] CFG-MAP          (static    ) 지도 파일 확인 (map.pgm, resolution=0.05) :: origin=[-3.243, -2.387, 0]
+[PASS] CFG-ZONES        (static    ) zones.yaml 정합 (zones=['zone_a', 'zone_b', 'zone_c'], wait=['wait_desk'], docks=['robot1', 'robot2'])
+[PASS] CFG-PARAMS       (static    ) trace_params.yaml 관제 신규 파라미터 10종 반영 확인 :: stop_response_timeout_sec=15.0, use_health_monitor=False
+[WARN] CFG-COMMON-KEY   (static    ) trace_params.yaml의 trace_common 섹션은 ROS 노드명이 아니어서 노드에 자동 주입되지 않음 :: 팀 합의 후 /** 전환 또는 참조 템플릿 유지 결정 필요
+[WARN] SSOT-AREAS       (static    ) zone_areas.yaml UI↔Coordinator A~C 좌표 일치 (단, SSOT 사본 분리 상태) :: 정식 실측 후 trace_bringup/config/zones.yaml 통합 합의 필요
+[PASS] LAUNCH-CENTRAL   (static    ) central_system.launch.py 비전 로봇별 네임스페이스 및 Monitor 동기화 확인
+[PASS] MONITOR-IMPL     (static    ) trace_monitor(health_monitor_node / health_evaluator) 구현 확인 완료
+[WARN] RISK-UI-EXPAND   (static    ) UI Gateway가 미선택 구역까지 selected_zones에 붙여 보내 관제 2단계 확대 탐색(FC-05)이 무력화됨 :: trace_ui/backend/main.py 및 route.py 확인 필요 (직접 ROS 서비스 호출 시에는 정상 동작)
+[WARN] RISK-UI-BLOCKED  (static    ) UI AdminView/UserView가 길 막힘(BLOCKED) 시 자동 IDLE을 가정해 관리자 FINISH 버튼이 비활성화됨 :: 관제는 CMD_FINISH를 대기하므로 UI 수정 전에는 CLI(/ui/control_mission command=2)로 종료 필요
+[PASS] ENV-DOMAIN       (env       ) ROS_DOMAIN_ID=106 :: ROS_DISCOVERY_SERVER=(unset), ROS_SUPER_CLIENT=(unset)
+[WARN] ENV-DB           (env       ) TRACE_PATROL_DB 미설정 (관제·웹 실행 폴더가 다르면 서로 다른 SQLite 파일을 열 수 있음) :: 권장: export TRACE_PATROL_DB=~/trace-ai/local-trace-final-guide/runtime/logs/patrol.sqlite3
+[PASS] ENV-DISK         (env       ) 디스크 여유 공간 27.5 GB (>= 2.0 GB)
+[SKIP] GPU-VISION       (gpu       ) FAKE 모드에서는 실제 Vision GPU 점검 생략
+[SKIP] GRAPH-LIVE       (live_graph) 정적 모드 실행 중 (--check-graph 미지정으로 라이브 ROS 그래프 검사 생략)
+--- Summary: PASS=20 WARN=5 FAIL=0 SKIP=2 ---
+Saved JSON report to ~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/preflight.json

@@ -1,0 +1,63 @@
+[INFO] [launch]: All log files can be found below ~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/guide_second/test_guide_tracking_G03_0/ros-logs/2027-01-01-16-09-47-648704-jeong-372138
+[INFO] [launch]: Default logging verbosity is set to INFO
+[INFO] [launch.user]: [trace_bringup] ROS_DOMAIN_ID=95, central=['use_coordinator'], real_perception=[], fakes=['use_fake_navigation', 'use_fake_perception'], coordinator_use_health_monitor=False
+[INFO] [launch.user]: 가짜 노드를 켭니다. scenario: robot1_finds
+[INFO] [coordinator_node-1]: process started with pid [372142]
+[INFO] [fake_navigation_node-2]: process started with pid [372143]
+[INFO] [fake_navigation_node-3]: process started with pid [372144]
+[INFO] [fake_perception_node-4]: process started with pid [372145]
+[INFO] [fake_perception_node-5]: process started with pid [372146]
+[coordinator_node-1] [INFO] [1798787388.532084948] [trace_coordinator_node]: [관제] trace_coordinator_node 시작 (zones=~/trace-ai/local-trace-final-guide/ros2_ws/install/trace_bringup/share/trace_bringup/config/zones.yaml, patrol_db=~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/guide_second/test_guide_tracking_G03_0/patrol.sqlite3)
+[fake_perception_node-5] [WARN] [1798787394.257718014] [robot2.fake_perception_node]: 가짜 노드: robot2의 비전을 흉내 냅니다. 실제 카메라와 모델을 쓰지 않습니다.
+[fake_perception_node-4] [WARN] [1798787394.260674403] [robot1.fake_perception_node]: 가짜 노드: robot1의 비전을 흉내 냅니다. 실제 카메라와 모델을 쓰지 않습니다.
+[fake_navigation_node-3] [WARN] [1798787394.593042942] [robot2.fake_navigation_node]: 가짜 노드: robot2의 주행을 흉내 냅니다. 실제 로봇은 움직이지 않습니다.
+[fake_navigation_node-2] [WARN] [1798787394.594376762] [robot1.fake_navigation_node]: 가짜 노드: robot1의 주행을 흉내 냅니다. 실제 로봇은 움직이지 않습니다.
+[coordinator_node-1] [INFO] [1798787395.260290451] [trace_coordinator_node]: [관제] FC-01 READY 달성 -> IDLE 대기 상태 진입
+[coordinator_node-1] [INFO] [1798787395.347843475] [trace_coordinator_node]: [관제] 미션 접수(MIS-A74CF848, report=REP-1E190F06) -> 배정: robot1=['zone_a', 'zone_c'], robot2=['zone_b']
+[coordinator_node-1] [INFO] [1798787400.452537640] [trace_coordinator_node]: [관제] PatrolStore.record_observation 완료 (obs_id=ffb908354e844bebbacdd57b483bf909, status=created, label=black bag)
+[fake_navigation_node-3] [INFO] [1798787400.454394546] [robot2.fake_navigation_node]: NavControl command=0 reason=후보 확인 대기 일시 정지
+[fake_navigation_node-2] [INFO] [1798787400.454920728] [robot1.fake_navigation_node]: NavControl command=0 reason=후보 확인 대기 일시 정지
+[coordinator_node-1] [INFO] [1798787400.455925992] [trace_coordinator_node]: [관제] 후보 수신(robot1-1b7b2ad5, robot1) -> 두 로봇 CMD_PAUSE 및 UI 팝업 발행
+[fake_navigation_node-3] [INFO] [1798787400.456764473] [robot2.fake_navigation_node]: NavControl command=2 reason=GUARD/GUIDE 전환: 기존 탐색 정지
+[fake_navigation_node-2] [INFO] [1798787400.456854074] [robot1.fake_navigation_node]: NavControl command=2 reason=GUARD/GUIDE 전환: 기존 탐색 정지
+[coordinator_node-1] [WARN] [1798787400.468484966] [trace_coordinator_node]: [관제] robot2 nav_control(cmd=0): 경로가 이미 종료되어 일시 정지 상태가 아닙니다.
+[coordinator_node-1] [WARN] [1798787400.468701368] [trace_coordinator_node]: [관제] robot1 nav_control(cmd=0): 경로가 이미 종료되어 일시 정지 상태가 아닙니다.
+[fake_navigation_node-3] [INFO] [1798787404.481216516] [robot2.fake_navigation_node]: 즉시 완료 임무(task_type=3, zone=wait_desk): 관찰·회전 스캔 생략
+[coordinator_node-1] [INFO] [1798787404.484358308] [trace_coordinator_node]: [관제] robot2 픽업 도착 -> 이용객 출발 확인 대기
+[coordinator_node-1] [INFO] [1798787406.730161372] [trace_coordinator_node]: [관제] 출발 확인(MIS-A74CF848) -> robot2 안전 도착 지점(zone_a) 안내 시작
+[coordinator_node-1] [INFO] [1798787407.206090922] [trace_coordinator_node]: GUIDE user_lost robot=robot2 mission=MIS-A74CF848 mono=56223.075099181
+[coordinator_node-1] [INFO] [1798787408.012660721] [trace_coordinator_node]: GUIDE nav_control robot=robot2 command=0 mission=MIS-A74CF848 mono=56223.881728127
+[fake_navigation_node-3] [INFO] [1798787408.012938952] [robot2.fake_navigation_node]: NavControl command=0 reason=GUIDE 추적 보류: 안내 이용객 유실
+[coordinator_node-1] [INFO] [1798787408.034342385] [trace_coordinator_node]: GUIDE nav_reply robot=robot2 command=0 mission=MIS-A74CF848 mono=56223.903841823 error=''
+[fake_navigation_node-3] [INFO] [1798787409.013203123] [robot2.fake_navigation_node]: NavControl command=1 reason=GUIDE 동일 이용객 재획득
+[coordinator_node-1] [INFO] [1798787409.014138642] [trace_coordinator_node]: GUIDE nav_control robot=robot2 command=1 mission=MIS-A74CF848 mono=56224.882317998
+[coordinator_node-1] [INFO] [1798787409.017254568] [trace_coordinator_node]: GUIDE nav_reply robot=robot2 command=1 mission=MIS-A74CF848 mono=56224.885301780 error=''
+[WARNING] [launch]: user interrupted with ctrl-c (SIGINT)
+[INFO] [fake_perception_node-5]: sending signal 'SIGINT' to process[fake_perception_node-5]
+[INFO] [fake_perception_node-4]: sending signal 'SIGINT' to process[fake_perception_node-4]
+[INFO] [fake_navigation_node-3]: sending signal 'SIGINT' to process[fake_navigation_node-3]
+[INFO] [fake_navigation_node-2]: sending signal 'SIGINT' to process[fake_navigation_node-2]
+[INFO] [coordinator_node-1]: sending signal 'SIGINT' to process[coordinator_node-1]
+[coordinator_node-1] Traceback (most recent call last):
+[coordinator_node-1]   File "~/trace-ai/local-trace-final-guide/ros2_ws/install/trace_coordinator/lib/trace_coordinator/coordinator_node", line 33, in <module>
+[coordinator_node-1]     sys.exit(load_entry_point('trace-coordinator==0.1.0', 'console_scripts', 'coordinator_node')())
+[coordinator_node-1]              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+[coordinator_node-1]   File "~/trace-ai/local-trace-final-guide/ros2_ws/install/trace_coordinator/lib/python3.12/site-packages/trace_coordinator/coordinator_node.py", line 3048, in main
+[coordinator_node-1]     node.destroy_node()
+[coordinator_node-1]   File "/opt/ros/jazzy/lib/python3.12/site-packages/rclpy/node.py", line 1956, in destroy_node
+[coordinator_node-1]     self.destroy_publisher(self._publishers[0])
+[coordinator_node-1]   File "/opt/ros/jazzy/lib/python3.12/site-packages/rclpy/node.py", line 1836, in destroy_publisher
+[coordinator_node-1]     publisher.destroy()
+[coordinator_node-1]   File "/opt/ros/jazzy/lib/python3.12/site-packages/rclpy/publisher.py", line 105, in destroy
+[coordinator_node-1]     self.__publisher.destroy_when_not_in_use()
+[coordinator_node-1] KeyboardInterrupt
+[fake_navigation_node-3] [WARN] [1798787409.036359231] [robot2.fake_navigation_node.action_server]: Failed to send result response (the client may have gone away)
+[ERROR] [coordinator_node-1]: process has died [pid 372142, exit code -2, cmd '~/trace-ai/local-trace-final-guide/ros2_ws/install/trace_coordinator/lib/trace_coordinator/coordinator_node --ros-args -p zones_file:=~/trace-ai/local-trace-final-guide/ros2_ws/install/trace_bringup/share/trace_bringup/config/zones.yaml -p use_health_monitor:=false --ros-args -r __node:=trace_coordinator_node -r __ns:=/ --params-file ~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/guide_second/test_guide_tracking_G03_0/guide.yaml --params-file /tmp/launch_params_swie4idr'].
+[INFO] [fake_perception_node-5]: process has finished cleanly [pid 372146]
+[INFO] [fake_perception_node-4]: process has finished cleanly [pid 372145]
+[INFO] [launch]: process[fake_perception_node-5] was required: shutting down launched system
+[INFO] [launch]: process[fake_perception_node-4] was required: shutting down launched system
+[INFO] [fake_navigation_node-2]: process has finished cleanly [pid 372143]
+[INFO] [launch]: process[fake_navigation_node-2] was required: shutting down launched system
+[INFO] [fake_navigation_node-3]: process has finished cleanly [pid 372144]
+[INFO] [launch]: process[fake_navigation_node-3] was required: shutting down launched system

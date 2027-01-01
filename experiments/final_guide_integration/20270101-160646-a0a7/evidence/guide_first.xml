@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="1" time="28.786" timestamp="2027-01-01T16:07:59.814951" hostname="jeong"><testcase classname="test.test_guide_tracking_integration" name="test_guide_tracking[G01]" time="28.458"><failure message="AssertionError: 시간 초과(READY). 마지막 상태: None">tmp_path = PosixPath('~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/guide_first/test_guide_tracking_G01_0')
+case = 1
+
+    @pytest.mark.parametrize('case', range(1, 16), ids=[f'G{i:02}' for i in range(1, 16)])
+    def test_guide_tracking(tmp_path, case):
+        params = tmp_path / 'guide.yaml'
+        params.write_text(
+            '/**:\n  ros__parameters:\n'
+            f'    guide_tracking_enabled: {str(case != 14).lower()}\n'
+            '    guide_long_loss_sec: 3.0\n'
+            '    patrol_interval_sec: 0.0\n',
+            encoding='utf-8',
+        )
+        log = tmp_path / 'guide_events.jsonl'
+        with launch_central(tmp_path, 'robot1_finds', params_file=params) as (probe, _):
+            fake = FakeGuideTrackingNode(context=probe.context)
+            probe.executor.add_node(fake)
+            auth = probe.node.create_publisher(GuideKioskAuthorized, '/ui/guide_kiosk_authorized', 5)
+
+            # 키오스크 성공 이벤트만 모의 발행한다. PIN을 발급하거나 검증하지 않는다.
+            def authorize(mission_id):
+                spin(probe, 0.3)  # 가짜 Vision도 현재 출발 대기를 관측하게 한다.
+                assert auth.get_subscription_count() &gt;= 2
+                msg = GuideKioskAuthorized(mission_id=mission_id)
+                msg.header.stamp = probe.node.get_clock().now().to_msg()
+                auth.publish(msg)
+
+            # 상태 변경 단조 시각을 남겨 관제 명령·응답 로그와 대조한다.
+            def mode(value):
+                with log.open('a', encoding='utf-8') as file:
+                    file.write(json.dumps({'case': case, 'mode': value, 'monotonic_sec': time.monotonic()}) + '\n')
+                assert fake.set_parameters([Parameter('mode', value=value)])[0].successful
+
+            # 자동 재개가 없었는지 서비스 발행 로그와 UI 결과를 함께 확인한다.
+            def no_resume():
+                assert 'command=1 mission=' + mission not in (
+                    tmp_path / 'launch.log'
+                ).read_text(encoding='utf-8')
+                assert not any(m.mission_id == mission and '안내를 재개했습니다' in m.status_message
+                               for m in probe.states)
+
+            try:
+&gt;               probe.wait_state(
+                    lambda m: m.fc_stage == 'FC-01' and '기다립니다' in m.status_message, 25, 'READY',
+                )
+
+ros2_ws/src/trace_coordinator/test/test_guide_tracking_integration.py:93:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = &lt;test_fakes_integration.CoordinatorProbe object at 0x75a1ef195760&gt;
+predicate = &lt;function test_guide_tracking.&lt;locals&gt;.&lt;lambda&gt; at 0x75a1e0776520&gt;
+timeout_sec = 25, desc = 'READY'
+
+    def wait_state(self, predicate, timeout_sec: float, desc: str) -&gt; MissionUiState:
+        deadline = time.monotonic() + timeout_sec
+        while time.monotonic() &lt; deadline:
+            self.executor.spin_once(timeout_sec=0.1)
+            for msg in reversed(self.states):
+                if predicate(msg):
+                    return msg
+        last = self.states[-1] if self.states else None
+&gt;       raise AssertionError(f'시간 초과({desc}). 마지막 상태: {last}')
+E       AssertionError: 시간 초과(READY). 마지막 상태: None
+
+ros2_ws/src/trace_coordinator/test/test_fakes_integration.py:91: AssertionError</failure></testcase></testsuite></testsuites>

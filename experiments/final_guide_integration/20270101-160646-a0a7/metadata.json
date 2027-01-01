@@ -1,0 +1,34 @@
+{
+  "run_id": "20270101-160646-a0a7",
+  "experiment_name": "final_guide_integration",
+  "created_at": "2027-01-01T16:06:46+09:00",
+  "test_id": "GUIDE-FINAL",
+  "criteria": {
+    "version": "draft",
+    "file": "experiments/criteria/05_system_integration.md",
+    "git_sha": "f453681c968e9b4f213b6021a98bbd8fcdef3002",
+    "sha256": "0072ac33e1e14f46044d2db20ede0a6a817dc783747929218c5f92c614f6c4c5",
+    "uncommitted": false
+  },
+  "test_type": "IT",
+  "mode": "fake",
+  "part": "integration",
+  "author": "CHOI-510",
+  "git": {
+    "branch": "integration/local-trace-final-guide",
+    "sha": "e86ca5d49b511259df2f2b7096378db30320fec2",
+    "dirty": true,
+    "changed_files": [
+      "ros2_ws/src/trace_coordinator/test/test_return_dock.py",
+      "ros2_ws/src/trace_coordinator/test/test_stop_confirmation.py",
+      "ros2_ws/src/trace_coordinator/trace_coordinator/coordinator_node.py"
+    ]
+  },
+  "configs": [
+    {
+      "source": "ros2_ws/src/trace_bringup/config/trace_params.yaml",
+      "copy": "config/trace_params.yaml",
+      "sha256": "3aa1ca7a5a1b3ab7de120c66df1d637f2d88409774f6b2926cad5820aead874b"
+    }
+  ]
+}

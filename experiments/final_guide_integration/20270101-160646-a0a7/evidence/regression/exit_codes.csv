@@ -1,0 +1,7 @@
+trace_coordinator,1
+trace_fakes,0
+trace_monitor,0
+trace_storage,1
+trace_ui,1
+trace_navigation,1
+trace_perception,0

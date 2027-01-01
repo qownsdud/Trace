@@ -1,0 +1,826 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites><testsuite name="pytest" errors="75" failures="0" skipped="0" tests="256" time="2.400" timestamp="2027-01-01T16:17:23.939930" hostname="jeong"><testcase classname="test.test_detection_zone" name="test_empty_detection_zone_guides_to_safe_arrival[-2.068-4.066-zone_a]" time="0.081" /><testcase classname="test.test_detection_zone" name="test_empty_detection_zone_guides_to_safe_arrival[-0.621-4.513-zone_b]" time="0.007" /><testcase classname="test.test_detection_zone" name="test_empty_detection_zone_guides_to_safe_arrival[-2.147--1.169-zone_c]" time="0.007" /><testcase classname="test.test_detection_zone" name="test_unmatched_coordinates_use_only_current_finder_feedback[zone_c-zone_c]" time="0.003" /><testcase classname="test.test_detection_zone" name="test_unmatched_coordinates_use_only_current_finder_feedback[zone_d-]" time="0.003" /><testcase classname="test.test_detection_zone" name="test_unmatched_coordinates_use_only_current_finder_feedback[-]" time="0.003" /><testcase classname="test.test_detection_zone" name="test_detection_zone_priority[zone_b-zone_b]" time="0.002" /><testcase classname="test.test_detection_zone" name="test_detection_zone_priority[unregistered-zone_a]" time="0.001" /><testcase classname="test.test_expanded_search" name="test_designated_miss_expands_to_remaining_zones" time="0.003" /><testcase classname="test.test_expanded_search" name="test_single_remaining_zone_uses_one_robot" time="0.003" /><testcase classname="test.test_expanded_search" name="test_expanded_miss_is_not_found_once" time="0.003" /><testcase classname="test.test_expanded_search" name="test_all_zones_selected_does_not_search_again[selected0]" time="0.003" /><testcase classname="test.test_expanded_search" name="test_all_zones_selected_does_not_search_again[selected1]" time="0.003" /><testcase classname="test.test_expanded_search" name="test_duplicate_result_does_not_duplicate_goals" time="0.003" /><testcase classname="test.test_expanded_search" name="test_found_during_expansion_uses_candidate_flow" time="0.003" /><testcase classname="test.test_expanded_search" name="test_reject_during_expansion_resumes_without_new_goal" time="0.005" /><testcase classname="test.test_expanded_search" name="test_expansion_waits_for_candidate_rejection" time="0.003" /><testcase classname="test.test_expanded_search" name="test_route_failure_during_expansion[2]" time="0.003" /><testcase classname="test.test_expanded_search" name="test_route_failure_during_expansion[3]" time="0.003" /><testcase classname="test.test_expanded_search" name="test_designated_failure_does_not_expand" time="0.003" /><testcase classname="test.test_expanded_search" name="test_unverified_zone_is_never_not_found[False-False]" time="0.003" /><testcase classname="test.test_expanded_search" name="test_unverified_zone_is_never_not_found[False-True]" time="0.003" /><testcase classname="test.test_expanded_search" name="test_unverified_zone_is_never_not_found[True-False]" time="0.003" /><testcase classname="test.test_expanded_search" name="test_unverified_zone_is_never_not_found[True-True]" time="0.003" /><testcase classname="test.test_expanded_search" name="test_unready_server_at_expansion" time="0.004" /><testcase classname="test.test_expanded_search" name="test_failure_while_confirming_reports_unverified[False]" time="0.003" /><testcase classname="test.test_expanded_search" name="test_failure_while_confirming_reports_unverified[True]" time="0.003" /><testcase classname="test.test_expanded_search_integration" name="test_found_during_expansion" time="0.001"><error message="failed on setup with &quot;FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator'&quot;">self = PosixPath('~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator')
+mode = 448, parents = False, exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+&gt;           os.mkdir(self, mode)
+E           FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator'
+
+/usr/lib/python3.12/pathlib.py:1313: FileNotFoundError</error></testcase><testcase classname="test.test_expanded_search_integration" name="test_not_found_after_expansion" time="0.000"><error message="failed on setup with &quot;FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator'&quot;">self = PosixPath('~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator')
+mode = 448, parents = False, exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+&gt;           os.mkdir(self, mode)
+E           FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator'
+
+/usr/lib/python3.12/pathlib.py:1313: FileNotFoundError</error></testcase><testcase classname="test.test_expanded_search_integration" name="test_drive_failure_during_expansion" time="0.000"><error message="failed on setup with &quot;FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator'&quot;">self = PosixPath('~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator')
+mode = 448, parents = False, exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+&gt;           os.mkdir(self, mode)
+E           FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator'
+
+/usr/lib/python3.12/pathlib.py:1313: FileNotFoundError</error></testcase><testcase classname="test.test_fakes_integration" name="test_central_system_launch_with_fakes" time="0.000"><error message="failed on setup with &quot;FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator'&quot;">self = PosixPath('~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator')
+mode = 448, parents = False, exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+&gt;           os.mkdir(self, mode)
+E           FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator'
+
+/usr/lib/python3.12/pathlib.py:1313: FileNotFoundError</error></testcase><testcase classname="test.test_fault_injection_integration" name="test_fault_injection_and_resume" time="0.000"><error message="failed on setup with &quot;FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator'&quot;">self = PosixPath('~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator')
+mode = 448, parents = False, exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+&gt;           os.mkdir(self, mode)
+E           FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator'
+
+/usr/lib/python3.12/pathlib.py:1313: FileNotFoundError</error></testcase><testcase classname="test.test_fault_recovery" name="test_fault_stops_both_robots_and_preserves_mission[pose]" time="0.003" /><testcase classname="test.test_fault_recovery" name="test_fault_stops_both_robots_and_preserves_mission[perception]" time="0.003" /><testcase classname="test.test_fault_recovery" name="test_fault_stops_both_robots_and_preserves_mission[localization]" time="0.003" /><testcase classname="test.test_fault_recovery" name="test_fault_stops_both_robots_and_preserves_mission[camera]" time="0.002" /><testcase classname="test.test_fault_recovery" name="test_duplicate_fault_events_stop_once" time="0.003" /><testcase classname="test.test_fault_recovery" name="test_no_monitoring_outside_moving_mission[IDLE]" time="0.002" /><testcase classname="test.test_fault_recovery" name="test_no_monitoring_outside_moving_mission[ARRIVED_HANDOFF]" time="0.003" /><testcase classname="test.test_fault_recovery" name="test_no_monitoring_outside_moving_mission[ABORTED]" time="0.002" /><testcase classname="test.test_fault_recovery" name="test_no_monitoring_outside_moving_mission[ROUTE_FAILED]" time="0.002" /><testcase classname="test.test_fault_recovery" name="test_resume_waits_for_stable_signals_and_resends_unverified_zones" time="0.004" /><testcase classname="test.test_fault_recovery" name="test_signal_dropout_restarts_stability_window" time="0.003" /><testcase classname="test.test_fault_recovery" name="test_failed_stop_blocks_goals_until_stop_is_reconfirmed" time="0.004" /><testcase classname="test.test_fault_recovery" name="test_stop_timeout_is_a_failure" time="0.003" /><testcase classname="test.test_fault_recovery" name="test_old_route_callbacks_are_ignored_while_paused" time="0.003" /><testcase classname="test.test_fault_recovery" name="test_accepted_goal_is_cancelled_on_fault" time="0.003" /><testcase classname="test.test_fault_recovery" name="test_candidate_is_kept_and_reject_resends_search" time="0.004" /><testcase classname="test.test_fault_recovery" name="test_resume_guiding_phases[pickup-3]" time="0.004" /><testcase classname="test.test_fault_recovery" name="test_resume_guiding_phases[departure-None]" time="0.004" /><testcase classname="test.test_fault_recovery" name="test_resume_guiding_phases[escort-4]" time="0.006" /><testcase classname="test.test_fault_recovery" name="test_abort_from_fault_then_finish" time="0.003" /><testcase classname="test.test_fault_recovery" name="test_system_health_critical[False]" time="0.002" /><testcase classname="test.test_fault_recovery" name="test_system_health_critical[True]" time="0.004" /><testcase classname="test.test_fault_recovery" name="test_detector_failure_keeps_that_robot_inferring" time="0.002" /><testcase classname="test.test_fault_recovery" name="test_fault_times_are_logged" time="0.003" /><testcase classname="test.test_fault_recovery" name="test_paused_ui_state_hides_user_buttons" time="0.003" /><testcase classname="test.test_fault_recovery" name="test_stop_timeout_after_signals_return_is_retried" time="0.004" /><testcase classname="test.test_fault_recovery" name="test_fault_during_role_switch_stop" time="0.004" /><testcase classname="test.test_fault_recovery" name="test_resume_reports_route_send_failure" time="0.003" /><testcase classname="test.test_fault_recovery" name="test_abort_right_after_resume_needs_second_finish" time="0.006" /><testcase classname="test.test_fault_recovery" name="test_detector_failure_found_after_idle_restarts_inference" time="0.004" /><testcase classname="test.test_fault_recovery" name="test_finish_from_fault[False]" time="0.003" /><testcase classname="test.test_fault_recovery" name="test_finish_from_fault[True]" time="0.003" /><testcase classname="test.test_fault_recovery" name="test_finish_from_fault_requires_confirmed_stop" time="0.003" /><testcase classname="test.test_fault_recovery" name="test_resumed_route_completion_counts_zones_passed_before_fault" time="0.004" /><testcase classname="test.test_fault_recovery" name="test_fault_during_expansion_resends_expansion_zones" time="0.005" /><testcase classname="test.test_fault_recovery" name="test_expansion_after_fault_is_not_resent_on_next_rejection" time="0.004" /><testcase classname="test.test_fault_recovery" name="test_finish_from_fault_keeps_ui_result_none" time="0.005" /><testcase classname="test.test_fault_recovery" name="test_submit_rejected_while_monitor_critical[True]" time="0.002" /><testcase classname="test.test_fault_recovery" name="test_submit_rejected_while_monitor_critical[False]" time="0.002" /><testcase classname="test.test_fault_recovery" name="test_monitor_heartbeat_timeout_pauses_and_blocks_resume" time="0.004" /><testcase classname="test.test_fault_recovery" name="test_stale_transient_local_system_health_is_ignored" time="0.002" /><testcase classname="test.test_fault_recovery" name="test_rejected_point_radius_suppresses_inflight_detection" time="0.002" /><testcase classname="test.test_fault_recovery" name="test_both_robots_simultaneous_faults_pause_and_recover" time="0.004" /><testcase classname="test.test_guide_tracking" name="test_loss_and_reacquisition" time="0.000" /><testcase classname="test.test_guide_tracking" name="test_long_loss_requires_intervention" time="0.000" /><testcase classname="test.test_guide_tracking" name="test_order_and_freshness" time="0.000" /><testcase classname="test.test_guide_tracking" name="test_stream_and_inference_hold_without_loss_grace" time="0.000" /><testcase classname="test.test_guide_tracking" name="test_authorization_precedes_subject_acquisition" time="0.000" /><testcase classname="test.test_guide_tracking_integration" name="test_guide_tracking[G01]" time="0.000"><error message="failed on setup with &quot;FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator'&quot;">self = PosixPath('~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator')
+mode = 448, parents = False, exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+&gt;           os.mkdir(self, mode)
+E           FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator'
+
+/usr/lib/python3.12/pathlib.py:1313: FileNotFoundError</error></testcase><testcase classname="test.test_guide_tracking_integration" name="test_guide_tracking[G02]" time="0.000"><error message="failed on setup with &quot;FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator'&quot;">self = PosixPath('~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator')
+mode = 448, parents = False, exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+&gt;           os.mkdir(self, mode)
+E           FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator'
+
+/usr/lib/python3.12/pathlib.py:1313: FileNotFoundError</error></testcase><testcase classname="test.test_guide_tracking_integration" name="test_guide_tracking[G03]" time="0.000"><error message="failed on setup with &quot;FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator'&quot;">self = PosixPath('~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator')
+mode = 448, parents = False, exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+&gt;           os.mkdir(self, mode)
+E           FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator'
+
+/usr/lib/python3.12/pathlib.py:1313: FileNotFoundError</error></testcase><testcase classname="test.test_guide_tracking_integration" name="test_guide_tracking[G04]" time="0.000"><error message="failed on setup with &quot;FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator'&quot;">self = PosixPath('~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator')
+mode = 448, parents = False, exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+&gt;           os.mkdir(self, mode)
+E           FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator'
+
+/usr/lib/python3.12/pathlib.py:1313: FileNotFoundError</error></testcase><testcase classname="test.test_guide_tracking_integration" name="test_guide_tracking[G05]" time="0.000"><error message="failed on setup with &quot;FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator'&quot;">self = PosixPath('~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator')
+mode = 448, parents = False, exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+&gt;           os.mkdir(self, mode)
+E           FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator'
+
+/usr/lib/python3.12/pathlib.py:1313: FileNotFoundError</error></testcase><testcase classname="test.test_guide_tracking_integration" name="test_guide_tracking[G06]" time="0.000"><error message="failed on setup with &quot;FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator'&quot;">self = PosixPath('~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator')
+mode = 448, parents = False, exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+&gt;           os.mkdir(self, mode)
+E           FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator'
+
+/usr/lib/python3.12/pathlib.py:1313: FileNotFoundError</error></testcase><testcase classname="test.test_guide_tracking_integration" name="test_guide_tracking[G07]" time="0.000"><error message="failed on setup with &quot;FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator'&quot;">self = PosixPath('~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator')
+mode = 448, parents = False, exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+&gt;           os.mkdir(self, mode)
+E           FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator'
+
+/usr/lib/python3.12/pathlib.py:1313: FileNotFoundError</error></testcase><testcase classname="test.test_guide_tracking_integration" name="test_guide_tracking[G08]" time="0.000"><error message="failed on setup with &quot;FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator'&quot;">self = PosixPath('~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator')
+mode = 448, parents = False, exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+&gt;           os.mkdir(self, mode)
+E           FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator'
+
+/usr/lib/python3.12/pathlib.py:1313: FileNotFoundError</error></testcase><testcase classname="test.test_guide_tracking_integration" name="test_guide_tracking[G09]" time="0.000"><error message="failed on setup with &quot;FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator'&quot;">self = PosixPath('~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator')
+mode = 448, parents = False, exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+&gt;           os.mkdir(self, mode)
+E           FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator'
+
+/usr/lib/python3.12/pathlib.py:1313: FileNotFoundError</error></testcase><testcase classname="test.test_guide_tracking_integration" name="test_guide_tracking[G10]" time="0.000"><error message="failed on setup with &quot;FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator'&quot;">self = PosixPath('~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator')
+mode = 448, parents = False, exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+&gt;           os.mkdir(self, mode)
+E           FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator'
+
+/usr/lib/python3.12/pathlib.py:1313: FileNotFoundError</error></testcase><testcase classname="test.test_guide_tracking_integration" name="test_guide_tracking[G11]" time="0.000"><error message="failed on setup with &quot;FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator'&quot;">self = PosixPath('~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator')
+mode = 448, parents = False, exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+&gt;           os.mkdir(self, mode)
+E           FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator'
+
+/usr/lib/python3.12/pathlib.py:1313: FileNotFoundError</error></testcase><testcase classname="test.test_guide_tracking_integration" name="test_guide_tracking[G12]" time="0.000"><error message="failed on setup with &quot;FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator'&quot;">self = PosixPath('~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator')
+mode = 448, parents = False, exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+&gt;           os.mkdir(self, mode)
+E           FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator'
+
+/usr/lib/python3.12/pathlib.py:1313: FileNotFoundError</error></testcase><testcase classname="test.test_guide_tracking_integration" name="test_guide_tracking[G13]" time="0.000"><error message="failed on setup with &quot;FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator'&quot;">self = PosixPath('~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator')
+mode = 448, parents = False, exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+&gt;           os.mkdir(self, mode)
+E           FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator'
+
+/usr/lib/python3.12/pathlib.py:1313: FileNotFoundError</error></testcase><testcase classname="test.test_guide_tracking_integration" name="test_guide_tracking[G14]" time="0.000"><error message="failed on setup with &quot;FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator'&quot;">self = PosixPath('~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator')
+mode = 448, parents = False, exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+&gt;           os.mkdir(self, mode)
+E           FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator'
+
+/usr/lib/python3.12/pathlib.py:1313: FileNotFoundError</error></testcase><testcase classname="test.test_guide_tracking_integration" name="test_guide_tracking[G15]" time="0.000"><error message="failed on setup with &quot;FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator'&quot;">self = PosixPath('~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator')
+mode = 448, parents = False, exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+&gt;           os.mkdir(self, mode)
+E           FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator'
+
+/usr/lib/python3.12/pathlib.py:1313: FileNotFoundError</error></testcase><testcase classname="test.test_guide_tracking_integration" name="test_guide_first_return[robot1-robot2]" time="0.000"><error message="failed on setup with &quot;FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator'&quot;">self = PosixPath('~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator')
+mode = 448, parents = False, exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+&gt;           os.mkdir(self, mode)
+E           FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator'
+
+/usr/lib/python3.12/pathlib.py:1313: FileNotFoundError</error></testcase><testcase classname="test.test_guide_tracking_integration" name="test_guide_first_return[robot2-robot1]" time="0.000"><error message="failed on setup with &quot;FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator'&quot;">self = PosixPath('~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator')
+mode = 448, parents = False, exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+&gt;           os.mkdir(self, mode)
+E           FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator'
+
+/usr/lib/python3.12/pathlib.py:1313: FileNotFoundError</error></testcase><testcase classname="test.test_periodic_patrol" name="test_only_ready_idle_starts_one_patrol" time="0.003" /><testcase classname="test.test_periodic_patrol" name="test_patrol_deduplicates_observations_and_waits_for_both_stops" time="0.000"><error message="failed on setup with &quot;FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator'&quot;">self = PosixPath('~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator')
+mode = 448, parents = False, exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+&gt;           os.mkdir(self, mode)
+E           FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator'
+
+/usr/lib/python3.12/pathlib.py:1313: FileNotFoundError</error></testcase><testcase classname="test.test_periodic_patrol" name="test_late_patrol_acceptance_requires_fresh_stop" time="0.004" /><testcase classname="test.test_periodic_patrol_integration" name="test_periodic_patrol_records_observation_and_repeats" time="0.000"><error message="failed on setup with &quot;FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator'&quot;">self = PosixPath('~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator')
+mode = 448, parents = False, exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+&gt;           os.mkdir(self, mode)
+E           FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator'
+
+/usr/lib/python3.12/pathlib.py:1313: FileNotFoundError</error></testcase><testcase classname="test.test_periodic_patrol_integration" name="test_report_takes_priority_over_patrol_only_after_stop[False]" time="0.000"><error message="failed on setup with &quot;FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator'&quot;">self = PosixPath('~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator')
+mode = 448, parents = False, exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+&gt;           os.mkdir(self, mode)
+E           FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator'
+
+/usr/lib/python3.12/pathlib.py:1313: FileNotFoundError</error></testcase><testcase classname="test.test_periodic_patrol_integration" name="test_report_takes_priority_over_patrol_only_after_stop[True]" time="0.000"><error message="failed on setup with &quot;FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator'&quot;">self = PosixPath('~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator')
+mode = 448, parents = False, exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+&gt;           os.mkdir(self, mode)
+E           FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator'
+
+/usr/lib/python3.12/pathlib.py:1313: FileNotFoundError</error></testcase><testcase classname="test.test_periodic_patrol_integration" name="test_patrol_route_failure_stops_and_returns_to_idle" time="0.000"><error message="failed on setup with &quot;FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator'&quot;">self = PosixPath('~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator')
+mode = 448, parents = False, exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+&gt;           os.mkdir(self, mode)
+E           FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator'
+
+/usr/lib/python3.12/pathlib.py:1313: FileNotFoundError</error></testcase><testcase classname="test.test_readiness" name="test_camera_error_blocks_ready_until_cleared" time="0.003" /><testcase classname="test.test_readiness" name="test_submit_rechecks_readiness_after_idle[pose-\uc704\uce58 \uc2e0\ud638]" time="0.003" /><testcase classname="test.test_readiness" name="test_submit_rechecks_readiness_after_idle[perception-\ube44\uc804 \uc0c1\ud0dc]" time="0.003" /><testcase classname="test.test_readiness" name="test_submit_rechecks_readiness_after_idle[localization-is_localized]" time="0.002" /><testcase classname="test.test_readiness" name="test_submit_rechecks_readiness_after_idle[camera-ERR_CAMERA_LOST]" time="0.003" /><testcase classname="test.test_readiness" name="test_submit_rechecks_readiness_after_idle[navigation_service-/robot2/nav_control]" time="0.003" /><testcase classname="test.test_readiness" name="test_submit_rechecks_readiness_after_idle[perception_service-/robot2/set_perception_mode]" time="0.002" /><testcase classname="test.test_readiness" name="test_submit_rechecks_readiness_after_idle[route_action-/robot2/execute_route]" time="0.003" /><testcase classname="test.test_readiness" name="test_submit_can_bypass_readiness" time="0.003" /><testcase classname="test.test_readiness" name="test_submit_accepts_after_camera_recovery" time="0.003" /><testcase classname="test.test_readiness" name="test_submit_rejects_detector_error_in_idle_until_cleared" time="0.004" /><testcase classname="test.test_return_dock" name="test_finish_returns_one_robot_at_a_time_after_stop" time="0.023" /><testcase classname="test.test_return_dock" name="test_unsafe_condition_blocks_return[stale]" time="0.003" /><testcase classname="test.test_return_dock" name="test_unsafe_condition_blocks_return[unlocalized]" time="0.002" /><testcase classname="test.test_return_dock" name="test_unsafe_condition_blocks_return[nav]" time="0.002" /><testcase classname="test.test_return_dock" name="test_unsafe_condition_blocks_return[route]" time="0.003" /><testcase classname="test.test_return_dock" name="test_unsafe_condition_blocks_return[monitor]" time="0.003" /><testcase classname="test.test_return_dock" name="test_unsafe_condition_blocks_return[dock]" time="0.003" /><testcase classname="test.test_return_dock" name="test_stop_failure_blocks_return" time="0.002" /><testcase classname="test.test_return_dock" name="test_route_failure_returns_then_auto_idle" time="0.003" /><testcase classname="test.test_return_dock" name="test_blocked_return_stops_without_retry_and_keeps_failed_mission" time="0.003" /><testcase classname="test.test_return_dock" name="test_failure_is_retried_once_after_stop_confirmation[failed]" time="0.004" /><testcase classname="test.test_return_dock" name="test_failure_is_retried_once_after_stop_confirmation[rejected]" time="0.003" /><testcase classname="test.test_return_dock" name="test_canceled_result_is_not_retried" time="0.003" /><testcase classname="test.test_return_dock" name="test_watchdog_stops_return[timeout]" time="0.003" /><testcase classname="test.test_return_dock" name="test_watchdog_stops_return[pose_lost]" time="0.003" /><testcase classname="test.test_return_dock" name="test_abort_cancels_return_after_mission_closed" time="0.003" /><testcase classname="test.test_return_dock" name="test_abort_cancels_auto_return_without_restarting_it" time="0.003" /><testcase classname="test.test_return_dock" name="test_new_request_stops_return_before_searching[True]" time="0.003" /><testcase classname="test.test_return_dock" name="test_new_request_stops_return_before_searching[False]" time="0.003" /><testcase classname="test.test_return_dock" name="test_new_request_is_not_searched_when_stop_is_unconfirmed" time="0.005" /><testcase classname="test.test_return_dock" name="test_stop_can_be_resent_after_unconfirmed_return_stop[-abort]" time="0.003" /><testcase classname="test.test_return_dock" name="test_stop_can_be_resent_after_unconfirmed_return_stop[-timeout]" time="0.003" /><testcase classname="test.test_return_dock" name="test_stop_can_be_resent_after_unconfirmed_return_stop[-retry]" time="0.003" /><testcase classname="test.test_return_dock" name="test_stop_can_be_resent_after_unconfirmed_return_stop[current-abort]" time="0.003" /><testcase classname="test.test_return_dock" name="test_stop_can_be_resent_after_unconfirmed_return_stop[current-timeout]" time="0.003" /><testcase classname="test.test_return_dock" name="test_stop_can_be_resent_after_unconfirmed_return_stop[current-retry]" time="0.003" /><testcase classname="test.test_return_dock" name="test_repeated_abort_does_not_replace_pending_stop" time="0.003" /><testcase classname="test.test_return_dock" name="test_lost_accept_response_does_not_block_next_search" time="0.005" /><testcase classname="test.test_return_dock" name="test_fault_during_handover_keeps_new_search[waiting_accept]" time="0.004" /><testcase classname="test.test_return_dock" name="test_fault_during_handover_keeps_new_search[stopping]" time="0.004" /><testcase classname="test.test_return_dock" name="test_late_return_accept_after_fault_stop_requires_new_stop" time="0.003" /><testcase classname="test.test_return_dock" name="test_monitor_critical_blocks_return" time="0.002" /><testcase classname="test.test_return_dock" name="test_monitor_critical_stops_moving_return" time="0.003" /><testcase classname="test.test_return_dock" name="test_handover_stop_drops_expired_accept_wait" time="0.003" /><testcase classname="test.test_return_dock" name="test_abort_during_handover_accept_wait_still_returns_after_finish" time="0.004" /><testcase classname="test.test_return_dock" name="test_handover_stop_failure_still_returns_after_finish" time="0.005" /><testcase classname="test.test_return_dock" name="test_handoff_returns_guide_before_guard[False-robot1-robot2]" time="0.003" /><testcase classname="test.test_return_dock" name="test_handoff_returns_guide_before_guard[False-robot2-robot1]" time="0.003" /><testcase classname="test.test_return_dock" name="test_handoff_returns_guide_before_guard[True-robot1-robot2]" time="0.003" /><testcase classname="test.test_return_dock" name="test_handoff_returns_guide_before_guard[True-robot2-robot1]" time="0.003" /><testcase classname="test.test_return_dock_integration" name="test_return_after_finish" time="0.000"><error message="failed on setup with &quot;FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator'&quot;">self = PosixPath('~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator')
+mode = 448, parents = False, exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+&gt;           os.mkdir(self, mode)
+E           FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator'
+
+/usr/lib/python3.12/pathlib.py:1313: FileNotFoundError</error></testcase><testcase classname="test.test_return_dock_integration" name="test_blocked_return" time="0.000"><error message="failed on setup with &quot;FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator'&quot;">self = PosixPath('~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator')
+mode = 448, parents = False, exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+&gt;           os.mkdir(self, mode)
+E           FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator'
+
+/usr/lib/python3.12/pathlib.py:1313: FileNotFoundError</error></testcase><testcase classname="test.test_return_dock_integration" name="test_stale_pose_blocks_return" time="0.000"><error message="failed on setup with &quot;FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator'&quot;">self = PosixPath('~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator')
+mode = 448, parents = False, exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+&gt;           os.mkdir(self, mode)
+E           FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator'
+
+/usr/lib/python3.12/pathlib.py:1313: FileNotFoundError</error></testcase><testcase classname="test.test_return_dock_integration" name="test_auto_return_after_route_failure" time="0.000"><error message="failed on setup with &quot;FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator'&quot;">self = PosixPath('~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator')
+mode = 448, parents = False, exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+&gt;           os.mkdir(self, mode)
+E           FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator'
+
+/usr/lib/python3.12/pathlib.py:1313: FileNotFoundError</error></testcase><testcase classname="test.test_ros_domain" name="test_leftover_node_marks_domain_in_use[0]" time="0.003" /><testcase classname="test.test_ros_domain" name="test_leftover_node_marks_domain_in_use[10]" time="0.004" /><testcase classname="test.test_ros_domain" name="test_leftover_node_marks_domain_in_use[12]" time="0.004" /><testcase classname="test.test_ros_domain" name="test_leftover_node_marks_domain_in_use[21]" time="0.004" /><testcase classname="test.test_ros_domain" name="test_pick_skips_used_domain" time="0.006" /><testcase classname="test.test_route_terminal" name="test_route_failure_is_finishable[SEARCHING-1-2]" time="0.003" /><testcase classname="test.test_route_terminal" name="test_route_failure_is_finishable[SEARCHING-1-3]" time="0.003" /><testcase classname="test.test_route_terminal" name="test_route_failure_is_finishable[ROLE_SWITCHING-3-3]" time="0.005" /><testcase classname="test.test_route_terminal" name="test_route_failure_is_finishable[GUIDING_AND_GUARDING-4-2]" time="0.003" /><testcase classname="test.test_route_terminal" name="test_goal_start_failure_is_finishable[False]" time="0.002" /><testcase classname="test.test_route_terminal" name="test_goal_start_failure_is_finishable[True]" time="0.002" /><testcase classname="test.test_route_terminal" name="test_not_found_waits_for_all_assigned_routes_and_candidate[False-robots0]" time="0.000"><error message="failed on setup with &quot;FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator'&quot;">self = PosixPath('~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator')
+mode = 448, parents = False, exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+&gt;           os.mkdir(self, mode)
+E           FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator'
+
+/usr/lib/python3.12/pathlib.py:1313: FileNotFoundError</error></testcase><testcase classname="test.test_route_terminal" name="test_not_found_waits_for_all_assigned_routes_and_candidate[False-robots1]" time="0.000"><error message="failed on setup with &quot;FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator'&quot;">self = PosixPath('~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator')
+mode = 448, parents = False, exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+&gt;           os.mkdir(self, mode)
+E           FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator'
+
+/usr/lib/python3.12/pathlib.py:1313: FileNotFoundError</error></testcase><testcase classname="test.test_route_terminal" name="test_not_found_waits_for_all_assigned_routes_and_candidate[True-robots0]" time="0.000"><error message="failed on setup with &quot;FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator'&quot;">self = PosixPath('~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator')
+mode = 448, parents = False, exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+&gt;           os.mkdir(self, mode)
+E           FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator'
+
+/usr/lib/python3.12/pathlib.py:1313: FileNotFoundError</error></testcase><testcase classname="test.test_route_terminal" name="test_not_found_waits_for_all_assigned_routes_and_candidate[True-robots1]" time="0.000"><error message="failed on setup with &quot;FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator'&quot;">self = PosixPath('~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator')
+mode = 448, parents = False, exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+&gt;           os.mkdir(self, mode)
+E           FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator'
+
+/usr/lib/python3.12/pathlib.py:1313: FileNotFoundError</error></testcase><testcase classname="test.test_route_terminal" name="test_aborted_action_with_default_result_is_not_not_found" time="0.002" /><testcase classname="test.test_route_terminal" name="test_abort_after_route_failure_resends_stops" time="0.003" /><testcase classname="test.test_route_terminal" name="test_abort_after_blocked_search_records_unresolved" time="0.002" /><testcase classname="test.test_route_terminal" name="test_abort_after_not_found_only_resends_stops" time="0.003" /><testcase classname="test.test_route_terminal" name="test_stop_failure_message_does_not_accumulate" time="0.003" /><testcase classname="test.test_route_terminal" name="test_departure_reports_escort_start_failure" time="0.003" /><testcase classname="test.test_spot_verify" name="test_select_first_valid_record" time="0.004" /><testcase classname="test.test_spot_verify" name="test_select_skips_unusable_record[bad0]" time="0.003" /><testcase classname="test.test_spot_verify" name="test_select_skips_unusable_record[bad1]" time="0.003" /><testcase classname="test.test_spot_verify" name="test_select_skips_unusable_record[bad2]" time="0.003" /><testcase classname="test.test_spot_verify" name="test_select_skips_unusable_record[bad3]" time="0.002" /><testcase classname="test.test_spot_verify" name="test_select_skips_unusable_record[bad4]" time="0.002" /><testcase classname="test.test_spot_verify" name="test_select_skips_unusable_record[bad5]" time="0.002" /><testcase classname="test.test_spot_verify" name="test_select_skips_unusable_record[bad6]" time="0.002" /><testcase classname="test.test_spot_verify" name="test_select_skips_unusable_record[bad7]" time="0.003" /><testcase classname="test.test_spot_verify" name="test_select_skips_unusable_record[bad8]" time="0.003" /><testcase classname="test.test_spot_verify" name="test_select_skips_unusable_record[bad9]" time="0.002" /><testcase classname="test.test_spot_verify" name="test_select_skips_unselected_zone" time="0.001" /><testcase classname="test.test_spot_verify" name="test_record_starts_spot_verify_on_one_robot" time="0.000"><error message="failed on setup with &quot;FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator'&quot;">self = PosixPath('~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator')
+mode = 448, parents = False, exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+&gt;           os.mkdir(self, mode)
+E           FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator'
+
+/usr/lib/python3.12/pathlib.py:1313: FileNotFoundError</error></testcase><testcase classname="test.test_spot_verify" name="test_nearest_robot_faces_item" time="0.000"><error message="failed on setup with &quot;FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator'&quot;">self = PosixPath('~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator')
+mode = 448, parents = False, exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+&gt;           os.mkdir(self, mode)
+E           FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator'
+
+/usr/lib/python3.12/pathlib.py:1313: FileNotFoundError</error></testcase><testcase classname="test.test_spot_verify" name="test_unready_nearest_robot_is_not_chosen" time="0.000"><error message="failed on setup with &quot;FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator'&quot;">self = PosixPath('~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator')
+mode = 448, parents = False, exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+&gt;           os.mkdir(self, mode)
+E           FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator'
+
+/usr/lib/python3.12/pathlib.py:1313: FileNotFoundError</error></testcase><testcase classname="test.test_spot_verify" name="test_without_usable_record_searches_directly[options0]" time="0.000"><error message="failed on setup with &quot;FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator'&quot;">self = PosixPath('~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator')
+mode = 448, parents = False, exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+&gt;           os.mkdir(self, mode)
+E           FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator'
+
+/usr/lib/python3.12/pathlib.py:1313: FileNotFoundError</error></testcase><testcase classname="test.test_spot_verify" name="test_without_usable_record_searches_directly[options1]" time="0.000"><error message="failed on setup with &quot;FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator'&quot;">self = PosixPath('~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator')
+mode = 448, parents = False, exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+&gt;           os.mkdir(self, mode)
+E           FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator'
+
+/usr/lib/python3.12/pathlib.py:1313: FileNotFoundError</error></testcase><testcase classname="test.test_spot_verify" name="test_without_usable_record_searches_directly[options2]" time="0.000"><error message="failed on setup with &quot;FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator'&quot;">self = PosixPath('~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator')
+mode = 448, parents = False, exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+&gt;           os.mkdir(self, mode)
+E           FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator'
+
+/usr/lib/python3.12/pathlib.py:1313: FileNotFoundError</error></testcase><testcase classname="test.test_spot_verify" name="test_without_usable_record_searches_directly[options3]" time="0.000"><error message="failed on setup with &quot;FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator'&quot;">self = PosixPath('~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator')
+mode = 448, parents = False, exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+&gt;           os.mkdir(self, mode)
+E           FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator'
+
+/usr/lib/python3.12/pathlib.py:1313: FileNotFoundError</error></testcase><testcase classname="test.test_spot_verify" name="test_without_usable_record_searches_directly[options4]" time="0.000"><error message="failed on setup with &quot;FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator'&quot;">self = PosixPath('~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator')
+mode = 448, parents = False, exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+&gt;           os.mkdir(self, mode)
+E           FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator'
+
+/usr/lib/python3.12/pathlib.py:1313: FileNotFoundError</error></testcase><testcase classname="test.test_spot_verify" name="test_without_usable_record_searches_directly[options5]" time="0.000"><error message="failed on setup with &quot;FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator'&quot;">self = PosixPath('~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator')
+mode = 448, parents = False, exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+&gt;           os.mkdir(self, mode)
+E           FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator'
+
+/usr/lib/python3.12/pathlib.py:1313: FileNotFoundError</error></testcase><testcase classname="test.test_spot_verify" name="test_without_usable_record_searches_directly[options6]" time="0.000"><error message="failed on setup with &quot;FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator'&quot;">self = PosixPath('~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator')
+mode = 448, parents = False, exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+&gt;           os.mkdir(self, mode)
+E           FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator'
+
+/usr/lib/python3.12/pathlib.py:1313: FileNotFoundError</error></testcase><testcase classname="test.test_spot_verify" name="test_lookup_error_searches_directly" time="0.000"><error message="failed on setup with &quot;FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator'&quot;">self = PosixPath('~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator')
+mode = 448, parents = False, exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+&gt;           os.mkdir(self, mode)
+E           FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator'
+
+/usr/lib/python3.12/pathlib.py:1313: FileNotFoundError</error></testcase><testcase classname="test.test_spot_verify" name="test_redetection_uses_candidate_flow" time="0.000"><error message="failed on setup with &quot;FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator'&quot;">self = PosixPath('~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator')
+mode = 448, parents = False, exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+&gt;           os.mkdir(self, mode)
+E           FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator'
+
+/usr/lib/python3.12/pathlib.py:1313: FileNotFoundError</error></testcase><testcase classname="test.test_spot_verify" name="test_redetection_outside_area_uses_spot_zone" time="0.000"><error message="failed on setup with &quot;FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator'&quot;">self = PosixPath('~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator')
+mode = 448, parents = False, exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+&gt;           os.mkdir(self, mode)
+E           FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator'
+
+/usr/lib/python3.12/pathlib.py:1313: FileNotFoundError</error></testcase><testcase classname="test.test_spot_verify" name="test_fallback_clears_spot_zone" time="0.000"><error message="failed on setup with &quot;FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator'&quot;">self = PosixPath('~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator')
+mode = 448, parents = False, exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+&gt;           os.mkdir(self, mode)
+E           FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator'
+
+/usr/lib/python3.12/pathlib.py:1313: FileNotFoundError</error></testcase><testcase classname="test.test_spot_verify" name="test_unrelated_detection_is_ignored[robot2-4]" time="0.000"><error message="failed on setup with &quot;FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator'&quot;">self = PosixPath('~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator')
+mode = 448, parents = False, exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+&gt;           os.mkdir(self, mode)
+E           FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator'
+
+/usr/lib/python3.12/pathlib.py:1313: FileNotFoundError</error></testcase><testcase classname="test.test_spot_verify" name="test_unrelated_detection_is_ignored[robot1-3]" time="0.000"><error message="failed on setup with &quot;FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator'&quot;">self = PosixPath('~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator')
+mode = 448, parents = False, exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+&gt;           os.mkdir(self, mode)
+E           FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator'
+
+/usr/lib/python3.12/pathlib.py:1313: FileNotFoundError</error></testcase><testcase classname="test.test_spot_verify" name="test_no_redetection_after_arrival_falls_back" time="0.000"><error message="failed on setup with &quot;FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator'&quot;">self = PosixPath('~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator')
+mode = 448, parents = False, exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+&gt;           os.mkdir(self, mode)
+E           FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator'
+
+/usr/lib/python3.12/pathlib.py:1313: FileNotFoundError</error></testcase><testcase classname="test.test_spot_verify" name="test_arrival_shortens_deadline" time="0.000"><error message="failed on setup with &quot;FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator'&quot;">self = PosixPath('~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator')
+mode = 448, parents = False, exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+&gt;           os.mkdir(self, mode)
+E           FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator'
+
+/usr/lib/python3.12/pathlib.py:1313: FileNotFoundError</error></testcase><testcase classname="test.test_spot_verify" name="test_timeout_while_driving_stops_before_search" time="0.000"><error message="failed on setup with &quot;FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator'&quot;">self = PosixPath('~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator')
+mode = 448, parents = False, exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+&gt;           os.mkdir(self, mode)
+E           FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator'
+
+/usr/lib/python3.12/pathlib.py:1313: FileNotFoundError</error></testcase><testcase classname="test.test_spot_verify" name="test_timeout_stop_failure_blocks_movement" time="0.000"><error message="failed on setup with &quot;FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator'&quot;">self = PosixPath('~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator')
+mode = 448, parents = False, exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+&gt;           os.mkdir(self, mode)
+E           FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator'
+
+/usr/lib/python3.12/pathlib.py:1313: FileNotFoundError</error></testcase><testcase classname="test.test_spot_verify" name="test_abort_during_fallback_stop" time="0.000"><error message="failed on setup with &quot;FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator'&quot;">self = PosixPath('~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator')
+mode = 448, parents = False, exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+&gt;           os.mkdir(self, mode)
+E           FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator'
+
+/usr/lib/python3.12/pathlib.py:1313: FileNotFoundError</error></testcase><testcase classname="test.test_spot_verify" name="test_abort_cancels_timeout" time="0.000"><error message="failed on setup with &quot;FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator'&quot;">self = PosixPath('~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator')
+mode = 448, parents = False, exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+&gt;           os.mkdir(self, mode)
+E           FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator'
+
+/usr/lib/python3.12/pathlib.py:1313: FileNotFoundError</error></testcase><testcase classname="test.test_spot_verify" name="test_timeout_waits_for_user_confirmation" time="0.000"><error message="failed on setup with &quot;FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator'&quot;">self = PosixPath('~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator')
+mode = 448, parents = False, exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+&gt;           os.mkdir(self, mode)
+E           FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator'
+
+/usr/lib/python3.12/pathlib.py:1313: FileNotFoundError</error></testcase><testcase classname="test.test_spot_verify" name="test_reject_after_arrival_searches" time="0.000"><error message="failed on setup with &quot;FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator'&quot;">self = PosixPath('~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator')
+mode = 448, parents = False, exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+&gt;           os.mkdir(self, mode)
+E           FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator'
+
+/usr/lib/python3.12/pathlib.py:1313: FileNotFoundError</error></testcase><testcase classname="test.test_spot_verify" name="test_reject_while_driving_stops_then_searches" time="0.000"><error message="failed on setup with &quot;FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator'&quot;">self = PosixPath('~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator')
+mode = 448, parents = False, exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+&gt;           os.mkdir(self, mode)
+E           FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator'
+
+/usr/lib/python3.12/pathlib.py:1313: FileNotFoundError</error></testcase><testcase classname="test.test_spot_verify" name="test_spot_route_failure_ends_mission[2]" time="0.000"><error message="failed on setup with &quot;FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator'&quot;">self = PosixPath('~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator')
+mode = 448, parents = False, exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+&gt;           os.mkdir(self, mode)
+E           FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator'
+
+/usr/lib/python3.12/pathlib.py:1313: FileNotFoundError</error></testcase><testcase classname="test.test_spot_verify" name="test_spot_route_failure_ends_mission[3]" time="0.000"><error message="failed on setup with &quot;FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator'&quot;">self = PosixPath('~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator')
+mode = 448, parents = False, exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+&gt;           os.mkdir(self, mode)
+E           FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator'
+
+/usr/lib/python3.12/pathlib.py:1313: FileNotFoundError</error></testcase><testcase classname="test.test_spot_verify" name="test_handoff_removes_source_record[bag-origin0-point0]" time="0.000"><error message="failed on setup with &quot;FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator'&quot;">self = PosixPath('~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator')
+mode = 448, parents = False, exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+&gt;           os.mkdir(self, mode)
+E           FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator'
+
+/usr/lib/python3.12/pathlib.py:1313: FileNotFoundError</error></testcase><testcase classname="test.test_spot_verify" name="test_handoff_removes_source_record[black bag-origin1-point1]" time="0.000"><error message="failed on setup with &quot;FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator'&quot;">self = PosixPath('~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator')
+mode = 448, parents = False, exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+&gt;           os.mkdir(self, mode)
+E           FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator'
+
+/usr/lib/python3.12/pathlib.py:1313: FileNotFoundError</error></testcase><testcase classname="test.test_spot_verify" name="test_rejected_source_record_is_kept" time="0.000"><error message="failed on setup with &quot;FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator'&quot;">self = PosixPath('~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator')
+mode = 448, parents = False, exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+&gt;           os.mkdir(self, mode)
+E           FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator'
+
+/usr/lib/python3.12/pathlib.py:1313: FileNotFoundError</error></testcase><testcase classname="test.test_spot_verify" name="test_abort_keeps_source_record" time="0.000"><error message="failed on setup with &quot;FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator'&quot;">self = PosixPath('~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator')
+mode = 448, parents = False, exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+&gt;           os.mkdir(self, mode)
+E           FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator'
+
+/usr/lib/python3.12/pathlib.py:1313: FileNotFoundError</error></testcase><testcase classname="test.test_spot_verify" name="test_fallback_gives_spot_zone_to_spot_robot" time="0.000"><error message="failed on setup with &quot;FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator'&quot;">self = PosixPath('~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator')
+mode = 448, parents = False, exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+&gt;           os.mkdir(self, mode)
+E           FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator'
+
+/usr/lib/python3.12/pathlib.py:1313: FileNotFoundError</error></testcase><testcase classname="test.test_spot_verify" name="test_fallback_swaps_zone_lists" time="0.000"><error message="failed on setup with &quot;FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator'&quot;">self = PosixPath('~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator')
+mode = 448, parents = False, exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+&gt;           os.mkdir(self, mode)
+E           FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator'
+
+/usr/lib/python3.12/pathlib.py:1313: FileNotFoundError</error></testcase><testcase classname="test.test_spot_verify" name="test_resume_restarts_spot_check" time="0.000"><error message="failed on setup with &quot;FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator'&quot;">self = PosixPath('~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator')
+mode = 448, parents = False, exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+&gt;           os.mkdir(self, mode)
+E           FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator'
+
+/usr/lib/python3.12/pathlib.py:1313: FileNotFoundError</error></testcase><testcase classname="test.test_spot_verify" name="test_reject_after_fault_searches" time="0.000"><error message="failed on setup with &quot;FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator'&quot;">self = PosixPath('~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator')
+mode = 448, parents = False, exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+&gt;           os.mkdir(self, mode)
+E           FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator'
+
+/usr/lib/python3.12/pathlib.py:1313: FileNotFoundError</error></testcase><testcase classname="test.test_spot_verify" name="test_fault_during_fallback_stop_keeps_search" time="0.000"><error message="failed on setup with &quot;FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator'&quot;">self = PosixPath('~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator')
+mode = 448, parents = False, exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+&gt;           os.mkdir(self, mode)
+E           FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator'
+
+/usr/lib/python3.12/pathlib.py:1313: FileNotFoundError</error></testcase><testcase classname="test.test_spot_verify" name="test_second_fault_after_fallback_keeps_zones" time="0.000"><error message="failed on setup with &quot;FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator'&quot;">self = PosixPath('~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator')
+mode = 448, parents = False, exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+&gt;           os.mkdir(self, mode)
+E           FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator'
+
+/usr/lib/python3.12/pathlib.py:1313: FileNotFoundError</error></testcase><testcase classname="test.test_spot_verify" name="test_abort_from_fault_clears_spot" time="0.000"><error message="failed on setup with &quot;FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator'&quot;">self = PosixPath('~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator')
+mode = 448, parents = False, exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+&gt;           os.mkdir(self, mode)
+E           FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator'
+
+/usr/lib/python3.12/pathlib.py:1313: FileNotFoundError</error></testcase><testcase classname="test.test_spot_verify_integration" name="test_spot_verify_success" time="0.000"><error message="failed on setup with &quot;FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator'&quot;">self = PosixPath('~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator')
+mode = 448, parents = False, exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+&gt;           os.mkdir(self, mode)
+E           FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator'
+
+/usr/lib/python3.12/pathlib.py:1313: FileNotFoundError</error></testcase><testcase classname="test.test_spot_verify_integration" name="test_spot_verify_failure_falls_back_to_search" time="0.000"><error message="failed on setup with &quot;FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator'&quot;">self = PosixPath('~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator')
+mode = 448, parents = False, exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+&gt;           os.mkdir(self, mode)
+E           FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_coordinator'
+
+/usr/lib/python3.12/pathlib.py:1313: FileNotFoundError</error></testcase><testcase classname="test.test_stop_confirmation" name="test_finish_waits_for_both_and_can_retry" time="0.003" /><testcase classname="test.test_stop_confirmation" name="test_abort_then_finish_shares_pending_stops" time="0.003" /><testcase classname="test.test_stop_confirmation" name="test_pickup_requires_both_stop_confirmations[unavailable]" time="0.003" /><testcase classname="test.test_stop_confirmation" name="test_pickup_requires_both_stop_confirmations[rejected]" time="0.003" /><testcase classname="test.test_stop_confirmation" name="test_pickup_requires_both_stop_confirmations[timeout]" time="0.003" /><testcase classname="test.test_stop_confirmation" name="test_pickup_requires_both_stop_confirmations[guard_rejected]" time="0.002" /><testcase classname="test.test_stop_confirmation" name="test_stale_goal_is_cancelled_and_result_is_ignored[current]" time="0.002" /><testcase classname="test.test_stop_confirmation" name="test_stale_goal_is_cancelled_and_result_is_ignored[previous]" time="0.002" /><testcase classname="test.test_stop_confirmation" name="test_guard_alert_during_stop_is_kept" time="0.003" /><testcase classname="test.test_stop_confirmation" name="test_pickup_starts_after_both_stops" time="0.003" /><testcase classname="test.test_stop_confirmation" name="test_abort_during_role_switch_prevents_pickup" time="0.004" /><testcase classname="test.test_stop_confirmation" name="test_abort_retries_stops_after_partial_failure[False]" time="0.003" /><testcase classname="test.test_stop_confirmation" name="test_abort_retries_stops_after_partial_failure[True]" time="0.003" /><testcase classname="test.test_stop_confirmation" name="test_finish_requires_fresh_stop_after_late_goal_acceptance" time="0.003" /><testcase classname="test.test_stop_confirmation" name="test_late_stop_reply_does_not_complete_finish_retry" time="0.003" /><testcase classname="test.test_stop_confirmation" name="test_finish_requires_fresh_stop_after_goal_response_error" time="0.003" /><testcase classname="test.test_stop_confirmation" name="test_previous_mission_goal_does_not_fail_current_finish" time="0.003" /><testcase classname="test.test_stop_confirmation" name="test_finish_recovers_from_missing_goal_response" time="0.003" /><testcase classname="test.test_stop_confirmation" name="test_submit_sends_both_search_goals_before_early_candidate" time="0.004" /><testcase classname="test.test_stop_confirmation" name="test_return_handover_gates_spot_verify_on_stop_confirmation[True]" time="0.005" /><testcase classname="test.test_stop_confirmation" name="test_return_handover_gates_spot_verify_on_stop_confirmation[False]" time="0.025" /><testcase classname="test.test_zone_loader" name="test_load_bringup_zones_yaml" time="0.005" /><testcase classname="test.test_zone_loader" name="test_split_zones_preserves_received_order" time="0.000" /><testcase classname="test.test_zone_loader" name="test_make_pose_stamped_yaw" time="0.001" /></testsuite></testsuites>

@@ -1,0 +1,95 @@
+...........................E..E................EEEE................      [100%]
+==================================== ERRORS ====================================
+___ ERROR at setup of test_resolve_default_zones_file_finds_workspace_zones ____
+
+self = PosixPath('~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_navigation')
+mode = 448, parents = False, exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+>           os.mkdir(self, mode)
+E           FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_navigation'
+
+/usr/lib/python3.12/pathlib.py:1313: FileNotFoundError
+____ ERROR at setup of test_part1_integration_runner_fake_harness_t0_to_t7 _____
+
+self = PosixPath('~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_navigation')
+mode = 448, parents = False, exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+>           os.mkdir(self, mode)
+E           FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_navigation'
+
+/usr/lib/python3.12/pathlib.py:1313: FileNotFoundError
+_ ERROR at setup of test_load_zone_points_includes_safe_arrival_and_excludes_dock _
+
+self = PosixPath('~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_navigation')
+mode = 448, parents = False, exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+>           os.mkdir(self, mode)
+E           FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_navigation'
+
+/usr/lib/python3.12/pathlib.py:1313: FileNotFoundError
+___ ERROR at setup of test_robot_nav_stack_validation_rejects_missing_files ____
+
+self = PosixPath('~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_navigation')
+mode = 448, parents = False, exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+>           os.mkdir(self, mode)
+E           FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_navigation'
+
+/usr/lib/python3.12/pathlib.py:1313: FileNotFoundError
+_ ERROR at setup of test_robot_nav_stack_wait_pose_flow_and_nonzero_exit_guard _
+
+self = PosixPath('~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_navigation')
+mode = 448, parents = False, exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+>           os.mkdir(self, mode)
+E           FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_navigation'
+
+/usr/lib/python3.12/pathlib.py:1313: FileNotFoundError
+___________ ERROR at setup of test_robot_nav_stack_fixed_delay_mode ____________
+
+self = PosixPath('~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_navigation')
+mode = 448, parents = False, exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+>           os.mkdir(self, mode)
+E           FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_navigation'
+
+/usr/lib/python3.12/pathlib.py:1313: FileNotFoundError
+- generated xml file: ~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/trace_navigation.xml -
+=========================== short test summary info ============================
+ERROR ros2_ws/src/trace_navigation/test/test_part1_integration.py::test_resolve_default_zones_file_finds_workspace_zones
+ERROR ros2_ws/src/trace_navigation/test/test_part1_integration.py::test_part1_integration_runner_fake_harness_t0_to_t7
+ERROR ros2_ws/src/trace_navigation/test/test_pose_bridge.py::test_load_zone_points_includes_safe_arrival_and_excludes_dock
+ERROR ros2_ws/src/trace_navigation/test/test_robot_nav_stack.py::test_robot_nav_stack_validation_rejects_missing_files
+ERROR ros2_ws/src/trace_navigation/test/test_robot_nav_stack.py::test_robot_nav_stack_wait_pose_flow_and_nonzero_exit_guard
+ERROR ros2_ws/src/trace_navigation/test/test_robot_nav_stack.py::test_robot_nav_stack_fixed_delay_mode
+61 passed, 6 errors in 73.61s (0:01:13)

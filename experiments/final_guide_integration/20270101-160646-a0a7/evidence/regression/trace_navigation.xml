@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites><testsuite name="pytest" errors="6" failures="0" skipped="0" tests="67" time="73.616" timestamp="2027-01-01T16:18:01.957305" hostname="jeong"><testcase classname="test.test_coverage_grid" name="test_real_map_geodesic_zone_partition_and_map_only_fallback" time="0.433" /><testcase classname="test.test_coverage_grid" name="test_dynamic_obstacle_occlusion_and_floor_restoration" time="0.512" /><testcase classname="test.test_coverage_grid" name="test_motion_blur_guard_and_dwell_accumulation" time="0.153" /><testcase classname="test.test_coverage_grid" name="test_clearance_and_active_zone_lock_no_early_exit" time="0.656" /><testcase classname="test.test_coverage_grid" name="test_room_exclusive_occupancy_and_lobby_dual_separation" time="0.904" /><testcase classname="test.test_coverage_grid" name="test_multi_robot_simulations_and_gain_rate_vs_bircher_comparison" time="3.271" /><testcase classname="test.test_coverage_grid" name="test_compute_vantage_pose_for_occupied_target" time="0.475" /><testcase classname="test.test_coverage_grid" name="test_temporary_blocked_cooldown_and_deferred_retry" time="0.218" /><testcase classname="test.test_coverage_grid" name="test_coordinator_node_dynamic_inspect_and_priority_with_fake_harness" time="20.016" /><testcase classname="test.test_coverage_grid" name="test_min_range_070_blind_spot_and_narrow_room_coverage" time="1.044" /><testcase classname="test.test_nav_client_wrapper" name="test_send_goal_succeeded" time="0.467" /><testcase classname="test.test_nav_client_wrapper" name="test_retry_then_succeed" time="1.170" /><testcase classname="test.test_nav_client_wrapper" name="test_retry_exhausted_blocked" time="1.521" /><testcase classname="test.test_nav_client_wrapper" name="test_unknown_or_rejected_no_retry[unknown]" time="0.468" /><testcase classname="test.test_nav_client_wrapper" name="test_unknown_or_rejected_no_retry[reject]" time="0.269" /><testcase classname="test.test_nav_client_wrapper" name="test_server_unavailable_failed" time="0.535" /><testcase classname="test.test_nav_client_wrapper" name="test_cancel_confirmed_with_stopped_odom" time="0.417" /><testcase classname="test.test_nav_client_wrapper" name="test_cancel_rejected_or_hang_unconfirmed[reject_cancel]" time="0.318" /><testcase classname="test.test_nav_client_wrapper" name="test_cancel_rejected_or_hang_unconfirmed[hang_cancel]" time="1.321" /><testcase classname="test.test_nav_client_wrapper" name="test_cancel_with_moving_odom_unconfirmed" time="0.932" /><testcase classname="test.test_nav_client_wrapper" name="test_late_accepted_goal_auto_canceled" time="1.727" /><testcase classname="test.test_nav_client_wrapper" name="test_duplicate_concurrent_goal_rejected" time="1.276" /><testcase classname="test.test_nav_client_wrapper" name="test_abort_during_cancel_not_retried" time="0.322" /><testcase classname="test.test_nav_client_wrapper" name="test_cancel_during_retry_wait" time="1.083" /><testcase classname="test.test_nav_client_wrapper" name="test_spin_step_succeed_and_abort" time="0.724" /><testcase classname="test.test_part1_integration" name="test_cmd_stop_in_accepted_window_cancels_before_nav2" time="0.232" /><testcase classname="test.test_part1_integration" name="test_concurrent_reserve_goal_rejects_second" time="0.002" /><testcase classname="test.test_part1_integration" name="test_resolve_default_zones_file_finds_workspace_zones" time="0.001"><error message="failed on setup with &quot;FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_navigation'&quot;">self = PosixPath('~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_navigation')
+mode = 448, parents = False, exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+&gt;           os.mkdir(self, mode)
+E           FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_navigation'
+
+/usr/lib/python3.12/pathlib.py:1313: FileNotFoundError</error></testcase><testcase classname="test.test_part1_integration" name="test_robots_bringup_launch_sets_trace_root_and_dual_nodes" time="0.061" /><testcase classname="test.test_part1_integration" name="test_part1_integration_runner_preflight_zero_movement" time="7.114" /><testcase classname="test.test_part1_integration" name="test_part1_integration_runner_fake_harness_t0_to_t7" time="0.001"><error message="failed on setup with &quot;FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_navigation'&quot;">self = PosixPath('~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_navigation')
+mode = 448, parents = False, exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+&gt;           os.mkdir(self, mode)
+E           FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_navigation'
+
+/usr/lib/python3.12/pathlib.py:1313: FileNotFoundError</error></testcase><testcase classname="test.test_path_validator" name="test_bresenham_cells" time="0.000" /><testcase classname="test.test_path_validator" name="test_free_cells_preserve_order" time="0.000" /><testcase classname="test.test_path_validator" name="test_occupied_cell_snaps_to_nearest_free" time="0.001" /><testcase classname="test.test_path_validator" name="test_wall_crossing_snap_rejected" time="0.001" /><testcase classname="test.test_path_validator" name="test_invalid_requests[points0-grid0]" time="0.000" /><testcase classname="test.test_path_validator" name="test_invalid_requests[points1-grid1]" time="0.000" /><testcase classname="test.test_path_validator" name="test_invalid_requests[points2-grid2]" time="0.001" /><testcase classname="test.test_path_validator" name="test_static_map_fallback_clearance" time="0.001" /><testcase classname="test.test_path_validator" name="test_enable_path_validator_toggle_on_node" time="0.037" /><testcase classname="test.test_pose_bridge" name="test_match_zone_id_within_and_outside_radius" time="0.000" /><testcase classname="test.test_pose_bridge" name="test_future_stamped_amcl_tf_accepted" time="0.008" /><testcase classname="test.test_pose_bridge" name="test_missing_tf_reports_unlocalized" time="0.008" /><testcase classname="test.test_pose_bridge" name="test_bad_state_reports_unlocalized[0.0-0.9]" time="0.008" /><testcase classname="test.test_pose_bridge" name="test_bad_state_reports_unlocalized[-10.0-0.1]" time="0.008" /><testcase classname="test.test_pose_bridge" name="test_bad_state_reports_unlocalized[0.0-None]" time="0.008" /><testcase classname="test.test_pose_bridge" name="test_transient_local_amcl_pose_received_when_stationary" time="1.527" /><testcase classname="test.test_pose_bridge" name="test_load_zone_points_includes_safe_arrival_and_excludes_dock" time="0.000"><error message="failed on setup with &quot;FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_navigation'&quot;">self = PosixPath('~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_navigation')
+mode = 448, parents = False, exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+&gt;           os.mkdir(self, mode)
+E           FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_navigation'
+
+/usr/lib/python3.12/pathlib.py:1313: FileNotFoundError</error></testcase><testcase classname="test.test_robot_nav_stack" name="test_robot_nav_stack_validation_rejects_missing_files" time="0.000"><error message="failed on setup with &quot;FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_navigation'&quot;">self = PosixPath('~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_navigation')
+mode = 448, parents = False, exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+&gt;           os.mkdir(self, mode)
+E           FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_navigation'
+
+/usr/lib/python3.12/pathlib.py:1313: FileNotFoundError</error></testcase><testcase classname="test.test_robot_nav_stack" name="test_robot_nav_stack_wait_pose_flow_and_nonzero_exit_guard" time="0.000"><error message="failed on setup with &quot;FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_navigation'&quot;">self = PosixPath('~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_navigation')
+mode = 448, parents = False, exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+&gt;           os.mkdir(self, mode)
+E           FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_navigation'
+
+/usr/lib/python3.12/pathlib.py:1313: FileNotFoundError</error></testcase><testcase classname="test.test_robot_nav_stack" name="test_robot_nav_stack_fixed_delay_mode" time="0.001"><error message="failed on setup with &quot;FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_navigation'&quot;">self = PosixPath('~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_navigation')
+mode = 448, parents = False, exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+&gt;           os.mkdir(self, mode)
+E           FileNotFoundError: [Errno 2] No such file or directory: '~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression/tmp/trace_navigation'
+
+/usr/lib/python3.12/pathlib.py:1313: FileNotFoundError</error></testcase><testcase classname="test.test_robot_nav_stack" name="test_wait_initial_pose_script_exits_zero_on_pose_message" time="1.010" /><testcase classname="test.test_route_executor" name="test_compute_zone_summary" time="0.000" /><testcase classname="test.test_route_executor" name="test_sequential_waypoints_and_feedback" time="1.594" /><testcase classname="test.test_route_executor" name="test_task_search_dwell_and_optional_spin_fallback" time="0.989" /><testcase classname="test.test_route_executor" name="test_tasks_without_spin[2]" time="0.688" /><testcase classname="test.test_route_executor" name="test_tasks_without_spin[3]" time="0.487" /><testcase classname="test.test_route_executor" name="test_tasks_without_spin[4]" time="0.486" /><testcase classname="test.test_route_executor" name="test_tasks_without_spin[5]" time="0.487" /><testcase classname="test.test_route_executor" name="test_waypoint_scan_runs_only_on_zone_last_waypoint" time="4.901" /><testcase classname="test.test_route_executor" name="test_task_return_dock_completes_immediately_without_dwell_and_rejects_invalid_type" time="0.487" /><testcase classname="test.test_route_executor" name="test_pause_resume_keeps_waypoint_index" time="3.064" /><testcase classname="test.test_route_executor" name="test_pause_during_dwell_then_resume" time="3.470" /><testcase classname="test.test_route_executor" name="test_stop_returns_canceled_and_partial_zones" time="1.314" /><testcase classname="test.test_route_executor" name="test_blocked_stops_route_immediately" time="1.883" /><testcase classname="test.test_route_executor" name="test_invalid_goals_rejected" time="1.094" /><testcase classname="test.test_route_executor" name="test_two_robots_execute_concurrently" time="1.449" /></testsuite></testsuites>
