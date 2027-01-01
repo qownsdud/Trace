@@ -98,7 +98,7 @@ class RoutePlanner:
                 + sum(self.legs[pair][0] for pair in zip(order, order[1:])))
 
     # 고객이 방문한 순서는 지키고, 나머지 구역은 가능한 순서를 모두 비교해 가장 짧은 것을 붙인다.
-    # 나머지가 n곳이면 n!가지다. 지금은 최대 6가지이며 구역이 9곳을 넘으면 다른 방법이 필요하다.
+    # 나머지가 n곳이면 n!가지다. 지금은 최대 2가지이며 구역이 9곳을 넘으면 다른 방법이 필요하다.
     def plan(self, visited):
         rest = [name for name in self.zones if name not in visited]
         orders = [[*visited, *order] for order in permutations(rest)]
@@ -112,5 +112,6 @@ class RoutePlanner:
         turns = [cell for index, cell in enumerate(cells) if index in (0, len(cells) - 1)
                  or (cell[0] - cells[index - 1][0], cell[1] - cells[index - 1][1])
                  != (cells[index + 1][0] - cell[0], cells[index + 1][1] - cell[1])]
-        return {"visited": list(visited), "sequence": best, "distance_m": round(self.distance(best), 2),
+        return {"visited": list(visited), "sequence": best,
+                "order": {name: index for index, name in enumerate(best, 1)}, "distance_m": round(self.distance(best), 2),
                 "compared": len(orders), "path": [self.point(cell) for cell in turns]}

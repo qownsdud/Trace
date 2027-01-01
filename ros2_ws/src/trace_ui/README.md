@@ -31,7 +31,7 @@ cd ros2_ws/src/trace_ui
 | 역할 | 화면 | 사용하는 사람 | 할 수 있는 일 |
 | --- | --- | --- | --- |
 | 직원 `staff` | `/staff` | 공항 직원 | 습득물 등록, 유실물 현황, 미해결 요청·신고·연락처, 답 없이 끝난 요청 마치기 |
-| 관리자 `admin` | `/admin` | 로봇 유지보수 담당자 | 로봇 위치·역할·장애, 탐색 순서, 재개·중단·종료, 순찰 관측 기록 |
+| 관리자 `admin` | `/admin` | 로봇 유지보수 담당자 | 로봇별 임무·구역·경로·카메라·장애, 탐색 순서, 재개·중단·종료, 순찰 관측 기록 |
 
 두 화면 모두 열거나 새로고침할 때마다 로그인해야 합니다. 계정은 역할마다 따로이며 상대 화면에는 로그인할 수 없습니다. 로그인 팝업의 `회원가입`에서 역할별 인증코드를 넣어 만들거나, 서버 PC에서 아래 명령으로 추가합니다. 비밀번호는 입력해도 화면에 보이지 않습니다.
 
@@ -39,11 +39,14 @@ cd ros2_ws/src/trace_ui
 python3 -m backend.accounts add 아이디 --role staff    # 추가, 이미 있으면 비밀번호 변경
 python3 -m backend.accounts add 아이디 --role admin
 python3 -m backend.accounts list
+python3 -m backend.accounts code --role staff          # 인증코드를 잊어버렸을 때 새로 정하기
 python3 -m backend.accounts remove 아이디 --role staff
 ```
 
 - 계정 DB는 `runtime/logs/trace-ui-admin.sqlite3`이며 Git에 올라가지 않습니다. 위치는 `TRACE_ADMIN_DB`로 바꿀 수 있습니다. 비밀번호는 scrypt 해시로 저장합니다. 역할을 나누기 전에 만든 계정은 서버를 켤 때 관리자 계정으로 바뀝니다.
-- 회원가입 인증코드는 서버를 켤 때 환경변수로 정합니다. 직원은 `TRACE_SIGNUP_CODE`, 관리자는 `TRACE_ADMIN_SIGNUP_CODE`이며 서로 다른 값을 씁니다. 값이 없으면 그 역할의 회원가입을 막고, 이미 있는 계정의 로그인과 위 명령은 그대로 쓸 수 있습니다. 값은 커밋하지 않습니다. 예전에 코드에 있던 값은 Git 기록에 남아 있으므로 다시 쓰면 안 됩니다.
+- 회원가입 인증코드는 관리자 화면의 `회원가입 인증코드`에서 직원용과 관리자용을 따로 바꿉니다. **현재 코드를 맞게 넣어야** 바뀌고, 틀리면 바꿀 수 없다는 팝업이 나옵니다. 아직 정한 코드가 없으면 현재 코드 칸은 잠겨 있고, 처음 한 번은 새 코드만 정합니다. 6자 이상이고 두 코드는 서로 달라야 합니다. 바로 적용되며 서버를 다시 켜도 남습니다. 이미 만든 계정에는 영향이 없습니다.
+- 바꾼 코드는 계정 DB의 `signup_codes`에 해시로만 저장합니다. 원문을 볼 수 없으니 잊어버리면 서버 PC에서 위의 `code` 명령으로 새로 정합니다. 계정 DB는 PC마다 따로입니다.
+- 화면에서 바꾼 적이 없으면 서버를 켤 때의 환경변수 `TRACE_SIGNUP_CODE`(직원), `TRACE_ADMIN_SIGNUP_CODE`(관리자)를 씁니다. 둘 다 없으면 그 역할의 회원가입을 막습니다. 첫 관리자 계정은 위 명령으로 만듭니다. 값은 커밋하지 않습니다. 예전에 코드에 있던 값은 Git 기록에 남아 있으므로 다시 쓰면 안 됩니다.
 - 로그인하면 받는 임시 표는 화면의 메모리에만 있고 12시간 뒤 만료됩니다. Gateway를 다시 켜도 다시 로그인합니다.
 - 권한은 서버에서도 확인합니다. 로그인하지 않으면 `401`, 다른 역할이면 `403`입니다. WebSocket은 로봇 위치·역할, 장애, 탐색 순서를 관리자에게만 보냅니다.
 - 이용객은 도착, 미발견 질문에 대한 답만 제어 주소로 보낼 수 있습니다. 이용객이 답하지 않고 떠나면 직원이 `FINISH`로 마칠 수 있습니다. `RESUME`과 진행 중인 미션의 `ABORT`는 관리자만 보낼 수 있습니다.
@@ -83,9 +86,50 @@ python3 -m backend.accounts remove 아이디 --role staff
 1. 지도에서 누른 좌표를 [`config/zone_areas.yaml`](config/zone_areas.yaml)의 범위로 구역에 넣습니다. 체크한 구역과 합쳐 처음 고른 순서를 방문 순서로 봅니다.
 2. 방문한 구역을 그 순서대로 먼저 둡니다. 나머지 구역은 가능한 순서를 모두 비교해 이동거리가 가장 짧은 것을 뒤에 붙입니다. 거리는 `map.pgm`에서 벽과 0.2 m 이상 떨어진 길로 잽니다([`backend/route.py`](backend/route.py)).
 3. 전체 순서를 `/ui/submit_request`의 `selected_zones`에 담아 보냅니다. **배열 순서가 탐색 순서**이며 IDL은 바꾸지 않았습니다. 관제가 이 순서로 `ExecuteRoute`의 `waypoints`와 `zone_ids`를 만들고 두 로봇에 나눕니다.
-4. 같은 순서를 `WS /ws/status`의 `route`로 보내 관리자 지도에 `(A, B, D, C)`와 번호, 예상 경로로 표시합니다.
+4. 관제가 신고를 받으면 AMR 파트가 요청한 딕셔너리를 `/ui/zone_order`(`std_msgs/String`, JSON 글자)로 한 번 보냅니다. 예: `{"zone_a": 1, "zone_b": 2, "zone_c": 3}`. 키는 구역 ID, 값은 찾는 순서입니다. 나중에 켜진 노드에는 다시 보내지 않습니다. **토픽 이름은 AMR 파트와 확정하기 전의 임시값**입니다.
+5. 같은 순서를 `WS /ws/status`의 `route`로 보내 관리자 지도에 `(A, B, C)`와 번호, 예상 경로로 표시합니다.
 
-구역 범위와 구역 D는 지도 그림을 보고 정한 임시값입니다. D는 `zones.yaml`에 없어서 Mock에서만 쓰며, 파트 1이 `zones.yaml`에 넣으면 실제 모드에도 적용됩니다. `zones.yaml`의 구역에 `area`를 넣으면 그 값을 먼저 씁니다.
+구역은 `zones.yaml`의 A·B·C만 씁니다. 가운데 넓은 공간(광장)은 구역이 아니라서 고객이 고르거나 누를 수 없습니다. 구역 범위는 지도 그림을 보고 정한 임시값이며, `zones.yaml`의 구역에 `area`를 넣으면 그 값을 먼저 씁니다.
+
+### 지도 그림
+
+`/map.png`는 원본 `map.pgm`이 아니라 화면용으로 다듬은 그림입니다([`backend/map_image.py`](backend/map_image.py)). 방이 모두 직사각형이라고 보고 [`config/map_layout.yaml`](config/map_layout.yaml)의 벽을 가로·세로로만 그립니다. 벽 위치는 `map.pgm`을 보고 맞춘 값이라 원본과 최대 0.25 m쯤 다르며(A 방의 오목한 모서리는 0.5 m쯤), 거리를 재는 데 쓰지 않습니다. 로봇과 물품은 받은 좌표 그대로 표시하므로 벽 가까이에서는 벽에 겹쳐 보일 수 있습니다. `map.pgm`이 바뀌면 이 파일도 다시 맞춰야 합니다. 세 화면 모두 이 그림을 오른쪽으로 90도 돌려 가로로 보여 줍니다. 탐색 순서 계산과 주행은 원본 지도를 씁니다.
+
+### 직원 보관 물품과 비교
+
+직원 화면이 신고 목록을 읽을 때 신고한 말과 직원이 적은 설명을 단어장의 비슷한 말(`class_synonyms`)로 비교합니다. **종류가 같고 색상이 겹치면** `최근 신고`에 비슷한 보관 물품으로 나옵니다. 한쪽에 색상이 없으면 종류만 봅니다. 결과를 따로 저장하지 않으므로 전에 받은 신고와 나중에 등록한 물품도 비교됩니다.
+
+백팩과 가방은 같은 `bag`이라 서로 맞습니다. 특징에 적은 물품(`흰 키링`)도 함께 비교하므로 다른 물건이 나올 수 있습니다. 같은 물건인지는 직원이 확인해야 합니다.
+
+### 로봇 상태 보기 (관리자)
+
+관리자 화면은 아래 토픽을 **구독만** 합니다. 로봇이나 관제에 명령을 보내지 않고 IDL도 바꾸지 않았습니다. 관제 노드가 꺼져 있어도 받은 항목은 표시합니다.
+
+| 화면 항목 | 토픽 (`{ns}`는 `robot1`, `robot2`) | 형식 |
+| --- | --- | --- |
+| 임무(역할) | `/mission/ui_state` | `MissionUiState` |
+| 현재 구역, 좌표, 방향, 위치 추정 | `/{ns}/robot_pose` | `RobotPose` |
+| 주행 목적 구역, 지점 순서, 완료율 | `/{ns}/execute_route/_action/feedback`, `.../status` | `ExecuteRoute` 액션이 스스로 발행 |
+| 경로 계획과 남은 거리 | `/{ns}/plan` | `nav_msgs/Path` (Nav2 `planner_server`) |
+| 도킹 여부 (`Docked`) | `/{ns}/dock_status` | `irobot_create_msgs/DockStatus` (로봇 본체) |
+| 비전 모드, 카메라 수신 | `/{ns}/perception/status` | `PerceptionStatus` |
+| 카메라 화면 | `trace_params.yaml`의 `camera_topic_template` | `sensor_msgs/CompressedImage` (JPEG, PNG) |
+| 장애 감시 | `/system/health_status` | `SystemHealth` (선택) |
+
+- 0.5초마다 `/ws/status`의 `robots`로 관리자에게만 보냅니다. 3초 동안 새 값이 없으면 지우고 `연결 끊김`이나 `정보 없음`으로 표시합니다. 3초는 `heartbeat_timeout_sec`와 맞춘 임시값입니다.
+- 도킹 중이면 위치가 오지 않아도 `연결 끊김` 대신 `Docked`로 표시합니다. 도크에서 나온 뒤에도 위치가 없으면, 위치가 없는 시간은 도킹된 때가 아니라 **도크에서 나온 때부터** 셉니다. 도크에서 나온 신호를 받지 못했으면 마지막으로 도킹을 확인한 때부터 셉니다. 10초(임시값) 동안 도킹 상태가 오지 않으면 모르는 것으로 봅니다. 관제 PC에 메시지가 없으면 `sudo apt install ros-jazzy-irobot-create-msgs`로 설치합니다. 없어도 다른 항목은 나옵니다.
+- 구역은 로봇이 보낸 `zone_id`를 쓰고, 비어 있으면 `zone_areas.yaml`의 범위로 정합니다.
+- 경로는 평활화하기 전의 전역 경로라 실제 움직임과 조금 다를 수 있습니다. `ValidatePath`가 계산한 경로도 같은 토픽에 나오므로 주행 중일 때만 그립니다.
+- `로봇 1·2 작업 기록`은 임무, 주행, 비전, 위치 신호, 장애가 바뀐 때를 Gateway가 받은 시각으로 남깁니다. 관리자 화면이 닫혀 있어도 쌓이지만, 메모리에만 두므로 Gateway를 다시 켜면 비워집니다. 로봇 안의 ROS 로그(`/rosout`)를 옮긴 것은 아닙니다.
+- 액션의 목표(`task_type`)는 토픽으로 나오지 않아 임무는 관제가 보낸 역할로 표시합니다.
+- 카메라는 `카메라 보기`를 켠 동안만 구독하고, 화면이 5초 동안 요청하지 않으면 구독을 끊습니다. 화면은 약 0.4초마다 바뀝니다. 마지막 한 장만 메모리에 두고 저장하지 않습니다.
+- 카메라 토픽 이름은 설계(`/{ns}/camera/rgb/compressed`)와 지금 설정(`/{ns}/camera/image_raw/compressed`)이 다르고 실물 이름은 확인 전입니다. `ros2 topic list | grep compressed`로 확인하고 다르면 Gateway를 켤 때 정합니다.
+
+```bash
+export TRACE_CAMERA_TOPIC='/{ns}/확인한/토픽/compressed'
+```
+
+Mock의 위치·경로·카메라는 모두 합성값입니다. 카메라는 시험 사진에 `MOCK`과 시각을 적은 화면입니다.
 
 ### REST / WebSocket
 
@@ -99,12 +143,16 @@ python3 -m backend.accounts remove 아이디 --role staff
 | `POST /api/missions/{id}/contact` | 미발견, 길 막힘 횟수 초과 이용객 연락처 | Gateway 신고 DB |
 | `POST /api/login` | 직원·관리자 로그인 (`role`) | 계정 DB |
 | `POST /api/signup` | 역할별 인증코드로 가입 (`role`) | 계정 DB |
-| `GET /api/reports` | 신고 조회 (직원) | Gateway 신고 DB |
+| `GET /api/signup-code` | 역할별 회원가입 가능 여부 (관리자) | 계정 DB |
+| `POST /api/signup-code` | 인증코드 변경 `{role, current, code}` (관리자). 현재 코드가 틀리면 `403` | 계정 DB `signup_codes` |
+| `GET /api/robot-logs` | 로봇별 최근 작업 기록 200건 (관리자) | Gateway 메모리 |
+| `GET /api/reports` | 신고와 비슷한 보관 물품 `similar` 조회 (직원) | Gateway 신고 DB |
 | `POST /api/items` | 습득물 등록 (직원) | Gateway 신고 DB `found_items` |
 | `GET /api/items?source=&words=` | 유실물 현황 (직원) | `found_items`와 `trace_storage` 읽기 |
 | `GET /api/observations?words=&zone_id=` | 순찰 관측 조회 (관리자) | [`trace_storage`](../trace_storage/README.md) 읽기 전용 |
+| `GET /api/robots/{robot_id}/camera` | 로봇 카메라 최근 화면 (관리자). 없으면 `204` | 카메라 토픽 |
 | `GET /api/unresolved` | 미해결 요청 조회 (직원) | `trace_storage` 읽기 전용 |
-| `WS /ws/status` | 상태 수신 | `/mission/ui_state`, `/system/health_status` |
+| `WS /ws/status` | 상태 수신 | `/mission/ui_state`, `/system/health_status`, 관리자는 로봇별 토픽 |
 
 #### `/api/items`
 
@@ -148,6 +196,39 @@ ROS_MODE=mock TRACE_FAKE_FAULT=1 python3 -m uvicorn backend.main:app --host 127.
 ```
 
 같은 PC의 브라우저에서 `http://127.0.0.1:3105/verify`를 엽니다. 고객 화면에서 구역 선택과 탐색 요청, 직원 화면에서 상태와 재개·중단·종료를 확인합니다. 두 역할의 기능이 한곳에 있어 직원, 관리자 순서로 두 번 로그인합니다. `TRACE_FAKE_FAULT=1`을 사용하면 탐색 중 가상 장애와 복구가 한 번 발생하고 직원의 재개 명령을 기다립니다. 검증 DB와 후보 사진은 기본적으로 `runtime/logs/trace-ui-verification/`에 저장됩니다. `TRACE_UI_DATA`로 별도의 테스트 경로를 지정할 수 있습니다.
+
+## 실제 로봇 연결
+
+로봇 토픽이 보이는 터미널(도메인, Discovery 서버를 설정한 곳)에서 실행합니다.
+
+```bash
+./run_real.sh --check    # 어떤 토픽이 오는지만 확인
+./run_real.sh            # 확인한 뒤 화면 실행 (기본 포트 3105)
+```
+
+- 메시지가 없거나 예전 것이면 `trace_interfaces`를 빌드합니다.
+- 카메라는 `trace_params.yaml`의 이름을 먼저 찾고, 없으면 로봇이 보내는 RGB 압축 이미지 토픽을 씁니다. 다르면 `TRACE_CAMERA_TOPIC`으로 정합니다. 켠 뒤에는 바뀌지 않으므로 카메라를 먼저 켭니다.
+- 신고 기록은 `runtime/logs/trace-ui-real/`에 Mock과 따로 저장합니다. 계정과 인증코드는 같이 씁니다.
+- 순찰 DB는 관제가 쓰는 파일을 자동으로 찾아 같이 읽습니다. **관제 노드를 먼저 켜고** 화면을 켭니다. 관제가 없을 때 나오는 `export TRACE_PATROL_DB=...`를 관제 터미널에서 먼저 실행하면 가상 데이터와 섞이지 않는 파일을 함께 씁니다.
+- 관제 노드가 없어도 위치·경로·카메라는 보입니다. **관제 노드가 켜져 있을 때 이용객 화면에서 신고하면 실제 로봇이 움직일 수 있습니다.**
+- `trace_coordinator`와 `trace_fakes`를 켠 격리 환경에서 신고, 후보, 안내, 종료, 거절, 중단과 DB 공유를 확인했습니다. 실제 로봇과의 전체 흐름은 시험하지 않았습니다.
+- 현재 관제 노드는 미발견·길 막힘 결과와 재개를 아직 보내지 않습니다. 해당 화면은 Mock에서만 확인했습니다.
+
+### 6개 언어 물품 단어장
+
+`config/item_words.csv`에 물품 80종, 색상 9종, 의자까지 모두 90개 말의 한국어, 영어, 중국어, 일본어, 프랑스어, 스페인어 이름과 비슷한 말이 있습니다. 비전 파트의 물품 75종(`classes.yaml`)이 모두 들어 있고 `class_key`가 같습니다. 서버를 켤 때마다 `item_classes`, `class_translations`, `class_synonyms` 표를 이 파일과 똑같이 맞추므로, 단어는 DB가 아니라 파일에서 고칩니다. 칸마다 첫 번째가 화면에 쓰는 이름이고 `/` 뒤는 비슷한 말입니다.
+
+- **표시:** 비전은 물품명을 영문으로 보내고 관제도 그대로 전달합니다. 이용객 화면은 고른 언어로, 직원과 관리자 화면은 한국어로 바꿔 보여 줍니다(예: `black bag` → `검정 가방`, `Bolsa (negro)`). 단어장에 없는 단어가 섞이면 원문을 그대로 둡니다.
+- **검색:** 직원과 관리자는 여섯 언어 어느 말로도 찾을 수 있습니다.
+- **신고:** 이용객 화면이 `POST /api/missions`에 `locale`을 함께 보냅니다. Gateway는 여섯 언어 모두 단어장에서 찾아 **비전의 영문 클래스명**과 영문 색상으로 바꾼 뒤 관제로 보냅니다(예: `mochila negra`, `검은 가방` → `item_type: bag`, `color: black`).
+  - 비전 목록에 없는 말은 가까운 클래스로 보냅니다. 백팩·핸드백은 `bag`, 장지갑은 `wallet`, 무선 이어폰은 `earbuds`, 파우치는 `travel_pouch`입니다.
+  - 물품이 여러 개면 중심이 되는 말 하나를 보냅니다(`노트북 가방` → `bag`).
+  - 관제는 받은 값을 `raw_query_ko`와 `text_prompts`에 넣습니다. 이름과 달리 `raw_query_ko`에 영문이 들어가므로 비전 파트가 한→영 번역을 건너뛰어도 되는지 확인이 필요합니다.
+  - 신고 DB에는 이용객이 쓴 말과 언어를 그대로 남기고, 직원 화면은 한국어 물품명을 함께 보여 줍니다.
+  - 특징은 문장이라 바꾸지 않고 원문을 보냅니다. 단어장에 없는 물품명도 원문을 보내고 `translated: false`로 알려, 화면이 직원에게 보여 달라고 안내합니다.
+- **화면 문구:** `frontend/src/api/messages.js`에 있습니다. 관제가 보내는 진행 문구는 한국어이므로 다른 언어에서는 단계 번호에 맞는 문구를 대신 보여 줍니다.
+- **입력 제안:** `GET /api/words?locale=en`이 언어별 물품과 색상 이름을 줍니다.
+- 번역은 원어민 검수를 받지 않았습니다.
 
 ## ROS2 Fake 연동
 

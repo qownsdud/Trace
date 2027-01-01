@@ -3,20 +3,23 @@
 import base64
 from contextlib import closing
 from datetime import datetime, timedelta, timezone
+import io
 from pathlib import Path
 import sqlite3
 import sys
 import time
 
 from fastapi.testclient import TestClient
+from PIL import Image
 import pytest
 
 # pytest를 어느 폴더에서 실행해도 backend를 찾게 한다.
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from backend import fixture  # noqa: E402
+from backend import accounts, fixture  # noqa: E402
 from backend.accounts import SIGNUP_CODE_NAMES, AccountStore, hash_password  # noqa: E402
 from backend.main import app  # noqa: E402
+from backend.words import LANGUAGES, NEAREST_CLASS, Words  # noqa: E402
 
 CODES = {"staff": "test-code", "admin": "test-admin-code"}  # 시험에서만 쓰는 값
 STAFF_PATHS = ("/api/items", "/api/reports", "/api/unresolved", "/snapshots/items/")
@@ -173,7 +176,8 @@ def test_not_found_request_is_kept(client):
     # 미션이 끝난 뒤에도 요청이 남아 있어야 한다.
     item, = client.get("/api/unresolved").json()
     assert item["mission_id"] == mission_id and item["reason"] == "NOT_FOUND"
-    assert (item["item_type"], item["color"], item["selected_zones"]) == ("가방", "검정", ["zone_a", "zone_b", "zone_d", "zone_c"])
+    assert (item["item_type"], item["color"], item["selected_zones"]) == ("bag", "black", ["zone_a", "zone_b", "zone_c"])
+    assert item["name"] == "검정 가방"
 
 
 def test_abort_is_kept_and_invalid_control_is_refused(client):
@@ -313,7 +317,7 @@ def test_items_from_staff_and_robot(client):
     assert client.get(item["photo_uri"]).content.startswith(b"\xff\xd8")
     assert {row["source"] for row in client.get("/api/items").json()} == {"STAFF", "ROBOT"}
     robots = client.get("/api/items", params={"source": "ROBOT", "words": "LAPTOP"}).json()
-    assert [row["description"] for row in robots] == ["laptop"]
+    assert [(row["description"], row["label"]) for row in robots] == [("노트북", "laptop")]
     assert client.get("/api/items", params={"words": "출구 우산"}).json() == [item]
     # 등록 여부와 사진 모두 로그인한 직원만 볼 수 있다.
     client.headers.pop("Authorization")
@@ -329,6 +333,124 @@ def test_items_from_staff_and_robot(client):
 def test_invalid_item_is_refused(client, change):
     assert client.post("/api/items", json={**ITEM, **change}).status_code == 422
     assert client.get("/api/items", params={"source": "STAFF"}).json() == []
+
+
+# 로봇이 영어로 남긴 물품명을 한국어로 보여 주고, 비슷한 말로도 찾는다.
+@pytest.mark.parametrize("words, expected", [
+    ("검은색 가방", ["검정 가방"]), ("bag", ["검정 가방"]), ("노트", ["노트북"]), ("갈색", ["갈색 지갑"]),
+    ("notebook computer", ["노트북"]), ("빨간 가방", []), ("핸드폰", []),
+])
+def test_items_are_found_by_similar_words(client, words, expected):
+    rows = client.get("/api/items", params={"source": "ROBOT", "words": words}).json()
+    assert [row["description"] for row in rows] == expected
+    assert [row["name"] for row in client.get("/api/observations", params={"words": words}).json()] == expected
+
+
+# 비전 모델이 주는 이름 모양(밑줄, 관사)과 상관없이 한국어로 바꾸고, 모르는 말은 원문을 남긴다.
+@pytest.mark.parametrize("label, name", [
+    ("phone", "휴대폰"), ("neck_pillow", "목베개"), ("Black Backpack", "검정 백팩"), ("a laptop computer", "노트북"),
+    ("black bag", "검정 가방"), ("earrings", "귀걸이"), ("black", "black"), ("red gizmo", "red gizmo"),
+    ("검정 가방", "검정 가방"), ("", ""),
+])
+def test_english_label_is_shown_in_korean(client, label, name):
+    assert app.state.words.name(label) == name
+
+
+@pytest.mark.parametrize("words, label, found", [
+    ("핸드폰", "phone", True), ("手机", "phone", True), ("スマホ", "phone", True), ("téléphone", "phone", True),
+    ("mochila negra", "black backpack", True), ("sac à dos", "backpack", True), ("가방", "backpack", True),
+    ("배낭", "handbag", False), ("반지", "earrings", False), ("열쇠", "keyboard", False), ("펜", "pencil case", False),
+    ("노", "laptop", True), ("lap", "laptop", True), ("梳子", "comb", True), ("梳子", "hairbrush", True),
+    ("bag", "backpack", True), ("없는말", "phone", False), ("", "phone", True),
+])
+def test_search_in_six_languages(client, words, label, found):
+    table = app.state.words
+    assert table.match(words, f"{label} {table.name(label)}") is found
+
+
+# 여섯 언어의 신고를 영문 클래스명과 영문 색상으로 바꿔 관제에 보내고, 신고 DB에는 쓴 그대로 남긴다.
+@pytest.mark.parametrize("locale, item, color, sent, translated", [
+    ("ko", "검은 가방", "검정", ("bag", "black"), True),
+    ("ko", "핸드폰", "", ("phone", ""), True),
+    ("ko", "노트북 가방", "회색", ("bag", "gray"), True),
+    ("ko", "검정가방이요", "", ("bag", "black"), True),
+    ("ko", "무선 이어폰", "하얀색", ("earbuds", "white"), True),
+    ("ko", "모르는물건", "검정", ("모르는물건", "black"), False),
+    ("ko", "의자", "", ("의자", ""), False),
+    ("en", "Backpack", "black", ("bag", "black"), True),
+    ("en", "my black bags", "black", ("bag", "black"), True),
+    ("en", "neck pillow", "sky", ("neck_pillow", "sky"), True),
+    ("es", "mochila negra", "", ("bag", "black"), True),
+    ("es", "telefono movil", "azul oscuro", ("phone", "blue"), True),
+    ("fr", "Écouteurs sans fil", "blanc", ("earbuds", "white"), True),
+    ("fr", "laptop", "", ("laptop", ""), True),
+    ("zh", "黑色的双肩包", "", ("bag", "black"), True),
+    ("ja", "黒いノートパソコン", "", ("laptop", "black"), True),
+    ("en", "gizmo", "black", ("gizmo", "black"), False),
+    ("en", "black", "mauve", ("black", "mauve"), False),
+])
+def test_report_is_sent_as_vision_class(client, monkeypatch, locale, item, color, sent, translated):
+    calls = []
+    real = app.state.bridge.call
+
+    async def call(name, values):
+        calls.append(values)
+        return await real(name, values)
+    monkeypatch.setattr(app.state.bridge, "call", call)
+    body = {**BODY, "item_type": item, "color": color, "features": "", "locale": locale}
+    result = client.post("/api/missions", json=body).json()
+    assert result["accepted"] and result["translated"] is translated
+    assert (calls[0]["item_type"], calls[0]["color"]) == sent and "locale" not in calls[0]
+    row = client.get("/api/reports").json()[0]
+    assert row["query_text"] == " ".join(filter(None, (color, item))) and row["locale"] == locale
+    assert bool(row["query_ko"]) is (locale != "ko" and translated)
+
+
+# 비전의 영문 이름을 이용객이 고른 언어로 보여 줄 수 있게 여섯 언어로 준다.
+def test_candidate_name_in_six_languages(client):
+    submit(client)
+    names = wait(lambda mission: mission["pending_candidate"])["pending_candidate"]["names"]
+    assert names == {"ko": "검정 가방", "en": "Black Bag", "zh": "黑色 包", "ja": "黒 かばん", "fr": "Sac (noir)",
+                     "es": "Bolsa (negro)"}
+    assert app.state.words.name("red gizmo", "es") == "red gizmo"
+
+
+# 관제로 가는 물품명은 비전의 물품 목록에 있는 이름이어야 한다.
+def test_every_word_becomes_a_vision_class(client):
+    words = app.state.words
+    known = set(words.korean) - words.colors - {"chair"} - set(NEAREST_CLASS)
+    assert len(known) == 75 and set(NEAREST_CLASS.values()) <= known
+    for language in LANGUAGES:
+        for name, key in words.shown[language]:
+            if key not in words.colors and key != "chair":
+                assert words.to_class(name, language) in known, (language, name)
+
+
+def test_words_for_each_language(client):
+    client.headers.pop("Authorization")
+    for locale, item, color in (("ko", "휴대폰", "검정"), ("en", "Phone", "Black"), ("ja", "スマートフォン", "黒")):
+        options = client.get("/api/words", params={"locale": locale}).json()
+        assert item in options["items"] and color in options["colors"] and color not in options["items"]
+    assert client.get("/api/words", params={"locale": "de"}).status_code == 422
+    assert client.post("/api/missions", json={**BODY, "locale": "de"}).status_code == 422
+
+
+# 모든 물품에 여섯 언어 이름이 있고, 예전 단어가 있던 DB도 켤 때 새 단어장과 같아진다.
+def test_word_table_is_synced(client):
+    connect = app.state.reports.connect
+    with closing(connect()) as database, database:
+        total = database.execute("SELECT count(*) FROM item_classes").fetchone()[0]
+        assert total >= 75
+        languages = dict(tuple(row) for row in database.execute(
+            "SELECT language_code, count(*) FROM class_translations GROUP BY language_code"))
+        assert languages == dict.fromkeys(("ko", "en", "zh", "ja", "fr", "es"), total)
+        database.execute("INSERT INTO item_classes VALUES ('smartphone', 'smartphone', 'phone', 1)")
+        database.execute("INSERT INTO class_translations VALUES ('smartphone', 'ko', '스마트폰')")
+        database.execute("UPDATE class_translations SET translated_name = '틀린 이름' WHERE class_key = 'bag'")
+    words = Words(connect)
+    assert words.name("bag") == "가방" and "smartphone" not in words.names
+    with closing(connect()) as database:
+        assert database.execute("SELECT count(*) FROM item_classes").fetchone()[0] == total
 
 
 # Monitor가 없어도 화면과 미션은 계속 동작한다.
@@ -357,7 +479,7 @@ def test_robot_positions_are_continuous(monkeypatch):
     monkeypatch.setattr(fixture, "monotonic", lambda: clock[0])
     monkeypatch.setattr(fixture, "STEP_DELAY", 1.0)
     robot = fixture.CoordinatorFixture(simulate_fault=True, simulate_blocked=1)
-    request = {"item_type": "가방", "color": "", "features": "", "selected_zones": ["zone_a"], "report_id": "r1"}
+    request = {"item_type": "bag", "color": "", "features": "", "selected_zones": ["zone_a"], "report_id": "r1"}
     previous, phases = robot.positions(), set()
 
     # 0.02초마다 상태를 갱신하며 한 번에 움직인 거리를 확인한다.
@@ -463,9 +585,10 @@ def test_route_order_reaches_coordinator(client):
     mission_id = submit(client, selected_zones=["zone_b"], selected_points=[{"x": -2.147, "y": -1.169}])
     request = app.state.bridge.fixture.request
     assert request["selected_zones"][:2] == ["zone_b", "zone_c"]
-    assert sorted(request["selected_zones"]) == ["zone_a", "zone_b", "zone_c", "zone_d"]
+    assert sorted(request["selected_zones"]) == ["zone_a", "zone_b", "zone_c"]
     route = app.state.status.payload("admin")["route"]
     assert route["mission_id"] == mission_id and route["sequence"] == request["selected_zones"]
+    assert app.state.bridge.order == route["order"] == {"zone_b": 1, "zone_c": 2, "zone_a": 3}
     assert route["visited"] == ["zone_b", "zone_c"]
     # Gateway를 다시 켰을 때 읽을 값도 같다.
     assert app.state.reports.last_route() == route
@@ -479,13 +602,16 @@ def test_route_order_reaches_coordinator(client):
 
 # DB에 없는 물건은 순서상 첫 구역부터 찾는다.
 def test_mock_follows_route_order(client):
-    mission_id = submit(client, item_type="텀블러", selected_zones=["zone_d", "zone_c"])
+    mission_id = submit(client, item_type="텀블러", selected_zones=["zone_c", "zone_b"])
     first = answer(client, mission_id, False)
     second = answer(client, mission_id, True, first["candidate_id"])
-    assert [first["zone_id"], second["zone_id"]] == ["zone_d", "zone_c"]
+    assert [first["zone_id"], second["zone_id"]] == ["zone_c", "zone_b"]
 
 
+# 가운데 광장과 없어진 구역 D도 받지 않는다.
 def test_point_outside_zones_is_refused(client):
+    assert client.post("/api/missions", json={**BODY, "selected_points": [{"x": -1.4, "y": 1.1}]}).status_code == 422
+    assert client.post("/api/missions", json={**BODY, "selected_zones": ["zone_d"]}).status_code == 422
     assert client.post("/api/missions", json={**BODY, "selected_points": [{"x": 9, "y": 9}]}).status_code == 422
 
 
@@ -510,7 +636,9 @@ def test_wrong_login_is_refused(client, login_id, password):
 
 
 # 직원은 로봇 기능을, 관리자는 신고와 연락처를 쓸 수 없다.
-def test_staff_and_admin_are_separate(client):
+def test_staff_and_admin_are_separate(client, monkeypatch):
+    # 탐색이 끝나기 전의 응답을 확인하므로 가상 단계를 조금 늦춘다.
+    monkeypatch.setattr(fixture, "STEP_DELAY", 0.4)
     staff, admin = ({"Authorization": f"Bearer {token_of(client, role)}"} for role in ("staff", "admin"))
     client.event_hooks = {}
     client.headers.pop("Authorization")
@@ -643,8 +771,52 @@ def test_signup_is_closed_without_code(client, monkeypatch, role, value):
     sign_in(client)
 
 
+# 관리자가 바꾼 인증코드는 바로 쓰이고, 서버를 다시 켜도 환경변수보다 먼저 쓰인다.
+@pytest.mark.parametrize("role, other", [("staff", "admin"), ("admin", "staff")])
+def test_admin_changes_signup_code(client, monkeypatch, tmp_path, role, other):
+    def signup(target, login_id, code, role=role):
+        return target.post("/api/signup", json={"role": role, "login_id": login_id, "password": "pw",
+                                                "code": code}).status_code
+
+    admin, staff = ({"Authorization": f"Bearer {token_of(client, name)}"} for name in ("admin", "staff"))
+    client.event_hooks = {}
+    client.headers.pop("Authorization")
+    body = {"role": role, "current": CODES[role], "code": "new-code-1"}
+    for headers, status in (({}, 401), (staff, 403)):
+        assert client.post("/api/signup-code", json=body, headers=headers).status_code == status
+        assert client.get("/api/signup-code", headers=headers).status_code == status
+    for code in ("", "12345", "with space", "a" * 51):
+        assert client.post("/api/signup-code", json={**body, "code": code}, headers=admin).status_code == 422
+    assert client.post("/api/signup-code", json={**body, "code": CODES[other]}, headers=admin).status_code == 409
+    assert signup(client, "before", CODES[role]) == 200
+    # 현재 코드가 틀리거나 없거나 다른 역할의 코드이면 바뀌지 않는다.
+    for current in ("wrong-code", "", CODES[other]):
+        assert client.post("/api/signup-code", json={**body, "current": current}, headers=admin).status_code == 403
+    assert client.post("/api/signup-code", json={"role": role, "code": "new-code-1"}, headers=admin).status_code == 403
+    assert signup(client, "still", CODES[role]) == 200
+
+    # 환경변수가 없어 막혀 있던 가입도 화면에서 코드를 정하면 열린다.
+    monkeypatch.delenv(SIGNUP_CODE_NAMES[role])
+    assert client.get("/api/signup-code", headers=admin).json() == {role: False, other: True}
+    assert client.post("/api/signup-code", json=body, headers=admin).json() == {"staff": True, "admin": True}
+    # 한 번 정한 뒤에는 새로 정한 코드를 알아야 다시 바꿀 수 있다.
+    assert client.post("/api/signup-code", json={**body, "code": "new-code-2"}, headers=admin).status_code == 403
+    monkeypatch.setenv(SIGNUP_CODE_NAMES[role], CODES[role])
+    with TestClient(app) as again:
+        assert signup(again, "old-code", CODES[role]) == 403
+        assert signup(again, "after", "new-code-1") == 200
+        # 다른 역할의 코드는 그대로다.
+        assert signup(again, "after", "new-code-1", other) == 403
+        assert signup(again, "after", CODES[other], other) == 200
+        assert again.post("/api/login", json={"role": role, "login_id": "before", "password": "pw"}).status_code == 200
+    # 코드 원문은 DB 파일에 남지 않는다.
+    assert b"new-code-1" not in app.state.accounts.path.read_bytes()
+
+
 # 미발견일 때만 연락처를 받고, 직원만 볼 수 있으며, 기간이 지나면 번호까지 지운다.
-def test_contact_after_not_found(client, tmp_path):
+def test_contact_after_not_found(client, tmp_path, monkeypatch):
+    # 탐색이 끝나기 전의 응답을 확인하므로 가상 단계를 조금 늦춘다.
+    monkeypatch.setattr(fixture, "STEP_DELAY", 0.4)
     token = client.headers.pop("Authorization")
     mission_id = submit(client, item_type="우산")
     path = f"/api/missions/{mission_id}/contact"
@@ -669,3 +841,66 @@ def test_contact_after_not_found(client, tmp_path):
         database.execute("UPDATE report_contacts SET expires_at = '2026-01-01T00:00:00+00:00'")
     assert client.get("/api/unresolved").json()[0]["phone"] is None
     assert b"821012345678" not in (tmp_path / "contacts.sqlite3").read_bytes()
+
+
+# 현재 코드를 잊어버리면 서버 PC의 명령으로 새로 정한다.
+def test_code_command(client, monkeypatch, capsys):
+    def run(code, role="staff"):
+        monkeypatch.setattr("sys.argv", ["accounts", "code", "--role", role])
+        monkeypatch.setattr("sys.stdin", io.StringIO(code + "\n"))
+        accounts.main()
+
+    run("forgot-1")
+    assert "새로 정했습니다" in capsys.readouterr().out
+    assert app.state.accounts.check_code("staff", "forgot-1") and not app.state.accounts.check_code("staff", CODES["staff"])
+    for code, role in (("short", "staff"), ("has space", "staff"), ("forgot-1", "admin")):
+        with pytest.raises(SystemExit):
+            run(code, role)
+
+
+KEPT = {"found_place": "2번 출구", "found_at": "2026-01-01T00:00:00+00:00", "staff_team": "안내팀", "pickup_place": "1층 유실물관리소"}
+
+
+# 직원이 등록한 물품을 어느 언어의 신고와도 비슷한 말로 비교한다.
+@pytest.mark.parametrize("description, locale, item, color, same", [
+    ("검정색 백팩", "zh", "背包", "黑色", True),
+    ("검정색 백팩", "zh", "黑色双肩包", "", True),
+    ("검정색 백팩", "ko", "가방", "", True),
+    ("검정색 백팩", "es", "mochila", "rojo", False),
+    ("검정색 백팩", "en", "umbrella", "black", False),
+    ("백팩입니다", "en", "backpack", "black", True),
+    ("갈색 반지갑", "ko", "반지", "", False),
+    ("파란 드론", "ko", "드론", "", True),
+])
+def test_report_is_compared_with_kept_items(client, description, locale, item, color, same):
+    assert client.post("/api/items", json={**KEPT, "description": description}).status_code == 200
+    client.post("/api/missions", json={**BODY, "item_type": item, "color": color, "features": "", "locale": locale})
+    similar = client.get("/api/reports").json()[0]["similar"]
+    assert [row["description"] for row in similar] == ([description] if same else [])
+
+
+# 관제가 응답하지 않아도 신고를 저장하고 직원 화면에 바로 알린다.
+def test_report_without_coordinator_reaches_staff(client, monkeypatch):
+    async def call(name, values):
+        raise TimeoutError
+    monkeypatch.setattr(app.state.bridge, "call", call)
+    before = app.state.status.changes
+    assert client.post("/api/missions", json=BODY).status_code == 504
+    assert app.state.status.payload("staff")["changes"] == before + 1
+    assert len(client.get("/api/reports").json()) == 1
+
+
+# 다듬은 지도도 원본과 같은 좌표를 써야 한다. 구역 입구는 바닥, 원본의 벽은 벽 색이어야 한다.
+def test_map_picture_keeps_coordinates(client):
+    info = client.get("/api/map").json()
+    picture = Image.open(io.BytesIO(client.get(info["image_url"]).content)).convert("L")
+    scale = picture.width / info["width"]
+    assert picture.height == info["height"] * scale
+
+    def shade(x, y):
+        column, row = (x - info["origin"][0]) / info["resolution"], info["height"] - (y - info["origin"][1]) / info["resolution"]
+        return picture.getpixel((int(column * scale), int(row * scale)))
+    for zone in client.get("/api/zones").json()["zones"]:
+        assert all(shade(point["x"], point["y"]) > 215 for point in zone["search_waypoints"])
+    # 원본 map.pgm에서 A와 B 사이 벽의 가운데(열 39, 행 90)이다.
+    assert shade(-3.243 + 39.5 * 0.05, -2.387 + (222 - 90.5) * 0.05) < 110

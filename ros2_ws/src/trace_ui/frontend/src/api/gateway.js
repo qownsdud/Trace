@@ -23,6 +23,14 @@ export function staffPhoto(uri) {
   return photos.get(uri);
 }
 
+// 로봇 카메라의 최근 화면을 받는다. 아직 화면이 없으면 blob이 null이다.
+export async function cameraFrame(robot) {
+  const response = await fetch(`/api/robots/${robot}/camera`, {headers: headers({})});
+  checkLogin(response.status === 401);
+  if (!response.ok) throw new Error("카메라 화면을 받지 못했습니다.");
+  return {blob: response.status === 204 ? null : await response.blob(), topic: response.headers.get("X-Camera-Topic")};
+}
+
 // REST 요청을 보내고 실패하면 화면에 보여 줄 문장으로 오류를 던진다.
 export async function api(path, body) {
   const options = body === undefined ? {headers: headers({})} : {
@@ -32,14 +40,16 @@ export async function api(path, body) {
   try {
     response = await fetch(path, options);
   } catch {
-    throw new Error("서버에 연결할 수 없습니다. 잠시 후 다시 시도해 주세요.");
+    throw Object.assign(new Error("서버에 연결할 수 없습니다. 잠시 후 다시 시도해 주세요."), {status: 0});
   }
   const data = await response.json().catch(() => ({}));
   checkLogin(response.status === 401);
   if (!response.ok) {
     // 입력 형식 오류는 배열로 오므로 공통 안내로 바꾼다.
     const detail = typeof data.detail === "string" ? data.detail : "입력한 내용을 확인해 주세요.";
-    throw new Error(data.receipt_no ? `${detail} 신고는 저장됐습니다. (${data.receipt_no})` : detail);
+    // 이용객 화면이 고른 언어로 바꿔 말할 수 있게 응답 번호와 접수번호도 넘긴다.
+    throw Object.assign(new Error(data.receipt_no ? `${detail} 신고는 저장됐습니다. (${data.receipt_no})` : detail),
+      {status: response.status, receipt: data.receipt_no});
   }
   return data;
 }
@@ -86,14 +96,16 @@ export function make(tag, text = "", className = "") {
   return node;
 }
 
-// 지도 이미지와 표시를 그린다. 원점·해상도·회전은 서버가 준 map.yaml 값을 쓴다.
+// 지도 이미지와 표시를 그린다. 벽과 구역 색은 서버가 그린 그림에 들어 있다.
+// 세 화면 모두 그림을 오른쪽으로 90도 돌려 가로로 넓게 보여 준다. 화면의 오른쪽이 map의 +y, 아래쪽이 +x이다.
 export function createMap(container, info, zones, onPick) {
   const [originX, originY, yaw] = info.origin;
   const image = make("img");
   image.src = info.image_url;
   image.alt = "탐색 지도";
-  container.style.setProperty("--ratio", info.width / info.height);
+  container.style.setProperty("--ratio", info.height / info.width);
   container.append(image);
+  image.style.width = `${100 * info.width / info.height}%`;
 
   // map 좌표(m)를 이미지의 칸 위치로 바꾼다. 이미지의 y축은 아래로 증가한다.
   function pixel(position) {
@@ -101,19 +113,20 @@ export function createMap(container, info, zones, onPick) {
     const dy = position.y - originY;
     const column = (Math.cos(yaw) * dx + Math.sin(yaw) * dy) / info.resolution;
     const row = info.height - (Math.cos(yaw) * dy - Math.sin(yaw) * dx) / info.resolution;
-    return [column, row];
+    return [info.height - row, column];
   }
 
+  const [wide, high] = [info.height, info.width];
   function place(node, position) {
     const [column, row] = pixel(position);
-    node.style.left = `${100 * column / info.width}%`;
-    node.style.top = `${100 * row / info.height}%`;
+    node.style.left = `${100 * column / wide}%`;
+    node.style.top = `${100 * row / high}%`;
   }
 
-  // 구역 범위와 경로 선은 지도와 같은 칸 단위의 SVG에 그린다.
+  // 경로 선은 지도와 같은 칸 단위의 SVG에 그린다.
   const svg = (name) => document.createElementNS("http://www.w3.org/2000/svg", name);
   const drawing = svg("svg");
-  drawing.setAttribute("viewBox", `0 0 ${info.width} ${info.height}`);
+  drawing.setAttribute("viewBox", `0 0 ${wide} ${high}`);
   container.append(drawing);
   function draw(shape, positions, style) {
     const node = svg(shape);
@@ -121,14 +134,12 @@ export function createMap(container, info, zones, onPick) {
     node.setAttribute("class", style);
     drawing.append(node);
   }
-  zones.forEach((zone, index) => zone.area.forEach(([left, bottom, right, top]) => draw("polygon",
-    [{x: left, y: bottom}, {x: right, y: bottom}, {x: right, y: top}, {x: left, y: top}], `area area${index % 4}`)));
 
-  // 구역 이름은 첫 번째와 마지막 웨이포인트의 가운데에 둔다.
-  for (const zone of zones) {
-    const [first, last] = [zone.search_waypoints[0], zone.search_waypoints.at(-1)];
-    const label = make("span", shortName(zone.name), "zone-name");
-    place(label, {x: (first.x + last.x) / 2, y: (first.y + last.y) / 2});
+  // 구역 이름은 벽과 겹치지 않게 그 구역의 가장 넓은 첫 번째 범위 가운데에 둔다.
+  for (const [index, zone] of zones.entries()) {
+    const [left, bottom, right, top] = zone.area[0];
+    const label = make("span", shortName(zone.name), `zone-name zone${index % 4}`);
+    place(label, {x: (left + right) / 2, y: (bottom + top) / 2});
     container.append(label);
   }
 
@@ -137,8 +148,9 @@ export function createMap(container, info, zones, onPick) {
     container.classList.add("pickable");
     image.onclick = (event) => {
       const box = image.getBoundingClientRect();
-      const mx = (event.clientX - box.left) / box.width * info.width * info.resolution;
-      const my = (1 - (event.clientY - box.top) / box.height) * info.height * info.resolution;
+      // 돌린 그림이라 화면의 세로 위치가 그림의 가로, 화면의 가로 위치가 그림의 세로가 된다.
+      const mx = (event.clientY - box.top) / box.height * info.width * info.resolution;
+      const my = (event.clientX - box.left) / box.width * info.height * info.resolution;
       onPick({x: originX + Math.cos(yaw) * mx - Math.sin(yaw) * my,
               y: originY + Math.sin(yaw) * mx + Math.cos(yaw) * my, z: 0});
     };
@@ -150,8 +162,20 @@ export function createMap(container, info, zones, onPick) {
     for (const marker of markers) {
       const node = make("span", marker.text, `marker ${kind} ${marker.style || ""}`);
       place(node, marker.position);
+      // 방향을 아는 로봇은 보는 쪽에 화살표를 붙인다. 화면의 각도는 시계 방향이라 부호를 바꾼다.
+      if (marker.yaw !== undefined) {
+        node.classList.add("heading");
+        node.style.setProperty("--turn", `${yaw - marker.yaw + Math.PI / 2}rad`);
+      }
       container.append(node);
     }
+  }
+
+  // 로봇별 Nav2 경로와 목적지를 바꾼다. 목록의 값은 {points, style}이다.
+  function setPlans(plans) {
+    drawing.querySelectorAll(".plan").forEach((node) => node.remove());
+    for (const plan of plans) draw("polyline", plan.points, `plan ${plan.style}`);
+    setMarkers("goal", plans.map((plan) => ({position: plan.points.at(-1), text: "", style: plan.style})));
   }
 
   // 탐색 순서의 선과 번호를 바꾼다. route가 없으면 지운다.
@@ -162,15 +186,17 @@ export function createMap(container, info, zones, onPick) {
       position: zones.find((zone) => zone.zone_id === id).search_waypoints[0], text: index + 1,
       style: route.visited.includes(id) ? "" : "added"})));
   }
-  return {setMarkers, setRoute};
+  return {setMarkers, setRoute, setPlans};
 }
 
 // 구역 이름에서 A, B처럼 짧은 이름만 남긴다.
 export const shortName = (name) => name.replace("탐색 구역 ", "");
 
-// 미션 상태에서 위치를 받은 로봇만 지도 표시로 바꾼다.
-export function robotMarkers(mission) {
+// 로봇이 직접 보낸 위치를 먼저 쓰고, 없으면 관제가 보낸 위치를 지도 표시로 바꾼다.
+export function robotMarkers(mission, robots) {
   return [1, 2].flatMap((number) => {
+    const live = robots[`robot${number}`]?.pose;
+    if (live) return [{position: live, yaw: live.yaw, text: `R${number}`, style: `r${number}`}];
     const pose = mission?.[`robot${number}_pose`];
     // 아직 위치를 받지 못한 PoseStamped는 frame_id가 비어 있다.
     return pose?.header.frame_id ? [{position: pose.pose.position, text: `R${number}`, style: `r${number}`}] : [];

@@ -37,7 +37,7 @@ async def verify(base, screenshot, fault):
             # 정적인 화면 크기와 무관하게 지도 안쪽을 선택한다.
             image = user.locator("#map-image")
             bounds = await image.bounding_box()
-            await image.click(position={"x": bounds["width"] * .36, "y": bounds["height"] * .56})
+            await image.click(position={"x": bounds["width"] * .70, "y": bounds["height"] * .424})
             await expect(user.locator("#path-note")).to_have_text("경로점 1개")
             await user.get_by_role("button", name="탐색 요청", exact=True).click()
             if fault:

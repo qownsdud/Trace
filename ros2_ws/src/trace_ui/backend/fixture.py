@@ -1,12 +1,18 @@
 """팀 Coordinator를 기다리는 동안 사용할 독립 검증용 가상 시나리오."""
 
 import asyncio
+import io
+from math import atan2, hypot
 import os
-from time import monotonic
+from time import monotonic, strftime
 from uuid import uuid4
+
+from PIL import Image, ImageDraw
 
 from .contract import (ABORTED, COMMANDS, COMPLETED, MAX_BLOCKED_RETRIES, NOT_FOUND, PHOTO, header, load_zones,
                        pose_stamped)
+from .robots import ROBOTS, shorten
+from .route import zone_at
 
 
 # 검증 중의 짧은 대기 시간과 위치는 모두 합성값이다.
@@ -17,13 +23,13 @@ STEP_DELAY = float(os.environ.get("TRACE_FAKE_STEP", "1.0"))
 MAX_CANDIDATES = 2
 # 가상 순찰에서 본 물품: 영문 이름, 구역 순서, 웨이포인트 순서, x 오차(m), 사진 폴더, 로봇.
 # 마지막 줄은 첫 물품을 다른 로봇이 다시 본 경우라서 새로 등록되지 않고 갱신된다.
-# 신고한 물건 이름에 들어 있으면 같은 종류로 본다: 단어 목록, 영문 물품명, 사진 폴더.
+# 신고로 받은 영문 클래스명과 같으면 발견한다: 클래스명, 영문 물품명, 사진 폴더.
 # 여기에 없는 물건은 가상으로 발견할 수 없어 미발견으로 끝난다.
 KINDS = [
-    (("가방", "백팩", "배낭", "bag"), "black bag", "black_bag"),
-    (("지갑", "wallet"), "brown wallet", "wallet"),
-    (("노트북", "laptop"), "laptop", "laptop"),
-    (("텀블러", "tumbler"), "tumbler", "tumbler"),
+    ("bag", "black bag", "black_bag"),
+    ("wallet", "brown wallet", "wallet"),
+    ("laptop", "laptop", "laptop"),
+    ("tumbler", "tumbler", "tumbler"),
 ]
 PATROL = [
     ("black bag", 0, 1, 0.0, "black_bag", "robot1"),
@@ -36,6 +42,19 @@ PATROL = [
 # 사진 폴더에서 대표 사진 한 장을 고른다.
 def photo_file(photo):
     return sorted((PHOTO.parents[2] / photo / "1m").glob("*.jpg"))[0]
+
+
+# 화면이 바뀌는지 볼 수 있게 현재 시각을 적은 가상 카메라 화면을 만든다.
+def fake_camera(robot):
+    with Image.open(photo_file("black_bag" if robot == "robot1" else "laptop")) as image:
+        frame = image.convert("RGB")
+    frame.thumbnail((640, 480))
+    draw = ImageDraw.Draw(frame)
+    draw.rectangle((0, 0, 250, 26), fill="black")
+    draw.text((8, 4), f"MOCK {robot} {strftime('%H:%M:%S')}", fill="white", font_size=16)
+    output = io.BytesIO()
+    frame.save(output, "JPEG", quality=70)
+    return output.getvalue()
 
 
 # 순찰 결과를 관측 DB에 남긴다. 좌표는 zones.yaml 위치를 빌린 합성값이다.
@@ -57,8 +76,9 @@ def record_patrol(store, snapshots):
 # 두 로봇, 두 번째 후보, 출발 확인, 장애 복구, 길 막힘, 현장 물품 미확인을 재현한다.
 class CoordinatorFixture:
     # store를 주면 Coordinator 대신 관측 물품과 미해결 요청을 기록한다.
-    # simulate_blocked는 길 막힘을 재현할 미션 수, provisional은 zones.yaml에 없는 임시 구역도 쓸지 정한다.
-    def __init__(self, simulate_fault=False, store=None, simulate_blocked=0, provisional=False, simulate_guard=False):
+    # simulate_blocked는 길 막힘을 재현할 미션 수다.
+    def __init__(self, simulate_fault=False, store=None, simulate_blocked=0, simulate_guard=False,
+                 planner=None):
         self.simulate_fault = simulate_fault
         self.simulate_blocked = simulate_blocked
         self.simulate_guard = simulate_guard
@@ -67,13 +87,17 @@ class CoordinatorFixture:
         self.blocked_mission = None
         self.retries = 0
         self.store = store
-        settings = load_zones(provisional)
+        settings = load_zones()
         self.zones = settings["zones"]
         self.docks = [dock["pose"] for dock in settings["dock_approach_poses"]]
         self.wait_pose = settings["user_wait_zones"][0]["pose"]
         # 로봇은 도킹 전 위치에서 시작한다. 미션이 끝나도 되돌리지 않으므로 reset()에 넣지 않는다.
         self.places = [{"x": dock["x"], "y": dock["y"]} for dock in self.docks]
         self.moved_at = monotonic()
+        # planner가 있으면 벽을 피한 길로, 없으면 직선으로 움직인다.
+        self.planner = planner
+        self.headings = [dock["yaw"] for dock in self.docks]
+        self.tracks = [None, None]  # 로봇별 (목적지, 남은 경로)
         self.reset()
 
     # 활성 미션을 비우고 준비 상태를 발행한다.
@@ -216,8 +240,7 @@ class CoordinatorFixture:
         self.blocked_mission = None
         self.mission_id = uuid4().hex
         self.request = request
-        name = request["item_type"].lower()
-        self.kind = next((kind for kind in KINDS if any(word in name for word in kind[0])), None)
+        self.kind = next((kind for kind in KINDS if kind[0] == request["item_type"]), None)
         self.plan_next()
         self.phase = "search"
         self.due = monotonic() + STEP_DELAY
@@ -293,16 +316,50 @@ class CoordinatorFixture:
                                                  if zone["zone_id"] == self.plan["zone_id"]))
         return result
 
-    # 직전 위치에서 목적지까지 단계가 끝나는 시각에 맞춰 직선으로 옮긴다. 실제 주행 경로가 아니다.
+    # 목적지가 바뀌면 지금 위치에서 새 경로를 만든다. 돌려주는 목록은 앞으로 지날 점이다.
+    def track(self, index, target):
+        key = (target["x"], target["y"])
+        if self.tracks[index] is None or self.tracks[index][0] != key:
+            path = [key]
+            if self.planner:
+                try:
+                    start = self.planner.cell(self.places[index])
+                    cells = self.planner.search(start, {"goal": self.planner.cell(target)})["goal"][1]
+                    path = [(point["x"], point["y"]) for point in map(self.planner.point, cells[1:-1])] + [key]
+                except ValueError:
+                    pass  # 벽에 너무 가까운 지점이면 직선으로 간다.
+            self.tracks[index] = (key, path)
+        return self.tracks[index][1]
+
+    # 직전 위치에서 목적지까지 단계가 끝나는 시각에 맞춰 옮긴다. 실제 주행 경로가 아니다.
     def positions(self):
         now = monotonic()
         elapsed, self.moved_at = now - self.moved_at, now
         remaining = max(self.due - now, 0.0)
         ratio = elapsed / (elapsed + remaining) if elapsed > 0 else 0.0
-        for position, target in zip(self.places, self.targets()):
-            if target is not None:
-                for axis in ("x", "y"):
-                    position[axis] += (target[axis] - position[axis]) * ratio
+        for index, (position, target) in enumerate(zip(self.places, self.targets())):
+            if target is None:
+                self.tracks[index] = None
+                continue
+            path = self.track(index, target)
+            lengths = [hypot(b[0] - a[0], b[1] - a[1])
+                       for a, b in zip([(position["x"], position["y"]), *path], path)]
+            left = sum(lengths) * ratio
+            # 지난 점은 지우고, 마지막 토막에서는 남은 만큼만 간다.
+            while path and left > 0:
+                length = lengths.pop(0)
+                dx, dy = path[0][0] - position["x"], path[0][1] - position["y"]
+                part = min(left / length, 1.0) if length else 1.0
+                if length:
+                    self.headings[index] = atan2(dy, dx)
+                position["x"] += dx * part
+                position["y"] += dy * part
+                left -= length
+                if part < 1.0 or len(path) == 1:
+                    break
+                path.pop(0)
+            if ratio == 1.0:
+                position["x"], position["y"] = target["x"], target["y"]
         return [dict(position) for position in self.places]
 
     # MissionUiState.msg의 필드만 사용해 현재 화면 상태를 만든다.
@@ -324,12 +381,8 @@ class CoordinatorFixture:
             "fault": ("FC-09", "가상 통신 장애로 정지했습니다. 담당자 확인을 기다립니다."),
         }[self.phase]
         if self.phase == "fault" and self.fault_recovered:
-            message = "가상 통신이 회복됐습니다. 직원 화면에서 재개할 수 있습니다."
-        roles = [0, 0]
-        if self.phase in {"search", "candidate"}:
-            roles = [2, 2]
-        elif self.phase in {"pickup", "departure", "escort"}:
-            roles = [3, 4] if self.finder == 1 else [4, 3]
+            message = "가상 통신이 회복됐습니다. 관리자 화면에서 재개할 수 있습니다."
+        roles = self.roles()
         # 검증용 표시 위치이며 실제 주행 목표로 사용되지 않는다.
         first, second = self.positions()
         return {
@@ -350,6 +403,38 @@ class CoordinatorFixture:
             "blocked_retry_count": self.retries,
             "status_message": message,
         }
+
+    # 로봇별 위치, 주행 진행, 경로, 비전 상태를 (로봇, 종류, 값)으로 돌려준다.
+    # 가상 통신 장애가 난 로봇 1은 아무것도 보내지 않아 화면에서 끊김을 확인할 수 있다.
+    def telemetry(self):
+        places, targets = self.positions(), self.targets()
+        roles = self.roles()
+        for index, robot in enumerate(ROBOTS):
+            if index == 0 and self.phase == "fault" and not self.fault_recovered:
+                continue
+            place, target = places[index], targets[index]
+            yield robot, "pose", {**place, "yaw": self.headings[index], "zone_id": zone_at(self.zones, **place) or "",
+                                  "is_localized": True, "covariance": 0.02}
+            moving = target is not None and self.due > 0
+            # 도크 앞 대기 위치에 서 있으면 도킹한 것으로 본다. 실제 로봇은 본체의 접점으로 안다.
+            dock = self.docks[index]
+            yield robot, "dock", not moving and hypot(place["x"] - dock["x"], place["y"] - dock["y"]) < 0.05
+            goal = moving and zone_at(self.zones, target["x"], target["y"]) or ""
+            yield robot, "nav", ({"active": True, "index": 0, "total": 1, "zone_id": goal, "progress": 0.0}
+                                 if moving else {"active": False})
+            plan = shorten([(place["x"], place["y"]), *self.track(index, target)]) if moving else None
+            if plan:
+                yield robot, "plan", plan
+            # 비전 모드 번호는 SetPerceptionMode.srv와 같다: 0 쉬기, 3 탐색, 5 지키기.
+            yield robot, "vision", {"mode": {2: 3, 3: 5}.get(roles[index], 0), "error_code": "", "frame_age_sec": 0.1}
+
+    # 단계에 맞는 두 로봇의 역할 번호(MissionUiState.msg의 ROLE_*)다.
+    def roles(self):
+        if self.phase in {"search", "candidate"}:
+            return [2, 2]
+        if self.phase in {"pickup", "departure", "escort"}:
+            return [3, 4] if self.finder == 1 else [4, 3]
+        return [0, 0]
 
     # 시스템 합산 건강과 로봇별 건강을 별도 메시지로 반환한다.
     def health(self):
@@ -372,8 +457,9 @@ class CoordinatorFixture:
 # ROS 미설치 환경에서 같은 계약을 앱 내부의 가상 관제로 연결한다.
 class MockBridge:
     def __init__(self, mission_sink, health_sink, simulate_fault, store=None, simulate_blocked=0,
-                 simulate_guard=False):
-        self.fixture = CoordinatorFixture(simulate_fault, store, simulate_blocked, True, simulate_guard)
+                 simulate_guard=False, robot_sink=None, planner=None):
+        self.fixture = CoordinatorFixture(simulate_fault, store, simulate_blocked, simulate_guard, planner)
+        self.robot_sink = robot_sink
         self.mission_sink = mission_sink
         self.health_sink = health_sink
         self.task = None
@@ -384,6 +470,10 @@ class MockBridge:
         self.task = asyncio.create_task(self.run())
 
     # 서비스 응답과 최신 상태를 독립적으로 전달한다.
+    # 실제 모드에서 AMR로 발행하는 탐색 순서를 기억만 한다.
+    def send_order(self, order):
+        self.order = order
+
     async def call(self, service, request):
         result = getattr(self.fixture, service)(request)
         self.publish()
@@ -401,6 +491,12 @@ class MockBridge:
         self.mission_sink(self.fixture.mission())
         for health in self.fixture.health():
             self.health_sink(health)
+        for robot, kind, value in self.fixture.telemetry():
+            self.robot_sink(robot, kind, value)
+
+    # 카메라 대신 시험 사진에 로봇 이름과 시각을 적어 보낸다.
+    def camera(self, robot):
+        return {"data": fake_camera(robot), "media_type": "image/jpeg", "age": 0.0}
 
     # 앱 종료 시 주기 발행 태스크를 정리한다.
     async def close(self):

@@ -1,6 +1,7 @@
 """검증 UI가 사용하는 TRACE 지도와 공통 서비스 이름."""
 
 from math import cos, sin
+import os
 from pathlib import Path
 import sys
 from time import time_ns
@@ -10,11 +11,23 @@ import yaml
 # ROS 이름과 제어 번호는 trace_interfaces의 정의와 일치시킨다.
 MISSION_TOPIC = "/mission/ui_state"
 HEALTH_TOPIC = "/system/health_status"
+# AMR에 보내는 탐색 순서. std_msgs/String에 {"zone_a": 1, ...}를 담는다. 이름은 AMR 파트와 확정하기 전의 임시값이다.
+ORDER_TOPIC = "/ui/zone_order"
 SERVICES = {
     "submit": "/ui/submit_request",
     "decision": "/ui/confirm_candidate",
     "departure": "/ui/confirm_departure",
     "control": "/ui/control_mission",
+}
+# 관리자 화면이 보기만 하는 로봇별 토픽이다. {ns}에는 robot1, robot2가 들어간다.
+ROBOT_TOPICS = {
+    "pose": "/{ns}/robot_pose",
+    "vision": "/{ns}/perception/status",
+    "plan": "/{ns}/plan",  # Nav2 planner_server가 계산할 때마다 발행하는 전역 경로
+    "dock": "/{ns}/dock_status",  # TurtleBot 4 본체(Create 3)가 보내는 도킹 여부
+    # ExecuteRoute 액션이 스스로 발행하는 토픽이다. 구독만 하므로 관제의 목표에 영향이 없다.
+    "nav_status": "/{ns}/execute_route/_action/status",
+    "nav_feedback": "/{ns}/execute_route/_action/feedback",
 }
 COMMANDS = {"RESUME": 0, "ABORT": 1, "FINISH": 2}
 # MissionUiState.mission_result의 RESULT_* 번호다.
@@ -48,16 +61,21 @@ def pose_stamped(pose):
 
 
 # 지도와 구역은 bringup의 설정 파일에서 읽고, 아직 거기에 없는 구역 범위를 붙인다.
-# provisional이 True이면 측정하지 않은 임시 구역도 넣는다. Mock에서만 쓴다.
-def load_zones(provisional=False):
+def load_zones():
     settings = yaml.safe_load((BRINGUP / "config/zones.yaml").read_text(encoding="utf-8"))
     extra = yaml.safe_load(AREAS.read_text(encoding="utf-8"))
-    known = {zone["zone_id"] for zone in settings["zones"]}
-    if provisional:
-        settings["zones"] += [zone for zone in extra["provisional_zones"] if zone["zone_id"] not in known]
     for zone in settings["zones"]:
         zone.setdefault("area", extra["areas"].get(zone["zone_id"], []))
     return settings
+
+
+# 카메라 토픽 이름은 로봇마다 다를 수 있어 설정에서 읽는다. TRACE_CAMERA_TOPIC이 있으면 그 값을 먼저 쓴다.
+# 설계(docs/04 7-1절)의 새 항목 이름을 먼저 찾고, 없으면 지금 trace_params.yaml에 있는 항목을 쓴다.
+def camera_topic():
+    settings = yaml.safe_load((BRINGUP / "config/trace_params.yaml").read_text(encoding="utf-8"))
+    common = settings["trace_common"]["ros__parameters"]
+    return (os.environ.get("TRACE_CAMERA_TOPIC") or common.get("camera_rgb_topic_template")
+            or common["camera_topic_template"])
 
 
 # 서비스 타입은 ROS가 있는 환경에서만 불러온다.
