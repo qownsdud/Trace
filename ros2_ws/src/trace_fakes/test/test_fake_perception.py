@@ -121,6 +121,16 @@ def test_guard_alert(runner):
     assert alerts[1].missing_duration_sec > alerts[0].missing_duration_sec
 
 
+# 장애 주입: 오류 코드를 넣으면 상태에 싣고, 비우면 정상으로 돌아온다.
+def test_error_code_injection(runner):
+    node = runner.fake(FakePerceptionNode)
+    statuses = listen(runner, PerceptionStatus, 'status')
+    for code in ('ERR_CAMERA_LOST', ''):
+        node.set_parameters([Parameter('error_code', value=code)])
+        statuses.clear()
+        assert wait_until(lambda: statuses and statuses[-1].error_code == code)
+
+
 # 상태에 바뀐 모드가 보이고, 알 수 없는 모드는 이전 모드를 바꾸지 않는다.
 def test_status_and_unknown_mode(runner):
     node = runner.fake(FakePerceptionNode)

@@ -319,13 +319,22 @@ stateDiagram-v2
     GUIDING_AND_GUARDING --> ABORTED: CMD_ABORT
     ARRIVED_HANDOFF --> ABORTED: CMD_ABORT
     ABORTED --> IDLE: CMD_FINISH
+    SEARCHING --> PAUSED_FAULT: 장애 감지
+    WAITING_USER_CONFIRM --> PAUSED_FAULT: 장애 감지
+    ROLE_SWITCHING --> PAUSED_FAULT: 장애 감지
+    GUIDING_AND_GUARDING --> PAUSED_FAULT: 장애 감지
+    PAUSED_FAULT --> SEARCHING: CMD_RESUME
+    PAUSED_FAULT --> WAITING_USER_CONFIRM: CMD_RESUME
+    PAUSED_FAULT --> ROLE_SWITCHING: CMD_RESUME
+    PAUSED_FAULT --> GUIDING_AND_GUARDING: CMD_RESUME
+    PAUSED_FAULT --> ABORTED: CMD_ABORT 또는 CMD_FINISH
 ```
 
 | 설계 | 지금의 구현 |
 | --- | --- |
-| `NOT_FOUND`, 2단계 전체 탐색 | 없음. 탐색이 끝나도 `SEARCHING`에 머물며 `CMD_ABORT`와 `CMD_FINISH`로 끝낸다 |
-| 길 막힘 뒤 도크 앞 복귀와 자동 `IDLE` | 없음. `STATUS_BLOCKED`, `STATUS_FAILED`를 받아도 상태가 바뀌지 않는다 |
-| `PAUSED_FAULT`, `CMD_RESUME` | 없음. 신호가 끊겨도 멈추지 않고 `CMD_RESUME`은 거부한다 |
+| `NOT_FOUND`, 2단계 전체 탐색 | 있음. `CMD_FINISH`로 끝낸다 |
+| 길 막힘 뒤 도크 앞 복귀와 자동 `IDLE` | 없음. `STATUS_BLOCKED`, `STATUS_FAILED`를 받으면 두 로봇을 정지하고 `CMD_FINISH`를 기다린다 |
+| `PAUSED_FAULT`, `CMD_RESUME` | 있음(가짜 노드 시험, 실물 확인 전). 정지 확인과 신호 안정화 뒤에만 재개한다. 장애 화면의 `CMD_FINISH`는 `mission_result`를 발행하지 않는다. [장애 정지와 재개](../ros2_ws/src/trace_coordinator/README.md#장애-정지와-재개) |
 | 정기 순찰(`FC-02`), 과거 기록 조회(`FC-03`), 재탐색(`FC-08`) | 없음 |
 | 거절 물품을 `found_items`에 저장 | 없음. `trace_storage`의 관측 기록만 남는다 |
 | 개별 로봇 FSM(5-3절) | 별도 상태로 두지 않고 역할(`ROLE_*`)과 경로 완료 여부로 관리한다 |

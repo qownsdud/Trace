@@ -219,6 +219,10 @@ class FakeNavigationNode(Node):
         self.declare_parameter('fail_at', -1)
         # false로 바꾸면 위치 발행을 멈춘다.
         self.declare_parameter('publish_pose', True)
+        # 장애 주입: false면 위치 추정이 풀린 것으로 알린다.
+        self.declare_parameter('is_localized', True)
+        # 장애 주입: true면 CMD_STOP에 정지 확인 실패로 답하고 경로를 그대로 둔다.
+        self.declare_parameter('reject_stop', False)
         # 전체에서 하나만 있어야 하는 경로 확인 서비스를 열지 정한다.
         use_validator = self.declare_parameter('enable_path_validator', False).value
 
@@ -299,6 +303,10 @@ class FakeNavigationNode(Node):
     # 기능: 일시 정지, 재개, 정지 요청을 처리한다.
     # 입력: NavControl 요청. 출력: 성공 여부와 설명.
     def _on_nav_control(self, request, response):
+        # 정지 실패를 주입한 동안에는 정지 명령을 실행하지 않는다.
+        if request.command == NavControl.Request.CMD_STOP and self.get_parameter('reject_stop').value:
+            response.success, response.message = False, '정지 미확인: 가짜 정지 실패입니다.'
+            return response
         # 실제 주행 노드와 같은 규칙으로 처리한다.
         response.success, response.message = self._route.handle_nav_control(request.command, request.reason)
         return response
@@ -339,7 +347,7 @@ class FakeNavigationNode(Node):
         message.map_pose.pose.orientation.z = math.sin(yaw / 2.0)  # yaw를 사원수로 바꾼 값
         message.map_pose.pose.orientation.w = math.cos(yaw / 2.0)  # yaw를 사원수로 바꾼 값
         message.zone_id = match_zone_id(x, y, self._zone_points)  # 가까운 구역이 없으면 빈 값
-        message.is_localized = True  # 위치 추정은 항상 된 것으로 본다.
+        message.is_localized = self.get_parameter('is_localized').value  # 기본값은 추정 완료다.
         # 메시지를 보낸다.
         self._pose_publisher.publish(message)
 

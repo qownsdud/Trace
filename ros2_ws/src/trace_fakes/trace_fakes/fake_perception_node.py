@@ -91,6 +91,8 @@ class FakePerceptionNode(Node):
         self.declare_parameter('guard_recover_after_sec', -1.0)
         # false로 바꾸면 상태 발행을 멈춘다.
         self.declare_parameter('publish_status', True)
+        # 장애 주입: ERR_CAMERA_LOST 같은 오류 코드를 상태에 싣는다. 빈 값이면 정상이다.
+        self.declare_parameter('error_code', '')
         # 물품 위치를 잘못 적었으면 시작할 때 알려 준다.
         self._item_position()
 
@@ -288,7 +290,7 @@ class FakePerceptionNode(Node):
         message.mode = self._request.mode  # 현재 모드
         message.last_frame_stamp = message.header.stamp  # 영상을 방금 받은 것으로 한다.
         message.last_infer_stamp = message.header.stamp  # 추론을 방금 마친 것으로 한다.
-        # 오류 코드는 비워 정상으로 알린다.
+        message.error_code = self.get_parameter('error_code').value  # 기본값은 빈 정상 코드다.
         self._status_publisher.publish(message)
 
 

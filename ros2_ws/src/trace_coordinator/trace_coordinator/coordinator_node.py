@@ -6,6 +6,7 @@
 - `selected_zones` 수신 순서를 유지한 R1·R2 비겹침 구역 분배 및 `ExecuteRoute`·`SetPerceptionMode` 연동
 - 후보 발견 시 두 로봇 `CMD_PAUSE` → 거절 시 `CMD_RESUME`, 수락 시 `CMD_STOP` 후 대칭 `GUARD`/`GUIDE` 전환
 - `ABORT` 시 두 로봇 즉시 정지(`CMD_STOP`) 및 `ABORT → FINISH` 연속 명령 지원
+- 미션 중 위치·비전·모니터 장애 시 두 로봇 정지(`PAUSED_FAULT`), 신호 안정화 후 `CMD_RESUME`으로 복구
 - `trace_storage.PatrolStore`로 후보 관측 등록(`record_observation`), 인계 완료 삭제(`remove_observation`),
   중단·미발견 미해결 기록(`add_unresolved`) 관리
 """
@@ -14,6 +15,7 @@ from __future__ import annotations
 
 from collections.abc import Callable  # 잠금 해제 후 실행할 콜백 등록 함수의 타입이다.
 from dataclasses import dataclass, field  # 두 로봇 정지 요청의 진행 상태를 묶는다.
+from datetime import datetime  # 장애 기록에 남길 실제 시각이다.
 import math  # 정지 응답 제한 시간이 유한한지 검사한다.
 import os  # 환경변수(TRACE_PATROL_DB) 기본값을 읽는다.
 import sys  # 프로세스 종료 코드를 돌려준다.
@@ -58,6 +60,12 @@ from trace_coordinator.detection_zone import (  # 임시 범위를 읽고 탐지
     load_detection_areas,
     resolve_detection_zone,
 )
+from trace_coordinator.fault_recovery import (  # 미션 중 장애 판정과 복구 상태다.
+    paused_vision_action,
+    RecoveryState,
+    runtime_issues,
+    unverified_zones,
+)
 from trace_coordinator.readiness import robot_signal_issues  # 준비 신호를 판정한다.
 from trace_coordinator.search_plan import apply_route_zones, remaining_zones  # 탐색 구역을 계산한다.
 from trace_coordinator.zone_loader import (  # zones.yaml 로딩과 순서 분배 유틸리티다.
@@ -71,6 +79,8 @@ from trace_coordinator.zone_loader import (  # zones.yaml 로딩과 순서 분�
 ROBOTS: tuple[str, str] = ('robot1', 'robot2')
 # 준비(READY) 판정 시 최근 로봇 위치·비전 상태 신호를 유효로 보는 제한 시간(초)이다.
 READY_FRESH_SEC = 3.0
+# 장애 감시 대상인, 로봇이 움직이거나 다시 움직일 수 있는 미션 상태다.
+MONITORED_STATES = ('SEARCHING', 'WAITING_USER_CONFIRM', 'ROLE_SWITCHING', 'GUIDING_AND_GUARDING')
 # 기본 PatrolStore DB 파일 상대 경로다(UI의 TRACE_PATROL_DB와 동일 규칙).
 DEFAULT_PATROL_DB_PATH = 'runtime/logs/trace-ui-verification/patrol.sqlite3'
 
@@ -130,6 +140,11 @@ class TraceCoordinatorNode(Node):
         ).value
         if not math.isfinite(self.stop_response_timeout_sec) or self.stop_response_timeout_sec <= 12.0:
             raise ValueError('stop_response_timeout_sec는 12초보다 큰 유한한 값이어야 합니다.')
+        # 장애 뒤 재개를 허용하기 전에 모든 신호가 정상이어야 하는 시간(초)이다.
+        # 1Hz 비전 상태를 3번 이상 받는 값이며 실측으로 정한 값은 아니다.
+        self.recovery_stable_sec = self.declare_parameter('recovery_stable_sec', 3.0).value
+        if not math.isfinite(self.recovery_stable_sec) or self.recovery_stable_sec <= 0.0:
+            raise ValueError('recovery_stable_sec는 0보다 큰 유한한 값이어야 합니다.')
 
         # 구역 좌표 설정 파일을 찾아 메모리에 적재한다.
         zones_param = str(self.get_parameter('zones_file').value or '')
@@ -162,6 +177,7 @@ class TraceCoordinatorNode(Node):
         self._pending_goals: dict[object, float] = {}  # Goal별 수락 대기 마감 시각이다.
         self._stop_batch: StopBatch | None = None
         self._finish_requested = False
+        self.recovery = RecoveryState()  # 장애 정지와 재개에 필요한 미션 상태다.
         self.report_id = ''
         self.request_item_type = ''
         self.request_color = ''
@@ -207,6 +223,7 @@ class TraceCoordinatorNode(Node):
         self.last_perc_time: dict[str, float | None] = dict.fromkeys(ROBOTS)  # 첫 비전 수신 전이다.
         self.perception_error_code: dict[str, str] = dict.fromkeys(ROBOTS, '')  # 최신 비전 오류다.
         self.monitor_ready = False
+        self.health_faults: dict[str, str] = {}  # 모니터가 CRITICAL로 알린 대상과 오류 코드다.
 
         # --- 3) Publisher: /mission/ui_state (RELIABLE + TRANSIENT_LOCAL) ---
         ui_qos = QoSProfile(
@@ -328,6 +345,10 @@ class TraceCoordinatorNode(Node):
             0.5, self._watchdog_tick, callback_group=self.cb_group,
             clock=Clock(clock_type=ClockType.STEADY_TIME),
         )
+        self.create_timer(
+            0.5, self._fault_tick, callback_group=self.cb_group,
+            clock=Clock(clock_type=ClockType.STEADY_TIME),
+        )
         self.create_timer(1.0 / ui_hz, self._publish_ui_state_tick, callback_group=self.cb_group)
 
         # 기동 직후 초기 상태를 한 번 발행해 TRANSIENT_LOCAL 캐시를 채운다.
@@ -359,12 +380,16 @@ class TraceCoordinatorNode(Node):
         msg.robot2_role = self.robot_roles['robot2']
         msg.robot1_pose = self.robot_poses['robot1']
         msg.robot2_pose = self.robot_poses['robot2']
-        msg.has_pending_candidate = self.pending_candidate is not None
-        if self.pending_candidate is not None:
+        paused = self.state == 'PAUSED_FAULT'  # 장애 중에는 처리할 수 없는 사용자 버튼을 숨긴다.
+        msg.has_pending_candidate = self.pending_candidate is not None and not paused
+        if msg.has_pending_candidate:
             msg.pending_candidate = self.pending_candidate
-        msg.waiting_departure_confirm = self.waiting_departure_confirm
+        msg.waiting_departure_confirm = self.waiting_departure_confirm and not paused
         msg.guard_missing = self.guard_missing
-        msg.mission_result = self.mission_result
+        # 장애 화면에서 종료한 미션은 결과를 내지 않는다. 결과 3은 웹에서 길 막힘으로 보일 수 있다.
+        msg.mission_result = (
+            MissionUiState.RESULT_NONE if self.recovery.hide_result else self.mission_result
+        )
         msg.blocked_retry_count = self.blocked_retry_count
         msg.status_message = self.status_message
         self.ui_state_pub.publish(msg)
@@ -389,7 +414,14 @@ class TraceCoordinatorNode(Node):
             issues.extend(f'{robot}: {reason}' for reason in reasons)
         if self.use_health_monitor and not self.monitor_ready:
             issues.append('시스템 모니터 준비 미확인')
-        return issues
+        return issues + self._health_fault_issues_locked()
+
+    # 기능: 모니터가 이미 알린 중대 장애를 사유 목록으로 만든다.
+    # 입력: 없음(잠금 안에서 호출). 출력: 사유 목록. 모니터를 쓰지 않으면 빈 목록이다.
+    def _health_fault_issues_locked(self) -> list[str]:
+        if not self.use_health_monitor:
+            return []
+        return runtime_issues(time.monotonic(), READY_FRESH_SEC, {}, self.health_faults)
 
     # 기능: 두 로봇의 주행·비전 서버 가용성을 현재 ROS 그래프에서 확인한다.
     # 입력: 없음. 출력: 준비되지 않은 서비스·액션 이름 목록. 요청을 보내거나 응답을 기다리지 않는다.
@@ -424,6 +456,255 @@ class TraceCoordinatorNode(Node):
             batch = self._stop_batch
             if batch is not None and time.monotonic() >= batch.deadline:
                 self._expire_stop_locked(batch)
+
+    # -----------------------------------------------------------------
+    # 미션 중 장애 감시, 안전 정지, 재개
+    # -----------------------------------------------------------------
+
+    # 기능: 장애 감지·정지·복구 시각을 한 줄 로그로 남긴다.
+    # 입력: 사건 이름과 설명. 출력: 없음. 시각은 관제 PC의 실제 시각이다.
+    def _record_fault_event_locked(self, event: str, detail: str = '') -> None:
+        at = datetime.now().astimezone().isoformat(timespec='milliseconds')
+        self.get_logger().info(
+            f'[장애기록] mission={self.mission_id} event={event} at={at} {detail}'
+        )
+
+    # 기능: 현재 신호의 장애 사유를 구하고 안정화 시작 시각을 갱신한다.
+    # 입력: 없음(잠금 안에서 호출). 출력: 사유 목록.
+    def _runtime_issues_locked(self) -> list[str]:
+        now = time.monotonic()
+        issues = runtime_issues(
+            now,
+            READY_FRESH_SEC,
+            {
+                robot: (
+                    self.last_pose_time[robot], self.robot_localized[robot],
+                    self.last_perc_time[robot], self.perception_error_code[robot],
+                )
+                for robot in ROBOTS
+            },
+            self.health_faults if self.use_health_monitor else {},
+        )
+        if issues:
+            self.recovery.stable_since = None
+            self.recovery.stable_logged = False
+            self.recovery.stop_retried = False
+        elif self.recovery.stable_since is None:
+            self.recovery.stable_since = now
+        return issues
+
+    # 기능: 신호를 평가해 새 장애면 일시 중단하고, 중단 중이면 복구 여부를 갱신한다.
+    # 출력: STOP을 보내야 하면 잠금 밖에서 호출할 함수, 아니면 None.
+    def _evaluate_faults_locked(self) -> Callable[[], None] | None:
+        if self.state not in MONITORED_STATES and self.state != 'PAUSED_FAULT':
+            return None
+        issues = self._runtime_issues_locked()
+        if self.state != 'PAUSED_FAULT':
+            return self._pause_for_fault_locked(issues) if issues else None
+
+        recovery = self.recovery
+        if issues:
+            if issues != recovery.reasons:  # 같은 원인의 반복 수신은 다시 발행하지 않는다.
+                recovery.reasons = issues
+                self._show_fault_status_locked()
+            return None
+        stable = time.monotonic() - recovery.stable_since >= self.recovery_stable_sec
+        if stable and not recovery.stable_logged:
+            recovery.stable_logged = True
+            recovery.reasons = []
+            self._record_fault_event_locked('STABLE')
+            self._show_fault_status_locked()
+        # 정지를 확인하지 못한 로봇은 신호가 돌아오면 STOP을 한 번 더 보낸다.
+        if not (recovery.stop_confirmed or recovery.stop_retried) and self._stop_batch is None:
+            recovery.stop_retried = True  # 신호가 다시 끊기기 전에는 자동으로 반복하지 않는다.
+            batch = self._begin_stop_locked()
+            return lambda: self._stop_both_robots(batch, '장애 신호 복귀 후 정지 재확인')
+        return None
+
+    # 기능: 일시 중단 중 탐지 오류가 남은 로봇은 추론하게 하고, 오류가 풀리면 다시 쉬게 한다.
+    # 입력: 로봇과 방금 받은 PerceptionStatus. 출력: 없음. 잠금 안에서 호출한다.
+    # 주의: 로봇은 정지해 있고 이때의 탐지 이벤트는 _on_detection이 무시한다.
+    def _adjust_paused_vision_locked(self, robot_id: str, msg: PerceptionStatus) -> None:
+        action = paused_vision_action(
+            msg.error_code, msg.mode == SetPerceptionMode.Request.MODE_IDLE,
+        )
+        if action == 'infer':
+            self._call_set_perception_mode(
+                robot_id, SetPerceptionMode.Request.MODE_ACTIVE_SEARCH,
+                mission_id=self.mission_id, raw_query_ko=self.raw_query_ko,
+                text_prompts=[self.raw_query_ko or self.request_item_type],
+            )
+        elif action == 'idle':
+            self._call_set_perception_mode(robot_id, SetPerceptionMode.Request.MODE_IDLE)
+
+    # 기능: 진행 상황을 보존하고 두 로봇의 정지를 시작한다.
+    # 입력: 장애 사유 목록. 출력: 잠금 밖에서 STOP을 보낼 함수.
+    def _pause_for_fault_locked(self, issues: list[str]) -> Callable[[], None]:
+        recovery = self.recovery
+        recovery.prev_state = self.state
+        recovery.prev_fc_stage = self.fc_stage
+        recovery.prev_status = self.status_message
+        recovery.reasons = issues
+        recovery.stop_confirmed = False
+        recovery.routes_stopped = True
+        for robot in ROBOTS:  # 확인을 마친 앞 구역은 다시 탐색하지 않는다.
+            before = recovery.remaining_zones.get(robot, self.robot_assigned_zones[robot])
+            after = unverified_zones(before, self._search_zones[robot])
+            recovery.remaining_zones[robot] = after
+            if not self.robot_route_done[robot]:
+                # 피드백이 다음 구역으로 넘어갔으면 앞 구역은 확인을 마친 것이다.
+                # 다시 보낸 경로의 결과에는 이 구역이 없으므로 여기서 확인 목록에 남긴다.
+                passed = before[:len(before) - len(after)]
+                self.verified_zones, self.unverified_zones, _ = apply_route_zones(
+                    self.verified_zones, self.unverified_zones, passed, passed, [],
+                )
+        self.state = 'PAUSED_FAULT'
+        self.fc_stage = 'FC-09'
+        self._record_fault_event_locked(
+            'DETECTED', f'stage={recovery.prev_state} ' + ' / '.join(issues),
+        )
+
+        previous = self._stop_batch
+        batch = self._begin_stop_locked()  # 기존 경로의 콜백을 무효화하고 픽업 예약을 없앤다.
+        if previous is not None:
+            batch.goal_overlap_error = previous.goal_overlap_error
+            for robot, future in previous.futures.items():
+                if robot not in previous.replies:
+                    self.nav_ctrl_cli[robot].remove_pending_request(future)
+        handles, recovery.goal_handles = recovery.goal_handles, {}
+        for robot in ROBOTS:
+            # 탐지 오류는 추론에 성공해야 해제되므로 해당 로봇은 비전 모드를 바꾸지 않는다.
+            if self.perception_error_code[robot] != 'ERR_DETECTOR_FAILURE':
+                self._call_set_perception_mode(robot, SetPerceptionMode.Request.MODE_IDLE)
+        self._show_fault_status_locked()
+
+        # 기능: STOP을 먼저 보낸 뒤 수락된 Goal의 취소를 함께 요청한다. 응답은 기다리지 않는다.
+        def stop_and_cancel() -> None:
+            self._stop_both_robots(batch, '장애 안전 정지: ' + ' / '.join(issues))
+            for robot, handle in handles.items():
+                try:
+                    handle.cancel_goal_async()
+                except Exception as exc:  # noqa: BLE001
+                    self.get_logger().error(f'[관제] {robot} Goal 취소 요청 실패: {exc}')
+
+        return stop_and_cancel
+
+    # 기능: 장애 원인, 정지 확인 여부와 다음 조치를 화면에 발행한다.
+    # 입력: 선택적 정지 실패 사유. 출력: 없음.
+    def _show_fault_status_locked(self, failure: str = '') -> None:
+        recovery = self.recovery
+        if failure:
+            stop_text = f'정지 확인 실패. 이동을 금지합니다({failure}).'
+        elif recovery.stop_confirmed:
+            stop_text = '두 로봇 정지를 확인했습니다.'
+        elif self._stop_batch is not None:
+            stop_text = '두 로봇의 정지를 확인하고 있습니다.'
+        else:
+            stop_text = '정지 확인 실패. 이동을 금지합니다.'
+        cause = ' / '.join(recovery.reasons) if recovery.reasons else '신호가 안정됐습니다'
+        self.status_message = (
+            f'장애로 일시 중단했습니다({cause}). {stop_text} 조치 후 재개 또는 중단해 주세요.'
+        )
+        self._publish_ui_state_locked()
+
+    # 기능: 장애 정지의 양쪽 응답 결과를 반영한다. 실패하면 재개를 막는다.
+    # 입력: 실패 사유 목록. 출력: 없음.
+    def _finish_fault_stop_locked(self, failures: list[str]) -> None:
+        self.recovery.stop_confirmed = not failures
+        detail = ' / '.join(failures)
+        self._record_fault_event_locked('STOP_FAILED' if failures else 'STOPPED', detail)
+        self._show_fault_status_locked(detail)
+
+    # 기능: 0.5초마다 신호 끊김과 복구를 확인한다.
+    # 입력과 출력 없음.
+    def _fault_tick(self) -> None:
+        with self._lock:
+            action = self._evaluate_faults_locked()
+        if action is not None:
+            action()
+
+    # 기능: 정지 확인과 신호 안정화를 검사하고 장애 직전 단계로 돌아간다.
+    # 입력: 서비스 응답. 출력: 잠금 밖에서 실행할 함수 목록. 잠금 안에서 호출한다.
+    def _resume_from_fault_locked(self, res) -> list[Callable[[], None]]:
+        res.success = False
+        recovery = self.recovery
+        if self.state != 'PAUSED_FAULT':
+            res.message = '재개할 장애 정지 상태가 아닙니다.'
+            return []
+        issues = self._runtime_issues_locked()
+        if issues:
+            res.message = '신호가 정상이 아닙니다: ' + ', '.join(issues)
+            return []
+        if time.monotonic() - recovery.stable_since < self.recovery_stable_sec:
+            res.message = f'신호 안정화 중입니다({self.recovery_stable_sec:g}초 필요).'
+            return []
+        if self._stop_batch is not None:
+            res.message = '두 로봇의 정지를 확인하고 있습니다. 잠시 뒤 다시 요청해 주세요.'
+            return []
+        if not recovery.stop_confirmed:
+            batch = self._begin_stop_locked()
+            res.message = '정지를 확인하지 못해 STOP을 다시 보냅니다. 확인 뒤 다시 요청해 주세요.'
+            return [lambda: self._stop_both_robots(batch, '재개 전 정지 재확인')]
+        server_issues = self._ready_server_issues()
+        if server_issues:
+            res.message = '서버가 준비되지 않았습니다: ' + ', '.join(server_issues)
+            return []
+
+        self.state = recovery.prev_state
+        self.fc_stage = recovery.prev_fc_stage
+        self.status_message = recovery.prev_status
+        self._record_fault_event_locked('RESUMED', f'stage={self.state}')
+        actions: list[Callable[[], None]] = []
+        if self.state == 'SEARCHING':
+            followup = self._check_search_complete_locked()  # 확대 탐색 또는 미발견 처리다.
+            actions = [followup] if followup is not None else self._resend_search_locked()
+        elif self.state in ('ROLE_SWITCHING', 'GUIDING_AND_GUARDING'):
+            self._call_set_perception_mode(
+                self.guard_robot, SetPerceptionMode.Request.MODE_GUARD,
+                mission_id=self.mission_id, raw_query_ko=self.raw_query_ko,
+                text_prompts=[self.raw_query_ko or self.request_item_type],
+                target_point=recovery.guard_target,
+            )
+            self._call_set_perception_mode(self.guide_robot, SetPerceptionMode.Request.MODE_IDLE)
+            if self.state == 'GUIDING_AND_GUARDING':
+                escort = (self.guide_robot, self.mission_id, self.accepted_zone_id)
+                actions = [lambda: self._start_escort_move(*escort)]
+            elif not self.waiting_departure_confirm:
+                pickup = recovery.pickup
+                self.status_message = '안내 로봇이 대기 지점으로 이동 중입니다.'
+                actions = [lambda: self._start_pickup(*pickup)]
+        if self.state == 'ROUTE_FAILED':  # 경로를 다시 보내지 못하면 실패 사유를 돌려준다.
+            res.message = self.status_message
+            return actions
+        self._publish_ui_state_locked()
+        res.success = True
+        res.message = '장애 직전 단계로 재개합니다.'
+        return actions
+
+    # 기능: STOP으로 취소된 탐색 경로를 미확인 구역부터 다시 보낸다.
+    # 출력: 잠금 밖에서 실행할 수락 콜백 연결 또는 실패 후 정지 함수 목록. 잠금 안에서 호출한다.
+    def _resend_search_locked(self) -> list[Callable[[], None]]:
+        self.recovery.routes_stopped = False
+        actions = []
+        for robot in ROBOTS:
+            if not self.robot_assigned_zones[robot] or self.robot_route_done[robot]:
+                continue
+            zones = self.recovery.remaining_zones[robot]
+            waypoints, zone_ids = self._build_search_waypoints(zones)
+            action = self._send_route_goal_locked(
+                robot, self.mission_id, ExecuteRoute.Goal.TASK_SEARCH, waypoints, zone_ids,
+            )
+            if action is not None:
+                actions.append(action)
+            if self.state != 'SEARCHING':
+                break  # 전송 실패 뒤에는 추가 탐색이나 비전 활성화를 막는다.
+            self._call_set_perception_mode(
+                robot, SetPerceptionMode.Request.MODE_ACTIVE_SEARCH,
+                mission_id=self.mission_id, raw_query_ko=self.raw_query_ko,
+                text_prompts=[self.raw_query_ko or self.request_item_type],
+                active_zones=zones, rejected_points=list(self.rejected_points),
+            )
+        return actions
 
     # -----------------------------------------------------------------
     # 비동기 외부 명령 헬퍼
@@ -577,6 +858,9 @@ class TraceCoordinatorNode(Node):
         )
         self.expansion_zones = []  # 비워 두어야 확대 탐색 뒤에 다시 확대하지 않는다.
         self.search_expanded = True
+        # 지정 구역의 복구 정보는 확대 경로에 쓰지 않는다. 새 Goal은 다시 보낼 대상도 아니다.
+        self.recovery.remaining_zones = {}
+        self.recovery.routes_stopped = False
         self.fc_stage = 'FC-05'
         self.status_message = '지정 구역에서 찾지 못해 남은 구역까지 탐색합니다.'
         followups = self._start_search_locked(assignments)
@@ -629,7 +913,8 @@ class TraceCoordinatorNode(Node):
     def _begin_stop_locked(self, pickup=None) -> StopBatch:
         self._route_tokens = dict.fromkeys(ROBOTS)  # 뒤늦게 수락된 경로는 취소한다.
         now = time.monotonic()
-        if self.state in ('ABORTED', 'ARRIVED_HANDOFF', 'ROUTE_FAILED', 'NOT_FOUND'):
+        stopping = ('ABORTED', 'ARRIVED_HANDOFF', 'ROUTE_FAILED', 'NOT_FOUND', 'PAUSED_FAULT')
+        if self.state in stopping:
             # 새 종료용 STOP을 보내기 전에 기한이 지난 수락 대기만 정리한다.
             # 액션 Future의 콜백은 남겨 두어 늦은 수락도 취소한다.
             self._pending_goals = {
@@ -682,6 +967,9 @@ class TraceCoordinatorNode(Node):
             failures.append('이전 경로의 수락 응답을 아직 확인하지 못했습니다.')
         if batch.goal_overlap_error:
             failures.append(batch.goal_overlap_error)
+        if self.state == 'PAUSED_FAULT':
+            self._finish_fault_stop_locked(failures)
+            return None
         if failures:
             if self.state == 'ROLE_SWITCHING':
                 self.state = 'STOP_FAILED'
@@ -759,6 +1047,7 @@ class TraceCoordinatorNode(Node):
         goal.waypoints = waypoints
         goal.zone_ids = zone_ids
         token = object()  # 미션과 작업 종류가 같아도 경로마다 새 값을 쓴다.
+        self.recovery.goal_handles.pop(robot_id, None)  # 이전 경로의 Goal은 더 취소하지 않는다.
         self._route_tokens[robot_id] = token
         self.robot_route_done[robot_id] = False
         try:
@@ -821,6 +1110,8 @@ class TraceCoordinatorNode(Node):
                     elif accepted:
                         self._stop_batch.goal_overlap_error = '이전 경로의 수락 응답이 정지 확인과 겹쳤습니다.'
                 if accepted:
+                    if self.state == 'PAUSED_FAULT' and goal_mission_id == self.mission_id:
+                        self.recovery.stop_confirmed = False  # STOP 뒤의 수락은 다시 정지를 확인한다.
                     try:
                         goal_handle.cancel_goal_async()
                     except Exception as exc:  # noqa: BLE001
@@ -829,6 +1120,8 @@ class TraceCoordinatorNode(Node):
             if not accepted:
                 reason = response_error or f'{robot_id} ExecuteRoute Goal 거절'
                 stop = self._end_route_locked('ROUTE_FAILED', f'{reason}. 종료를 눌러 주세요.')
+            else:
+                self.recovery.goal_handles[robot_id] = goal_handle
         if not accepted:
             stop()  # 정지 응답 콜백은 잠금 밖에서 연결한다.
             return
@@ -897,6 +1190,9 @@ class TraceCoordinatorNode(Node):
             self.robot_localized[robot_id] = bool(msg.is_localized)
             self.last_pose_time[robot_id] = time.monotonic()
             self._check_ready_locked()
+            action = self._evaluate_faults_locked()
+        if action is not None:
+            action()
 
     # 기능: 각 로봇의 비전 상태(1Hz)를 받아 READY 조건을 갱신한다.
     # 입력: robot_id, PerceptionStatus 메시지. 출력: 없음.
@@ -904,15 +1200,30 @@ class TraceCoordinatorNode(Node):
         with self._lock:
             self.last_perc_time[robot_id] = time.monotonic()  # 오류 메시지도 받은 시각을 갱신한다.
             self.perception_error_code[robot_id] = msg.error_code  # 빈 코드가 오면 이전 오류를 해제한다.
+            if self.state == 'PAUSED_FAULT':  # 이번 메시지로 중단되는 경우는 다음 상태부터 본다.
+                self._adjust_paused_vision_locked(robot_id, msg)
             self._check_ready_locked()
+            action = self._evaluate_faults_locked()
+        if action is not None:
+            action()
 
-    # 기능: 선택 기능인 모니터링 노드의 준비 상태(SystemHealth)를 기록한다.
+    # 기능: 선택 기능인 모니터링 노드의 준비 상태와 중대 장애(SystemHealth)를 기록한다.
     # 입력: SystemHealth 메시지. 출력: 없음.
     def _on_system_health(self, msg: SystemHealth) -> None:
+        action = None
         with self._lock:
             if msg.robot_id == '':
                 self.monitor_ready = bool(msg.is_ready)
                 self._check_ready_locked()
+            if self.use_health_monitor:
+                # message 문구는 보지 않는다. UNKNOWN은 이전 판단을 유지한다.
+                if msg.severity == SystemHealth.SEVERITY_CRITICAL:
+                    self.health_faults[msg.robot_id] = msg.error_code
+                elif msg.severity in (SystemHealth.SEVERITY_OK, SystemHealth.SEVERITY_WARN):
+                    self.health_faults.pop(msg.robot_id, None)
+                action = self._evaluate_faults_locked()
+        if action is not None:
+            action()
 
     # 기능: 탐색 중 후보(DetectionEvent)를 수신하면 DB에 관측을 저장하고 두 로봇을 일시 정지시킨다.
     # 입력: robot_id, DetectionEvent 메시지. 출력: 없음.
@@ -1031,7 +1342,8 @@ class TraceCoordinatorNode(Node):
                 self.verified_zones, self.unverified_zones, all_verified = apply_route_zones(
                     self.verified_zones, self.unverified_zones,
                     self.robot_assigned_zones[robot_id],
-                    result.verified_zones, result.unverified_zones,
+                    [*self.verified_zones, *result.verified_zones],  # 장애 전 확인분을 포함한다.
+                    result.unverified_zones,
                 )
                 completed = completed and all_verified
             if completed:
@@ -1135,6 +1447,12 @@ class TraceCoordinatorNode(Node):
                     res.mission_id = ''
                     res.message = '로봇 준비 미완료: ' + ', '.join(issues)
                     return res
+            # 준비 검사를 꺼도 이미 알고 있는 중대 장애 중에는 로봇을 출발시키지 않는다.
+            elif faults := self._health_fault_issues_locked():
+                res.accepted = False
+                res.mission_id = ''
+                res.message = '시스템 모니터 장애: ' + ', '.join(faults)
+                return res
 
             # 요청 구역 순서를 그대로 유지해 두 로봇에 겹치지 않게 분배한다.
             assignments = split_zones_in_order(
@@ -1192,6 +1510,7 @@ class TraceCoordinatorNode(Node):
             self.search_expanded = False
             self.verified_zones = []
             self.unverified_zones = list(self.zones_config['zone_order'])
+            self.recovery = RecoveryState()  # 이전 미션의 복구 정보를 지운다.
             self._search_zones = dict.fromkeys(ROBOTS, '')  # 이전 미션의 피드백을 지운다.
             self.rejected_points = []
             self.pending_candidate = None
@@ -1240,6 +1559,7 @@ class TraceCoordinatorNode(Node):
         accept_action: StopBatch | None = None
         followup = None  # 후보 거절 시 남은 탐색이 없으면 확대하거나 STOP을 보낸다.
         expanded = False  # 거절 직후 확대 Goal을 보냈는지 응답 문구에 쓴다.
+        resend: list[Callable[[], None]] = []  # 장애 정지로 취소된 탐색을 다시 보낸 콜백이다.
 
         with self._lock:
             # 후보 확인 대기 중이며 미션·후보 ID가 일치하는 요청만 처리한다.
@@ -1275,7 +1595,11 @@ class TraceCoordinatorNode(Node):
                 self.status_message = '후보를 제외하고 남은 구역 탐색을 재개합니다.'
                 followup = self._check_search_complete_locked()
                 expanded = followup is not None and self.state == 'SEARCHING'
-                if followup is None:  # 아직 진행 중인 로봇만 탐색을 재개한다.
+                if followup is None and self.recovery.routes_stopped:
+                    resend = self._resend_search_locked()  # 멈춘 경로가 없어 RESUME할 수 없다.
+                    if self.state == 'SEARCHING':
+                        self._publish_ui_state_locked()
+                elif followup is None:  # 아직 진행 중인 로봇만 탐색을 재개한다.
                     for robot in ROBOTS:
                         if self.robot_assigned_zones[robot] and not self.robot_route_done[robot]:
                             resume_robots.append(robot)
@@ -1311,9 +1635,9 @@ class TraceCoordinatorNode(Node):
                     if self.zones_config['wait_zone_order']
                     else 'wait_desk'
                 )
-                accept_action = self._begin_stop_locked(
-                    pickup=(guide_robot, mission_id, [pickup_pose], [wait_zone_id]),
-                )
+                self.recovery.pickup = (guide_robot, mission_id, [pickup_pose], [wait_zone_id])
+                self.recovery.guard_target = cand.object_pose
+                accept_action = self._begin_stop_locked(pickup=self.recovery.pickup)
                 # 중단 명령이 뒤따르면 MODE_IDLE이 이 모드 변경보다 뒤에 발행되도록 한다.
                 self._call_set_perception_mode(
                     guard_robot, SetPerceptionMode.Request.MODE_GUARD,
@@ -1332,6 +1656,9 @@ class TraceCoordinatorNode(Node):
                 else '후보를 거절했습니다. 남은 탐색 경로가 없습니다.'
             )
             return res
+
+        for action in resend:
+            action()
 
         # Lock 밖에서 거절 재개 또는 수락 역할 전환 명령을 보낸다.
         if accept_action is None:
@@ -1406,6 +1733,7 @@ class TraceCoordinatorNode(Node):
         res: ControlMission.Response,
     ) -> ControlMission.Response:
         batch_to_send = None
+        actions: list[Callable[[], None]] = []  # 재개 때 잠금 밖에서 실행한다.
         stop_reason = (req.reason or '').strip()
 
         with self._lock:
@@ -1421,50 +1749,8 @@ class TraceCoordinatorNode(Node):
                     res.success = False
                     res.message = '현재 상태에서는 중단할 수 없습니다.'
                     return res
-                # 미발견은 이미 저장했으므로 결과와 DB 기록을 바꾸지 않고 STOP만 다시 보낸다.
                 not_found = self.state == 'NOT_FOUND'
-                if not_found:
-                    self.status_message = self.end_reason  # 이전 정지 실패 문구를 지운다.
-                else:
-                    try:
-                        self.store.add_unresolved(
-                            mission_id=self.mission_id,
-                            item_type=self.request_item_type or 'lost_item',
-                            reason='ABORTED',
-                            color=self.request_color,
-                            features=self.request_features,
-                            selected_zones=self.selected_zones,
-                        )
-                        self.get_logger().info(
-                            f'[관제] PatrolStore.add_unresolved 완료 '
-                            f'(mission_id={self.mission_id}, reason=ABORTED)'
-                        )
-                    except Exception as exc:  # noqa: BLE001
-                        self.get_logger().error(f'[관제] PatrolStore.add_unresolved 실패: {exc}')
-
-                    self.state = 'ABORTED'
-                    self.fc_stage = 'FC-09'
-                    # 대기로 돌아가기 전에 mission_result=RESULT_ABORTED(3)을 반드시 발행한다.
-                    self.mission_result = MissionUiState.RESULT_ABORTED
-                    self.pending_candidate = None
-                    self.waiting_departure_confirm = False
-                    self.guard_missing = False
-                    self.robot_roles = {robot: MissionUiState.ROLE_IDLE for robot in ROBOTS}
-                    self.status_message = '미션을 중단했습니다. 두 로봇의 정지를 확인하고 있습니다.'
-                previous_batch = self._stop_batch
-                # 실패한 로봇도 즉시 다시 정지시키고 이미 접수된 종료 요청은 유지한다.
-                if previous_batch is None or any(previous_batch.replies.values()):
-                    batch_to_send = self._begin_stop_locked()
-                    if previous_batch is not None:
-                        # 이전 경로의 수락 문제는 STOP 요청을 교체해도 유지한다.
-                        batch_to_send.goal_overlap_error = previous_batch.goal_overlap_error
-                        # 교체된 요청은 더 이상 관제의 정지 확인에 쓰지 않는다.
-                        for robot, future in previous_batch.futures.items():
-                            if robot not in previous_batch.replies:
-                                self.nav_ctrl_cli[robot].remove_pending_request(future)
-                for robot in ROBOTS:
-                    self._call_set_perception_mode(robot, SetPerceptionMode.Request.MODE_IDLE)
-                self._publish_ui_state_locked()
+                batch_to_send = self._abort_mission_locked()
                 stop_reason = stop_reason or '미션 중단(CMD_ABORT)'
                 res.success = True
                 res.message = (
@@ -1474,10 +1760,15 @@ class TraceCoordinatorNode(Node):
 
             # 2) CMD_FINISH(2): 진행 중인 중단 정지를 공유하거나 새 정지 요청을 보낸다.
             elif req.command == ControlMission.Request.CMD_FINISH:
-                if self.state not in ('ARRIVED_HANDOFF', 'ABORTED', 'ROUTE_FAILED', 'NOT_FOUND'):
+                if self.state not in (
+                    'ARRIVED_HANDOFF', 'ABORTED', 'ROUTE_FAILED', 'NOT_FOUND', 'PAUSED_FAULT',
+                ):
                     res.success = False
                     res.message = '종료할 수 있는 상태가 아닙니다.'
                     return res
+                if self.state == 'PAUSED_FAULT':  # 장애 정지의 종료는 중단 기록을 남긴 뒤 진행한다.
+                    self.recovery.hide_result = True  # 아래 발행부터 화면에 결과를 내지 않는다.
+                    batch_to_send = self._abort_mission_locked()
                 self._finish_requested = True
                 if self._stop_batch is None:
                     batch_to_send = self._begin_stop_locked()
@@ -1493,7 +1784,10 @@ class TraceCoordinatorNode(Node):
                 res.success = True
                 res.message = '종료 요청을 접수했습니다. 두 로봇의 정지를 확인하고 있습니다.'
 
-            # 3) CMD_RESUME(0): 이번 1차 범위에서는 장애 일시 정지 복구를 쓰지 않는다.
+            # 3) CMD_RESUME(0): 장애 일시 정지를 확인된 정지와 안정된 신호에서만 푼다.
+            elif req.command == ControlMission.Request.CMD_RESUME:
+                actions = self._resume_from_fault_locked(res)
+
             else:
                 res.success = False
                 res.message = '현재 상태에서 사용할 수 없는 제어 명령입니다.'
@@ -1502,7 +1796,58 @@ class TraceCoordinatorNode(Node):
         # 응답은 서비스 처리 스레드에서 기다리지 않는다.
         if batch_to_send is not None:
             self._stop_both_robots(batch_to_send, stop_reason)
+        for action in actions:
+            action()
         return res
+
+    # 기능: 미션을 중단 상태로 바꿔 미해결 기록을 남기고 두 로봇의 정지를 준비한다.
+    # 입력: 없음(잠금 안에서 호출). 출력: 새로 보낼 정지 요청, 진행 중인 요청을 함께 쓰면 None.
+    def _abort_mission_locked(self) -> StopBatch | None:
+        # 미발견은 이미 저장했으므로 결과와 DB 기록을 바꾸지 않고 STOP만 다시 보낸다.
+        if self.state == 'NOT_FOUND':
+            self.status_message = self.end_reason  # 이전 정지 실패 문구를 지운다.
+        else:
+            try:
+                self.store.add_unresolved(
+                    mission_id=self.mission_id,
+                    item_type=self.request_item_type or 'lost_item',
+                    reason='ABORTED',
+                    color=self.request_color,
+                    features=self.request_features,
+                    selected_zones=self.selected_zones,
+                )
+                self.get_logger().info(
+                    f'[관제] PatrolStore.add_unresolved 완료 '
+                    f'(mission_id={self.mission_id}, reason=ABORTED)'
+                )
+            except Exception as exc:  # noqa: BLE001
+                self.get_logger().error(f'[관제] PatrolStore.add_unresolved 실패: {exc}')
+
+            self.state = 'ABORTED'
+            self.fc_stage = 'FC-09'
+            # 대기로 돌아가기 전에 mission_result=RESULT_ABORTED(3)을 반드시 발행한다.
+            self.mission_result = MissionUiState.RESULT_ABORTED
+            self.pending_candidate = None
+            self.waiting_departure_confirm = False
+            self.guard_missing = False
+            self.robot_roles = {robot: MissionUiState.ROLE_IDLE for robot in ROBOTS}
+            self.status_message = '미션을 중단했습니다. 두 로봇의 정지를 확인하고 있습니다.'
+        batch = None
+        previous_batch = self._stop_batch
+        # 실패한 로봇도 즉시 다시 정지시키고 이미 접수된 종료 요청은 유지한다.
+        if previous_batch is None or any(previous_batch.replies.values()):
+            batch = self._begin_stop_locked()
+            if previous_batch is not None:
+                # 이전 경로의 수락 문제는 STOP 요청을 교체해도 유지한다.
+                batch.goal_overlap_error = previous_batch.goal_overlap_error
+                # 교체된 요청은 더 이상 관제의 정지 확인에 쓰지 않는다.
+                for robot, future in previous_batch.futures.items():
+                    if robot not in previous_batch.replies:
+                        self.nav_ctrl_cli[robot].remove_pending_request(future)
+        for robot in ROBOTS:
+            self._call_set_perception_mode(robot, SetPerceptionMode.Request.MODE_IDLE)
+        self._publish_ui_state_locked()
+        return batch
 
     # 기능: 두 로봇이 정지한 뒤 정상 인계의 관측을 정리하고 신규 신고를 허용한다.
     # 입력과 출력 없음. 관제 잠금 안에서 호출한다.
@@ -1525,6 +1870,7 @@ class TraceCoordinatorNode(Node):
         self.state = 'IDLE'
         self.fc_stage = 'FC-01'
         self.mission_id = ''
+        self.recovery = RecoveryState()
         self.report_id = ''
         self.request_item_type = ''
         self.request_color = ''

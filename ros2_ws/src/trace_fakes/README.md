@@ -50,6 +50,11 @@ ros2 param set /robot1/fake_navigation_node publish_pose true
 # 로봇 2의 비전 끊김
 ros2 param set /robot2/fake_perception_node publish_status false
 
+# 로봇 1의 카메라 오류, 위치 추정 해제, 정지 실패 (되돌릴 때는 '', true, false)
+ros2 param set /robot1/fake_perception_node error_code ERR_CAMERA_LOST
+ros2 param set /robot1/fake_navigation_node is_localized false
+ros2 param set /robot1/fake_navigation_node reject_stop true
+
 # 길 막힘을 풀어 [다시 찾기]를 시험
 ros2 param set /robot1/fake_navigation_node block_at -1
 
@@ -114,6 +119,8 @@ ros2 action send_goal --feedback /robot1/execute_route trace_interfaces/action/E
 | `block_return_dock` | `false` | 예 | 도크 복귀 길도 막힘 |
 | `fail_at` | `-1` | 예 | 이 순번(0부터)으로 가다가 주행 실패 |
 | `publish_pose` | `true` | 예 | `false`면 위치 발행을 멈춤 |
+| `is_localized` | `true` | 예 | `RobotPose.is_localized`에 싣는 값 |
+| `reject_stop` | `false` | 예 | `true`면 `CMD_STOP`에 실패로 답하고 경로를 계속 실행 |
 | `enable_path_validator` | `false` | 아니요 | 경로 확인 서비스를 열지. launch는 로봇 1만 켬 |
 
 `block_at`과 `fail_at`은 도크 복귀에 적용하지 않습니다. 길 막힘이나 실패 뒤의 복귀를 이어서 시험하기 위해서입니다.
@@ -132,6 +139,7 @@ ros2 action send_goal --feedback /robot1/execute_route trace_interfaces/action/E
 | `guard_missing_after_sec` | `-1.0` | 예 | 지키기 시작부터 물품을 놓칠 때까지(초). 음수면 사용 안 함 |
 | `guard_recover_after_sec` | `-1.0` | 예 | 놓친 뒤 다시 찾을 때까지(초). 음수면 사용 안 함 |
 | `publish_status` | `true` | 예 | `false`면 상태 발행을 멈춤 |
+| `error_code` | `''` | 예 | `PerceptionStatus.error_code`에 싣는 값. 빈 값은 정상 |
 
 ## 실제 노드와 다른 점
 

@@ -10,6 +10,7 @@ from geometry_msgs.msg import Point, PoseStamped
 import pytest
 
 from trace_coordinator.detection_zone import load_detection_areas
+from trace_coordinator.fault_recovery import RecoveryState
 from trace_coordinator.coordinator_node import (
     ControlMission, DetectionEvent, ExecuteRoute, MissionUiState, NavControl, ROBOTS,
     SubmitLostItem, TraceCoordinatorNode,
@@ -54,6 +55,9 @@ class CoordinatorHarness:
         self.verified_zones = []
         self.unverified_zones = []
         self.rejected_points = []
+        self.recovery = RecoveryState()  # 실제 관제의 초기값과 같은 빈 복구 상태다.
+        self.use_health_monitor = False  # 실제 관제의 기본값이다.
+        self.health_faults = {}
 
     # 정의된 관제 메서드를 이 시험 객체에 바인딩한다.
     def __getattr__(self, name):

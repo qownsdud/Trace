@@ -179,6 +179,19 @@ def test_validate_path(runner):
     assert response.valid_waypoints[0].pose.position == request.raw_points[0]
 
 
+# 장애 주입: 위치 추정 해제를 알리고, 정지 실패를 주입하면 STOP이 실패한다.
+def test_fault_injection(runner):
+    node = runner.fake(FakeNavigationNode)
+    poses = []
+    runner.client.create_subscription(RobotPose, '/robot1/robot_pose', poses.append, qos_profile_sensor_data)
+    assert wait_until(lambda: poses)
+    node.set_parameters([Parameter('is_localized', value=False), Parameter('reject_stop', value=True)])
+    assert wait_until(lambda: not poses[-1].is_localized)
+    assert not control(runner, Command.CMD_STOP).success
+    node.set_parameters([Parameter('reject_stop', value=False)])
+    assert control(runner, Command.CMD_STOP).success
+
+
 # 이름이 다른 노드가 같은 액션을 이미 제공하면 켜지지 않는다.
 def test_refuse_existing_server(runner):
     other = runner.add(Node('renamed_robot'))
