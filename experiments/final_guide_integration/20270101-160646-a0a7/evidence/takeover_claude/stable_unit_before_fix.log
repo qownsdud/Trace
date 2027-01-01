@@ -1,0 +1,27 @@
+........................F...................                             [100%]
+=================================== FAILURES ===================================
+_______________ test_stable_is_logged_when_resume_beats_watchdog _______________
+
+ctx = (<test_stop_confirmation.CoordinatorHarness object at 0x74991f6be240>, <test_fault_recovery.Clock object at 0x74991f68a5d0>)
+
+    def test_stable_is_logged_when_resume_beats_watchdog(ctx):
+        node, clock = ctx
+        stops = capture_stops(node)
+        lose_pose(node, clock)
+        reply(stops)
+        feed(node)  # 모든 신호가 정상이 된 시각이 정해진다.
+        clock.now += node.recovery_stable_sec  # 감시 평가 없이 안정화 시간만 흐른다.
+        node.last_pose_time = dict.fromkeys(ROBOTS, clock.now)
+        node.last_perc_time = dict.fromkeys(ROBOTS, clock.now)
+        assert node.control(ControlMission.Request.CMD_RESUME).success
+        logger = node.get_logger.return_value
+        lines = [call.args[0] for call in logger.info.call_args_list if '[장애기록]' in call.args[0]]
+>       assert sum('event=STABLE ' in line for line in lines) == 1
+E       assert 0 == 1
+E        +  where 0 = sum(<generator object test_stable_is_logged_when_resume_beats_watchdog.<locals>.<genexpr> at 0x74991f512c20>)
+
+ros2_ws/src/trace_coordinator/test/test_fault_recovery.py:403: AssertionError
+- generated xml file: ~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/takeover_claude/stable_unit_before_fix.xml -
+=========================== short test summary info ============================
+FAILED ros2_ws/src/trace_coordinator/test/test_fault_recovery.py::test_stable_is_logged_when_resume_beats_watchdog
+1 failed, 43 passed in 0.63s

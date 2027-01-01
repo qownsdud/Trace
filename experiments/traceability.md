@@ -35,7 +35,7 @@
 | `SR-04` | `trace_perception` | 비전 단위 15개 | 미검증 | 실제 영상·모델 시험 없음 |
 | `SR-05` | `trace_coordinator/coordinator_node.py`, `trace_ui` | S02, S03, R2~R4, M1~M4 | FAKE 통과 | 브라우저 클릭 미시험 |
 | `SR-06` | `trace_coordinator/coordinator_node.py` | S02, R3 | FAKE 통과 | 실물 역할 교대 전 |
-| `SR-07` | `trace_coordinator/coordinator_node.py`, `trace_navigation` | S02, 30회 연속 | FAKE 통과 | **이용객 추적 없음** |
+| `SR-07` | `trace_coordinator/coordinator_node.py`, `trace_navigation` | S02, 30회 연속 | FAKE 통과 | 이용객 추적은 관제 연동만 FAKE 확인(GUIDE 17건, 기본 꺼짐). 실제 Vision 없음 |
 | `SR-08` | `trace_perception/mode_logic.py`, `trace_coordinator/coordinator_node.py` | M8, 비전 단위 | 부분 | 실제 비전의 재발견 해제 알림 없음(`DEF-08`), 실물 전 |
 | `SR-09` | `trace_coordinator/coordinator_node.py`, `fault_recovery.py`, `trace_monitor` | S05~S09, S15~S17, F1~F6 | 부분 | FAKE 통과, **웹 종료(S17-D) 미충족** |
 | `SR-NFR-01` | `trace_perception` | - | 미검증 | 추론 속도 측정 없음 |
@@ -104,5 +104,5 @@
 
 ## 4. 후속 확장
 
-- GUIDE 중 사용자 추적, 후방 USB 웹캠, 유실 시 정지·재개: 미구현([인수인계 7절](../docs/TEAM_HANDOFF.md))
+- GUIDE 사용자 추적의 실제 Vision 생산자, 후방 USB 웹캠, 키오스크 인증 발행: 미구현([인수인계 7절](../docs/TEAM_HANDOFF.md))
 - 재탐색(`FC-08`), 직원 승인: 미구현

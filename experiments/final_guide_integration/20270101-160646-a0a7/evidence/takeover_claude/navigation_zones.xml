@@ -1,0 +1,1 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites><testsuite name="pytest" errors="0" failures="0" skipped="0" tests="1" time="0.627" timestamp="2027-01-01T16:28:35.306661" hostname="jeong"><testcase classname="test.test_part1_integration" name="test_resolve_default_zones_file_finds_workspace_zones" time="0.002" /></testsuite></testsuites>

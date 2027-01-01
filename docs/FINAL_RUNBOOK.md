@@ -64,6 +64,7 @@ bash tools/integration/run_mode.sh --mode hybrid --monitor on      # 명령만 �
 
 ## 5. 알아 둘 점
 
+- GUIDE 사용자 추적은 기본 꺼짐(`guide_tracking_enabled: false`)이다. 실제 Vision 생산자와 키오스크 인증 없이 켜면 안내가 시작되지 않는다.
 - 웹에서 구역 1개만 골라도 Gateway가 전 구역을 관제에 보내 확대 탐색(FC-05)이 생략된다(`ISS-B01`).
 - 도크 복귀까지 실패하면 웹 버튼으로 종료할 수 없다. 관리자 토큰의 `/api/missions/{id}/control` `FINISH`는 동작한다(FAKE에서 API만 확인, `ISS-B02`).
 - 반복 시험 뒤 `fake_navigation_node`가 남을 수 있다. `pgrep -af fake_navigation_node`로 확인하고 자기가 띄운 것만 종료한다.

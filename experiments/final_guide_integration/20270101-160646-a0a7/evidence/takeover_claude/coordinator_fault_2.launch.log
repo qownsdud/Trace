@@ -1,0 +1,83 @@
+[INFO] [launch]: All log files can be found below /tmp/trace-takeover.ckIoRg/base/test_fault_injection_and_resum0/ros-logs/2027-01-01-16-30-32-484332-jeong-382930
+[INFO] [launch]: Default logging verbosity is set to INFO
+[INFO] [launch.user]: [trace_bringup] ROS_DOMAIN_ID=95, central=['use_coordinator'], real_perception=[], fakes=['use_fake_navigation', 'use_fake_perception'], coordinator_use_health_monitor=False
+[INFO] [launch.user]: 가짜 노드를 켭니다. scenario: not_found
+[INFO] [coordinator_node-1]: process started with pid [382935]
+[INFO] [fake_navigation_node-2]: process started with pid [382936]
+[INFO] [fake_navigation_node-3]: process started with pid [382937]
+[INFO] [fake_perception_node-4]: process started with pid [382938]
+[INFO] [fake_perception_node-5]: process started with pid [382939]
+[coordinator_node-1] [INFO] [1798788633.108471089] [trace_coordinator_node]: [관제] trace_coordinator_node 시작 (zones=~/trace-ai/local-trace-final-guide/ros2_ws/install/trace_bringup/share/trace_bringup/config/zones.yaml, patrol_db=/tmp/trace-takeover.ckIoRg/base/test_fault_injection_and_resum0/patrol.sqlite3)
+[fake_perception_node-4] [WARN] [1798788639.079996181] [robot1.fake_perception_node]: 가짜 노드: robot1의 비전을 흉내 냅니다. 실제 카메라와 모델을 쓰지 않습니다.
+[fake_perception_node-5] [WARN] [1798788639.080039763] [robot2.fake_perception_node]: 가짜 노드: robot2의 비전을 흉내 냅니다. 실제 카메라와 모델을 쓰지 않습니다.
+[fake_navigation_node-3] [WARN] [1798788639.328598350] [robot2.fake_navigation_node]: 가짜 노드: robot2의 주행을 흉내 냅니다. 실제 로봇은 움직이지 않습니다.
+[fake_navigation_node-2] [WARN] [1798788639.329268260] [robot1.fake_navigation_node]: 가짜 노드: robot1의 주행을 흉내 냅니다. 실제 로봇은 움직이지 않습니다.
+[coordinator_node-1] [INFO] [1798788640.065612648] [trace_coordinator_node]: [관제] FC-01 READY 달성 -> IDLE 대기 상태 진입
+[coordinator_node-1] [INFO] [1798788640.073794924] [trace_coordinator_node]: [관제] 미션 접수(MIS-C60F6A4F, report=REP-45F34270) -> 배정: robot1=['zone_a'], robot2=['zone_b']
+[coordinator_node-1] [INFO] [1798788643.065915030] [trace_coordinator_node]: [장애기록] mission=MIS-C60F6A4F event=DETECTED at=2027-01-01T16:30:43.063+09:00 stage=SEARCHING robot2: 위치 신호 시간 초과
+[fake_navigation_node-3] [INFO] [1798788643.068451820] [robot2.fake_navigation_node]: NavControl command=2 reason=장애 안전 정지: robot2: 위치 신호 시간 초과
+[fake_navigation_node-2] [INFO] [1798788643.068832180] [robot1.fake_navigation_node]: NavControl command=2 reason=장애 안전 정지: robot2: 위치 신호 시간 초과
+[coordinator_node-1] [INFO] [1798788643.084230310] [trace_coordinator_node]: [장애기록] mission=MIS-C60F6A4F event=STOPPED at=2027-01-01T16:30:43.083+09:00
+[coordinator_node-1] [INFO] [1798788646.135976502] [trace_coordinator_node]: [장애기록] mission=MIS-C60F6A4F event=STABLE at=2027-01-01T16:30:46.108+09:00
+[coordinator_node-1] [INFO] [1798788646.136983746] [trace_coordinator_node]: [장애기록] mission=MIS-C60F6A4F event=RESUMED at=2027-01-01T16:30:46.136+09:00 stage=SEARCHING
+[coordinator_node-1] [INFO] [1798788647.068327641] [trace_coordinator_node]: [장애기록] mission=MIS-C60F6A4F event=DETECTED at=2027-01-01T16:30:47.067+09:00 stage=SEARCHING robot1: 비전 오류(ERR_CAMERA_LOST)
+[fake_navigation_node-3] [INFO] [1798788647.071415329] [robot2.fake_navigation_node]: NavControl command=2 reason=장애 안전 정지: robot1: 비전 오류(ERR_CAMERA_LOST)
+[fake_navigation_node-2] [INFO] [1798788647.071455431] [robot1.fake_navigation_node]: NavControl command=2 reason=장애 안전 정지: robot1: 비전 오류(ERR_CAMERA_LOST)
+[coordinator_node-1] [INFO] [1798788647.093939483] [trace_coordinator_node]: [장애기록] mission=MIS-C60F6A4F event=STOPPED at=2027-01-01T16:30:47.093+09:00
+[coordinator_node-1] [INFO] [1798788651.064974263] [trace_coordinator_node]: [장애기록] mission=MIS-C60F6A4F event=STABLE at=2027-01-01T16:30:51.063+09:00
+[coordinator_node-1] [INFO] [1798788651.065985699] [trace_coordinator_node]: [장애기록] mission=MIS-C60F6A4F event=RESUMED at=2027-01-01T16:30:51.065+09:00 stage=SEARCHING
+[coordinator_node-1] [INFO] [1798788651.212294647] [trace_coordinator_node]: [장애기록] mission=MIS-C60F6A4F event=DETECTED at=2027-01-01T16:30:51.210+09:00 stage=SEARCHING robot1: 위치 추정 미완료(is_localized=false)
+[fake_navigation_node-3] [INFO] [1798788651.214356546] [robot2.fake_navigation_node]: NavControl command=2 reason=장애 안전 정지: robot1: 위치 추정 미완료(is_localized=false)
+[coordinator_node-1] [WARN] [1798788651.216482362] [trace_coordinator_node]: [관제] robot1 nav_control(cmd=2): 정지 미확인: 가짜 정지 실패입니다.
+[coordinator_node-1] [INFO] [1798788651.221528683] [trace_coordinator_node]: [장애기록] mission=MIS-C60F6A4F event=STOP_FAILED at=2027-01-01T16:30:51.220+09:00 robot1: 정지 미확인: 가짜 정지 실패입니다.
+[fake_navigation_node-2] [INFO] [1798788651.308895389] [robot1.fake_navigation_node]: NavControl command=2 reason=장애 신호 복귀 후 정지 재확인
+[fake_navigation_node-3] [INFO] [1798788651.309395742] [robot2.fake_navigation_node]: NavControl command=2 reason=장애 신호 복귀 후 정지 재확인
+[coordinator_node-1] [INFO] [1798788651.311484083] [trace_coordinator_node]: [장애기록] mission=MIS-C60F6A4F event=STOPPED at=2027-01-01T16:30:51.310+09:00
+[coordinator_node-1] [INFO] [1798788654.309291434] [trace_coordinator_node]: [장애기록] mission=MIS-C60F6A4F event=RESUMED at=2027-01-01T16:30:54.308+09:00 stage=SEARCHING
+[coordinator_node-1] [INFO] [1798788654.318481147] [trace_coordinator_node]: [관제] PatrolStore.add_unresolved 완료 (mission_id=MIS-C60F6A4F, reason=ABORTED)
+[fake_navigation_node-3] [INFO] [1798788654.319765244] [robot2.fake_navigation_node]: NavControl command=2 reason=장애 주입 시험
+[fake_navigation_node-2] [INFO] [1798788654.319783066] [robot1.fake_navigation_node]: NavControl command=2 reason=장애 주입 시험
+[WARNING] [launch]: user interrupted with ctrl-c (SIGINT)
+[fake_navigation_node-2]
+[fake_navigation_node-2] >>> [rcutils|error_handling.c:108] rcutils_set_error_state()
+[fake_navigation_node-2] This error state is being overwritten:
+[fake_navigation_node-2]
+[fake_navigation_node-2]   'feedback publisher is invalid, at ./src/rcl_action/action_server.c:1004'
+[fake_navigation_node-2]
+[fake_navigation_node-2] with this new error message:
+[fake_navigation_node-2]
+[fake_navigation_node-2]   'publisher's context is invalid, at ./src/rcl/publisher.c:423'
+[fake_navigation_node-2]
+[fake_navigation_node-2] rcutils_reset_error() should be called after error handling to avoid this.
+[fake_navigation_node-2] <<<
+[fake_navigation_node-2] [ERROR] [1798788654.364493440] [robot1.fake_navigation_node.action_server]: Failed to accept new goal with ID [210  15 141 118 135 160  70 113 183  72 195  65  85  80  93  85]: Failed to accept new goal: feedback publisher is invalid, at ./src/rcl_action/action_server.c:1004
+[fake_navigation_node-2] Failed to publish log message to rosout: publisher's context is invalid, at ./src/rcl/publisher.c:423
+[INFO] [fake_perception_node-5]: sending signal 'SIGINT' to process[fake_perception_node-5]
+[INFO] [fake_perception_node-4]: sending signal 'SIGINT' to process[fake_perception_node-4]
+[INFO] [fake_navigation_node-3]: sending signal 'SIGINT' to process[fake_navigation_node-3]
+[INFO] [fake_navigation_node-2]: sending signal 'SIGINT' to process[fake_navigation_node-2]
+[INFO] [coordinator_node-1]: sending signal 'SIGINT' to process[coordinator_node-1]
+[fake_navigation_node-2] [WARN] [1798788654.365148913] [robot1.fake_navigation_node.action_server]: Failed to send goal response (the client may have gone away)
+[fake_navigation_node-2] Failed to publish log message to rosout: publisher's context is invalid, at ./src/rcl/publisher.c:423
+[coordinator_node-1] Traceback (most recent call last):
+[coordinator_node-1]   File "~/trace-ai/local-trace-final-guide/ros2_ws/install/trace_coordinator/lib/trace_coordinator/coordinator_node", line 33, in <module>
+[coordinator_node-1]     sys.exit(load_entry_point('trace-coordinator==0.1.0', 'console_scripts', 'coordinator_node')())
+[coordinator_node-1]              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+[coordinator_node-1]   File "~/trace-ai/local-trace-final-guide/ros2_ws/install/trace_coordinator/lib/python3.12/site-packages/trace_coordinator/coordinator_node.py", line 3048, in main
+[coordinator_node-1]     node.destroy_node()
+[coordinator_node-1]   File "/opt/ros/jazzy/lib/python3.12/site-packages/rclpy/node.py", line 1960, in destroy_node
+[coordinator_node-1]     self.destroy_client(self._clients[0])
+[coordinator_node-1]   File "/opt/ros/jazzy/lib/python3.12/site-packages/rclpy/node.py", line 1870, in destroy_client
+[coordinator_node-1]     client.destroy()
+[coordinator_node-1]   File "/opt/ros/jazzy/lib/python3.12/site-packages/rclpy/client.py", line 232, in destroy
+[coordinator_node-1]     self.__client.destroy_when_not_in_use()
+[coordinator_node-1] KeyboardInterrupt
+[ERROR] [coordinator_node-1]: process has died [pid 382935, exit code -2, cmd '~/trace-ai/local-trace-final-guide/ros2_ws/install/trace_coordinator/lib/trace_coordinator/coordinator_node --ros-args -p zones_file:=~/trace-ai/local-trace-final-guide/ros2_ws/install/trace_bringup/share/trace_bringup/config/zones.yaml -p use_health_monitor:=false --ros-args -r __node:=trace_coordinator_node -r __ns:=/ --params-file ~/trace-ai/local-trace-final-guide/ros2_ws/install/trace_bringup/share/trace_bringup/config/trace_params.yaml --params-file /tmp/launch_params_fab1x37g'].
+[INFO] [fake_perception_node-5]: process has finished cleanly [pid 382939]
+[INFO] [launch]: process[fake_perception_node-5] was required: shutting down launched system
+[INFO] [fake_perception_node-4]: process has finished cleanly [pid 382938]
+[INFO] [launch]: process[fake_perception_node-4] was required: shutting down launched system
+[INFO] [fake_navigation_node-2]: process has finished cleanly [pid 382936]
+[INFO] [launch]: process[fake_navigation_node-2] was required: shutting down launched system
+[INFO] [fake_navigation_node-3]: process has finished cleanly [pid 382937]
+[INFO] [launch]: process[fake_navigation_node-3] was required: shutting down launched system

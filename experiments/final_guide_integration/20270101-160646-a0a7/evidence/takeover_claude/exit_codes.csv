@@ -1,0 +1,14 @@
+navigation_zones,0
+coordinator_fault_1,1
+baseline_85df8c4_fault_1,0
+baseline_85df8c4_fault_2,1
+baseline_85df8c4_fault_3,0
+coordinator_fault_2,0
+coordinator_fault_3,0
+stable_unit_before_fix,1
+stable_unit_after_fix,0
+fault_after_fix_1,0
+fault_after_fix_2,0
+fault_after_fix_3,0
+fault_after_fix_4,0
+fault_after_fix_5,0

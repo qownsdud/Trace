@@ -1,0 +1,72 @@
+F                                                                        [100%]
+=================================== FAILURES ===================================
+_______________________ test_fault_injection_and_resume ________________________
+
+tmp_path = PosixPath('/tmp/trace-takeover.3mpupO/base/test_fault_injection_and_resum0')
+
+    def test_fault_injection_and_resume(tmp_path):
+        log_path = tmp_path / 'launch.log'
+        with launch_central(tmp_path, 'not_found') as (probe, _reader):
+            probe.wait_state(
+                lambda m: m.fc_stage == 'FC-01' and '기다립니다' in m.status_message, 20.0, '관제 READY',
+            )
+            for robot in ('robot1', 'robot2'):  # 시험 중에 탐색이 끝나지 않게 한다.
+                set_params(probe, f'/{robot}/fake_navigation_node', travel_sec=60.0)
+            submitted = probe.call(
+                probe.submit_cli,
+                SubmitLostItem.Request(item_type='가방', selected_zones=['zone_a', 'zone_b']),
+            )
+            assert submitted.accepted, submitted.message
+            mission = submitted.mission_id
+            probe.wait_state(
+                lambda m: m.mission_id == mission and m.robot1_role == MissionUiState.ROLE_SEARCH,
+                5.0, '탐색 시작',
+            )
+
+            # 위치 신호 끊김과 카메라 오류: 정지 확인 후 신호를 되살려 재개한다.
+            for node_name, broken, restored in (
+                ('/robot2/fake_navigation_node', {'publish_pose': False}, {'publish_pose': True}),
+                (
+                    '/robot1/fake_perception_node',
+                    {'error_code': 'ERR_CAMERA_LOST'}, {'error_code': ''},
+                ),
+            ):
+                probe.states.clear()
+                set_params(probe, node_name, **broken)
+                probe.wait_state(
+                    lambda m: m.mission_id == mission and m.fc_stage == 'FC-09'
+                    and '정지를 확인했습니다' in m.status_message,
+                    10.0, f'장애 정지({broken})',
+                )
+                assert not control(probe, mission, ControlMission.Request.CMD_RESUME).success
+                set_params(probe, node_name, **restored)
+                resume_until_accepted(probe, mission)
+
+            # 정지 확인 실패: 재개를 거절하고, 정지가 확인된 뒤에만 재개한다.
+            set_params(probe, '/robot1/fake_navigation_node', reject_stop=True)
+            probe.states.clear()
+            set_params(probe, '/robot1/fake_navigation_node', is_localized=False)
+            probe.wait_state(
+                lambda m: m.mission_id == mission and '정지 확인 실패' in m.status_message,
+                10.0, '정지 확인 실패',
+            )
+            set_params(probe, '/robot1/fake_navigation_node', is_localized=True)
+            assert not control(probe, mission, ControlMission.Request.CMD_RESUME).success
+            set_params(probe, '/robot1/fake_navigation_node', reject_stop=False)
+            resume_until_accepted(probe, mission)
+
+            probe.states.clear()
+            assert control(probe, mission, ControlMission.Request.CMD_ABORT).success
+            finish_until_idle(probe, mission)
+
+            records = log_path.read_text(encoding='utf-8')
+            for event in ('DETECTED', 'STOPPED', 'STOP_FAILED', 'STABLE', 'RESUMED'):
+>               assert f'event={event} ' in records, event
+E               AssertionError: STABLE
+E               assert 'event=STABLE ' in '[INFO] [launch]: All log files can be found below /tmp/trace-takeover.3mpupO/base/test_fault_injection_and_resum0/ros...navigation_node-2] [INFO] [1798788542.438411128] [robot1.fake_navigation_node]: NavControl command=2 reason=장애 주입 시험\n'
+
+ros2_ws/src/trace_coordinator/test/test_fault_injection_integration.py:128: AssertionError
+- generated xml file: ~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/takeover_claude/coordinator_fault_1.xml -
+=========================== short test summary info ============================
+FAILED ros2_ws/src/trace_coordinator/test/test_fault_injection_integration.py::test_fault_injection_and_resume
+1 failed in 25.92s

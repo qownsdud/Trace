@@ -25,8 +25,33 @@
 - 유실 판정→PAUSE 0.763004~1.077348초, 관측 8건. PAUSE→긍정 응답 0.012820~0.041510초, 관측 10건.
 - G03 합성 재획득 입력 전환→RESUME 0.977527초. 정상 자동 복구 1/1, 다른 사례의 RESUME 발행 0건. 이 값은 합성 입력에서 관제 요청까지의 호스트 단조 시계이며 실제 정지나 촬영 지연이 아닙니다.
 - PAUSED 상태 종료 시 7개 사례에서 FAKE 주행 노드가 SIGKILL로 정리됐습니다. 기능 시험 결과와 별개로 **정상 종료 실패**입니다. 그대로 강제 정리된 사실을 보존했습니다.
-- 전체 회귀 1차에서 pytest 임시 디렉터리의 부모가 없어 일부 시험이 setup error로 끝났습니다. 정상 종료한 FAKE 34, Monitor 9, Perception 15개는 그대로 사용합니다. 영향을 받은 Coordinator·Storage·UI·Navigation만 수정된 러너로 재실행 중입니다. 이번 스냅샷에는 그 재실행의 최종 판정이 없습니다.
+- 전체 회귀는 아래 표로 마쳤습니다. 1차의 setup error는 pytest 임시 디렉터리의 부모가 없던 시험 환경 오류입니다.
 - `evidence/`는 경로 치환한 보존본, `raw/`는 동일 폴더의 로컬 원본입니다. 추가 S16 실행은 사용자 요청 범위 축소에 따라 시작 전에 취소했습니다.
+
+### 전체 회귀 최종 집계 (2027-01-01, Claude 인수)
+
+| 패키지 | 통과 | 대상 코드 | 근거(`evidence/`) |
+|---|---:|---|---|
+| `trace_coordinator` | 240 | `6a4bfe4`에서 238, 실패 1건과 새 시험 1건은 `b0dbd2b` | `regression_retry/`, `takeover_claude/` |
+| `trace_fakes` | 34 | `6a4bfe4` | `regression/` |
+| `trace_monitor` | 9 | `6a4bfe4` | `regression/` |
+| `trace_perception` | 15 | `6a4bfe4` | `regression/` |
+| `trace_storage` | 14 | `6a4bfe4` | `regression_retry/` |
+| `trace_ui` | 83 | `6a4bfe4` | `regression_retry/` |
+| `trace_navigation` | 67 | `6a4bfe4` (66 + 저장소 밖 임시 경로에서 1) | `regression_retry/`, `takeover_claude/` |
+| 합계 | **462** | 미해결 실패 0 | GUIDE 동적 17건은 위 별도 결과 |
+
+- **Navigation 1건:** 시험 환경 오류입니다. `--basetemp`가 저장소 안이라 "`zones.yaml`이 없는 위치"에서 실제 파일이 발견됐습니다. 저장소 밖에서 통과했고 코드는 바꾸지 않았습니다.
+- **Coordinator 1건:** 제품 결함입니다. 안정화 시간 직후의 `CMD_RESUME`이 감시 주기보다 먼저 처리되면 `STABLE` 장애 기록이 빠졌습니다. 재개 판단은 정상이었습니다. 기준 `85df8c4`에서도 3회 중 1회 실패해 GUIDE 변경 전부터 있던 문제입니다. `b0dbd2b`에서 기록만 추가했습니다. 새 단위 시험은 수정 전 실패, 수정 후 통과했고, 관련 파일 94개와 장애 통합 시험 5/5(`STABLE` 3/3)가 통과했습니다.
+- 수정 뒤 GUIDE 동적 17건은 다시 실행하지 않았습니다. 수정은 수동 재개의 로그 기록 3줄이며 명령과 상태 전이는 같습니다.
+- `final-integration`(`85df8c4`)에는 이 수정이 없습니다.
+
+## 최종 실행 방법과 월요일 주의사항
+
+- 기본 실행은 [실행 매뉴얼](../../../docs/FINAL_RUNBOOK.md)과 같고, 작업 폴더만 이 후보를 씁니다.
+- GUIDE 추적은 기본 꺼짐입니다. 켜려면 `trace_params.yaml` 사본에서 `guide_tracking_enabled: true`로 바꿔 `params_file:=<사본>`으로 넘깁니다. **실제 Vision 생산자와 키오스크 인증 발행자가 없으면 켜지 않습니다.** 켜면 안내가 시작되지 않습니다.
+- 월요일 순서와 중단 기준은 [실물 체크리스트](../../additional_validation/REAL_ROBOT_CHECKLIST.md)를 따릅니다. GUIDE 실물 자동 재개는 정지·제동 거리를 측정하기 전에 켜지 않습니다.
+- 계약 초안(Vision·Gateway)은 [GUIDE 사용자 추적](../../../docs/GUIDE_USER_TRACKING.md), 검색어·구역 계약은 [호환성 보고서](../../additional_validation/COMPATIBILITY_REPORT.md)에 있습니다.
 
 ## 잔여 결함과 협의
 

@@ -107,13 +107,14 @@
 | `M-2` | Monitor·UI | 낮음 | 재개 요청이 약 5초 동안 "3초 필요"로 거절 | 안정화 2초 + 3초 | 안내 문구 | 운영자 혼동 |
 | `B-1` | Bringup | 낮음 | 일시정지 중 `ros2 launch` 종료가 SIGKILL 단계까지 감 | `N-1` | `N-1` 수정 | 종료에 약 15초 |
 
-### 미구현, 별도 개발 항목 (GUIDE 사용자 추적)
+### GUIDE 사용자 추적 (후보 브랜치 `integration/local-trace-final-guide`)
 
-이번 범위에서 구현하지 않았다. 계약과 담당을 먼저 정해야 한다.
+관제 쪽 정지·재개는 구현했고 FAKE 17건을 확인했다. **팀 미합의 계약이며 기본 꺼짐**이다. [계약 초안](GUIDE_USER_TRACKING.md)
 
-| 항목 | 현재 | 필요한 것 | 영향 영역 | 우선 |
-|---|---|---|---|---|
-| 후방 USB 웹캠 영상 전달(SSH·MJPEG) | 경로 없음 | 장치, 전송 방식, 권한 | Bringup, Vision | 범위 결정 뒤 |
-| 사용자 추적과 추적 세션 | ROS 계약 없음 | 새 msg·srv, 추적 노드 | 공통 인터페이스, Vision | 범위 결정 뒤 |
-| 유실 시 PAUSE, 재발견 시 RESUME | 관제의 PAUSE는 후보 처리에만 씀 | 유실 판단 기준, 관제 상태 전이 | 관제 | 추적 계약 뒤 |
-| `/odom`이 없을 때의 정지 판정 | `is_odom_stopped`가 참을 돌려줌 | odom 수신 확인 | AMR | 실물 전 확인 |
+| 항목 | 현재 | 필요한 것 | 영향 영역 |
+|---|---|---|---|
+| 후방 USB 웹캠 영상 전달(SSH·MJPEG) | 없음 | 장치, 전송 방식, 권한 | Bringup, Vision |
+| 사용자 추적 생산자 | 가짜 노드만 있음 | `GuideTrackingStatus` 발행, 동일인 판단 | Vision |
+| 키오스크 인증 | 제안 토픽 `GuideKioskAuthorized`만 있음 | QR·PIN 검증, 발행자 권한 | UI·Gateway |
+| 유실 시 PAUSE, 재발견 시 RESUME | 관제에 구현(FAKE) | 실물 odom·정지 거리 측정 | 관제, AMR |
+| `/odom`이 없을 때의 정지 판정 | `is_odom_stopped`가 참을 돌려줌 | odom 수신 확인 | AMR |

@@ -28,6 +28,7 @@
   - `ISS-B03`: 한글 신고어 ↔ YOLOE 영문 클래스 변환(또는 영문 신고 입력 규칙) 적용 여부.
   - 비전 검색어: 비전은 `text_prompts`의 마지막 낱말로 모델을 고른다. 영문 `색상 + 종류` 형식으로 합의했는지 확인.
 - [ ] **종료 절차:** 일시정지 중인 주행 노드는 SIGINT·SIGTERM으로 끝나지 않는다(FAKE 확인). 종료 뒤 `pgrep -af navigation_node`로 확인.
+- [ ] **GUIDE 추적:** 실제 Vision과 키오스크 인증이 없으면 `guide_tracking_enabled=false`를 유지한다([계약 초안](GUIDE_USER_TRACKING.md)).
 - [ ] **재개 대기:** Monitor를 켜면 신호 복귀 뒤 재개까지 약 5초(FAKE)다.
 
 월요일 진행 순서와 중단 기준은 [추가 검증 체크리스트](../experiments/additional_validation/REAL_ROBOT_CHECKLIST.md)에 있다.

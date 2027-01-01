@@ -1,0 +1,31 @@
+...........................F.......................................      [100%]
+=================================== FAILURES ===================================
+____________ test_resolve_default_zones_file_finds_workspace_zones _____________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7e1312b6cb90>
+tmp_path = PosixPath('~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression_retry/tmp/trace_navigation/test_resolve_default_zones_fil0')
+
+    def test_resolve_default_zones_file_finds_workspace_zones(monkeypatch, tmp_path):
+        """`resolve_default_zones_file()`이 워크스페이스 `trace_bringup/config/zones.yaml`을 찾는다."""
+        suffix = os.path.join('trace_bringup', 'config', 'zones.yaml')
+        path = resolve_default_zones_file()
+        assert os.path.isfile(path)
+        assert path.endswith(suffix)
+
+        def _missing(name):
+            """패키지 share가 없는 환경을 흉내 낸다."""
+            raise LookupError(name)
+
+        monkeypatch.setattr(
+            'trace_navigation.navigation_node.get_package_share_directory', _missing)
+        workspace_path = resolve_default_zones_file()  # 상위 디렉터리 탐색
+        assert workspace_path.endswith(os.path.join('src', suffix))
+>       assert resolve_default_zones_file(str(tmp_path / 'anchor.py')) == ''
+E       AssertionError: assert '/home/eunjeo...ig/zones.yaml' == ''
+E         + ~/trace-ai/local-trace-final-guide/ros2_ws/src/trace_bringup/config/zones.yaml
+
+ros2_ws/src/trace_navigation/test/test_part1_integration.py:168: AssertionError
+- generated xml file: ~/trace-ai/local-trace-final-guide/experiments/final_guide_integration/20270101-160646-a0a7/raw/regression_retry/trace_navigation.xml -
+=========================== short test summary info ============================
+FAILED ros2_ws/src/trace_navigation/test/test_part1_integration.py::test_resolve_default_zones_file_finds_workspace_zones
+1 failed, 66 passed in 92.44s (0:01:32)
