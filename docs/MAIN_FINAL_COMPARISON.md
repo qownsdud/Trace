@@ -8,7 +8,7 @@
 | merge-base (main, final) | `d5aae12905447e820d91d8d51df5160c8d41fbfc` (PR #33 병합 커밋) |
 | ahead / behind (final 기준) | 88 / 2 |
 | main에만 있는 변경 파일 | **9개** (수정 2, 추가 7). 목록은 3절 |
-| 충돌 | 두 쪽이 바꾼 경로가 겹치지 않음. 시험 병합은 하지 않음 |
+| 충돌 | **UNKNOWN**. 병합 결과를 검증하지 못함 (3절) |
 | orch-guide가 orch-final의 조상인지 | **예** |
 | GUIDE 코드·시험 | orch-guide와 동일 |
 | PR #32 / PR #33 | 둘 다 반영 |
@@ -152,8 +152,16 @@ git diff --name-status --no-renames 6e03a2d4ebd80b771a56b9d2226029a4479f6b42...5
 ### 기존 보고 "9개, 충돌 없음" 재확인
 
 - **9개: 맞습니다.**
-- **충돌: 경로 겹침이 없습니다.** final이 merge-base 이후 `docs/part1_notes`, `experiments/criteria`, `experiments/p1_nav_verification`에서 바꾼 파일은 `04_ui_gateway.md`와 `04_ui_gateway_decisions.md`뿐입니다. 위 9개와 겹치지 않습니다.
-- `git merge-tree`나 실제 병합은 실행하지 않았습니다(허용 명령 밖).
+- **충돌 없음: UNKNOWN.** 두 기준 SHA의 병합 결과를 검증하지 못했습니다. 이번 실행에서 허용된 Git 명령은 `git log`, `git diff`, `git status`뿐이라 `git merge-tree`나 시험 병합을 실행할 수 없었습니다. 따라서 기존 보고의 "충돌 없음"은 확인된 것이 아닙니다.
+- 참고로 확인한 범위(병합 검증을 대신하지 않습니다):
+  - final이 merge-base 이후 `docs/part1_notes`, `experiments/criteria`, `experiments/p1_nav_verification`에서 바꾼 파일은 `04_ui_gateway.md`와 `04_ui_gateway_decisions.md`뿐이며, 위 9개와 같은 경로가 아닙니다.
+  - 이름 변경 감지(`-M`)를 켠 `git diff`에서 main 쪽은 위 9개의 수정·추가만 나옵니다. final 쪽의 이름 변경·복사·삭제는 `trace_ui/backend/seed.sql` 삭제 하나만 나옵니다.
+- 확인 방법: 병합 조회가 가능한 환경에서 아래 명령을 실행합니다(Git 2.38 이상). 종료 코드 0이면 충돌 없음, 1이면 충돌이며 출력에 충돌 경로가 표시됩니다. 그 밖의 코드는 검증 실패입니다.
+
+```bash
+git merge-tree --write-tree 6e03a2d4ebd80b771a56b9d2226029a4479f6b42 5ca72b954e6f0d8e09fe63c361353909d63287a9
+```
+
 - 9개에는 `ros2_ws` 파일이 없습니다. `test_part1_verification_tools.py`는 `experiments/` 아래 시험이며 이번에 실행하지 않았습니다.
 
 ## 4. final 쪽 패키지별 변경
