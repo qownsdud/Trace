@@ -1,0 +1,47 @@
+INFO:     Started server process [288081]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:13110 (Press CTRL+C to quit)
+INFO:     127.0.0.1:48066 - "GET /api/zones HTTP/1.1" 200 OK
+INFO:     127.0.0.1:48068 - "POST /api/signup HTTP/1.1" 200 OK
+INFO:     127.0.0.1:48074 - "POST /api/login HTTP/1.1" 200 OK
+INFO:     127.0.0.1:48086 - "WebSocket /ws/status" [accepted]
+INFO:     connection open
+INFO:     127.0.0.1:48098 - "WebSocket /ws/status" [accepted]
+INFO:     connection open
+INFO:     127.0.0.1:48102 - "WebSocket /ws/status" [accepted]
+INFO:     connection open
+INFO:     127.0.0.1:48118 - "WebSocket /ws/status" [accepted]
+INFO:     connection open
+INFO:     127.0.0.1:48128 - "WebSocket /ws/status" [accepted]
+INFO:     connection open
+INFO:     127.0.0.1:48130 - "WebSocket /ws/status" [accepted]
+INFO:     connection open
+INFO:     127.0.0.1:42580 - "WebSocket /ws/status" [accepted]
+INFO:     connection open
+INFO:     127.0.0.1:42586 - "WebSocket /ws/status" [accepted]
+INFO:     connection open
+INFO:     127.0.0.1:42592 - "WebSocket /ws/status" [accepted]
+INFO:     connection open
+INFO:     127.0.0.1:42600 - "WebSocket /ws/status" [accepted]
+INFO:     connection open
+INFO:     127.0.0.1:42612 - "WebSocket /ws/status" [accepted]
+INFO:     connection open
+INFO:     127.0.0.1:42614 - "WebSocket /ws/status" [accepted]
+INFO:     connection open
+INFO:     127.0.0.1:42630 - "WebSocket /ws/status" [accepted]
+INFO:     connection open
+INFO:     127.0.0.1:42634 - "WebSocket /ws/status" [accepted]
+INFO:     connection open
+INFO:     127.0.0.1:42650 - "WebSocket /ws/status" [accepted]
+INFO:     connection open
+INFO:     127.0.0.1:38388 - "WebSocket /ws/status" [accepted]
+INFO:     connection open
+INFO:     127.0.0.1:38396 - "POST /api/missions/MIS-A9E6B66D/control HTTP/1.1" 200 OK
+INFO:     127.0.0.1:38400 - "POST /api/missions/MIS-A9E6B66D/control HTTP/1.1" 200 OK
+INFO:     127.0.0.1:38416 - "WebSocket /ws/status" [accepted]
+INFO:     connection open
+INFO:     Shutting down
+INFO:     Waiting for application shutdown.
+INFO:     Application shutdown complete.
+INFO:     Finished server process [288081]

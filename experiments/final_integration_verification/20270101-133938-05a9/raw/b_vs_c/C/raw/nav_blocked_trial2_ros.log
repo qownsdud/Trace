@@ -1,0 +1,39 @@
+[INFO] [launch]: All log files can be found below ~/.ros/log/2027-01-01-13-31-10-284038-jeong-294328
+[INFO] [launch]: Default logging verbosity is set to INFO
+[INFO] [launch.user]: [trace_bringup] ROS_DOMAIN_ID=84, central=['use_coordinator', 'use_health_monitor'], real_perception=[], fakes=['use_fake_navigation', 'use_fake_perception'], coordinator_use_health_monitor=True
+[INFO] [launch.user]: 가짜 노드를 켭니다. scenario: robot1_blocked
+[INFO] [coordinator_node-1]: process started with pid [294331]
+[INFO] [health_monitor_node-2]: process started with pid [294332]
+[INFO] [fake_navigation_node-3]: process started with pid [294333]
+[INFO] [fake_navigation_node-4]: process started with pid [294334]
+[INFO] [fake_perception_node-5]: process started with pid [294335]
+[INFO] [fake_perception_node-6]: process started with pid [294336]
+[health_monitor_node-2] [WARN] [1798777870.671350077] [rcl]: ROS_LOCALHOST_ONLY is deprecated but still honored if it is enabled. Use ROS_AUTOMATIC_DISCOVERY_RANGE and ROS_STATIC_PEERS instead.
+[health_monitor_node-2] [WARN] [1798777870.671797653] [rcl]: 'localhost_only' is enabled, 'automatic_discovery_range' and 'static_peers' will be ignored.
+[fake_perception_node-5] [WARN] [1798777870.682871343] [rcl]: ROS_LOCALHOST_ONLY is deprecated but still honored if it is enabled. Use ROS_AUTOMATIC_DISCOVERY_RANGE and ROS_STATIC_PEERS instead.
+[fake_perception_node-5] [WARN] [1798777870.682885508] [rcl]: 'localhost_only' is enabled, 'automatic_discovery_range' and 'static_peers' will be ignored.
+[fake_perception_node-6] [WARN] [1798777870.682872181] [rcl]: ROS_LOCALHOST_ONLY is deprecated but still honored if it is enabled. Use ROS_AUTOMATIC_DISCOVERY_RANGE and ROS_STATIC_PEERS instead.
+[fake_perception_node-6] [WARN] [1798777870.683444419] [rcl]: 'localhost_only' is enabled, 'automatic_discovery_range' and 'static_peers' will be ignored.
+[coordinator_node-1] [WARN] [1798777870.750133404] [rcl]: ROS_LOCALHOST_ONLY is deprecated but still honored if it is enabled. Use ROS_AUTOMATIC_DISCOVERY_RANGE and ROS_STATIC_PEERS instead.
+[coordinator_node-1] [WARN] [1798777870.750356721] [rcl]: 'localhost_only' is enabled, 'automatic_discovery_range' and 'static_peers' will be ignored.
+[health_monitor_node-2] [INFO] [1798777870.839564616] [trace_health_monitor_node]: [모니터] 초기 상태 [SYSTEM]: 초기 신호 대기 중 (robot1, robot2)
+[health_monitor_node-2] [INFO] [1798777870.841655786] [trace_health_monitor_node]: [모니터] trace_health_monitor_node 시작 (robots=['robot1', 'robot2'], hb=3.0s, cam=3.0s, max_cov=0.5)
+[coordinator_node-1] [INFO] [1798777870.942130210] [trace_coordinator_node]: [관제] trace_coordinator_node 시작 (zones=~/trace-ai/final-integration/ros2_ws/install/trace_bringup/share/trace_bringup/config/zones.yaml, patrol_db=/tmp/trace_eval_nav_blocked_2_zeqy6rqm/patrol.sqlite3)
+[fake_navigation_node-3] [WARN] [1798777871.057660272] [rcl]: ROS_LOCALHOST_ONLY is deprecated but still honored if it is enabled. Use ROS_AUTOMATIC_DISCOVERY_RANGE and ROS_STATIC_PEERS instead.
+[fake_navigation_node-3] [WARN] [1798777871.057671874] [rcl]: 'localhost_only' is enabled, 'automatic_discovery_range' and 'static_peers' will be ignored.
+[fake_navigation_node-4] [WARN] [1798777871.062383707] [rcl]: ROS_LOCALHOST_ONLY is deprecated but still honored if it is enabled. Use ROS_AUTOMATIC_DISCOVERY_RANGE and ROS_STATIC_PEERS instead.
+[fake_navigation_node-4] [WARN] [1798777871.062393607] [rcl]: 'localhost_only' is enabled, 'automatic_discovery_range' and 'static_peers' will be ignored.
+[fake_perception_node-6] [WARN] [1798777876.903193983] [robot2.fake_perception_node]: 가짜 노드: robot2의 비전을 흉내 냅니다. 실제 카메라와 모델을 쓰지 않습니다.
+[fake_perception_node-5] [WARN] [1798777876.907364422] [robot1.fake_perception_node]: 가짜 노드: robot1의 비전을 흉내 냅니다. 실제 카메라와 모델을 쓰지 않습니다.
+[fake_navigation_node-3] [WARN] [1798777877.165971980] [robot1.fake_navigation_node]: 가짜 노드: robot1의 주행을 흉내 냅니다. 실제 로봇은 움직이지 않습니다.
+[fake_navigation_node-4] [WARN] [1798777877.168245253] [robot2.fake_navigation_node]: 가짜 노드: robot2의 주행을 흉내 냅니다. 실제 로봇은 움직이지 않습니다.
+[health_monitor_node-2] [INFO] [1798777877.887930809] [trace_health_monitor_node]: [모니터] 정상 전환 [robot2]: robot2 정상 동작 중
+[health_monitor_node-2] [INFO] [1798777877.910030464] [trace_health_monitor_node]: [모니터] 정상 전환 [SYSTEM]: 시스템 정상 동작 중
+[health_monitor_node-2] [INFO] [1798777877.910453530] [trace_health_monitor_node]: [모니터] 정상 전환 [robot1]: robot1 정상 동작 중
+[coordinator_node-1] [INFO] [1798777877.914697988] [trace_coordinator_node]: [관제] FC-01 READY 달성 -> IDLE 대기 상태 진입
+[coordinator_node-1] [INFO] [1798777877.918113478] [trace_coordinator_node]: [관제] 미션 접수(MIS-40F0FD6C, report=REP-EVAL-nav_blocked-2) -> 배정: robot1=['zone_a', 'zone_c'], robot2=['zone_b']
+[fake_navigation_node-4] [INFO] [1798777878.924930811] [robot2.fake_navigation_node]: NavControl command=2 reason=robot1 경로가 막혔습니다 (ERR_PATH_BLOCKED: 가짜 길 막힘입니다.). 종료를 눌러 주세요. 미확인 구역: zone_a, zone_b, zone_c
+[fake_navigation_node-3] [INFO] [1798777878.924980811] [robot1.fake_navigation_node]: NavControl command=2 reason=robot1 경로가 막혔습니다 (ERR_PATH_BLOCKED: 가짜 길 막힘입니다.). 종료를 눌러 주세요. 미확인 구역: zone_a, zone_b, zone_c
+[fake_navigation_node-3] [INFO] [1798777880.980974277] [robot1.fake_navigation_node]: 즉시 완료 임무(task_type=5, zone=dock_approach): 관찰·회전 스캔 생략
+[fake_navigation_node-4] [INFO] [1798777882.990582669] [robot2.fake_navigation_node]: 즉시 완료 임무(task_type=5, zone=dock_approach): 관찰·회전 스캔 생략
+[coordinator_node-1] [INFO] [1798777897.950811041] [trace_coordinator_node]: [관제] 미션 접수(MIS-513183B0, report=REP-NEXT-nav_blocked-2) -> 배정: robot1=['zone_a'], robot2=[]

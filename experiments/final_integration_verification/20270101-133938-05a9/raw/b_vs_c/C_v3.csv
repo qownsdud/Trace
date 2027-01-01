@@ -1,0 +1,16 @@
+label,scenario,trial,valid_log,log_error,detect_success,stop_success,recovery_success,fault_to_detect_sec,detect_to_stop_sec,fault_to_stop_sec,signal_to_stable_sec,resume_to_recover_sec,total_recover_sec,stop_classification,source_json
+C,camera_disconnect,1,True,,True,True,True,2.976,0.032,3.008,6.003,0.108,6.3,FAULT_DRIVEN_STOP_R1_ACTIVE_R2_DONE,~/trace-ai/qa/measure_b_vs_c/C/raw/camera_disconnect_trial1.json
+C,camera_disconnect,2,True,,True,True,True,2.965,0.034,2.999,5.915,0.136,6.35,FAULT_DRIVEN_STOP_R1_ACTIVE_R2_DONE,~/trace-ai/qa/measure_b_vs_c/C/raw/camera_disconnect_trial2.json
+C,camera_disconnect,3,True,,True,True,True,3.002,0.022,3.024,6.004,0.073,6.202,FAULT_DRIVEN_STOP_R1_ACTIVE_R2_DONE,~/trace-ai/qa/measure_b_vs_c/C/raw/camera_disconnect_trial3.json
+C,localization_loss,1,True,,True,True,True,2.988,0.029,3.017,NA,0.15,5.346,FAULT_DRIVEN_STOP_CONFIRMED_POSE_RESTORED_STILL,~/trace-ai/qa/measure_b_vs_c/C/raw/localization_loss_trial1.json
+C,localization_loss,2,True,,True,True,True,2.951,0.012,2.963,5.203,0.098,5.301,FAULT_DRIVEN_STOP_CONFIRMED_POSE_RESTORED_STILL,~/trace-ai/qa/measure_b_vs_c/C/raw/localization_loss_trial2.json
+C,localization_loss,3,True,,True,True,True,2.962,0.024,2.986,5.202,0.083,6.203,FAULT_DRIVEN_STOP_CONFIRMED_POSE_RESTORED_STILL,~/trace-ai/qa/measure_b_vs_c/C/raw/localization_loss_trial3.json
+C,nav_blocked,1,True,,True,True,True,0.0,0.047,0.001,NA,NA,4.023,FAULT_DRIVEN_STOP_BEFORE_DOCK_RETURN,~/trace-ai/qa/measure_b_vs_c/C/raw/nav_blocked_trial1.json
+C,nav_blocked,2,True,,True,True,True,0.0,0.024,0.003,NA,NA,4.048,FAULT_DRIVEN_STOP_BEFORE_DOCK_RETURN,~/trace-ai/qa/measure_b_vs_c/C/raw/nav_blocked_trial2.json
+C,nav_blocked,3,True,,True,True,True,0.0,0.027,0.0,NA,NA,4.044,FAULT_DRIVEN_STOP_BEFORE_DOCK_RETURN,~/trace-ai/qa/measure_b_vs_c/C/raw/nav_blocked_trial3.json
+C,not_found,1,True,,True,NA,True,0.0,NA,NA,NA,NA,0.004,NOT_APPLICABLE,~/trace-ai/qa/measure_b_vs_c/C/raw/not_found_trial1.json
+C,not_found,2,True,,True,NA,True,0.0,NA,NA,NA,NA,0.004,NOT_APPLICABLE,~/trace-ai/qa/measure_b_vs_c/C/raw/not_found_trial2.json
+C,not_found,3,True,,True,NA,True,0.0,NA,NA,NA,NA,0.004,NOT_APPLICABLE,~/trace-ai/qa/measure_b_vs_c/C/raw/not_found_trial3.json
+C,stop_cmd_fail,1,True,,True,True,True,0.007,11.954,11.961,NA,NA,0.004,STOP_FAILURE_CAUGHT_AND_RECONFIRMED,~/trace-ai/qa/measure_b_vs_c/C/raw/stop_cmd_fail_trial1.json
+C,stop_cmd_fail,2,True,,True,True,True,0.008,12.001,12.009,NA,NA,0.004,STOP_FAILURE_CAUGHT_AND_RECONFIRMED,~/trace-ai/qa/measure_b_vs_c/C/raw/stop_cmd_fail_trial2.json
+C,stop_cmd_fail,3,True,,True,True,True,0.011,11.978,11.989,NA,NA,0.005,STOP_FAILURE_CAUGHT_AND_RECONFIRMED,~/trace-ai/qa/measure_b_vs_c/C/raw/stop_cmd_fail_trial3.json

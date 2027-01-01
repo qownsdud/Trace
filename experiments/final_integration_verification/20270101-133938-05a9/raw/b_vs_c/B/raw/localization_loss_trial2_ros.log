@@ -1,0 +1,34 @@
+[INFO] [launch]: All log files can be found below ~/.ros/log/2027-01-01-13-27-49-128221-jeong-293578
+[INFO] [launch]: Default logging verbosity is set to INFO
+[INFO] [launch.user]: [trace_bringup] ROS_DOMAIN_ID=93, central=['use_coordinator'], real_perception=[], fakes=['use_fake_navigation', 'use_fake_perception'], coordinator_use_health_monitor=False
+[INFO] [launch.user]: 가짜 노드를 켭니다. scenario: not_found
+[INFO] [coordinator_node-1]: process started with pid [293581]
+[INFO] [fake_navigation_node-2]: process started with pid [293582]
+[INFO] [fake_navigation_node-3]: process started with pid [293583]
+[INFO] [fake_perception_node-4]: process started with pid [293584]
+[INFO] [fake_perception_node-5]: process started with pid [293585]
+[fake_perception_node-4] [WARN] [1798777669.510673788] [rcl]: ROS_LOCALHOST_ONLY is deprecated but still honored if it is enabled. Use ROS_AUTOMATIC_DISCOVERY_RANGE and ROS_STATIC_PEERS instead.
+[fake_perception_node-4] [WARN] [1798777669.510684840] [rcl]: 'localhost_only' is enabled, 'automatic_discovery_range' and 'static_peers' will be ignored.
+[fake_perception_node-5] [WARN] [1798777669.510673351] [rcl]: ROS_LOCALHOST_ONLY is deprecated but still honored if it is enabled. Use ROS_AUTOMATIC_DISCOVERY_RANGE and ROS_STATIC_PEERS instead.
+[fake_perception_node-5] [WARN] [1798777669.510684843] [rcl]: 'localhost_only' is enabled, 'automatic_discovery_range' and 'static_peers' will be ignored.
+[coordinator_node-1] [WARN] [1798777669.565339413] [rcl]: ROS_LOCALHOST_ONLY is deprecated but still honored if it is enabled. Use ROS_AUTOMATIC_DISCOVERY_RANGE and ROS_STATIC_PEERS instead.
+[coordinator_node-1] [WARN] [1798777669.565350485] [rcl]: 'localhost_only' is enabled, 'automatic_discovery_range' and 'static_peers' will be ignored.
+[coordinator_node-1] [INFO] [1798777669.751367393] [trace_coordinator_node]: [관제] trace_coordinator_node 시작 (zones=~/trace-ai/final-integration/ros2_ws/install/trace_bringup/share/trace_bringup/config/zones.yaml, patrol_db=/tmp/trace_eval_localization_loss_2_kenm3gbf/patrol.sqlite3)
+[fake_navigation_node-3] [WARN] [1798777669.870476071] [rcl]: ROS_LOCALHOST_ONLY is deprecated but still honored if it is enabled. Use ROS_AUTOMATIC_DISCOVERY_RANGE and ROS_STATIC_PEERS instead.
+[fake_navigation_node-3] [WARN] [1798777669.870486512] [rcl]: 'localhost_only' is enabled, 'automatic_discovery_range' and 'static_peers' will be ignored.
+[fake_navigation_node-2] [WARN] [1798777669.873921989] [rcl]: ROS_LOCALHOST_ONLY is deprecated but still honored if it is enabled. Use ROS_AUTOMATIC_DISCOVERY_RANGE and ROS_STATIC_PEERS instead.
+[fake_navigation_node-2] [WARN] [1798777669.873933333] [rcl]: 'localhost_only' is enabled, 'automatic_discovery_range' and 'static_peers' will be ignored.
+[fake_perception_node-5] [WARN] [1798777675.731056383] [robot2.fake_perception_node]: 가짜 노드: robot2의 비전을 흉내 냅니다. 실제 카메라와 모델을 쓰지 않습니다.
+[fake_perception_node-4] [WARN] [1798777675.731195861] [robot1.fake_perception_node]: 가짜 노드: robot1의 비전을 흉내 냅니다. 실제 카메라와 모델을 쓰지 않습니다.
+[fake_navigation_node-3] [WARN] [1798777675.976414818] [robot2.fake_navigation_node]: 가짜 노드: robot2의 주행을 흉내 냅니다. 실제 로봇은 움직이지 않습니다.
+[fake_navigation_node-2] [WARN] [1798777675.981994712] [robot1.fake_navigation_node]: 가짜 노드: robot1의 주행을 흉내 냅니다. 실제 로봇은 움직이지 않습니다.
+[coordinator_node-1] [INFO] [1798777676.718741649] [trace_coordinator_node]: [관제] FC-01 READY 달성 -> IDLE 대기 상태 진입
+[coordinator_node-1] [INFO] [1798777676.722710358] [trace_coordinator_node]: [관제] 미션 접수(MIS-41A5B96D, report=REP-EVAL-localization_loss-2) -> 배정: robot1=['zone_a', 'zone_c'], robot2=['zone_b']
+[coordinator_node-1] [INFO] [1798777681.717757925] [trace_coordinator_node]: [장애기록] mission=MIS-41A5B96D event=DETECTED at=2027-01-01T13:28:01.716+09:00 stage=SEARCHING robot1: 위치 신호 시간 초과
+[fake_navigation_node-2] [INFO] [1798777681.719427502] [robot1.fake_navigation_node]: NavControl command=2 reason=장애 안전 정지: robot1: 위치 신호 시간 초과
+[fake_navigation_node-3] [INFO] [1798777681.720133135] [robot2.fake_navigation_node]: NavControl command=2 reason=장애 안전 정지: robot1: 위치 신호 시간 초과
+[coordinator_node-1] [INFO] [1798777681.740198942] [trace_coordinator_node]: [장애기록] mission=MIS-41A5B96D event=STOPPED at=2027-01-01T13:28:01.739+09:00 
+[coordinator_node-1] [INFO] [1798777693.958312465] [trace_coordinator_node]: [장애기록] mission=MIS-41A5B96D event=STABLE at=2027-01-01T13:28:13.957+09:00 
+[coordinator_node-1] [INFO] [1798777694.912913275] [trace_coordinator_node]: [장애기록] mission=MIS-41A5B96D event=RESUMED at=2027-01-01T13:28:14.912+09:00 stage=SEARCHING
+[fake_navigation_node-2] [INFO] [1798777698.936959545] [robot1.fake_navigation_node]: NavControl command=2 reason=배정된 구역을 모두 탐색했지만 물품을 찾지 못했습니다. 종료를 눌러 주세요.
+[fake_navigation_node-3] [INFO] [1798777698.937481553] [robot2.fake_navigation_node]: NavControl command=2 reason=배정된 구역을 모두 탐색했지만 물품을 찾지 못했습니다. 종료를 눌러 주세요.

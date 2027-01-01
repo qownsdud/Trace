@@ -1,0 +1,35 @@
+{
+  "run_id": "20270101-133938-05a9",
+  "experiment_name": "final_integration_verification",
+  "created_at": "2027-01-01T13:39:38+09:00",
+  "test_id": "SYS-Q01",
+  "criteria": {
+    "version": "v0.1",
+    "file": "experiments/criteria/05_system_integration.md",
+    "git_sha": "f453681c968e9b4f213b6021a98bbd8fcdef3002",
+    "sha256": "0072ac33e1e14f46044d2db20ede0a6a817dc783747929218c5f92c614f6c4c5",
+    "uncommitted": false
+  },
+  "test_type": "IT",
+  "mode": "fake",
+  "part": "integration",
+  "author": "CHOI-510",
+  "git": {
+    "branch": "integration/eunjeong-trace-robustness",
+    "sha": "8fbe13625d537aa48796ba699643f082ed771305",
+    "dirty": false,
+    "changed_files": []
+  },
+  "configs": [
+    {
+      "source": "ros2_ws/src/trace_bringup/config/trace_params.yaml",
+      "copy": "config/trace_params.yaml",
+      "sha256": "b8d80db98235e43524435ccfc413dd822da931742ea9b6803595bab58b94eab8"
+    },
+    {
+      "source": "ros2_ws/src/trace_bringup/config/zones.yaml",
+      "copy": "config/zones.yaml",
+      "sha256": "8e63f50c2615b6e47e2945b127a82eb4cfc4d8993b3278e5ad37169d5ee92893"
+    }
+  ]
+}

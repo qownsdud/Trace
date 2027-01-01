@@ -1,0 +1,71 @@
+[INFO] [launch]: All log files can be found below ~/.ros/log/2027-01-01-13-13-39-223702-jeong-288412
+[INFO] [launch]: Default logging verbosity is set to INFO
+[INFO] [launch.user]: [trace_bringup] ROS_DOMAIN_ID=93, central=['use_coordinator', 'use_health_monitor'], real_perception=[], fakes=['use_fake_navigation', 'use_fake_perception'], coordinator_use_health_monitor=True
+[INFO] [launch.user]: 가짜 노드를 켭니다. scenario: not_found
+[INFO] [coordinator_node-1]: process started with pid [288446]
+[INFO] [health_monitor_node-2]: process started with pid [288447]
+[INFO] [fake_navigation_node-3]: process started with pid [288448]
+[INFO] [fake_navigation_node-4]: process started with pid [288449]
+[INFO] [fake_perception_node-5]: process started with pid [288450]
+[INFO] [fake_perception_node-6]: process started with pid [288451]
+[health_monitor_node-2] [INFO] [1798776819.853488771] [trace_health_monitor_node]: [모니터] 초기 상태 [SYSTEM]: 초기 신호 대기 중 (robot1, robot2)
+[health_monitor_node-2] [INFO] [1798776819.855947165] [trace_health_monitor_node]: [모니터] trace_health_monitor_node 시작 (robots=['robot1', 'robot2'], hb=3.0s, cam=3.0s, max_cov=0.5)
+[coordinator_node-1] [INFO] [1798776819.949671213] [trace_coordinator_node]: [관제] trace_coordinator_node 시작 (zones=~/trace-ai/final-integration/ros2_ws/install/trace_bringup/share/trace_bringup/config/zones.yaml, patrol_db=/tmp/trace_S17C_h0sb4e7i/patrol.sqlite3)
+[fake_perception_node-6] [WARN] [1798776825.932548741] [robot2.fake_perception_node]: 가짜 노드: robot2의 비전을 흉내 냅니다. 실제 카메라와 모델을 쓰지 않습니다.
+[fake_perception_node-5] [WARN] [1798776825.974199066] [robot1.fake_perception_node]: 가짜 노드: robot1의 비전을 흉내 냅니다. 실제 카메라와 모델을 쓰지 않습니다.
+[fake_navigation_node-3] [WARN] [1798776826.152846824] [robot1.fake_navigation_node]: 가짜 노드: robot1의 주행을 흉내 냅니다. 실제 로봇은 움직이지 않습니다.
+[fake_navigation_node-4] [WARN] [1798776826.214610169] [robot2.fake_navigation_node]: 가짜 노드: robot2의 주행을 흉내 냅니다. 실제 로봇은 움직이지 않습니다.
+[health_monitor_node-2] [INFO] [1798776826.917714633] [trace_health_monitor_node]: [모니터] 정상 전환 [robot2]: robot2 정상 동작 중
+[health_monitor_node-2] [INFO] [1798776826.958990768] [trace_health_monitor_node]: [모니터] 정상 전환 [SYSTEM]: 시스템 정상 동작 중
+[health_monitor_node-2] [INFO] [1798776826.959410832] [trace_health_monitor_node]: [모니터] 정상 전환 [robot1]: robot1 정상 동작 중
+[coordinator_node-1] [INFO] [1798776826.962266430] [trace_coordinator_node]: [관제] FC-01 READY 달성 -> IDLE 대기 상태 진입
+[coordinator_node-1] [INFO] [1798776828.387966835] [trace_coordinator_node]: [관제] 미션 접수(MIS-538AE5E8, report=S17C) -> 배정: robot1=['zone_a'], robot2=['zone_b']
+[coordinator_node-1] [INFO] [1798776828.545326066] [trace_coordinator_node]: [관제] PatrolStore.add_unresolved 완료 (mission_id=MIS-538AE5E8, reason=ABORTED)
+[fake_navigation_node-3] [INFO] [1798776828.546859330] [robot1.fake_navigation_node]: NavControl command=2 reason=S17C
+[fake_navigation_node-4] [INFO] [1798776828.546954594] [robot2.fake_navigation_node]: NavControl command=2 reason=S17C
+[fake_navigation_node-3] [INFO] [1798776831.550158838] [robot1.fake_navigation_node]: NavControl command=2 reason=S17C
+[fake_navigation_node-4] [INFO] [1798776831.550494180] [robot2.fake_navigation_node]: NavControl command=2 reason=S17C
+[fake_navigation_node-3] [INFO] [1798776833.558924969] [robot1.fake_navigation_node]: 즉시 완료 임무(task_type=5, zone=dock_approach): 관찰·회전 스캔 생략
+[fake_navigation_node-4] [INFO] [1798776835.569064508] [robot2.fake_navigation_node]: 즉시 완료 임무(task_type=5, zone=dock_approach): 관찰·회전 스캔 생략
+[coordinator_node-1] [INFO] [1798776835.678949363] [trace_coordinator_node]: [관제] 미션 접수(MIS-9A286296, report=S17C) -> 배정: robot1=['zone_a'], robot2=[]
+[WARNING] [launch]: user interrupted with ctrl-c (SIGINT)
+[INFO] [fake_perception_node-6]: sending signal 'SIGINT' to process[fake_perception_node-6]
+[INFO] [fake_perception_node-5]: sending signal 'SIGINT' to process[fake_perception_node-5]
+[INFO] [fake_navigation_node-4]: sending signal 'SIGINT' to process[fake_navigation_node-4]
+[INFO] [fake_navigation_node-3]: sending signal 'SIGINT' to process[fake_navigation_node-3]
+[INFO] [health_monitor_node-2]: sending signal 'SIGINT' to process[health_monitor_node-2]
+[INFO] [coordinator_node-1]: sending signal 'SIGINT' to process[coordinator_node-1]
+[coordinator_node-1] Traceback (most recent call last):
+[coordinator_node-1]   File "~/trace-ai/final-integration/ros2_ws/install/trace_coordinator/lib/trace_coordinator/coordinator_node", line 33, in <module>
+[coordinator_node-1]     sys.exit(load_entry_point('trace-coordinator==0.1.0', 'console_scripts', 'coordinator_node')())
+[coordinator_node-1]              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+[coordinator_node-1]   File "~/trace-ai/final-integration/ros2_ws/install/trace_coordinator/lib/python3.12/site-packages/trace_coordinator/coordinator_node.py", line 2795, in main
+[coordinator_node-1]     node.destroy_node()
+[coordinator_node-1]   File "/opt/ros/jazzy/lib/python3.12/site-packages/rclpy/node.py", line 1958, in destroy_node
+[coordinator_node-1]     self.destroy_subscription(self._subscriptions[0])
+[coordinator_node-1]   File "/opt/ros/jazzy/lib/python3.12/site-packages/rclpy/node.py", line 1854, in destroy_subscription
+[coordinator_node-1]     subscription.destroy()
+[coordinator_node-1]   File "/opt/ros/jazzy/lib/python3.12/site-packages/rclpy/subscription.py", line 101, in destroy
+[coordinator_node-1]     self.handle.destroy_when_not_in_use()
+[coordinator_node-1] KeyboardInterrupt
+[health_monitor_node-2] Traceback (most recent call last):
+[health_monitor_node-2]   File "~/trace-ai/final-integration/ros2_ws/install/trace_monitor/lib/trace_monitor/health_monitor_node", line 33, in <module>
+[health_monitor_node-2]     sys.exit(load_entry_point('trace-monitor==0.1.0', 'console_scripts', 'health_monitor_node')())
+[health_monitor_node-2]              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+[health_monitor_node-2]   File "~/trace-ai/final-integration/ros2_ws/install/trace_monitor/lib/python3.12/site-packages/trace_monitor/health_monitor_node.py", line 287, in main
+[health_monitor_node-2]     node.destroy_node()
+[health_monitor_node-2]   File "/opt/ros/jazzy/lib/python3.12/site-packages/rclpy/node.py", line 1968, in destroy_node
+[health_monitor_node-2]     self.__node.destroy_when_not_in_use()
+[health_monitor_node-2] KeyboardInterrupt
+[fake_navigation_node-3] [WARN] [1798776836.182108399] [robot1.fake_navigation_node.action_server]: Failed to send result response (the client may have gone away)
+[health_monitor_node-2] The following exception was never retrieved: cannot use Destroyable because destruction was requested
+[ERROR] [health_monitor_node-2]: process has died [pid 288447, exit code -2, cmd '~/trace-ai/final-integration/ros2_ws/install/trace_monitor/lib/trace_monitor/health_monitor_node --ros-args -p zones_file:=~/trace-ai/final-integration/ros2_ws/install/trace_bringup/share/trace_bringup/config/zones.yaml --ros-args -r __node:=trace_health_monitor_node -r __ns:=/ --params-file ~/trace-ai/final-integration/ros2_ws/install/trace_bringup/share/trace_bringup/config/trace_params.yaml --params-file /tmp/launch_params_h306gwdj'].
+[ERROR] [coordinator_node-1]: process has died [pid 288446, exit code -2, cmd '~/trace-ai/final-integration/ros2_ws/install/trace_coordinator/lib/trace_coordinator/coordinator_node --ros-args -p zones_file:=~/trace-ai/final-integration/ros2_ws/install/trace_bringup/share/trace_bringup/config/zones.yaml -p use_health_monitor:=true -p patrol_db_path:=/tmp/trace_S17C_h0sb4e7i/patrol.sqlite3 --ros-args -r __node:=trace_coordinator_node -r __ns:=/ --params-file ~/trace-ai/final-integration/ros2_ws/install/trace_bringup/share/trace_bringup/config/trace_params.yaml --params-file /tmp/launch_params_14sp0a6d'].
+[INFO] [fake_perception_node-5]: process has finished cleanly [pid 288450]
+[INFO] [launch]: process[fake_perception_node-5] was required: shutting down launched system
+[INFO] [fake_perception_node-6]: process has finished cleanly [pid 288451]
+[INFO] [launch]: process[fake_perception_node-6] was required: shutting down launched system
+[INFO] [fake_navigation_node-4]: process has finished cleanly [pid 288449]
+[INFO] [launch]: process[fake_navigation_node-4] was required: shutting down launched system
+[INFO] [fake_navigation_node-3]: process has finished cleanly [pid 288448]
+[INFO] [launch]: process[fake_navigation_node-3] was required: shutting down launched system

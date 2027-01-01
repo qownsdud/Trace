@@ -1,0 +1,23 @@
+[WARN] [1798777416.778965103] [rcl]: ROS_LOCALHOST_ONLY is deprecated but still honored if it is enabled. Use ROS_AUTOMATIC_DISCOVERY_RANGE and ROS_STATIC_PEERS instead.
+[WARN] [1798777416.778993236] [rcl]: 'localhost_only' is enabled, 'automatic_discovery_range' and 'static_peers' will be ignored.
+[WARN] [1798777416.797728471] [rcl]: ROS_LOCALHOST_ONLY is deprecated but still honored if it is enabled. Use ROS_AUTOMATIC_DISCOVERY_RANGE and ROS_STATIC_PEERS instead.
+[WARN] [1798777416.797748309] [rcl]: 'localhost_only' is enabled, 'automatic_discovery_range' and 'static_peers' will be ignored.
+[WARN] [1798777416.866672737] [rcl]: ROS_LOCALHOST_ONLY is deprecated but still honored if it is enabled. Use ROS_AUTOMATIC_DISCOVERY_RANGE and ROS_STATIC_PEERS instead.
+[WARN] [1798777416.866690988] [rcl]: 'localhost_only' is enabled, 'automatic_discovery_range' and 'static_peers' will be ignored.
+[WARN] [1798777417.153015517] [rcl]: ROS_LOCALHOST_ONLY is deprecated but still honored if it is enabled. Use ROS_AUTOMATIC_DISCOVERY_RANGE and ROS_STATIC_PEERS instead.
+[WARN] [1798777417.153032569] [rcl]: 'localhost_only' is enabled, 'automatic_discovery_range' and 'static_peers' will be ignored.
+[INFO] [1798777417.356651295] [trace_coordinator_node]: [관제] trace_coordinator_node 시작 (zones=~/trace-ai/final-integration/ros2_ws/install/trace_bringup/share/trace_bringup/config/zones.yaml, patrol_db=/tmp/trace_eval_stop_cmd_fail_2_agd7802d/patrol.sqlite3)
+[WARN] [1798777422.998068996] [robot1.fake_perception_node]: 가짜 노드: robot1의 비전을 흉내 냅니다. 실제 카메라와 모델을 쓰지 않습니다.
+[WARN] [1798777423.013216532] [robot2.fake_perception_node]: 가짜 노드: robot2의 비전을 흉내 냅니다. 실제 카메라와 모델을 쓰지 않습니다.
+[WARN] [1798777423.420676678] [robot2.fake_navigation_node]: 가짜 노드: robot2의 주행을 흉내 냅니다. 실제 로봇은 움직이지 않습니다.
+[INFO] [1798777423.998941465] [trace_coordinator_node]: [관제] FC-01 READY 달성 -> IDLE 대기 상태 진입
+[INFO] [1798777424.001641340] [trace_coordinator_node]: [관제] 미션 접수(MIS-3C7D1E9D, report=REP-EVAL-stop_cmd_fail-2) -> 배정: robot1=['zone_a', 'zone_c'], robot2=['zone_b']
+[INFO] [1798777426.039368231] [trace_coordinator_node]: [관제] PatrolStore.add_unresolved 완료 (mission_id=MIS-3C7D1E9D, reason=ABORTED)
+[INFO] [1798777426.040752356] [robot2.fake_navigation_node]: NavControl command=2 reason=stop_cmd_fail 평가
+[WARN] [1798777426.041858509] [trace_coordinator_node]: [관제] robot1 nav_control(cmd=2): 평가용 정지 명령 실패 주입 중 (command=2)
+[INFO] [1798777438.085033279] [robot2.fake_navigation_node]: NavControl command=2 reason=stop_cmd_fail 운영자 종료 확인
+[INFO] [1798777444.088683774] [robot2.fake_navigation_node]: NavControl command=2 reason=새 탐색 전 도크 복귀 정지
+[INFO] [1798777444.088790585] [trace_coordinator_node]: [관제] 미션 접수(MIS-43A701FE, report=REP-NEXT-stop_cmd_fail-2) -> 배정: robot1=['zone_a'], robot2=[]
+[INFO] [1798777447.105146029] [trace_coordinator_node]: [장애기록] mission=MIS-43A701FE event=DETECTED at=2027-01-01T13:24:07.104+09:00 stage=SEARCHING robot1: 위치 신호 시간 초과
+[INFO] [1798777447.106725256] [robot2.fake_navigation_node]: NavControl command=2 reason=장애 안전 정지: robot1: 위치 신호 시간 초과
+[INFO] [1798777462.336924921] [trace_coordinator_node]: [장애기록] mission=MIS-43A701FE event=STOP_FAILED at=2027-01-01T13:24:22.335+09:00 robot1: 정지 응답 시간 초과 (15초)

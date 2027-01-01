@@ -1,0 +1,14 @@
+S03 FAIL WS 대기 시간 초과(candidate): last={'type': 'status', 'role': 'admin', 'transport': 'real', 'mission': {'header': {'stamp': {'sec': 1798776480, 'nanosec': 114930920}, 'frame_id': 'map'}, 'mission_id': 'MIS-117C4A07', 'fc_stage': 'FC-09', 'robot1_role': 0, 'robot2_role': 0, 'robot1_pose': {'header': {'stam
+S04 PASS 
+S05 FAIL 미해결 기록 없음: (403, {'detail': '직원 로그인이 필요합니다.'})
+S06 PASS 
+S07 FAIL WS 대기 시간 초과(candidate): last={'type': 'status', 'role': 'admin', 'transport': 'real', 'mission': {'header': {'stamp': {'sec': 1798776599, 'nanosec': 702374487}, 'frame_id': 'map'}, 'mission_id': 'MIS-529F7309', 'fc_stage': 'FC-09', 'robot1_role': 0, 'robot2_role': 0, 'robot1_pose': {'header': {'stam
+S08 PASS 
+S09 PASS 
+S10 PASS 
+S13 FAIL param set 실패: /robot1/fake_perception_node detect_after_sec: Node not found
+
+S14 PASS 
+S15 FAIL WS 대기 시간 초과(candidate): last={'type': 'status', 'role': 'admin', 'transport': 'real', 'mission': {'header': {'stamp': {'sec': 1798776789, 'nanosec': 196463552}, 'frame_id': 'map'}, 'mission_id': 'MIS-D7C0459D', 'fc_stage': 'FC-09', 'robot1_role': 0, 'robot2_role': 0, 'robot1_pose': {'header': {'stam
+S16 PASS 
+S17 PASS 

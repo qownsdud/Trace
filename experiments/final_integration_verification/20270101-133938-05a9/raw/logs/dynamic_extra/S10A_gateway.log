@@ -1,0 +1,80 @@
+INFO:     Started server process [286593]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:13110 (Press CTRL+C to quit)
+INFO:     127.0.0.1:32920 - "GET /api/zones HTTP/1.1" 200 OK
+INFO:     127.0.0.1:32932 - "POST /api/signup HTTP/1.1" 200 OK
+INFO:     127.0.0.1:32940 - "POST /api/login HTTP/1.1" 200 OK
+INFO:     127.0.0.1:32952 - "WebSocket /ws/status" [accepted]
+INFO:     connection open
+INFO:     127.0.0.1:32958 - "WebSocket /ws/status" [accepted]
+INFO:     connection open
+INFO:     127.0.0.1:32970 - "WebSocket /ws/status" [accepted]
+INFO:     connection open
+INFO:     127.0.0.1:32974 - "WebSocket /ws/status" [accepted]
+INFO:     connection open
+INFO:     127.0.0.1:32980 - "WebSocket /ws/status" [accepted]
+INFO:     connection open
+INFO:     127.0.0.1:32984 - "WebSocket /ws/status" [accepted]
+INFO:     connection open
+INFO:     127.0.0.1:32990 - "WebSocket /ws/status" [accepted]
+INFO:     connection open
+INFO:     127.0.0.1:33002 - "WebSocket /ws/status" [accepted]
+INFO:     connection open
+INFO:     127.0.0.1:33014 - "WebSocket /ws/status" [accepted]
+INFO:     connection open
+INFO:     127.0.0.1:33030 - "WebSocket /ws/status" [accepted]
+INFO:     connection open
+INFO:     127.0.0.1:33044 - "WebSocket /ws/status" [accepted]
+INFO:     connection open
+INFO:     127.0.0.1:33054 - "WebSocket /ws/status" [accepted]
+INFO:     connection open
+INFO:     127.0.0.1:33060 - "WebSocket /ws/status" [accepted]
+INFO:     connection open
+INFO:     127.0.0.1:33072 - "WebSocket /ws/status" [accepted]
+INFO:     connection open
+INFO:     127.0.0.1:33076 - "WebSocket /ws/status" [accepted]
+INFO:     connection open
+INFO:     127.0.0.1:33092 - "WebSocket /ws/status" [accepted]
+INFO:     connection open
+INFO:     127.0.0.1:52228 - "WebSocket /ws/status" [accepted]
+INFO:     connection open
+INFO:     127.0.0.1:52238 - "WebSocket /ws/status" [accepted]
+INFO:     connection open
+INFO:     127.0.0.1:52254 - "WebSocket /ws/status" [accepted]
+INFO:     connection open
+INFO:     127.0.0.1:52262 - "WebSocket /ws/status" [accepted]
+INFO:     connection open
+INFO:     127.0.0.1:52276 - "POST /api/candidates/robot1-d58c7208/decision HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52292 - "WebSocket /ws/status" [accepted]
+INFO:     connection open
+INFO:     127.0.0.1:52306 - "WebSocket /ws/status" [accepted]
+INFO:     connection open
+INFO:     127.0.0.1:52312 - "WebSocket /ws/status" [accepted]
+INFO:     connection open
+INFO:     127.0.0.1:52314 - "WebSocket /ws/status" [accepted]
+INFO:     connection open
+INFO:     127.0.0.1:52324 - "WebSocket /ws/status" [accepted]
+INFO:     connection open
+INFO:     127.0.0.1:52326 - "WebSocket /ws/status" [accepted]
+INFO:     connection open
+INFO:     127.0.0.1:52330 - "POST /api/missions/MIS-603A3CB1/departure HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52338 - "WebSocket /ws/status" [accepted]
+INFO:     connection open
+INFO:     127.0.0.1:52342 - "WebSocket /ws/status" [accepted]
+INFO:     connection open
+INFO:     127.0.0.1:52350 - "WebSocket /ws/status" [accepted]
+INFO:     connection open
+INFO:     127.0.0.1:52362 - "WebSocket /ws/status" [accepted]
+INFO:     connection open
+INFO:     127.0.0.1:52372 - "WebSocket /ws/status" [accepted]
+INFO:     connection open
+INFO:     127.0.0.1:52374 - "WebSocket /ws/status" [accepted]
+INFO:     connection open
+INFO:     127.0.0.1:52386 - "POST /api/missions/MIS-603A3CB1/control HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52394 - "WebSocket /ws/status" [accepted]
+INFO:     connection open
+INFO:     Shutting down
+INFO:     Waiting for application shutdown.
+INFO:     Application shutdown complete.
+INFO:     Finished server process [286593]

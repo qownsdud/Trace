@@ -1,0 +1,34 @@
+[WARN] [1798777984.646931585] [rcl]: ROS_LOCALHOST_ONLY is deprecated but still honored if it is enabled. Use ROS_AUTOMATIC_DISCOVERY_RANGE and ROS_STATIC_PEERS instead.
+[WARN] [1798777984.646959702] [rcl]: 'localhost_only' is enabled, 'automatic_discovery_range' and 'static_peers' will be ignored.
+[WARN] [1798777984.673371669] [rcl]: ROS_LOCALHOST_ONLY is deprecated but still honored if it is enabled. Use ROS_AUTOMATIC_DISCOVERY_RANGE and ROS_STATIC_PEERS instead.
+[WARN] [1798777984.673390435] [rcl]: 'localhost_only' is enabled, 'automatic_discovery_range' and 'static_peers' will be ignored.
+[WARN] [1798777984.681941471] [rcl]: ROS_LOCALHOST_ONLY is deprecated but still honored if it is enabled. Use ROS_AUTOMATIC_DISCOVERY_RANGE and ROS_STATIC_PEERS instead.
+[WARN] [1798777984.681961296] [rcl]: 'localhost_only' is enabled, 'automatic_discovery_range' and 'static_peers' will be ignored.
+[WARN] [1798777984.710623298] [rcl]: ROS_LOCALHOST_ONLY is deprecated but still honored if it is enabled. Use ROS_AUTOMATIC_DISCOVERY_RANGE and ROS_STATIC_PEERS instead.
+[WARN] [1798777984.710642519] [rcl]: 'localhost_only' is enabled, 'automatic_discovery_range' and 'static_peers' will be ignored.
+[INFO] [1798777984.810159133] [trace_health_monitor_node]: [모니터] 초기 상태 [SYSTEM]: 초기 신호 대기 중 (robot1, robot2)
+[INFO] [1798777984.811116576] [trace_health_monitor_node]: [모니터] trace_health_monitor_node 시작 (robots=['robot1', 'robot2'], hb=3.0s, cam=3.0s, max_cov=0.5)
+[WARN] [1798777985.018699531] [rcl]: ROS_LOCALHOST_ONLY is deprecated but still honored if it is enabled. Use ROS_AUTOMATIC_DISCOVERY_RANGE and ROS_STATIC_PEERS instead.
+[WARN] [1798777985.018717179] [rcl]: 'localhost_only' is enabled, 'automatic_discovery_range' and 'static_peers' will be ignored.
+[INFO] [1798777985.166644499] [trace_coordinator_node]: [관제] trace_coordinator_node 시작 (zones=~/trace-ai/final-integration/ros2_ws/install/trace_bringup/share/trace_bringup/config/zones.yaml, patrol_db=/tmp/trace_eval_stop_cmd_fail_2_8sqdhl72/patrol.sqlite3)
+[WARN] [1798777990.900673543] [robot1.fake_perception_node]: 가짜 노드: robot1의 비전을 흉내 냅니다. 실제 카메라와 모델을 쓰지 않습니다.
+[WARN] [1798777990.907642901] [robot2.fake_perception_node]: 가짜 노드: robot2의 비전을 흉내 냅니다. 실제 카메라와 모델을 쓰지 않습니다.
+[WARN] [1798777991.233390182] [robot2.fake_navigation_node]: 가짜 노드: robot2의 주행을 흉내 냅니다. 실제 로봇은 움직이지 않습니다.
+[INFO] [1798777991.912441951] [trace_health_monitor_node]: [모니터] 정상 전환 [robot1]: robot1 정상 동작 중
+[INFO] [1798777991.914408088] [trace_health_monitor_node]: [모니터] 정상 전환 [SYSTEM]: 시스템 정상 동작 중
+[INFO] [1798777991.915236341] [trace_health_monitor_node]: [모니터] 정상 전환 [robot2]: robot2 정상 동작 중
+[INFO] [1798777991.920309160] [trace_coordinator_node]: [관제] FC-01 READY 달성 -> IDLE 대기 상태 진입
+[INFO] [1798777991.925444075] [trace_coordinator_node]: [관제] 미션 접수(MIS-34CB662B, report=REP-EVAL-stop_cmd_fail-2) -> 배정: robot1=['zone_a', 'zone_c'], robot2=['zone_b']
+[INFO] [1798777993.971161687] [trace_coordinator_node]: [관제] PatrolStore.add_unresolved 완료 (mission_id=MIS-34CB662B, reason=ABORTED)
+[INFO] [1798777993.972898107] [robot2.fake_navigation_node]: NavControl command=2 reason=stop_cmd_fail 평가
+[WARN] [1798777993.977888111] [trace_coordinator_node]: [관제] robot1 nav_control(cmd=2): 평가용 정지 명령 실패 주입 중 (command=2)
+[INFO] [1798778006.015209112] [robot2.fake_navigation_node]: NavControl command=2 reason=stop_cmd_fail 운영자 종료 확인
+[INFO] [1798778012.065603902] [robot2.fake_navigation_node]: NavControl command=2 reason=새 탐색 전 도크 복귀 정지
+[INFO] [1798778012.066758969] [trace_coordinator_node]: [관제] 미션 접수(MIS-8DC1708E, report=REP-NEXT-stop_cmd_fail-2) -> 배정: robot1=['zone_a'], robot2=[]
+[WARN] [1798778013.514571760] [trace_health_monitor_node]: [모니터] 장애 감지 [SYSTEM] (WARN, comm/ERR_COMM_LOST, fault_since=1798778013.5138147): robot1 위치 신호 지연 경고 (1.5s)
+[WARN] [1798778013.515032494] [trace_health_monitor_node]: [모니터] 장애 감지 [robot1] (WARN, comm/ERR_COMM_LOST, fault_since=1798778013.5138147): robot1 위치 신호 지연 경고 (1.5s)
+[WARN] [1798778015.015032820] [trace_health_monitor_node]: [모니터] 장애 감지 [SYSTEM] (CRITICAL, comm/ERR_COMM_LOST, fault_since=1798778013.5138147): robot1 위치 신호 타임아웃 (3.0s > 3.0s)
+[WARN] [1798778015.015442216] [trace_health_monitor_node]: [모니터] 장애 감지 [robot1] (CRITICAL, comm/ERR_COMM_LOST, fault_since=1798778013.5138147): robot1 위치 신호 타임아웃 (3.0s > 3.0s)
+[INFO] [1798778015.015752119] [trace_coordinator_node]: [장애기록] mission=MIS-8DC1708E event=DETECTED at=2027-01-01T13:33:35.014+09:00 stage=SEARCHING robot1: 위치 신호 시간 초과
+[INFO] [1798778015.017112013] [robot2.fake_navigation_node]: NavControl command=2 reason=장애 안전 정지: robot1: 위치 신호 시간 초과
+[INFO] [1798778030.148540640] [trace_coordinator_node]: [장애기록] mission=MIS-8DC1708E event=STOP_FAILED at=2027-01-01T13:33:50.147+09:00 robot1: 정지 응답 시간 초과 (15초)
