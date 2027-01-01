@@ -5,13 +5,10 @@ test_fakes_integration.py와 같이 실물 로봇과 분리한 로컬 설정으�
 
 from __future__ import annotations
 
-import os  # 격리된 ROS 환경변수를 구성한다.
-import signal  # 시험이 끝나면 launch 프로세스 그룹을 종료한다.
-import subprocess  # ros2 launch를 자식 프로세스로 실행한다.
 
 import pytest  # 시험 프레임워크다.
 from test_expanded_search_integration import finish, set_fake  # 파라미터 설정과 종료를 함께 쓴다.
-from test_fakes_integration import CoordinatorProbe, TEST_DOMAIN_ID  # 검증 클라이언트를 함께 쓴다.
+from test_fakes_integration import launch_central  # 격리된 시험 launch를 재사용한다.
 from trace_interfaces.srv import ConfirmCandidate, SubmitLostItem  # UI 서비스다.
 from trace_storage import PatrolStore  # 과거 관측을 미리 심고 결과를 확인한다.
 
@@ -19,49 +16,17 @@ from trace_storage import PatrolStore  # 과거 관측을 미리 심고 결과�
 # 기능: 과거 관측 한 건을 심은 DB로 격리한 launch를 켜고 시험 뒤에 정리한다.
 # 출력: (검증 클라이언트, 저장소).
 @pytest.fixture
-def central(tmp_path, monkeypatch):
-    for key in (
-        'ROS_DISCOVERY_SERVER',
-        'FASTRTPS_DEFAULT_PROFILES_FILE',
-        'FASTDDS_DEFAULT_PROFILES_FILE',
-    ):
-        monkeypatch.delenv(key, raising=False)
+def central(tmp_path):
+    # 기존 합성 관측을 실행별 DB에 심고 공통 launch로 기동한다.
     db_path = tmp_path / 'patrol.sqlite3'
     store = PatrolStore(db_path)
-    # zones.yaml의 구역 A 방 안 지점을 물품 위치로 쓴 합성 기록이다.
     store.record_observation('seed', 'black bag', 'zone_a', -2.068, 4.066, 0.9, 'robot2')
-    monkeypatch.setenv('ROS_AUTOMATIC_DISCOVERY_RANGE', 'LOCALHOST')
-    monkeypatch.setenv('ROS_DOMAIN_ID', TEST_DOMAIN_ID)
-    monkeypatch.setenv('TRACE_PATROL_DB', str(db_path))
-    log = (tmp_path / 'launch.log').open('w', encoding='utf-8')  # 파이프가 차지 않게 파일에 쓴다.
-    proc = subprocess.Popen(
-        [
-            'ros2', 'launch', 'trace_bringup', 'central_system.launch.py',
-            'use_coordinator:=true', 'use_fake_navigation:=true',
-            'use_fake_perception:=true', 'scenario:=not_found',
-        ],
-        env=os.environ.copy(), stdout=log, stderr=subprocess.STDOUT, start_new_session=True,
-    )
-    probe = None
-    try:
-        probe = CoordinatorProbe()
+    with launch_central(tmp_path, 'not_found') as (probe, _reader):
         probe.wait_state(
             lambda m: m.fc_stage == 'FC-01' and '기다립니다' in m.status_message,
             timeout_sec=20.0, desc='관제 READY',
         )
         yield probe, store
-    finally:
-        if probe is not None:
-            probe.close()
-        try:
-            os.killpg(proc.pid, signal.SIGINT)
-            proc.wait(timeout=10)
-        except Exception:  # noqa: BLE001
-            try:
-                os.killpg(proc.pid, signal.SIGKILL)
-            except ProcessLookupError:
-                pass
-        log.close()
 
 
 # 기능: 기록과 맞는 물품을 신고하고 현장 재확인이 시작될 때까지 기다린다. 출력: 미션 ID.
