@@ -1028,7 +1028,6 @@ class TraceCoordinatorNode(Node):
                 self.fc_stage = 'FC-09'
                 self.mission_result = MissionUiState.RESULT_ABORTED
                 self.robot_roles = dict.fromkeys(ROBOTS, MissionUiState.ROLE_IDLE)
-                self._return_used = True
                 self.end_reason = '도크 복귀를 멈추지 못해 탐색을 시작하지 않았습니다. 종료를 눌러 주세요.'
             if self.state == 'ROLE_SWITCHING':
                 self.state = 'STOP_FAILED'
@@ -2107,10 +2106,12 @@ class TraceCoordinatorNode(Node):
                     res.success = False
                     res.message = '현재 상태에서는 중단할 수 없습니다.'
                     return res
-                if self._return_job is not None or self._handover is not None:
-                    self._return_job = None  # 중단은 복귀를 취소하며 다시 시작하지 않는다.
-                    self._handover = None
+                # 이 미션의 자동 복귀를 중단한 경우에만 다시 시작하지 않는다.
+                # 새 신고가 기다리던 이전 미션의 복귀라면 새 미션은 종료 뒤 복귀한다.
+                if self._return_job is not None and self._return_job.mission_id == self.mission_id:
                     self._return_used = True
+                self._return_job = None  # 중단하면 진행 중인 복귀를 이어 가지 않는다.
+                self._handover = None  # 수락 응답을 기다리던 새 탐색도 시작하지 않는다.
                 not_found = self.state == 'NOT_FOUND'
                 batch_to_send = self._abort_mission_locked()
                 stop_reason = stop_reason or '미션 중단(CMD_ABORT)'

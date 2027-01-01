@@ -417,3 +417,31 @@ def test_handover_stop_drops_expired_accept_wait(monkeypatch):
     confirm_stops(node)
     assert node.state == 'SEARCHING'
     assert goals(node, 'robot1')[-1].task_type == ExecuteRoute.Goal.TASK_SEARCH
+
+
+def test_abort_during_handover_accept_wait_still_returns_after_finish():
+    node = finished_node()  # robot1 복귀 Goal은 수락 응답 대기 중이다.
+    request = SubmitLostItem.Request(item_type='bag', selected_zones=['zone_a'])
+    assert node._srv_submit(request, SubmitLostItem.Response()).accepted
+    assert node.control(ABORT).success  # 취소한 복귀는 이전 미션의 것이다.
+    accept(node, 'robot1')  # 늦은 수락이 겹쳐 첫 정지 확인은 실패한다.
+    confirm_stops(node)
+    assert node.control(FINISH).success
+    confirm_stops(node)
+    assert node.state == 'IDLE'
+    assert len(goals(node, 'robot1')) == 2  # 새 미션을 끝냈으므로 다시 복귀한다.
+    assert goals(node, 'robot1')[-1].task_type == ExecuteRoute.Goal.TASK_RETURN_DOCK
+
+
+def test_handover_stop_failure_still_returns_after_finish():
+    node = finished_node()
+    accept(node, 'robot1')
+    request = SubmitLostItem.Request(item_type='bag', selected_zones=['zone_a'])
+    assert node._srv_submit(request, SubmitLostItem.Response()).accepted
+    confirm_stops(node, success=False)
+    assert node.state == 'ROUTE_FAILED' and len(goals(node, 'robot1')) == 1
+    assert node.control(FINISH).success
+    assert len(goals(node, 'robot1')) == 1  # 새 정지 확인 전에는 움직이지 않는다.
+    confirm_stops(node)
+    assert node.state == 'IDLE' and len(goals(node, 'robot1')) == 2
+    assert goals(node, 'robot1')[-1].task_type == ExecuteRoute.Goal.TASK_RETURN_DOCK
