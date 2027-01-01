@@ -26,7 +26,9 @@ class CoordinatorHarness:
         self.require_ready_before_submit = False  # 제어 시험에서는 준비 검사를 건너뛴다.
         self.mission_id = 'current'
         self.current_observation_id = 'observation'
+        self.spot_source_id = None  # 재확인으로 받은 후보가 아니다.
         self.store = Mock()
+        self.store.find_observations.return_value = []  # 기본 시험에는 과거 기록이 없다.
         self.get_logger = Mock()
         self._publish_ui_state_locked = Mock()
         self._call_set_perception_mode = Mock()
@@ -68,6 +70,12 @@ class CoordinatorHarness:
         self._handover = None
         self._stop_unconfirmed = False
         self._unconfirmed_mission_id = ''
+        self._spot = None  # 현장 재확인 중이 아니다.
+        self.spot_verify_max_age_sec = 3600.0
+        self.spot_verify_timeout_sec = 90.0
+        self.spot_verify_observe_sec = 10.0
+        self.robot_poses = {robot: PoseStamped() for robot in ROBOTS}
+        self.perc_mode_cli = {robot: Mock() for robot in ROBOTS}
 
     # 정의된 관제 메서드를 이 시험 객체에 바인딩한다.
     def __getattr__(self, name):
@@ -428,3 +436,37 @@ def test_submit_sends_both_search_goals_before_early_candidate():
             call.args[0].command for call in node.nav_ctrl_cli[robot].call_async.call_args_list
         ]
         assert commands == [NavControl.Request.CMD_PAUSE, NavControl.Request.CMD_RESUME]
+
+
+# 기능: 도크 복귀 수락을 기다리는 신고에 과거 기록이 있어도 정지 확인 전에는 이동하지 않는다.
+# 입력: 복귀를 멈추는 두 로봇의 STOP 성공 여부. 출력: 후속 Goal과 관제 상태를 확인한다.
+@pytest.mark.parametrize('stop_ok', [True, False])
+def test_return_handover_gates_spot_verify_on_stop_confirmation(stop_ok):
+    # 복귀 시험과 같은 Goal 및 STOP 응답 도우미를 사용한다.
+    from test_return_dock import accept, confirm_stops, finished_node, goals
+
+    node = finished_node()
+    # 기록 조회 결과를 고정해 복귀와 재확인의 전환 순서만 검증한다.
+    node._plan_spot_check_locked = Mock(return_value=(
+        {'observation_id': 'prior', 'zone_id': 'zone_a', 'x': 1.0, 'y': 0.0, 'z': 0.0},
+        'robot1',
+    ))
+    request = SubmitLostItem.Request(item_type='bag', selected_zones=['zone_a'])
+    assert node._srv_submit(request, SubmitLostItem.Response()).accepted
+    assert node._stop_batch is None  # 복귀 Goal 수락 응답 전에 STOP이 앞서지 않는다.
+    accept(node, 'robot1')
+    assert [goal.task_type for goal in goals(node, 'robot1')] == [
+        ExecuteRoute.Goal.TASK_RETURN_DOCK,
+    ]
+    node._plan_spot_check_locked.assert_not_called()  # STOP 두 건을 확인하기 전이다.
+
+    confirm_stops(node, success=stop_ok)
+    tasks = [goal.task_type for goal in goals(node, 'robot1')]
+    assert not goals(node, 'robot2')  # 재확인 로봇 한 대만 추가로 이동할 수 있다.
+    if stop_ok:
+        node._plan_spot_check_locked.assert_called_once_with('', 'bag')
+        assert tasks == [ExecuteRoute.Goal.TASK_RETURN_DOCK, ExecuteRoute.Goal.TASK_SPOT_VERIFY]
+        assert node.state == 'SEARCHING'
+    else:
+        assert tasks == [ExecuteRoute.Goal.TASK_RETURN_DOCK]
+        assert node.state == 'ROUTE_FAILED'

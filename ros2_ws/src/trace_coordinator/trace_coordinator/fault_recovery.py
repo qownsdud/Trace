@@ -21,6 +21,7 @@ class RecoveryState:
     routes_stopped: bool = False  # STOP으로 탐색 경로가 취소돼 다시 보내야 하는지다.
     remaining_zones: dict[str, list[str]] = field(default_factory=dict)  # 로봇별 미확인 구역이다.
     pickup: tuple | None = None  # 픽업 Goal을 다시 보낼 인자다.
+    pending_search: dict[str, list[str]] | None = None  # 재개 때 시작할 일반 탐색 배정이다.
     guard_target: object | None = None  # GUARD 모드를 다시 설정할 물품 좌표다.
     goal_handles: dict[str, object] = field(default_factory=dict)  # 취소할 수 있는 수락된 Goal이다.
 
