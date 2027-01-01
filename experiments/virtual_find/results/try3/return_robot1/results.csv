@@ -1,0 +1,2 @@
+scenario_id,title,status,duration_sec,detail,metrics
+T7,도크 앞 복귀·차단,PASS,18.355,"도크 앞 복귀 완료, T7b 차단 시험은 SKIPPED","{""robot1_t7a_status"": 0, ""t7b_status"": ""SKIPPED""}"

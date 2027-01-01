@@ -1,0 +1,2 @@
+scenario_id,title,status,duration_sec,detail,metrics
+T5,길안내·차단,PASS,40.485,"길안내 완료, T5b 차단 시험은 SKIPPED","{""t5a_pickup_status"": 0, ""t5a_escort_status"": 0, ""t5b_status"": ""SKIPPED""}"

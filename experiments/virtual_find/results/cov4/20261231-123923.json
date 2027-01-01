@@ -1,0 +1,14 @@
+{
+  "kind": "가상 발견(카메라·탐지 모델 미사용)",
+  "started_at": "2026-12-31T12:38:27+09:00",
+  "zone": "zone_b",
+  "item_xy_m": [
+    -1.018,
+    3.638
+  ],
+  "seed": null,
+  "finder": "robot2",
+  "search_sec": 52.9,
+  "all_stopped": true,
+  "stop_confirm_sec": 2.1
+}

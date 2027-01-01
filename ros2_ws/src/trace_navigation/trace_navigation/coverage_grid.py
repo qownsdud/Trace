@@ -15,7 +15,8 @@
 - 임의 퍼센트(%) 종료 조건을 쓰지 않는다. 최대 신규 관측 이득이 `min_gain_cells`
   (터틀봇 4 footprint 면적 ≈ 0.112 m² → 0.20 m 격자 3셀) 미만이면 종료한다.
 - `allow_multi_robot=False`인 방(`zone_a/b/c`)에는 동시에 1대의 로봇만 진입·배정한다.
-- 방 진입(잠금) 중에는 해당 방이 완료될 때까지 `interior_mask`(문턱 여백 안쪽) 후보만 선택한다.
+- 방 진입(잠금) 중에는 해당 방이 완료될 때까지 `interior_mask`(문턱 여백 안쪽) 후보를 우선 선택하며,
+  내부 후보가 소진된 경우에만 방 잠금을 유지한 채 문 밖(로비) 시점에서 들여다본다.
 """
 from collections import deque
 from dataclasses import dataclass, field
@@ -173,6 +174,7 @@ class CoverageGrid:
         self._reserved_goals: Dict[str, List[Tuple[float, float]]] = {}  # 로봇별 예약 목표
         self._active_zones: Dict[str, str] = {}  # 로봇별 배정/잠금 구역
         self._blocked_entries: List[BlockedZoneEntry] = []  # 지연 재방문 목록
+        self._visited_viewpoints: Set[Tuple[int, int, int]] = set()  # 방문 완료 시점 (col, row, yaw_step)
         self._clearance_m: Dict[Tuple[int, int], float] = {}  # 셀별 장애물 여유 거리
         self._candidates: List[ViewpointCandidate] = []  # 현재 후보 시점
         self._static_visible: Dict[Tuple[int, int, int], Set[Tuple[int, int]]] = {}
@@ -547,7 +549,15 @@ class CoverageGrid:
             for col, row in blocked:
                 mask[row * self.width + col] = True
         if mask != self.blocked_mask:  # 실제 변화가 있을 때만 재계산
+            unblocked = {  # 이전에는 점유였지만 이번에 비워진 셀
+                (index % self.width, index // self.width)
+                for index, (old, new) in enumerate(zip(self.blocked_mask, mask))
+                if old and not new}
             self.blocked_mask = mask
+            if unblocked:  # 가려졌던 셀을 볼 수 있는 방문 시점만 다시 연다
+                self._visited_viewpoints = {
+                    entry for entry in self._visited_viewpoints
+                    if not self._static_visible.get(entry, set()) & unblocked}
             self._refresh_clearance_and_candidates()
 
     def mark_visible(
@@ -640,6 +650,22 @@ class CoverageGrid:
                 return x, y, math.atan2(target_y - y, target_x - x)
         return None
 
+    def _yaw_step(self, yaw: float) -> int:
+        """`yaw`(rad)를 `[0, candidate_yaw_steps)` 범위의 가장 가까운 방향 인덱스로 양자화한다."""
+        interval = 2.0 * math.pi / self.candidate_yaw_steps  # 후보 방향 사이 각도
+        angle = yaw % (2.0 * math.pi)  # [0, 2*pi)로 정규화
+        return int(round(angle / interval)) % self.candidate_yaw_steps  # 한 바퀴는 0번과 같음
+
+    def mark_viewpoint_visited(self, x: float, y: float, yaw: float) -> None:
+        """도착·관찰 종료된 시점 `(x, y, yaw)`을 재선택 제외 집합(`_visited_viewpoints`)에 기록한다.
+
+        입력: `map` 좌표 `(x, y)`와 방향 `yaw`(rad).
+        주의: `xy_goal_tolerance` 조기 도착으로 미관측 셀이 남아도 같은 시점 무한 재선택을 막는다.
+        """
+        col, row = self._to_grid(x, y)  # 목표 시점의 격자 셀
+        if self._inside(col, row):  # 격자 밖 좌표는 기록하지 않음
+            self._visited_viewpoints.add((col, row, self._yaw_step(yaw)))
+
     def mark_temporarily_blocked(self, x: float, y: float, now_sec: float) -> bool:
         """`STATUS_BLOCKED` 발생 좌표에 지연 재방문 쿨다운을 설정한다.
 
@@ -689,7 +715,10 @@ class CoverageGrid:
             self._active_zones.pop(robot_ns, None)
 
     def reset_zones(self, zone_ids: Optional[List[str]] = None) -> None:
-        """지정한 구역(None이면 전체)의 `seen_time`과 일시 차단 기록을 초기화해 재탐색 가능하게 만든다."""
+        """지정 구역(None이면 전체)의 `seen_time`·일시 차단·방문 시점 기록을 초기화한다.
+
+        주의: 방문 시점은 시점이 위치한 셀의 구역을 기준으로 지운다.
+        """
         targets = set(self.zones) if zone_ids is None else set(zone_ids)
         for zone_id in targets & set(self.zones):
             for col, row in self.zones[zone_id].cells:
@@ -697,6 +726,12 @@ class CoverageGrid:
         self._blocked_entries = [] if zone_ids is None else [
             e for e in self._blocked_entries
             if self._cell_zone.get((e.col, e.row), '') not in targets]
+        if zone_ids is None:  # 전체 초기화는 방문 기록도 모두 삭제
+            self._visited_viewpoints.clear()
+        else:  # 지정 구역에 위치한 방문 시점만 삭제
+            self._visited_viewpoints = {
+                entry for entry in self._visited_viewpoints
+                if self._cell_zone.get((entry[0], entry[1]), '') not in targets}
 
     def get_zone_stats(self) -> Dict[str, dict]:
         """구역별 전체/가시/완료 셀 수, 완료율, 배타 허용 여부를 반환한다."""
@@ -751,7 +786,10 @@ class CoverageGrid:
                     if e.permanently_failed or now_sec < e.cooldown_until_sec]
 
         def _usable(cand: ViewpointCandidate) -> bool:
-            """차단 위치와 타 로봇 주변의 후보를 제외한다."""
+            """방문 완료 시점, 차단 위치, 타 로봇 주변의 후보를 제외한다."""
+            key = (cand.col, cand.row, self._yaw_step(cand.yaw))  # 방문 기록 키
+            if key in self._visited_viewpoints:  # 이미 관찰을 마친 시점
+                return False
             if any(math.hypot(cand.x - e.x, cand.y - e.y) <= self.blocked_radius_m
                    for e in excluded):
                 return False
@@ -763,14 +801,43 @@ class CoverageGrid:
         state = {'pose': robot_pose, 'locked': ''}  # 가상 로봇 자세와 잠금 방
 
         def _pick(zone_ids: List[str]) -> bool:
-            """주어진 구역들에서 점수가 가장 높은 후보 하나를 배치에 추가한다."""
+            """주어진 구역들에서 점수가 가장 높은 후보 하나를 배치에 추가한다.
+
+            내부 후보가 없으면 독립 방에 한해 문 밖(로비) 시점을 대신 평가한다.
+            """
+
+            def _score_candidate(cand, spec, distances, x, y, yaw):
+                """후보의 `(점수, 신규 셀)`을 계산하고 종료 기준 미달이면 None을 반환한다.
+
+                입력: 후보, 관측 대상 구역, 경로 거리, 현재 가상 자세.
+                """
+                new = {c for c in self._visible_now(cand)  # 대상 구역의 새 관측 셀
+                       if c in spec.cells and c not in other_reserved
+                       and c not in chosen_cells and not self.is_cell_seen(*c)}
+                if len(new) < max(1, self.min_gain_cells):
+                    return None  # 종료 기준 미달
+                path = distances[(cand.col, cand.row)]  # 이동 경로 길이
+                if path < 0.1:  # 제자리 회전만 필요
+                    turn = abs(_normalize_angle(cand.yaw - yaw))
+                else:  # 이동 방향으로 회전한 뒤 도착 방향으로 회전
+                    heading = math.atan2(cand.y - y, cand.x - x)
+                    turn = (abs(_normalize_angle(heading - yaw))
+                            + abs(_normalize_angle(cand.yaw - heading)))
+                t_est = (path / self.nav_v_max_mps  # 이동 + 회전 + 관찰 시간
+                         + turn / self.nav_w_max_radps + self.dwell_sec)
+                area = len(new) * self.resolution ** 2  # 신규 관측 면적(m^2)
+                if scoring_mode == SCORING_EXP_DECAY:
+                    return area * math.exp(-self.exp_decay_lambda * t_est), new
+                return area / t_est, new
+
             x, y, yaw = state['pose']
             start = self._nearest_cell(x, y)
             if start is None:
                 return False
             distances = self._compute_geodesic_distances(start)
             best, best_score, best_new = None, 0.0, set()
-            for zone_id in zone_ids:
+            best_zone = ''  # 선택 후보가 관측할 구역 ID
+            for zone_id in zone_ids:  # 1단계: 구역 내부 후보
                 spec = self.zones.get(zone_id)
                 if spec is None or self.is_zone_occupied_by_other(zone_id, robot_ns, others):
                     continue
@@ -780,34 +847,32 @@ class CoverageGrid:
                 for cand in pool:
                     if not _usable(cand):
                         continue
-                    new = {c for c in self._visible_now(cand)
-                           if c in spec.cells and c not in other_reserved
-                           and c not in chosen_cells and not self.is_cell_seen(*c)}
-                    if len(new) < max(1, self.min_gain_cells):
-                        continue  # 종료 기준 미달
-                    path = distances[(cand.col, cand.row)]
-                    if path < 0.1:  # 제자리 회전만 필요
-                        turn = abs(_normalize_angle(cand.yaw - yaw))
-                    else:  # 이동 방향으로 회전한 뒤 도착 방향으로 회전
-                        heading = math.atan2(cand.y - y, cand.x - x)
-                        turn = (abs(_normalize_angle(heading - yaw))
-                                + abs(_normalize_angle(cand.yaw - heading)))
-                    t_est = (path / self.nav_v_max_mps
-                             + turn / self.nav_w_max_radps + self.dwell_sec)
-                    area = len(new) * self.resolution ** 2  # 신규 관측 면적(m^2)
-                    if scoring_mode == SCORING_EXP_DECAY:
-                        score = area * math.exp(-self.exp_decay_lambda * t_est)
-                    else:
-                        score = area / t_est
-                    if best is None or score > best_score:
-                        best, best_score, best_new = cand, score, new
+                    result = _score_candidate(cand, spec, distances, x, y, yaw)
+                    if result is not None and (best is None or result[0] > best_score):
+                        best, (best_score, best_new) = cand, result
+                        best_zone = zone_id
+            if best is None and self._include_lobby and LOBBY_ZONE_ID in self.zones:
+                peeks = [  # 2단계: 기본 벽 여유를 지키는 도달 가능 로비 후보
+                    c for c in self._candidates
+                    if c.zone_id == LOBBY_ZONE_ID and (c.col, c.row) in distances
+                    and c.clearance_m >= self.min_clearance_m - 1e-9 and _usable(c)]
+                for zone_id in zone_ids:  # 들여다볼 독립 방
+                    spec = self.zones.get(zone_id)
+                    if (spec is None or spec.allow_multi_robot
+                            or self.is_zone_occupied_by_other(zone_id, robot_ns, others)):
+                        continue  # 로비와 타 로봇이 점유한 방은 제외
+                    for cand in peeks:
+                        result = _score_candidate(cand, spec, distances, x, y, yaw)
+                        if result is not None and (best is None or result[0] > best_score):
+                            best, (best_score, best_new) = cand, result
+                            best_zone = zone_id  # 로비 위치여도 대상 방으로 기록
             if best is None:
                 return False
-            batch.append((best.x, best.y, best.yaw, best.zone_id))
+            batch.append((best.x, best.y, best.yaw, best_zone))
             chosen_cells.update(best_new)
             state['pose'] = (best.x, best.y, best.yaw)
-            if not self.zones[best.zone_id].allow_multi_robot:
-                state['locked'] = best.zone_id  # 방에 진입하면 잠금
+            if not self.zones[best_zone].allow_multi_robot:
+                state['locked'] = best_zone  # 방을 관측하는 동안 잠금
             return True
 
         size = max(1, int(batch_size))

@@ -1,0 +1,128 @@
+[2026-12-31 14:20:53] [robot2] [PREFLIGHT] 1/1회차 시작, 가상 물건을 숨겼습니다.
+[2026-12-31 14:20:53] [robot2] [PREFLIGHT] 준비 대기: robot1:pose, robot1:localized, robot1:execute_route, robot1:nav_control, robot1:bt_navigator, robot2:pose, robot2:localized, robot2:execute_route, robot2:nav_control, robot2:bt_navigator
+[2026-12-31 14:20:57] [robot2] [PREFLIGHT] PREFLIGHT 완료: 두 로봇 준비 확인
+[2026-12-31 14:20:57] [robot2] [COUNTDOWN] 5초 뒤 두 로봇이 움직입니다. 취소: Ctrl+C
+[2026-12-31 14:20:58] [robot2] [COUNTDOWN] 4초 뒤 두 로봇이 움직입니다. 취소: Ctrl+C
+[2026-12-31 14:20:59] [robot2] [COUNTDOWN] 3초 뒤 두 로봇이 움직입니다. 취소: Ctrl+C
+[2026-12-31 14:21:00] [robot2] [COUNTDOWN] 2초 뒤 두 로봇이 움직입니다. 취소: Ctrl+C
+[2026-12-31 14:21:01] [robot2] [COUNTDOWN] 1초 뒤 두 로봇이 움직입니다. 취소: Ctrl+C
+[2026-12-31 14:21:05] [robot2] [SEARCH] 구역 zone_a 탐색을 시작했습니다.
+[2026-12-31 14:21:05] [robot2] [SEARCH] 구역 zone_a 경과 0초, 진행률 0.0%, robot1 (-0.08, -0.04) IDLE, robot2 (-0.12, -1.17) IDLE
+[2026-12-31 14:21:07] [robot2] [SEARCH] 구역 zone_a 경과 2초, 진행률 0.0%, robot1 (-0.08, -0.04) IDLE, robot2 (-0.12, -1.17) IDLE
+[2026-12-31 14:21:09] [robot2] [SEARCH] 구역 zone_a 경과 4초, 진행률 0.0%, robot1 (-0.08, -0.04) IDLE, robot2 (-0.12, -1.17) IDLE
+[2026-12-31 14:21:11] [robot2] [SEARCH] 구역 zone_a 경과 6초, 진행률 0.0%, robot1 (-0.08, -0.04) IDLE, robot2 (-0.12, -1.17) IDLE
+[2026-12-31 14:21:13] [robot2] [SEARCH] 구역 zone_a 경과 8초, 진행률 0.0%, robot1 (-0.08, -0.04) IDLE, robot2 (-0.12, -1.17) IDLE
+[2026-12-31 14:21:15] [robot2] [SEARCH] 구역 zone_a 경과 10초, 진행률 0.0%, robot1 (-0.08, -0.04) IDLE, robot2 (-0.12, -1.17) IDLE
+[2026-12-31 14:21:17] [robot2] [SEARCH] 구역 zone_a 경과 12초, 진행률 0.0%, robot1 (-0.08, -0.04) IDLE, robot2 (-0.12, -1.17) IDLE
+[2026-12-31 14:21:19] [robot2] [SEARCH] 구역 zone_a 경과 14초, 진행률 7.9%, robot1 (-0.38, 0.21) RUNNING, robot2 (-0.58, -1.20) RUNNING
+[2026-12-31 14:21:21] [robot2] [SEARCH] 구역 zone_a 경과 16초, 진행률 12.0%, robot1 (-0.39, 0.32) RUNNING, robot2 (-0.76, -1.29) RUNNING
+[2026-12-31 14:21:23] [robot2] [SEARCH] 구역 zone_a 경과 18초, 진행률 12.6%, robot1 (-0.40, 0.35) RUNNING, robot2 (-0.76, -1.37) RUNNING
+[2026-12-31 14:21:25] [robot2] [SEARCH] 구역 zone_a 경과 20초, 진행률 16.1%, robot1 (-0.40, 0.35) RUNNING, robot2 (-0.71, -1.35) RUNNING
+[2026-12-31 14:21:27] [robot2] [SEARCH] 구역 zone_a 경과 22초, 진행률 18.8%, robot1 (-0.40, 0.35) RUNNING, robot2 (-0.71, -1.33) RUNNING
+[2026-12-31 14:21:29] [robot2] [SEARCH] 구역 zone_a 경과 24초, 진행률 19.8%, robot1 (-0.40, 0.35) RUNNING, robot2 (-0.81, -1.01) RUNNING
+[2026-12-31 14:21:31] [robot2] [SEARCH] 구역 zone_a 경과 26초, 진행률 20.9%, robot1 (-0.55, 0.29) RUNNING, robot2 (-0.81, -1.03) RUNNING
+[2026-12-31 14:21:33] [robot2] [SEARCH] 구역 zone_a 경과 28초, 진행률 24.0%, robot1 (-0.94, 0.25) RUNNING, robot2 (-0.83, -1.03) RUNNING
+[2026-12-31 14:21:35] [robot2] [SEARCH] 구역 zone_a 경과 30초, 진행률 27.6%, robot1 (-0.94, 0.25) RUNNING, robot2 (-0.82, -0.97) RUNNING
+[2026-12-31 14:21:37] [robot2] [SEARCH] 구역 zone_a 경과 32초, 진행률 29.0%, robot1 (-0.99, 0.26) RUNNING, robot2 (-0.56, -0.60) RUNNING
+[2026-12-31 14:21:39] [robot2] [SEARCH] 구역 zone_a 경과 34초, 진행률 32.3%, robot1 (-1.03, 0.30) RUNNING, robot2 (-0.54, -0.57) RUNNING
+[2026-12-31 14:21:41] [robot2] [SEARCH] 구역 zone_a 경과 36초, 진행률 32.7%, robot1 (-1.37, 0.68) RUNNING, robot2 (-0.54, -0.58) RUNNING
+[2026-12-31 14:21:43] [robot2] [SEARCH] 구역 zone_a 경과 38초, 진행률 35.3%, robot1 (-1.41, 0.74) RUNNING, robot2 (-0.56, -0.57) RUNNING
+[2026-12-31 14:21:45] [robot2] [SEARCH] 구역 zone_a 경과 40초, 진행률 36.9%, robot1 (-1.42, 0.74) RUNNING, robot2 (-0.55, -0.58) RUNNING
+[2026-12-31 14:21:47] [robot2] [SEARCH] 구역 zone_a 경과 42초, 진행률 42.6%, robot1 (-1.40, 0.73) RUNNING, robot2 (-0.54, -0.58) RUNNING
+[2026-12-31 14:21:49] [robot2] [SEARCH] 구역 zone_a 경과 44초, 진행률 42.6%, robot1 (-1.40, 0.75) RUNNING, robot2 (-0.54, -0.57) RUNNING
+[2026-12-31 14:21:51] [robot2] [SEARCH] 구역 zone_a 경과 46초, 진행률 43.8%, robot1 (-1.46, 1.24) RUNNING, robot2 (-0.56, -0.56) RUNNING
+[2026-12-31 14:21:53] [robot2] [SEARCH] 구역 zone_a 경과 48초, 진행률 44.4%, robot1 (-1.49, 1.32) RUNNING, robot2 (-0.55, -0.55) RUNNING
+[2026-12-31 14:21:55] [robot2] [SEARCH] 구역 zone_a 경과 50초, 진행률 48.3%, robot1 (-1.50, 1.32) RUNNING, robot2 (-0.55, -0.52) RUNNING
+[2026-12-31 14:21:57] [robot2] [SEARCH] 구역 zone_a 경과 52초, 진행률 48.4%, robot1 (-1.49, 1.33) RUNNING, robot2 (-0.56, -0.50) RUNNING
+[2026-12-31 14:21:59] [robot2] [SEARCH] 구역 zone_a 경과 54초, 진행률 48.2%, robot1 (-1.48, 1.37) RUNNING, robot2 (-0.56, -0.50) SENDING
+[2026-12-31 14:22:01] [robot2] [SEARCH] 구역 zone_a 경과 56초, 진행률 51.4%, robot1 (-1.30, 1.54) RUNNING, robot2 (-0.56, -0.55) RUNNING
+[2026-12-31 14:22:03] [robot2] [SEARCH] 구역 zone_a 경과 58초, 진행률 52.9%, robot1 (-1.28, 1.56) RUNNING, robot2 (-0.56, -0.59) RUNNING
+[2026-12-31 14:22:05] [robot2] [SEARCH] 구역 zone_a 경과 60초, 진행률 55.6%, robot1 (-1.30, 1.60) RUNNING, robot2 (-0.54, -0.60) RUNNING
+[2026-12-31 14:22:07] [robot2] [SEARCH] 구역 zone_a 경과 62초, 진행률 54.7%, robot1 (-1.36, 1.81) RUNNING, robot2 (-0.69, -0.29) RUNNING
+[2026-12-31 14:22:09] [robot2] [SEARCH] 구역 zone_a 경과 64초, 진행률 54.7%, robot1 (-1.36, 1.81) RUNNING, robot2 (-1.04, 0.06) RUNNING
+[2026-12-31 14:22:11] [robot2] [SEARCH] 구역 zone_a 경과 66초, 진행률 54.8%, robot1 (-1.36, 1.81) RUNNING, robot2 (-1.37, 0.24) RUNNING
+[2026-12-31 14:22:13] [robot2] [SEARCH] 구역 zone_a 경과 68초, 진행률 59.8%, robot1 (-1.36, 1.81) RUNNING, robot2 (-1.39, 0.26) RUNNING
+[2026-12-31 14:22:15] [robot2] [SEARCH] 구역 zone_a 경과 70초, 진행률 60.7%, robot1 (-1.15, 1.98) RUNNING, robot2 (-1.39, 0.26) RUNNING
+[2026-12-31 14:22:17] [robot2] [SEARCH] 구역 zone_a 경과 72초, 진행률 61.2%, robot1 (-0.69, 2.21) RUNNING, robot2 (-1.42, 0.26) RUNNING
+[2026-12-31 14:22:19] [robot2] [SEARCH] 구역 zone_a 경과 74초, 진행률 61.3%, robot1 (-0.51, 2.64) RUNNING, robot2 (-1.44, 0.28) RUNNING
+[2026-12-31 14:22:21] [robot2] [SEARCH] 구역 zone_a 경과 76초, 진행률 65.7%, robot1 (-0.62, 3.14) RUNNING, robot2 (-1.42, 0.26) RUNNING
+[2026-12-31 14:22:23] [robot2] [SEARCH] 구역 zone_a 경과 78초, 진행률 69.5%, robot1 (-0.67, 3.52) RUNNING, robot2 (-1.10, 0.04) RUNNING
+[2026-12-31 14:22:25] [robot2] [SEARCH] 구역 zone_a 경과 80초, 진행률 71.9%, robot1 (-0.70, 3.53) RUNNING, robot2 (-1.12, 0.05) RUNNING
+[2026-12-31 14:22:27] [robot2] [SEARCH] 구역 zone_a 경과 82초, 진행률 72.0%, robot1 (-0.71, 3.92) RUNNING, robot2 (-1.12, 0.05) RUNNING
+[2026-12-31 14:22:29] [robot2] [SEARCH] 구역 zone_a 경과 84초, 진행률 71.0%, robot1 (-0.79, 4.36) RUNNING, robot2 (-1.09, 0.09) RUNNING
+[2026-12-31 14:22:31] [robot2] [SEARCH] 구역 zone_a 경과 86초, 진행률 71.6%, robot1 (-0.86, 4.45) RUNNING, robot2 (-1.27, 0.49) RUNNING
+[2026-12-31 14:22:33] [robot2] [SEARCH] 구역 zone_a 경과 88초, 진행률 71.6%, robot1 (-0.85, 4.51) RUNNING, robot2 (-1.57, 0.88) RUNNING
+[2026-12-31 14:22:35] [robot2] [SEARCH] 구역 zone_a 경과 90초, 진행률 73.1%, robot1 (-0.85, 4.51) RUNNING, robot2 (-1.91, 1.31) RUNNING
+[2026-12-31 14:22:37] [robot2] [SEARCH] 구역 zone_a 경과 92초, 진행률 74.6%, robot1 (-0.79, 4.06) RUNNING, robot2 (-2.19, 1.73) RUNNING
+[2026-12-31 14:22:39] [robot2] [SEARCH] 구역 zone_a 경과 94초, 진행률 76.3%, robot1 (-0.67, 3.70) RUNNING, robot2 (-2.22, 1.76) RUNNING
+[2026-12-31 14:22:41] [robot2] [SEARCH] 구역 zone_a 경과 96초, 진행률 76.3%, robot1 (-0.64, 3.68) RUNNING, robot2 (-2.25, 1.80) RUNNING
+[2026-12-31 14:22:43] [robot2] [SEARCH] 구역 zone_a 경과 98초, 진행률 76.8%, robot1 (-0.59, 3.68) RUNNING, robot2 (-2.31, 2.32) RUNNING
+[2026-12-31 14:22:45] [robot2] [SEARCH] 구역 zone_a 경과 100초, 진행률 77.6%, robot1 (-0.60, 3.66) SENDING, robot2 (-2.25, 2.79) RUNNING
+[2026-12-31 14:22:47] [robot2] [SEARCH] 구역 zone_a 경과 102초, 진행률 78.4%, robot1 (-0.60, 3.66) SENDING, robot2 (-1.90, 3.14) RUNNING
+[2026-12-31 14:22:49] [robot2] [SEARCH] 구역 zone_a 경과 104초, 진행률 79.8%, robot1 (-0.66, 3.34) RUNNING, robot2 (-1.76, 3.58) RUNNING
+[2026-12-31 14:22:54] [robot2] [물건 발견 - 우리 로봇(robot2)] 구역 zone_a, 좌표 (-2.87, 4.29) m, 소요시간 106.1초 → 현장 지킴 역할
+[2026-12-31 14:22:54] [robot2] [STOP] 구역 zone_a 두 로봇 정지 확인
+[2026-12-31 14:22:54] [robot2] [SEARCH] SEARCH 완료: robot2 발견
+[2026-12-31 14:22:54] [robot2] [GUIDE_PICKUP] 구역 zone_a robot1이(가) 안내 역할을 맡습니다.
+[2026-12-31 14:22:56] [robot2] [GUIDE_PICKUP] robot1 주행 중 (2초 경과)
+[2026-12-31 14:22:58] [robot2] [GUIDE_PICKUP] robot1 주행 중 (4초 경과)
+[2026-12-31 14:23:00] [robot2] [GUIDE_PICKUP] robot1 주행 중 (6초 경과)
+[2026-12-31 14:23:02] [robot2] [GUIDE_PICKUP] robot1 주행 중 (8초 경과)
+[2026-12-31 14:23:04] [robot2] [GUIDE_PICKUP] robot1 주행 중 (10초 경과)
+[2026-12-31 14:23:06] [robot2] [GUIDE_PICKUP] robot1 주행 중 (12초 경과)
+[2026-12-31 14:23:08] [robot2] [GUIDE_PICKUP] robot1 주행 중 (14초 경과)
+[2026-12-31 14:23:09] [robot2] [GUIDE_PICKUP] GUIDE_PICKUP 완료: robot1: status=0 모든 웨이포인트를 완료했습니다.
+[2026-12-31 14:23:11] [robot2] [GUIDE_ESCORT] robot1 주행 중 (2초 경과)
+[2026-12-31 14:23:13] [robot2] [GUIDE_ESCORT] robot1 주행 중 (4초 경과)
+[2026-12-31 14:23:15] [robot2] [GUIDE_ESCORT] robot1 주행 중 (6초 경과)
+[2026-12-31 14:23:17] [robot2] [GUIDE_ESCORT] robot1 주행 중 (8초 경과)
+[2026-12-31 14:23:19] [robot2] [GUIDE_ESCORT] robot1 주행 중 (10초 경과)
+[2026-12-31 14:23:21] [robot2] [GUIDE_ESCORT] robot1 주행 중 (12초 경과)
+[2026-12-31 14:23:23] [robot2] [GUIDE_ESCORT] robot1 주행 중 (14초 경과)
+[2026-12-31 14:23:25] [robot2] [GUIDE_ESCORT] robot1 주행 중 (16초 경과)
+[2026-12-31 14:23:27] [robot2] [GUIDE_ESCORT] robot1 주행 중 (18초 경과)
+[2026-12-31 14:23:29] [robot2] [GUIDE_ESCORT] robot1 주행 중 (20초 경과)
+[2026-12-31 14:23:31] [robot2] [GUIDE_ESCORT] robot1 주행 중 (22초 경과)
+[2026-12-31 14:23:33] [robot2] [GUIDE_ESCORT] robot1 주행 중 (24초 경과)
+[2026-12-31 14:23:35] [robot2] [GUIDE_ESCORT] robot1 주행 중 (26초 경과)
+[2026-12-31 14:23:37] [robot2] [GUIDE_ESCORT] robot1 주행 중 (28초 경과)
+[2026-12-31 14:23:39] [robot2] [GUIDE_ESCORT] robot1 주행 중 (30초 경과)
+[2026-12-31 14:23:41] [robot2] [GUIDE_ESCORT] robot1 주행 중 (32초 경과)
+[2026-12-31 14:23:43] [robot2] [GUIDE_ESCORT] robot1 주행 중 (34초 경과)
+[2026-12-31 14:23:45] [robot2] [GUIDE_ESCORT] robot1 주행 중 (36초 경과)
+[2026-12-31 14:23:47] [robot2] [GUIDE_ESCORT] robot1 주행 중 (38초 경과)
+[2026-12-31 14:23:49] [robot2] [GUIDE_ESCORT] robot1 주행 중 (40초 경과)
+[2026-12-31 14:23:51] [robot2] [GUIDE_ESCORT] robot1 주행 중 (42초 경과)
+[2026-12-31 14:23:53] [robot2] [GUIDE_ESCORT] robot1 주행 중 (44초 경과)
+[2026-12-31 14:23:55] [robot2] [GUIDE_ESCORT] robot1 주행 중 (46초 경과)
+[2026-12-31 14:23:57] [robot2] [GUIDE_ESCORT] GUIDE_ESCORT 완료: robot1: status=0 모든 웨이포인트를 완료했습니다.
+[2026-12-31 14:23:57] [robot2] [RETURN_GUIDE] 안내 로봇 복귀: robot1 도크 앞으로 복귀합니다.
+[2026-12-31 14:23:59] [robot2] [RETURN_GUIDE] robot1 주행 중 (2초 경과)
+[2026-12-31 14:24:01] [robot2] [RETURN_GUIDE] robot1 주행 중 (4초 경과)
+[2026-12-31 14:24:03] [robot2] [RETURN_GUIDE] robot1 주행 중 (6초 경과)
+[2026-12-31 14:24:05] [robot2] [RETURN_GUIDE] robot1 주행 중 (8초 경과)
+[2026-12-31 14:24:07] [robot2] [RETURN_GUIDE] robot1 주행 중 (10초 경과)
+[2026-12-31 14:24:09] [robot2] [RETURN_GUIDE] robot1 주행 중 (12초 경과)
+[2026-12-31 14:24:11] [robot2] [RETURN_GUIDE] robot1 주행 중 (14초 경과)
+[2026-12-31 14:24:11] [robot2] [RETURN_GUIDE] RETURN_GUIDE 완료: robot1: status=0 모든 웨이포인트를 완료했습니다.
+[2026-12-31 14:24:11] [robot2] [RETURN_FINDER] 발견 로봇 복귀: robot2 도크 앞으로 복귀합니다.
+[2026-12-31 14:24:13] [robot2] [RETURN_FINDER] robot2 주행 중 (2초 경과)
+[2026-12-31 14:24:15] [robot2] [RETURN_FINDER] robot2 주행 중 (4초 경과)
+[2026-12-31 14:24:17] [robot2] [RETURN_FINDER] robot2 주행 중 (6초 경과)
+[2026-12-31 14:24:19] [robot2] [RETURN_FINDER] robot2 주행 중 (8초 경과)
+[2026-12-31 14:24:21] [robot2] [RETURN_FINDER] robot2 주행 중 (10초 경과)
+[2026-12-31 14:24:23] [robot2] [RETURN_FINDER] robot2 주행 중 (12초 경과)
+[2026-12-31 14:24:25] [robot2] [RETURN_FINDER] robot2 주행 중 (14초 경과)
+[2026-12-31 14:24:27] [robot2] [RETURN_FINDER] robot2 주행 중 (16초 경과)
+[2026-12-31 14:24:29] [robot2] [RETURN_FINDER] robot2 주행 중 (18초 경과)
+[2026-12-31 14:24:31] [robot2] [RETURN_FINDER] robot2 주행 중 (20초 경과)
+[2026-12-31 14:24:33] [robot2] [RETURN_FINDER] robot2 주행 중 (22초 경과)
+[2026-12-31 14:24:35] [robot2] [RETURN_FINDER] robot2 주행 중 (24초 경과)
+[2026-12-31 14:24:37] [robot2] [RETURN_FINDER] robot2 주행 중 (26초 경과)
+[2026-12-31 14:24:39] [robot2] [RETURN_FINDER] robot2 주행 중 (28초 경과)
+[2026-12-31 14:24:41] [robot2] [RETURN_FINDER] robot2 주행 중 (30초 경과)
+[2026-12-31 14:24:43] [robot2] [RETURN_FINDER] robot2 주행 중 (32초 경과)
+[2026-12-31 14:24:45] [robot2] [RETURN_FINDER] robot2 주행 중 (34초 경과)
+[2026-12-31 14:24:47] [robot2] [RETURN_FINDER] robot2 주행 중 (36초 경과)
+[2026-12-31 14:24:47] [robot2] [RETURN_FINDER] RETURN_FINDER 완료: robot2: status=0 모든 웨이포인트를 완료했습니다.
+[2026-12-31 14:24:47] [robot2] [FINISHED] 시험 종료 (종료 코드 0), 결과 폴더: 20261231-142053

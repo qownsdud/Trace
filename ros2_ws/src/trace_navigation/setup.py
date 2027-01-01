@@ -35,6 +35,10 @@ setup(
             'part1_integration_test = trace_navigation.part1_integration_runner:main',
             # 공유 커버리지 격자 기반 동적 전역 바닥 탐색 노드
             'coverage_search_node = trace_navigation.coverage_coordinator_node:main',
+            # 사전 점검 -> 탐색·발견 -> 정지 -> 안내(T5) -> 순차 복귀(T7) E2E 자동 실행 CLI
+            'e2e_mission_test = trace_navigation.e2e_mission_runner:main',
+            # PC A(robot1) / PC B(robot2)용 시간 단위 실시간 로그 모니터 CLI
+            'robot_log_monitor = trace_navigation.robot_log_monitor:main',
         ],
     },
 )
