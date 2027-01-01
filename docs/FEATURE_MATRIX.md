@@ -124,7 +124,7 @@
 | `CMD_STOP` | `FAIL` (코드 분석) | 취소·정지 확인·실패 보고 경로는 있으나, odom이 없으면 관측 없이 성공한다(`F-4`). 실제 정지 시간·거리 미측정. | `route_executor.py` `handle_nav_control` | `b5491a9` | 기존 | `R1` 자동 시험(FAKE Nav2) |
 | `CMD_PAUSE` / `CMD_RESUME` | `FAIL` (코드 분석) | 정상 순서는 웨이포인트를 유지해 재개한다. `PAUSING` 중 재개는 유실된다(`F-2`). `F-5`, `N-1`도 있다. | 위와 같음, `_wait_while_paused` | `b5491a9`, `cf8f6c5` | 기존 | 정상 순서 통과: `R2` S03 |
 | 정지 미확인 중 신규 이동 차단(관제 STOP 경로) | `UNKNOWN` | 수락·종료·순찰 인계·복귀에서 STOP 응답이 실패면 Goal을 보내지 않는다. 늦게 수락된 Goal은 취소한다. 응답 자체가 틀리는 경우는 아래 행이다. | `관제` `_complete_stop_locked`, `_on_goal_response` | `0f50fc6`~`4ab4057`, `1fe0dbd` | 추가 | 통과: `R2` S07 |
-| 정지 미확인 중 신규 이동 차단(시스템 전체) | `FAIL` (코드 분석) | `F-3`(커버리지), `F-4`(odom), `F-5`(PAUSE)에서 차단되지 않는다. | 2절 | — | — | 없음 |
+| 정지 미확인 중 신규 이동 차단(시스템 전체) | `FAIL` (코드 분석) | `F-3`(커버리지), `F-4`(odom), `F-5`(PAUSE)에서 차단되지 않는다. | 2절 | `557f2f1`, `b5491a9`, `cf8f6c5` | 기존 | 없음 |
 
 ## 8. 경쟁 조건·중복·지연 응답
 
@@ -134,7 +134,7 @@
 | 이전 미션·경로의 늦은 결과 | `UNKNOWN` | 경로 토큰과 미션 ID로 거른다. | `_is_current_route_locked`, `_on_stop_reply` | `0f50fc6` | 추가 | 통과: `R2` R4, M7 |
 | 후보 수락·중단·장애의 동시 발생 | `UNKNOWN` | 장애 정지 중에는 새 Goal을 막는 경로가 있다. | `_pause_for_fault_locked` | `1fe0dbd` | 추가 | 통과: `R2` R2, R3, R3b (시차를 바꾼 FAKE에서 새 Goal 0) |
 | 후보 거절과 PAUSE 완료의 겹침 | `FAIL` (코드 분석) | `F-2`. 위 시험들은 이 시점을 다루지 않은 것으로 보인다. | 2절 | `b5491a9`, `cf8f6c5` | 기존 | 없음 |
-| 지연·역순 메시지 | `PARTIAL` | `I-1`, `C-1`. | 3절 | — | — | `R2` `HOLD` |
+| 지연·역순 메시지 | `PARTIAL` | `I-1`, `C-1`. | 3절 | `cf8f6c5`, `09f0024`, `55f5df6` | 기존+보강 | `R2` `HOLD` |
 
 ## 9. GUIDE 사용자 추적 (기본 OFF, 팀 미합의 계약)
 
@@ -152,7 +152,19 @@
 | 커버리지의 verified/unverified | `PARTIAL` | 위치·자세·속도로 "본 칸"을 계산한다. 비전이 꺼져 있거나 고장이어도 누적된다. 주행 결과의 `unverified_zones`는 읽지 않고 격자 비율만 낸다. | `_on_pose`, `_on_result`, `build_status_dict` | `557f2f1` | 기존 |
 | 관제와의 연동 | `FAIL` (코드 분석) | 관제 FSM·장애 정지·`MissionUiState`와 연결돼 있지 않고 `central_system.launch.py`에도 없다. 함께 실행하면 같은 `execute_route`를 두고 다투며, 관제의 `CMD_STOP` 뒤에도 새 경로를 보낼 수 있다. | `coverage_coordinator_node.py`, `trace_navigation/setup.py` | `557f2f1` | 기존 |
 
-## 11. 남은 확인
+## 11. 가짜 노드 (`trace_fakes`)가 재현할 수 있는 범위
+
+위 표의 `과거 시험 이력` 중 FAKE 결과를 읽을 때의 한계다. 소스를 읽어 확인했고 실행하지 않았다. 기본 가짜 노드는 `main`의 `f03998e`(#20)에서 왔고, 이후 `1c9bcf6`, `1fe0dbd`, `d184373`, `e86ca5d`에서 보강됐다 (`기존+보강`).
+
+| 항목 | 판정 | 확인 내용과 한계 | 근거 파일·함수 | 관련 결함 |
+|---|---|---|---|---|
+| 주행 규칙 재사용 | `UNKNOWN` | 실제 `RouteExecutor`를 그대로 쓰고 Nav2 이동만 직선 이동으로 바꾼다. 감사 대상 코드에서 `test_fake_navigation.py`를 실행하지 않았다. | `fake_navigation_node.py` `FakeRouteExecutor`, `FakeMover.send_goal` | `N-1`, `F-2`의 상태 전이는 같은 코드다. |
+| odom 정지 확인 재현 | `PARTIAL` | 경로가 없을 때의 정지 판정이 항상 `True`다. 가짜 노드로는 `F-4`를 검증할 수 없다. | `fake_navigation_node.py` `FakeMover.is_odom_stopped` | `F-4` |
+| PAUSE 지연 재현 | `PARTIAL` | PAUSE 요청을 받으면 이동 반복(0.05초 간격)이 바로 끝난다. 정지에 걸리는 시간을 늘리는 파라미터가 없어 `F-2`의 시점을 만들기 어렵다. 재현하려면 지연 주입이 필요하다. | `fake_navigation_node.py` `FakeMover.send_goal` | `F-2` |
+| 정지 실패 주입 | `UNKNOWN` | `reject_stop`, `reject_pause`가 실패 응답을 돌려준다. `F-3`, `F-5` 재현에 쓸 수 있다. 이번에는 실행하지 않았다. | `fake_navigation_node.py` `_on_nav_control` | `F-3`, `F-5` |
+| 비전 상태·모드 응답 재현 | `PARTIAL` | 쉬기 모드에서도 `last_infer_stamp`를 현재 시각으로 갱신해 실제 비전과 다르다. 모드 요청은 알 수 없는 모드만 거부하므로 정상 모드의 실패(`DEF-06`)를 주입할 수 없다. | `fake_perception_node.py` `_publish_status`, `_on_set_mode` | `F-1`, `DEF-06` |
+
+## 12. 남은 확인
 
 1. `6e03a2d` 병합 결과의 빌드와 전체 자동 시험. 결과를 확인하기 전에는 `UNKNOWN` 항목을 `PASS`로 올리지 않는다.
 2. `F-1`: 실제 비전(또는 쉬기 모드에서 추론 시각을 멈추는 가짜 비전) + Monitor ON으로 후보 대기 5초 이상 재현.
