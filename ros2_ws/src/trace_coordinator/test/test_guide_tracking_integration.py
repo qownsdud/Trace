@@ -14,7 +14,7 @@ from trace_fakes.fake_guide_tracking_node import FakeGuideTrackingNode
 
 
 # 기존 신고·후보·픽업 경로를 그대로 실행한다. 반환값은 실제 관제가 내준 미션 ID다.
-def pickup(probe):
+def pickup(probe, guide="robot2"):
     result = probe.call(probe.submit_cli, SubmitLostItem.Request(
         item_type='가방', selected_zones=['zone_a', 'zone_b', 'zone_c'],
     ))
@@ -26,10 +26,11 @@ def pickup(probe):
     assert probe.call(probe.confirm_cli, ConfirmCandidate.Request(
         mission_id=mission, candidate_id=state.pending_candidate.candidate_id, accept=True,
     )).processed
+    guard = 'robot1' if guide == 'robot2' else 'robot2'
     probe.wait_state(
         lambda m: m.mission_id == mission and m.waiting_departure_confirm
-        and m.robot2_role == MissionUiState.ROLE_GUIDE
-        and m.robot1_role == MissionUiState.ROLE_GUARD, 12, '픽업 도착',
+        and getattr(m, f'{guide}_role') == MissionUiState.ROLE_GUIDE
+        and getattr(m, f'{guard}_role') == MissionUiState.ROLE_GUARD, 12, '픽업 도착',
     )
     return mission
 
@@ -206,3 +207,33 @@ def test_guide_tracking(tmp_path, case):
         finally:
             probe.executor.remove_node(fake)
             fake.destroy_node()
+
+
+# 정상 인계 뒤 두 역할 배치에서 GUIDE가 먼저 움직이는지 ROS 상태 스트림으로 판정한다.
+@pytest.mark.parametrize('guide,guard', [('robot1', 'robot2'), ('robot2', 'robot1')])
+def test_guide_first_return(tmp_path, guide, guard):
+    with launch_central(tmp_path, f'{guard}_finds') as (probe, _):
+        probe.wait_state(
+            lambda m: m.fc_stage == 'FC-01' and '기다립니다' in m.status_message, 25, 'READY',
+        )
+        for robot in (guide, guard):
+            set_params(probe, f'/{robot}/fake_navigation_node', travel_sec=4.0)
+        mission = pickup(probe, guide)
+        assert probe.call(probe.dep_cli, ConfirmDeparture.Request(
+            mission_id=mission, confirmed=True,
+        )).started
+        probe.wait_state(
+            lambda m: m.mission_id == mission and m.mission_result == MissionUiState.RESULT_COMPLETED,
+            12, '인계 완료',
+        )
+        probe.states.clear()
+        assert control(probe, mission, ControlMission.Request.CMD_FINISH).success
+        probe.wait_state(lambda m: '도크 앞 복귀 완료' in m.status_message, 16, '순차 복귀 완료')
+        order = list(dict.fromkeys(
+            state.status_message.split()[0] for state in probe.states
+            if '로봇이 도크 앞으로 복귀 중입니다' in state.status_message
+        ))
+        assert order == [guide, guard]
+        (tmp_path / 'return_order.json').write_text(
+            json.dumps({'guide': guide, 'guard': guard, 'return_order': order}), encoding='utf-8',
+        )

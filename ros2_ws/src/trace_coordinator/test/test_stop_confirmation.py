@@ -26,6 +26,7 @@ class CoordinatorHarness:
         self._guide_tracking = Mock()
         self._lock = Lock()
         self.state = state
+        self.guide_robot = self.guard_robot = ''  # 요청마다 역할을 따로 배정한다.
         self.require_ready_before_submit = False  # 제어 시험에서는 준비 검사를 건너뛴다.
         self.mission_id = 'current'
         self.current_observation_id = 'observation'

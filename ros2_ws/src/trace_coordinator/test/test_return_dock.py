@@ -445,3 +445,18 @@ def test_handover_stop_failure_still_returns_after_finish():
     confirm_stops(node)
     assert node.state == 'IDLE' and len(goals(node, 'robot1')) == 2
     assert goals(node, 'robot1')[-1].task_type == ExecuteRoute.Goal.TASK_RETURN_DOCK
+
+
+# 정상 인계 시 각 로봇이 GUIDE인 경우와 첫 복귀 실패를 같은 경로로 확인한다.
+@pytest.mark.parametrize('guide,guard', [('robot1', 'robot2'), ('robot2', 'robot1')])
+@pytest.mark.parametrize('blocked', [False, True])
+def test_handoff_returns_guide_before_guard(guide, guard, blocked):
+    node = make_node()
+    node.guide_robot, node.guard_robot = guide, guard
+    assert node.control(FINISH).success
+    assert not goals(node, guide) and not goals(node, guard)
+    confirm_stops(node)
+    assert node.mission_id == '' and not node.guide_robot and not node.guard_robot
+    assert len(goals(node, guide)) == 1 and not goals(node, guard)
+    deliver(accept(node, guide), BLOCKED if blocked else COMPLETED)
+    assert len(goals(node, guard)) == (0 if blocked else 1)

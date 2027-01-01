@@ -372,8 +372,7 @@ class TraceCoordinatorNode(Node):
         for robot in ROBOTS:
             if self.guide_tracking_enabled:
                 self.create_subscription(
-                    GuideKioskAuthorized,
-    GuideTrackingStatus, f'/{robot}/guide_tracking/status',
+                    GuideTrackingStatus, f'/{robot}/guide_tracking/status',
                     lambda msg, r=robot: self._on_guide_tracking(r, msg),
                     status_qos, callback_group=self.cb_group,
                 )
@@ -1707,7 +1706,9 @@ class TraceCoordinatorNode(Node):
 
     # 기능: 두 로봇의 정지를 확인한 직후 복귀를 시작한다. 조건이 안 되면 움직이지 않는다.
     # 입력: 복귀를 시작하게 한 미션 ID. 출력: 잠금 밖에서 실행할 함수 또는 None.
-    def _start_return_locked(self, mission_id: str) -> Callable[[], None] | None:
+    def _start_return_locked(
+        self, mission_id: str, *, robots: tuple[str, ...] = ROBOTS,
+    ) -> Callable[[], None] | None:
         if self._return_job is not None:  # 중복 복귀 명령을 만들지 않는다.
             return None
         issues = self._return_issues_locked()
@@ -1715,7 +1716,7 @@ class TraceCoordinatorNode(Node):
             self._set_return_status_locked('도크 앞으로 복귀하지 않습니다: ' + ', '.join(issues))
             return None
         self._return_used = True
-        self._return_job = ReturnJob(mission_id, list(ROBOTS))
+        self._return_job = ReturnJob(mission_id, list(robots))
         return self._send_return_goal_locked()
 
     # 기능: 현재 순서의 로봇 한 대에 도크 앞 복귀 Goal을 보낸다.
@@ -2984,9 +2985,13 @@ class TraceCoordinatorNode(Node):
                         f'[관제] PatrolStore.remove_observation 실패(obs_id={obs_id}): {exc}'
                     )
         mission_id = self.mission_id  # 초기화 전에 복귀 Goal에 쓸 미션 ID를 보관한다.
+        robots = ROBOTS
+        # 정상 인계 후에만 역할 순서를 적용한다. 상태 초기화 뒤에는 역할을 읽을 수 없다.
+        if self.state == 'ARRIVED_HANDOFF' and {self.guide_robot, self.guard_robot} == set(ROBOTS):
+            robots = (self.guide_robot, self.guard_robot)
         self._reset_to_idle_locked()
         self._publish_ui_state_locked()
-        return None if self._return_used else self._start_return_locked(mission_id)
+        return None if self._return_used else self._start_return_locked(mission_id, robots=robots)
 
     # 기능: 활성 미션 변수를 모두 비우고 대기(IDLE) 상태로 되돌린다(self._lock 안에서 호출).
     # 입력: 없음. 출력: 없음.
