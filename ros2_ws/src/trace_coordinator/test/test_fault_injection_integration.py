@@ -14,7 +14,9 @@ from rclpy.parameter import Parameter  # 바꿀 파라미터를 만든다.
 from trace_interfaces.msg import MissionUiState  # 관제가 발행하는 상태 메시지다.
 from trace_interfaces.srv import ControlMission, SubmitLostItem  # 신고와 미션 제어 서비스다.
 
-from test_fakes_integration import CoordinatorProbe, TEST_DOMAIN_ID  # 검증 클라이언트를 재사용한다.
+from test_fakes_integration import (  # 검증 클라이언트와 사전 검사를 재사용한다.
+    assert_no_leftover_coordinator, CoordinatorProbe, TEST_DOMAIN_ID,
+)
 
 
 # 기능: 가짜 노드의 파라미터를 바꾼다.
@@ -82,6 +84,7 @@ def test_fault_injection_and_resume(tmp_path):
         ROS_DOMAIN_ID=TEST_DOMAIN_ID,
         TRACE_PATROL_DB=str(tmp_path / 'patrol.sqlite3'),
     )
+    assert_no_leftover_coordinator()
     old_env = {k: os.environ.get(k) for k in ('ROS_AUTOMATIC_DISCOVERY_RANGE', 'ROS_DOMAIN_ID')}
     os.environ.update(ROS_AUTOMATIC_DISCOVERY_RANGE='LOCALHOST', ROS_DOMAIN_ID=TEST_DOMAIN_ID)
     log_path = tmp_path / 'launch.log'

@@ -103,6 +103,35 @@ class CoordinatorProbe:
         self.context.try_shutdown()
 
 
+# 기능: 시험 도메인에 이전 실행의 관제가 남아 있으면 launch를 켜기 전에 실패한다.
+# 입력: 발견을 기다릴 시간(초). 출력: 없음. 남은 관제가 있으면 AssertionError를 낸다.
+# 주의: 남은 관제의 상태를 새 관제의 상태로 잘못 읽지 않게 한다. 프로세스를 대신 종료하지는 않는다.
+def assert_no_leftover_coordinator(wait_sec: float = 3.0) -> None:
+    keys = ('ROS_AUTOMATIC_DISCOVERY_RANGE', 'ROS_DOMAIN_ID')
+    old_env = {key: os.environ.get(key) for key in keys}  # 검사 뒤에 되돌릴 값이다.
+    os.environ['ROS_AUTOMATIC_DISCOVERY_RANGE'] = 'LOCALHOST'
+    os.environ['ROS_DOMAIN_ID'] = TEST_DOMAIN_ID
+    probe = None
+    try:
+        probe = CoordinatorProbe()
+        deadline = time.monotonic() + wait_sec
+        while time.monotonic() < deadline:
+            probe.executor.spin_once(timeout_sec=0.1)
+            if probe.node.count_publishers('/mission/ui_state'):
+                raise AssertionError(
+                    f'ROS_DOMAIN_ID={TEST_DOMAIN_ID}에 이전 관제가 남아 있습니다. '
+                    "pgrep -af 'central_system|coordinator_node|fake_'로 확인해 종료한 뒤 다시 실행하세요."
+                )
+    finally:
+        if probe is not None:
+            probe.close()
+        for key, value in old_env.items():
+            if value is None:
+                os.environ.pop(key, None)
+            else:
+                os.environ[key] = value
+
+
 # 기능: central_system.launch.py를 격리 환경으로 띄워 3대 흐름과 PatrolStore DB를 검증한다.
 def test_central_system_launch_with_fakes(tmp_path):
     db_path = tmp_path / 'patrol.sqlite3'
@@ -129,6 +158,7 @@ def test_central_system_launch_with_fakes(tmp_path):
         'use_fake_perception:=true',
         'scenario:=robot1_finds',
     ]
+    assert_no_leftover_coordinator()
     proc = subprocess.Popen(
         cmd,
         env=env,

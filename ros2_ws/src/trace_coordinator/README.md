@@ -180,6 +180,8 @@ pytest ros2_ws/src/trace_coordinator/test -v
 
 `test_fakes_integration.py`는 가짜 노드로 안내 완료, 거절 후 중단, 도착 후 물건 없음의 세 흐름을 확인합니다. 구역 A의 기본 가짜 주행 시간은 두 지점에 각 2초로, 가짜 비전의 5초 탐지보다 짧습니다. 후보 확인 흐름에서는 로봇 1의 지점당 시간을 시험에서만 4초로 설정합니다. 이 변경의 ROS 통합 시험은 외부 스크립트에서 실행합니다.
 
+ROS 통합 시험은 launch를 켜기 전에 시험 도메인(`187`)에 이전 관제가 남아 있는지 3초 동안 확인하고, 있으면 바로 실패합니다. 3초는 같은 PC의 노드를 발견하기 위한 여유이며 실측으로 정한 값이 아닙니다. pytest가 중간에 강제 종료되면 launch가 남을 수 있습니다. 로봇 없이 빠르게 확인할 때는 `-k 'not integration'`으로 통합 시험을 제외합니다.
+
 - **규약 문서:**
   - [03_high_level_design.md](../../../docs/03_high_level_design.md)
   - [04_detailed_design.md](../../../docs/04_detailed_design.md)

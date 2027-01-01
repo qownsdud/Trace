@@ -12,7 +12,9 @@ import subprocess  # ros2 launch를 자식 프로세스로 실행한다.
 import pytest  # 시험 프레임워크다.
 from rcl_interfaces.srv import SetParameters  # 가짜 노드의 기존 파라미터를 설정한다.
 from rclpy.parameter import Parameter  # 파라미터 메시지를 만든다.
-from test_fakes_integration import CoordinatorProbe, TEST_DOMAIN_ID  # 검증 클라이언트를 함께 쓴다.
+from test_fakes_integration import (  # 검증 클라이언트와 사전 검사를 함께 쓴다.
+    assert_no_leftover_coordinator, CoordinatorProbe, TEST_DOMAIN_ID,
+)
 from trace_interfaces.msg import MissionUiState  # 관제 상태 메시지다.
 from trace_interfaces.srv import ConfirmCandidate, ControlMission, SubmitLostItem  # UI 서비스다.
 from trace_storage import PatrolStore  # 미해결 기록을 읽어 확인한다.
@@ -32,6 +34,7 @@ def central(tmp_path, monkeypatch):
     monkeypatch.setenv('ROS_AUTOMATIC_DISCOVERY_RANGE', 'LOCALHOST')
     monkeypatch.setenv('ROS_DOMAIN_ID', TEST_DOMAIN_ID)
     monkeypatch.setenv('TRACE_PATROL_DB', str(db_path))
+    assert_no_leftover_coordinator()
     log = (tmp_path / 'launch.log').open('w', encoding='utf-8')  # 파이프가 차지 않게 파일에 쓴다.
     proc = subprocess.Popen(
         [
