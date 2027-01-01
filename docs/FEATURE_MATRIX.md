@@ -227,7 +227,7 @@
 
 | 항목 | 판정 | 확인 내용과 한계 | 근거 | 커밋 | 구분 |
 |---|---|---|---|---|---|
-| 격자 배정·긴급 확인·선점 | `UNKNOWN` | `test_coverage_grid.py`는 `R4`에서 통과했다. 격자 계산 시험이며 노드의 선점·정지 동작은 확인하지 않았다. 실물 기록(`experiments/p1_coverage_e2e/`)은 이번 판정에 쓰지 않았다. | `coverage_coordinator_node.py` `_assign_coverage`, `_dispatch_inspects`, `_request_preempt` | `557f2f1`, `80f579d` | 기존 |
+| 격자 배정·긴급 확인·선점 | `UNKNOWN` | `test_coverage_grid.py`는 `R4`에서 통과했다. 격자 계산 시험과 함께, 시나리오 9(`test_coordinator_node_dynamic_inspect_and_priority_with_fake_harness`)는 `CoverageCoordinatorNode`를 `FakePart1Harness`(실제 주행 노드 2개와 가짜 Nav2)에 연결해 `/clicked_point` 긴급 확인과 `set_priority`(`preempt: true`)를 정상 FAKE 경로로 시험한다. 확인하는 것은 긴급 확인 완료, 우선 구역 배정, 이후 경로 완료다. 선점 코드는 그 시점에 로봇이 주행 중일 때만 타며, 시험은 선점이나 `CMD_STOP`·Goal 취소가 실제로 일어났는지 단언하지 않는다. STOP `success=false`·무응답, `nav_control` 미준비, 위치 두절 복구(`F-3`)와 실물 정지는 시험하지 않았다. 실물 기록(`experiments/p1_coverage_e2e/`)은 이번 판정에 쓰지 않았다. | `coverage_coordinator_node.py` `_assign_coverage`, `_dispatch_inspects`, `_request_preempt` | `557f2f1`, `80f579d` | 기존 |
 | 선점 정지 확인 | `FAIL` (코드 분석) | `F-3`. | `_request_preempt`, `_try_finish_preempt`, `_on_stale` | `557f2f1` | 기존 |
 | 커버리지의 verified/unverified | `PARTIAL` | 위치·자세·속도로 "본 칸"을 계산한다. 비전이 꺼져 있거나 고장이어도 누적된다. 주행 결과의 `unverified_zones`는 읽지 않고 격자 비율만 낸다. | `_on_pose`, `_on_result`, `build_status_dict` | `557f2f1` | 기존 |
 | 관제와의 연동 | `FAIL` (코드 분석) | 관제 FSM·장애 정지·`MissionUiState`와 연결돼 있지 않고 `central_system.launch.py`에도 없다. 함께 실행하면 같은 `execute_route`를 두고 다투며, 관제의 `CMD_STOP` 뒤에도 새 경로를 보낼 수 있다. | `coverage_coordinator_node.py`, `trace_navigation/setup.py` | `557f2f1` | 기존 |
