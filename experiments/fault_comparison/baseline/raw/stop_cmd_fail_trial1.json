@@ -1,0 +1,28 @@
+{
+  "scenario": "stop_cmd_fail",
+  "trial": 1,
+  "use_health_monitor": false,
+  "t_fault": 6258.160504419,
+  "timeline": [
+    {
+      "event": "ready",
+      "t": 6256.14917062
+    },
+    {
+      "event": "submit_accepted",
+      "t": 6256.156793446,
+      "mission_id": "MIS-68E0EB35"
+    },
+    {
+      "event": "fault_injected",
+      "t": 6258.160504419
+    },
+    {
+      "event": "next_submit_checked",
+      "accepted": false,
+      "message": "이미 진행 중인 미션이 있습니다(ABORTED)."
+    }
+  ],
+  "ui_state_count": 88,
+  "health_count": 0
+}

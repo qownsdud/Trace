@@ -1,0 +1,28 @@
+{
+  "scenario": "not_found",
+  "trial": 2,
+  "use_health_monitor": false,
+  "t_fault": 6141.447978065,
+  "timeline": [
+    {
+      "event": "ready",
+      "t": 6132.435764061
+    },
+    {
+      "event": "submit_accepted",
+      "t": 6132.442143996,
+      "mission_id": "MIS-11962BC3"
+    },
+    {
+      "event": "fault_injected",
+      "t": 6141.447978065
+    },
+    {
+      "event": "next_submit_checked",
+      "accepted": false,
+      "message": "이미 진행 중인 미션이 있습니다(SEARCHING)."
+    }
+  ],
+  "ui_state_count": 113,
+  "health_count": 0
+}

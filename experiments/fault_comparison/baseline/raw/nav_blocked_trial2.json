@@ -1,0 +1,28 @@
+{
+  "scenario": "nav_blocked",
+  "trial": 2,
+  "use_health_monitor": false,
+  "t_fault": 6214.339977207,
+  "timeline": [
+    {
+      "event": "ready",
+      "t": 6212.329331596
+    },
+    {
+      "event": "submit_accepted",
+      "t": 6212.336365516,
+      "mission_id": "MIS-A17DD16C"
+    },
+    {
+      "event": "fault_injected",
+      "t": 6214.339977207
+    },
+    {
+      "event": "next_submit_checked",
+      "accepted": false,
+      "message": "이미 진행 중인 미션이 있습니다(SEARCHING)."
+    }
+  ],
+  "ui_state_count": 85,
+  "health_count": 0
+}
