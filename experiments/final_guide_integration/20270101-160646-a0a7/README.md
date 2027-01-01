@@ -53,6 +53,8 @@
 - 월요일 순서와 중단 기준은 [실물 체크리스트](../../additional_validation/REAL_ROBOT_CHECKLIST.md)를 따릅니다. GUIDE 실물 자동 재개는 정지·제동 거리를 측정하기 전에 켜지 않습니다.
 - 계약 초안(Vision·Gateway)은 [GUIDE 사용자 추적](../../../docs/GUIDE_USER_TRACKING.md), 검색어·구역 계약은 [호환성 보고서](../../additional_validation/COMPATIBILITY_REPORT.md)에 있습니다.
 
+- **원격 `main` 변경(2027-01-01 확인):** `48e5d2d` → `7e67b33`(PR #32, 주행 커버리지 탐색·E2E 러너). 후보 `c71588e`와 `git merge-tree` 충돌은 없습니다. 병합 결과의 빌드와 시험은 하지 않았으므로, 월요일에 새 `main`과 합치려면 먼저 빌드와 `trace_navigation` 시험을 해야 합니다.
+
 ## 잔여 결함과 협의
 
 - **AMR 종료 결함.** 인수 시험의 PAUSED 상태 SIGINT/SIGTERM 정상 종료 실패(9/9) 및 [스택 덤프](../../additional_validation/raw/p2/nodes/hangdump.nodes.log)를 확인했습니다. `RouteExecutor._wait_while_paused`가 ROS context 종료를 검사하지 않아 하위 Goal이 없는 PAUSED 루프가 남을 수 있습니다. GUIDE 취소/FINISH는 STOP으로 이 대기를 푸는 경로입니다. PAUSED 상태에서 노드를 바로 닫는 시험은 별개로 판정합니다. 정상 종료 결함은 AMR 담당에게 전달하며 해당 운영 코드를 수정하지 않았습니다.
