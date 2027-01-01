@@ -11,8 +11,12 @@
 
 from __future__ import annotations
 
+from contextlib import contextmanager
+import fcntl  # 동일 사용자 시험 간 도메인을 하나씩 빌린다.
+from pathlib import Path
+import sys
+
 import os  # 격리된 ROS 환경변수를 구성한다.
-import signal  # 시험 종료 시 launch 프로세스 그룹을 깔끔하게 종료한다.
 import subprocess  # 실제 ros2 launch 명령을 자식 프로세스로 실행한다.
 import time  # 상태 전이 대기 제한 시간을 잰다.
 
@@ -38,8 +42,12 @@ from trace_interfaces.srv import (  # 관제가 제공하는 UI 서비스 4종�
 )
 from trace_storage import PatrolStore  # 관제가 기록한 SQLite DB를 읽기 전용으로 검증한다.
 
-# 실제 로봇과 분리된 시험 전용 도메인 번호다.
-TEST_DOMAIN_ID = '187'
+# 야간 기본 번호 187과 기존 장애 측정 80~94를 피하는 LOCALHOST 시험용 범위다.
+TEST_DOMAINS = range(95, 102)
+DISCOVERY_OVERRIDES = (
+    'ROS_DISCOVERY_SERVER', 'ROS_STATIC_PEERS', 'ROS_SUPER_CLIENT', 'ROS_LOCALHOST_ONLY',
+    'CYCLONEDDS_URI', 'FASTRTPS_DEFAULT_PROFILES_FILE', 'FASTDDS_DEFAULT_PROFILES_FILE',
+)
 
 
 # 기능: 관제의 /mission/ui_state를 구독하고 /ui/* 서비스 4종을 호출하는 검증 클라이언트다.
@@ -47,9 +55,9 @@ class CoordinatorProbe:
     """통합 시험용 ROS 2 UI 검증 클라이언트."""
 
     # 기능: 독립 컨텍스트에서 구독자와 서비스 클라이언트 4종을 준비한다.
-    def __init__(self) -> None:
+    def __init__(self, domain: int) -> None:
         self.context = Context()
-        rclpy.init(context=self.context)
+        rclpy.init(context=self.context, domain_id=domain)
         self.node = Node('trace_coordinator_integration_probe', context=self.context)
         self.executor = SingleThreadedExecutor(context=self.context)
         self.executor.add_node(self.node)
@@ -103,79 +111,70 @@ class CoordinatorProbe:
         self.context.try_shutdown()
 
 
-# 기능: 시험 도메인에 이전 실행의 관제가 남아 있으면 launch를 켜기 전에 실패한다.
-# 입력: 발견을 기다릴 시간(초). 출력: 없음. 남은 관제가 있으면 AssertionError를 낸다.
-# 주의: 남은 관제의 상태를 새 관제의 상태로 잘못 읽지 않게 한다. 프로세스를 대신 종료하지는 않는다.
-def assert_no_leftover_coordinator(wait_sec: float = 3.0) -> None:
-    keys = ('ROS_AUTOMATIC_DISCOVERY_RANGE', 'ROS_DOMAIN_ID')
-    old_env = {key: os.environ.get(key) for key in keys}  # 검사 뒤에 되돌릴 값이다.
-    os.environ['ROS_AUTOMATIC_DISCOVERY_RANGE'] = 'LOCALHOST'
-    os.environ['ROS_DOMAIN_ID'] = TEST_DOMAIN_ID
-    probe = None
-    try:
-        probe = CoordinatorProbe()
-        deadline = time.monotonic() + wait_sec
-        while time.monotonic() < deadline:
-            probe.executor.spin_once(timeout_sec=0.1)
-            if probe.node.count_publishers('/mission/ui_state'):
-                raise AssertionError(
-                    f'ROS_DOMAIN_ID={TEST_DOMAIN_ID}에 이전 관제가 남아 있습니다. '
-                    "pgrep -af 'central_system|coordinator_node|fake_'로 확인해 종료한 뒤 다시 실행하세요."
-                )
-    finally:
-        if probe is not None:
-            probe.close()
-        for key, value in old_env.items():
-            if value is None:
-                os.environ.pop(key, None)
-            else:
-                os.environ[key] = value
+# 비어 있는 시험 도메인을 고른다. 기존 DDS 참가자가 있으면 신호를 보내지 않고 건너뛴다.
+@contextmanager
+def isolated_domain(monkeypatch):
+    directory = Path(f'/tmp/trace-coordinator-domains-{os.getuid()}')
+    directory.mkdir(mode=0o700, exist_ok=True)
+    for key in DISCOVERY_OVERRIDES:
+        monkeypatch.delenv(key, raising=False)
+    monkeypatch.setenv('ROS_AUTOMATIC_DISCOVERY_RANGE', 'LOCALHOST')
+    monkeypatch.setenv('RMW_IMPLEMENTATION', 'rmw_fastrtps_cpp')
+    for domain in TEST_DOMAINS:
+        with (directory / str(domain)).open('a') as lease:
+            try:
+                fcntl.flock(lease, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            except BlockingIOError:
+                continue
+            monkeypatch.setenv('ROS_DOMAIN_ID', str(domain))
+            probe = CoordinatorProbe(domain)
+            try:
+                deadline = time.monotonic() + 3.0  # 이전 사전 검사의 DDS 발견 대기와 같게 둔다.
+                while time.monotonic() < deadline:
+                    probe.executor.spin_once(timeout_sec=0.1)
+                    peers = set(probe.node.get_node_names_and_namespaces())
+                    if peers - {(probe.node.get_name(), probe.node.get_namespace())}:
+                        break
+                else:
+                    yield probe, lease.fileno()
+                    return
+            finally:
+                probe.close()
+    pytest.fail(f'빈 LOCALHOST 시험 도메인 없음: {list(TEST_DOMAINS)}')
 
 
-# 기능: central_system.launch.py를 격리 환경으로 띄워 3대 흐름과 PatrolStore DB를 검증한다.
+# 공통 fixture 진입점이다. 시험마다 DB, ROS 로그, 검증 컨텍스트와 프로세스가 분리된다.
+# 준비가 실패하거나 pytest가 강제 종료되어도 전용 보호 프로세스가 자식 launch를 정리한다.
+@contextmanager
+def launch_central(tmp_path, scenario):
+    with pytest.MonkeyPatch.context() as patch:
+        db_path = tmp_path / 'patrol.sqlite3'
+        patch.setenv('TRACE_PATROL_DB', str(db_path))
+        patch.setenv('ROS_LOG_DIR', str(tmp_path / 'ros-logs'))
+        with isolated_domain(patch) as (probe, lease_fd), (tmp_path / 'launch.log').open(
+            'w', encoding='utf-8',
+        ) as log:
+            guard = Path(__file__).with_name('launch_guard.py')
+            command = [
+                sys.executable, str(guard), 'ros2', 'launch', 'trace_bringup', 'central_system.launch.py',
+                'use_coordinator:=true', 'use_fake_navigation:=true', 'use_fake_perception:=true',
+                f'scenario:={scenario}',
+            ]
+            proc = subprocess.Popen(
+                command, stdin=subprocess.PIPE, stdout=log,
+                stderr=subprocess.STDOUT, start_new_session=True, pass_fds=(lease_fd,),
+            )
+            try:
+                yield probe, PatrolStore(db_path, read_only=True)
+            finally:
+                proc.stdin.close()  # EOF 뒤 보호 프로세스 자신까지 회수한다.
+                code = proc.wait(timeout=20)
+                assert code == 0, f'ROS launch 또는 자식 정리 실패({code}): {log.name}'
+
+
+# 실제 launch를 격리해 기존 정상·거절·중단 흐름과 DB 기록을 그대로 검증한다.
 def test_central_system_launch_with_fakes(tmp_path):
-    db_path = tmp_path / 'patrol.sqlite3'
-    env = os.environ.copy()
-    # trace_fakes README의 안전 격리 설정을 적용한다.
-    for key in (
-        'ROS_DISCOVERY_SERVER',
-        'FASTRTPS_DEFAULT_PROFILES_FILE',
-        'FASTDDS_DEFAULT_PROFILES_FILE',
-    ):
-        env.pop(key, None)
-    env['ROS_AUTOMATIC_DISCOVERY_RANGE'] = 'LOCALHOST'
-    env['ROS_DOMAIN_ID'] = TEST_DOMAIN_ID
-    env['TRACE_PATROL_DB'] = str(db_path)
-
-    # 요청서에 적힌 실제 launch 명령으로 관제 + 가짜 주행 + 가짜 비전을 띄운다.
-    cmd = [
-        'ros2',
-        'launch',
-        'trace_bringup',
-        'central_system.launch.py',
-        'use_coordinator:=true',
-        'use_fake_navigation:=true',
-        'use_fake_perception:=true',
-        'scenario:=robot1_finds',
-    ]
-    assert_no_leftover_coordinator()
-    proc = subprocess.Popen(
-        cmd,
-        env=env,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.STDOUT,
-        text=True,
-        start_new_session=True,
-    )
-
-    # 이 프로세스 안의 검증 클라이언트도 동일한 격리 환경변수를 쓰도록 맞춘다.
-    old_env = {k: os.environ.get(k) for k in ('ROS_AUTOMATIC_DISCOVERY_RANGE', 'ROS_DOMAIN_ID')}
-    os.environ['ROS_AUTOMATIC_DISCOVERY_RANGE'] = 'LOCALHOST'
-    os.environ['ROS_DOMAIN_ID'] = TEST_DOMAIN_ID
-    probe = CoordinatorProbe()
-    reader = PatrolStore(db_path, read_only=True)
-
-    try:
+    with launch_central(tmp_path, 'robot1_finds') as (probe, reader):
         # 0) 가짜 노드 6초 중복 검사 이후 관제가 READY -> IDLE로 전환될 때까지 기다린다.
         ready = probe.wait_state(
             lambda m: m.fc_stage == 'FC-01' and '기다립니다' in m.status_message and m.robot1_pose.header.frame_id == 'map',
@@ -414,19 +413,3 @@ def test_central_system_launch_with_fakes(tmp_path):
         # 미해결 요청 2건(mission2, mission3)이 남아 있고 관측 기록은 삭제되지 않았어야 한다.
         assert {row['mission_id'] for row in reader.find_unresolved()} == {mission2, mission3}
         assert len(reader.find_observations()) == 1
-    finally:
-        probe.close()
-        for key, value in old_env.items():
-            if value is None:
-                os.environ.pop(key, None)
-            else:
-                os.environ[key] = value
-        # launch 프로세스 그룹 전체를 정리한다.
-        try:
-            os.killpg(proc.pid, signal.SIGINT)
-            proc.wait(timeout=10)
-        except Exception:  # noqa: BLE001
-            try:
-                os.killpg(proc.pid, signal.SIGKILL)
-            except ProcessLookupError:
-                pass

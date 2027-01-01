@@ -4,9 +4,6 @@
 관제와 가짜 주행·비전 노드를 함께 띄운다. 실제 로봇의 정지를 검증하는 시험은 아니다.
 """
 
-import os  # 격리된 ROS 환경변수를 구성한다.
-import signal  # 시험 종료 시 launch 프로세스 그룹을 종료한다.
-import subprocess  # 실제 ros2 launch 명령을 실행한다.
 import time  # 재개가 허용될 때까지 기다리는 시간을 잰다.
 
 from rcl_interfaces.srv import SetParameters  # 가짜 노드의 장애 주입 값을 바꾼다.
@@ -14,9 +11,7 @@ from rclpy.parameter import Parameter  # 바꿀 파라미터를 만든다.
 from trace_interfaces.msg import MissionUiState  # 관제가 발행하는 상태 메시지다.
 from trace_interfaces.srv import ControlMission, SubmitLostItem  # 신고와 미션 제어 서비스다.
 
-from test_fakes_integration import (  # 검증 클라이언트와 사전 검사를 재사용한다.
-    assert_no_leftover_coordinator, CoordinatorProbe, TEST_DOMAIN_ID,
-)
+from test_fakes_integration import CoordinatorProbe, launch_central  # 공통 launch와 정리를 사용한다.
 
 
 # 기능: 가짜 노드의 파라미터를 바꾼다.
@@ -74,31 +69,8 @@ def finish_until_idle(probe: CoordinatorProbe, mission_id: str, timeout_sec: flo
 
 # 기능: 위치 끊김, 카메라 오류, 정지 실패를 차례로 주입하고 복구한다.
 def test_fault_injection_and_resume(tmp_path):
-    env = os.environ.copy()
-    for key in (
-        'ROS_DISCOVERY_SERVER', 'FASTRTPS_DEFAULT_PROFILES_FILE', 'FASTDDS_DEFAULT_PROFILES_FILE',
-    ):
-        env.pop(key, None)
-    env.update(
-        ROS_AUTOMATIC_DISCOVERY_RANGE='LOCALHOST',
-        ROS_DOMAIN_ID=TEST_DOMAIN_ID,
-        TRACE_PATROL_DB=str(tmp_path / 'patrol.sqlite3'),
-    )
-    assert_no_leftover_coordinator()
-    old_env = {k: os.environ.get(k) for k in ('ROS_AUTOMATIC_DISCOVERY_RANGE', 'ROS_DOMAIN_ID')}
-    os.environ.update(ROS_AUTOMATIC_DISCOVERY_RANGE='LOCALHOST', ROS_DOMAIN_ID=TEST_DOMAIN_ID)
     log_path = tmp_path / 'launch.log'
-    with open(log_path, 'w', encoding='utf-8') as log:
-        proc = subprocess.Popen(
-            [
-                'ros2', 'launch', 'trace_bringup', 'central_system.launch.py',
-                'use_coordinator:=true', 'use_fake_navigation:=true', 'use_fake_perception:=true',
-                'scenario:=not_found',
-            ],
-            env=env, stdout=log, stderr=subprocess.STDOUT, start_new_session=True,
-        )
-    probe = CoordinatorProbe()
-    try:
+    with launch_central(tmp_path, 'not_found') as (probe, _reader):
         probe.wait_state(
             lambda m: m.fc_stage == 'FC-01' and '기다립니다' in m.status_message, 20.0, '관제 READY',
         )
@@ -154,18 +126,3 @@ def test_fault_injection_and_resume(tmp_path):
         records = log_path.read_text(encoding='utf-8')
         for event in ('DETECTED', 'STOPPED', 'STOP_FAILED', 'STABLE', 'RESUMED'):
             assert f'event={event} ' in records, event
-    finally:
-        probe.close()
-        for key, value in old_env.items():
-            if value is None:
-                os.environ.pop(key, None)
-            else:
-                os.environ[key] = value
-        try:
-            os.killpg(proc.pid, signal.SIGINT)
-            proc.wait(timeout=10)
-        except Exception:  # noqa: BLE001
-            try:
-                os.killpg(proc.pid, signal.SIGKILL)
-            except ProcessLookupError:
-                pass

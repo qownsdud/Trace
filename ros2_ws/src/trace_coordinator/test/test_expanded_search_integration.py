@@ -5,65 +5,24 @@ test_fakes_integration.py와 같이 실물 로봇과 분리한 로컬 설정으�
 
 from __future__ import annotations
 
-import os  # 격리된 ROS 환경변수를 구성한다.
-import signal  # 시험이 끝나면 launch 프로세스 그룹을 종료한다.
-import subprocess  # ros2 launch를 자식 프로세스로 실행한다.
-
 import pytest  # 시험 프레임워크다.
 from rcl_interfaces.srv import SetParameters  # 가짜 노드의 기존 파라미터를 설정한다.
 from rclpy.parameter import Parameter  # 파라미터 메시지를 만든다.
-from test_fakes_integration import (  # 검증 클라이언트와 사전 검사를 함께 쓴다.
-    assert_no_leftover_coordinator, CoordinatorProbe, TEST_DOMAIN_ID,
-)
+from test_fakes_integration import launch_central  # 공통 launch와 정리를 사용한다.
 from trace_interfaces.msg import MissionUiState  # 관제 상태 메시지다.
 from trace_interfaces.srv import ConfirmCandidate, ControlMission, SubmitLostItem  # UI 서비스다.
-from trace_storage import PatrolStore  # 미해결 기록을 읽어 확인한다.
 
 
 # 기능: 격리한 launch와 검증 클라이언트를 켜고 시험 뒤에 정리한다.
 # 출력: (검증 클라이언트, 읽기 전용 저장소).
 @pytest.fixture
-def central(tmp_path, monkeypatch):
-    for key in (
-        'ROS_DISCOVERY_SERVER',
-        'FASTRTPS_DEFAULT_PROFILES_FILE',
-        'FASTDDS_DEFAULT_PROFILES_FILE',
-    ):
-        monkeypatch.delenv(key, raising=False)
-    db_path = tmp_path / 'patrol.sqlite3'
-    monkeypatch.setenv('ROS_AUTOMATIC_DISCOVERY_RANGE', 'LOCALHOST')
-    monkeypatch.setenv('ROS_DOMAIN_ID', TEST_DOMAIN_ID)
-    monkeypatch.setenv('TRACE_PATROL_DB', str(db_path))
-    assert_no_leftover_coordinator()
-    log = (tmp_path / 'launch.log').open('w', encoding='utf-8')  # 파이프가 차지 않게 파일에 쓴다.
-    proc = subprocess.Popen(
-        [
-            'ros2', 'launch', 'trace_bringup', 'central_system.launch.py',
-            'use_coordinator:=true', 'use_fake_navigation:=true',
-            'use_fake_perception:=true', 'scenario:=not_found',
-        ],
-        env=os.environ.copy(), stdout=log, stderr=subprocess.STDOUT, start_new_session=True,
-    )
-    probe = None
-    try:
-        probe = CoordinatorProbe()
+def central(tmp_path):
+    with launch_central(tmp_path, 'not_found') as (probe, reader):
         probe.wait_state(
             lambda m: m.fc_stage == 'FC-01' and '기다립니다' in m.status_message,
             timeout_sec=20.0, desc='관제 READY',
         )
-        yield probe, PatrolStore(db_path, read_only=True)
-    finally:
-        if probe is not None:
-            probe.close()
-        try:
-            os.killpg(proc.pid, signal.SIGINT)
-            proc.wait(timeout=10)
-        except Exception:  # noqa: BLE001
-            try:
-                os.killpg(proc.pid, signal.SIGKILL)
-            except ProcessLookupError:
-                pass
-        log.close()
+        yield probe, reader
 
 
 # 기능: 실행 중인 가짜 노드의 파라미터를 바꾼다.
