@@ -198,7 +198,11 @@ for r in robot1 robot2; do
 done; wait
 ```
 
+<<<<<<< HEAD
 **미션 끝내기:** 못 찾았거나 길이 막히면 관제가 결과를 발행하고 종료 요청을 기다립니다. 종료(`command: 2`)를 보내야 다음 신고를 받습니다. 진행 중인 미션을 끝낼 때는 중단(`command: 1`)과 종료를 차례로 보냅니다.
+=======
+**미션 끝내기:** 안내를 마쳤거나 못 찾았으면 종료(`command: 2`)를 보내야 다음 신고를 받습니다. 진행 중인 미션을 그만두려면 중단(`command: 1`)과 종료를 차례로 보냅니다. 길이 막히거나 주행에 실패하면 관제가 스스로 두 로봇을 정지하고 도크 앞으로 복귀시키며, 복귀에 성공하면 종료 없이 대기로 돌아옵니다. **종료를 보내면 로봇이 움직이므로** 주변을 먼저 확인합니다.
+>>>>>>> 9ccee03e8a9564861e54893755dac16ece5f3463
 
 ```bash
 ros2 topic echo /mission/ui_state --once --field mission_id
@@ -206,7 +210,25 @@ ros2 service call /ui/control_mission trace_interfaces/srv/ControlMission "{miss
 ros2 service call /ui/control_mission trace_interfaces/srv/ControlMission "{mission_id: '<미션 ID>', command: 2, reason: 'test end'}"
 ```
 
-**도크 앞으로 돌아오기:** 관제가 자동으로 보내지 않으므로 미션을 끝낸 뒤 직접 보냅니다. 부딪히지 않도록 **한 대씩** 보내고, 도킹은 손으로 합니다. 좌표는 [zones.yaml](../ros2_ws/src/trace_bringup/config/zones.yaml)의 `dock_approach_poses`입니다.
+**도크 앞으로 돌아오기:** 관제가 두 로봇의 정지를 확인한 뒤 robot1, robot2 순서로 **자동으로** 보냅니다. 도킹은 손으로 합니다. 진행 상황은 화면의 안내 문구나 아래 명령으로 확인합니다.
+
+```bash
+ros2 topic echo /mission/ui_state --once --field status_message
+```
+
+복귀를 취소하려면 미션이 남아 있을 때는 미션 ID를, 끝난 뒤에는 빈 ID를 넣어 중단(`command: 1`)을 보냅니다. 끝난 미션에서 `정지 확인 실패`가 표시되면 같은 명령을 다시 보내 정지를 재확인합니다.
+
+```bash
+ros2 service call /ui/control_mission trace_interfaces/srv/ControlMission "{mission_id: '', command: 1, reason: 'cancel return'}"
+```
+
+**수동 복귀는 자동 복귀가 차단되거나 실패한 뒤에만** 합니다. 관제가 복귀시키는 동안 직접 보내면 두 로봇이 동시에 움직일 수 있습니다. 먼저 다음을 확인합니다.
+
+- 미션 ID가 비어 있습니다. 남아 있으면 종료를 보냅니다. 처음 복귀가 차단됐던 경로 실패 미션은 조건이 회복된 상태에서 종료하면 자동 복귀가 시작됩니다.
+- 안내 문구가 `복귀 중`이 아니고, 두 로봇이 멈춰 있습니다.
+- `정지 확인 실패`가 남아 있지 않습니다.
+
+그다음 **한 대씩** 보내고, 앞 로봇이 도착한 것을 확인한 뒤 다음 명령을 실행합니다. 좌표는 [zones.yaml](../ros2_ws/src/trace_bringup/config/zones.yaml)의 `dock_approach_poses`입니다.
 
 ```bash
 ros2 action send_goal /robot1/execute_route trace_interfaces/action/ExecuteRoute \

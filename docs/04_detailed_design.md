@@ -332,9 +332,15 @@ stateDiagram-v2
 
 | 설계 | 지금의 구현 |
 | --- | --- |
+<<<<<<< HEAD
 | `NOT_FOUND`, 2단계 전체 탐색 | 있음. `CMD_FINISH`로 끝낸다 |
 | 길 막힘 뒤 도크 앞 복귀와 자동 `IDLE` | 없음. `STATUS_BLOCKED`, `STATUS_FAILED`를 받으면 두 로봇을 정지하고 `CMD_FINISH`를 기다린다 |
 | `PAUSED_FAULT`, `CMD_RESUME` | 있음(가짜 노드 시험, 실물 확인 전). 정지 확인과 신호 안정화 뒤에만 재개한다. 장애 화면의 `CMD_FINISH`는 `mission_result`를 발행하지 않는다. [장애 정지와 재개](../ros2_ws/src/trace_coordinator/README.md#장애-정지와-재개) |
+=======
+| `NOT_FOUND`, 2단계 전체 탐색 | 없음. 탐색이 끝나도 `SEARCHING`에 머물며 `CMD_ABORT`와 `CMD_FINISH`로 끝낸다 |
+| 길 막힘 뒤 도크 앞 복귀와 자동 `IDLE` | 구현됨(실물 미검증). 두 로봇의 정지를 확인한 뒤 한 대씩 복귀하며 `CMD_FINISH`로 끝난 미션도 복귀한다. 설계와 달리 복귀하지 못하면 자동 `IDLE`이 되지 않고, `[다시 찾기]` 횟수 제한은 없다. 조건은 [관제 README](../ros2_ws/src/trace_coordinator/README.md#도크-앞-복귀) 참고 |
+| `PAUSED_FAULT`, `CMD_RESUME` | 없음. 신호가 끊겨도 멈추지 않고 `CMD_RESUME`은 거부한다 |
+>>>>>>> 9ccee03e8a9564861e54893755dac16ece5f3463
 | 정기 순찰(`FC-02`), 과거 기록 조회(`FC-03`), 재탐색(`FC-08`) | 없음 |
 | 거절 물품을 `found_items`에 저장 | 없음. `trace_storage`의 관측 기록만 남는다 |
 | 개별 로봇 FSM(5-3절) | 별도 상태로 두지 않고 역할(`ROLE_*`)과 경로 완료 여부로 관리한다 |

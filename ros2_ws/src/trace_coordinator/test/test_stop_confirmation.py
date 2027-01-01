@@ -55,9 +55,23 @@ class CoordinatorHarness:
         self.verified_zones = []
         self.unverified_zones = []
         self.rejected_points = []
+<<<<<<< HEAD
         self.recovery = RecoveryState()  # 실제 관제의 초기값과 같은 빈 복구 상태다.
         self.use_health_monitor = False  # 실제 관제의 기본값이다.
         self.health_faults = {}
+=======
+        # 도크 복귀 상태다. 위치를 받기 전이라 기존 시험에서는 로봇이 복귀하지 않는다.
+        self.last_pose_time = dict.fromkeys(ROBOTS)
+        self.robot_localized = dict.fromkeys(ROBOTS, False)
+        self.use_health_monitor = False
+        self.monitor_ready = False
+        self.return_timeout_sec = 90.0
+        self._return_job = None
+        self._return_used = False
+        self._handover = None
+        self._stop_unconfirmed = False
+        self._unconfirmed_mission_id = ''
+>>>>>>> 9ccee03e8a9564861e54893755dac16ece5f3463
 
     # 정의된 관제 메서드를 이 시험 객체에 바인딩한다.
     def __getattr__(self, name):

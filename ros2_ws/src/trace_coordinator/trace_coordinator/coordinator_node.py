@@ -6,7 +6,11 @@
 - `selected_zones` 수신 순서를 유지한 R1·R2 비겹침 구역 분배 및 `ExecuteRoute`·`SetPerceptionMode` 연동
 - 후보 발견 시 두 로봇 `CMD_PAUSE` → 거절 시 `CMD_RESUME`, 수락 시 `CMD_STOP` 후 대칭 `GUARD`/`GUIDE` 전환
 - `ABORT` 시 두 로봇 즉시 정지(`CMD_STOP`) 및 `ABORT → FINISH` 연속 명령 지원
+<<<<<<< HEAD
 - 미션 중 위치·비전·모니터 장애 시 두 로봇 정지(`PAUSED_FAULT`), 신호 안정화 후 `CMD_RESUME`으로 복구
+=======
+- 미션 종료나 경로 실패 뒤 정지·위치·통신을 확인하고 두 로봇을 한 대씩 도크 앞으로 복귀(도킹은 하지 않음)
+>>>>>>> 9ccee03e8a9564861e54893755dac16ece5f3463
 - `trace_storage.PatrolStore`로 후보 관측 등록(`record_observation`), 인계 완료 삭제(`remove_observation`),
   중단·미발견 미해결 기록(`add_unresolved`) 관리
 """
@@ -67,6 +71,13 @@ from trace_coordinator.fault_recovery import (  # 미션 중 장애 판정과 �
     unverified_zones,
 )
 from trace_coordinator.readiness import robot_signal_issues  # 준비 신호를 판정한다.
+from trace_coordinator.return_dock import (  # 도크 앞 복귀의 상태와 판정이다.
+    DEFAULT_RETURN_TIMEOUT_SEC,
+    DOCK_ZONE_ID,
+    MAX_ATTEMPTS,
+    ReturnJob,
+    return_signal_issues,
+)
 from trace_coordinator.search_plan import apply_route_zones, remaining_zones  # 탐색 구역을 계산한다.
 from trace_coordinator.zone_loader import (  # zones.yaml 로딩과 순서 분배 유틸리티다.
     load_zones_config,
@@ -94,6 +105,9 @@ class StopBatch:
     replies: dict[str, str] = field(default_factory=dict)  # 빈 사유는 정지 성공이다.
     futures: dict = field(default_factory=dict)  # 응답 기한이 지나면 클라이언트에서 제거한다.
     goal_overlap_error: str = ''  # 정지 도중 이전 Goal의 수락 또는 응답 오류를 기록한다.
+    handover: dict[str, list[str]] | None = None  # 복귀를 멈춘 뒤 시작할 로봇별 탐색 구역이다.
+    resume_return: bool = False  # 정지를 확인한 뒤 같은 로봇의 복귀를 다시 시도한다.
+    report_stopped: bool = False  # 끝난 미션에 STOP을 다시 보냈으면 성공도 화면에 알린다.
 
 
 # 기능: 정지 응답에서 실패 사유를 꺼낸다. 정상 응답만 빈 문자열을 반환한다.
@@ -140,11 +154,20 @@ class TraceCoordinatorNode(Node):
         ).value
         if not math.isfinite(self.stop_response_timeout_sec) or self.stop_response_timeout_sec <= 12.0:
             raise ValueError('stop_response_timeout_sec는 12초보다 큰 유한한 값이어야 합니다.')
+<<<<<<< HEAD
         # 장애 뒤 재개를 허용하기 전에 모든 신호가 정상이어야 하는 시간(초)이다.
         # 1Hz 비전 상태를 3번 이상 받는 값이며 실측으로 정한 값은 아니다.
         self.recovery_stable_sec = self.declare_parameter('recovery_stable_sec', 3.0).value
         if not math.isfinite(self.recovery_stable_sec) or self.recovery_stable_sec <= 0.0:
             raise ValueError('recovery_stable_sec는 0보다 큰 유한한 값이어야 합니다.')
+=======
+        # 로봇 한 대의 도크 복귀 시도를 기다리는 최대 시간이다.
+        self.return_timeout_sec = self.declare_parameter(
+            'return_timeout_sec', DEFAULT_RETURN_TIMEOUT_SEC,
+        ).value
+        if not math.isfinite(self.return_timeout_sec) or self.return_timeout_sec <= 0.0:
+            raise ValueError('return_timeout_sec는 0보다 큰 유한한 값이어야 합니다.')
+>>>>>>> 9ccee03e8a9564861e54893755dac16ece5f3463
 
         # 구역 좌표 설정 파일을 찾아 메모리에 적재한다.
         zones_param = str(self.get_parameter('zones_file').value or '')
@@ -177,7 +200,15 @@ class TraceCoordinatorNode(Node):
         self._pending_goals: dict[object, float] = {}  # Goal별 수락 대기 마감 시각이다.
         self._stop_batch: StopBatch | None = None
         self._finish_requested = False
+<<<<<<< HEAD
         self.recovery = RecoveryState()  # 장애 정지와 재개에 필요한 미션 상태다.
+=======
+        self._return_job: ReturnJob | None = None  # 진행 중인 도크 복귀다. 한 번에 하나만 있다.
+        self._return_used = False  # 이번 미션에서 복귀를 이미 시작했거나 취소했는지 나타낸다.
+        self._handover: dict[str, list[str]] | None = None  # 수락 응답 뒤 시작할 탐색이다.
+        self._stop_unconfirmed = False  # 복귀를 멈춘 STOP을 아직 확인하지 못했는지 나타낸다.
+        self._unconfirmed_mission_id = ''  # 정지를 확인하지 못한 복귀를 시작했던 미션이다.
+>>>>>>> 9ccee03e8a9564861e54893755dac16ece5f3463
         self.report_id = ''
         self.request_item_type = ''
         self.request_color = ''
@@ -448,7 +479,7 @@ class TraceCoordinatorNode(Node):
             self._publish_ui_state_locked()
             self.get_logger().info('[관제] FC-01 READY 달성 -> IDLE 대기 상태 진입')
 
-    # 기능: 0.5초마다 준비 상태와 정지 응답 기한을 확인하는 워치독 타이머 콜백이다.
+    # 기능: 0.5초마다 준비 상태, 정지 응답 기한, 복귀 중 안전 조건을 확인하는 타이머 콜백이다.
     # 입력: 없음. 출력: 없음.
     def _watchdog_tick(self) -> None:
         with self._lock:
@@ -456,6 +487,9 @@ class TraceCoordinatorNode(Node):
             batch = self._stop_batch
             if batch is not None and time.monotonic() >= batch.deadline:
                 self._expire_stop_locked(batch)
+            followup = self._check_return_locked()
+        if followup is not None:
+            followup()  # 복귀를 멈추는 STOP은 잠금 밖에서 보낸다.
 
     # -----------------------------------------------------------------
     # 미션 중 장애 감시, 안전 정지, 재개
@@ -910,12 +944,19 @@ class TraceCoordinatorNode(Node):
 
     # 기능: 두 로봇에 대한 정지 요청을 시작하고 현재 경로의 콜백을 무효화한다.
     # 입력: 선택적 픽업 인자. 출력: 외부 전송에 사용할 요청 묶음. 잠금 안에서 호출한다.
-    def _begin_stop_locked(self, pickup=None) -> StopBatch:
+    def _begin_stop_locked(self, pickup=None, *, handover: bool = False) -> StopBatch:
         self._route_tokens = dict.fromkeys(ROBOTS)  # 뒤늦게 수락된 경로는 취소한다.
         now = time.monotonic()
+<<<<<<< HEAD
         stopping = ('ABORTED', 'ARRIVED_HANDOFF', 'ROUTE_FAILED', 'NOT_FOUND', 'PAUSED_FAULT')
         if self.state in stopping:
             # 새 종료용 STOP을 보내기 전에 기한이 지난 수락 대기만 정리한다.
+=======
+        if handover or self.state in (
+            'IDLE', 'ABORTED', 'ARRIVED_HANDOFF', 'ROUTE_FAILED', 'NOT_FOUND',
+        ):
+            # 새 종료·복귀 정지·인계용 STOP을 보내기 전에 기한이 지난 수락 대기만 정리한다.
+>>>>>>> 9ccee03e8a9564861e54893755dac16ece5f3463
             # 액션 Future의 콜백은 남겨 두어 늦은 수락도 취소한다.
             self._pending_goals = {
                 token: deadline for token, deadline in self._pending_goals.items()
@@ -940,9 +981,9 @@ class TraceCoordinatorNode(Node):
             batch.replies[robot_id] = error
             if len(batch.replies) != len(ROBOTS):
                 return
-            pickup = self._complete_stop_locked(batch)
-        if pickup is not None:
-            self._start_pickup(*pickup)
+            followup = self._complete_stop_locked(batch)
+        if followup is not None:
+            followup()
 
     # 기능: 응답이 없는 로봇의 STOP을 실패로 확정한다. 잠금 안에서 호출한다.
     def _expire_stop_locked(self, batch: StopBatch) -> None:
@@ -954,11 +995,9 @@ class TraceCoordinatorNode(Node):
                 self.nav_ctrl_cli[robot].remove_pending_request(batch.futures[robot])
         self._complete_stop_locked(batch)
 
-    # 기능: 양쪽 정지 결과로 종료, 픽업 또는 이동 금지 상태를 결정한다.
-    # 출력: 픽업이 허용되면 경로 인자. 잠금 안에서 호출한다.
-    def _complete_stop_locked(
-        self, batch: StopBatch,
-    ) -> tuple[str, str, list[PoseStamped], list[str]] | None:
+    # 기능: 양쪽 정지 결과로 종료, 픽업, 탐색, 복귀 또는 이동 금지 상태를 결정한다.
+    # 출력: 이동이 허용되면 잠금 밖에서 실행할 함수. 정지 실패면 None. 잠금 안에서 호출한다.
+    def _complete_stop_locked(self, batch: StopBatch) -> Callable[[], None] | None:
         self._stop_batch = None
         finish = self._finish_requested
         self._finish_requested = False
@@ -971,6 +1010,19 @@ class TraceCoordinatorNode(Node):
             self._finish_fault_stop_locked(failures)
             return None
         if failures:
+            if batch.resume_return:  # 정지를 확인하지 못하면 재시도하지 않는다.
+                if self._return_job is not None:
+                    self._unconfirmed_mission_id = self._return_job.mission_id
+                self._return_job = None
+                self._stop_unconfirmed = True
+            if batch.handover is not None and self.state == 'SEARCHING':
+                # 복귀하던 로봇의 정지를 모르면 탐색 Goal을 보내지 않고 종료 대기로 둔다.
+                self.state = 'ROUTE_FAILED'
+                self.fc_stage = 'FC-09'
+                self.mission_result = MissionUiState.RESULT_ABORTED
+                self.robot_roles = dict.fromkeys(ROBOTS, MissionUiState.ROLE_IDLE)
+                self._return_used = True
+                self.end_reason = '도크 복귀를 멈추지 못해 탐색을 시작하지 않았습니다. 종료를 눌러 주세요.'
             if self.state == 'ROLE_SWITCHING':
                 self.state = 'STOP_FAILED'
             retry = (
@@ -981,18 +1033,30 @@ class TraceCoordinatorNode(Node):
             message = f'정지 확인 실패. 이동을 금지합니다. {retry} ' + ' / '.join(failures)
             if self.state in ('ROUTE_FAILED', 'NOT_FOUND'):
                 message = f'{self.end_reason} {message}'  # 최초 종료 사유와 이번 실패만 표시한다.
+            if self.state == 'IDLE':  # 끝난 미션의 복귀를 멈추던 중이라 종료할 미션이 없다.
+                message = '정지 확인 실패. 로봇 상태를 확인해 주세요. ' + ' / '.join(failures)
             self.status_message = message
             self._publish_ui_state_locked()
             return None
+        self._stop_unconfirmed = False
+        if batch.report_stopped and self.state == 'IDLE':
+            self.status_message = '두 로봇의 정지를 확인했습니다. 탐색 요청을 기다립니다.'
+            self._publish_ui_state_locked()
         if finish:
-            self._finish_mission_locked()
-        elif self.state == 'ABORTED':
+            return self._finish_mission_locked()
+        if batch.handover is not None and self.state == 'SEARCHING':
+            return self._start_handover_locked(batch.handover)
+        if batch.resume_return and self._return_job is not None:
+            return self._send_return_goal_locked()
+        if self.state == 'ROUTE_FAILED' and not self._return_used:
+            return self._start_return_locked(self.mission_id)
+        if self.state == 'ABORTED':
             self.status_message = '두 로봇이 정지했습니다. 종료 확인을 기다립니다.'
             self._publish_ui_state_locked()
         elif self.state == 'ROLE_SWITCHING':
             self.status_message = '안내 로봇이 대기 지점으로 이동 중입니다.'
             self._publish_ui_state_locked()
-            return batch.pickup
+            return lambda: self._start_pickup(*batch.pickup)
         return None
 
     # 기능: 양쪽 정지를 확인한 현재 미션의 픽업 이동을 보낸다.
@@ -1002,6 +1066,237 @@ class TraceCoordinatorNode(Node):
         self._send_route_goal(
             robot_id, mission_id, ExecuteRoute.Goal.TASK_GUIDE_PICKUP, waypoints, zone_ids,
         )
+
+    # -----------------------------------------------------------------
+    # 도크 앞 복귀. 도킹은 하지 않는다. 이름이 _locked로 끝나는 함수는 잠금 안에서 호출한다.
+    # -----------------------------------------------------------------
+
+    # 기능: 지금 로봇을 도크로 움직이면 안 되는 사유를 모두 찾는다.
+    # 출력: 위치·통신·서버·좌표 사유 목록. 빈 목록이면 이동할 수 있다.
+    def _return_issues_locked(self) -> list[str]:
+        issues = return_signal_issues(
+            time.monotonic(), READY_FRESH_SEC, self.last_pose_time, self.robot_localized,
+            self.use_health_monitor, self.monitor_ready,
+        )
+        for robot in ROBOTS:
+            if not self.nav_ctrl_cli[robot].service_is_ready():
+                issues.append(f'{robot}: nav_control 서비스 미준비')
+            if not self.route_cli[robot].server_is_ready():
+                issues.append(f'{robot}: execute_route 액션 서버 미준비')
+            if robot not in self.zones_config.get('dock_approach_poses', {}):
+                issues.append(f'{robot}: 도크 앞 좌표 없음')
+        return issues
+
+    # 기능: 복귀 상황을 화면에 표시한다. 새 미션의 문구는 덮어쓰지 않는다.
+    def _set_return_status_locked(self, message: str) -> None:
+        if self.state == 'ROUTE_FAILED':
+            self.status_message = f'{self.end_reason} {message}'
+        elif self.state == 'IDLE':
+            self.status_message = message
+        else:
+            return
+        self._publish_ui_state_locked()
+
+    # 기능: 두 로봇의 정지를 확인한 직후 복귀를 시작한다. 조건이 안 되면 움직이지 않는다.
+    # 입력: 복귀를 시작하게 한 미션 ID. 출력: 잠금 밖에서 실행할 함수 또는 None.
+    def _start_return_locked(self, mission_id: str) -> Callable[[], None] | None:
+        if self._return_job is not None:  # 중복 복귀 명령을 만들지 않는다.
+            return None
+        issues = self._return_issues_locked()
+        if issues:
+            self._set_return_status_locked('도크 앞으로 복귀하지 않습니다: ' + ', '.join(issues))
+            return None
+        self._return_used = True
+        self._return_job = ReturnJob(mission_id, list(ROBOTS))
+        return self._send_return_goal_locked()
+
+    # 기능: 현재 순서의 로봇 한 대에 도크 앞 복귀 Goal을 보낸다.
+    # 출력: 잠금 밖에서 실행할 함수.
+    def _send_return_goal_locked(self) -> Callable[[], None]:
+        job = self._return_job
+        issues = self._return_issues_locked()  # 앞 로봇이 이동하는 동안 바뀌었을 수 있다.
+        if issues:
+            return self._end_return_locked('도크 복귀를 중단합니다: ' + ', '.join(issues))
+        robot = job.robots[0]
+        goal = ExecuteRoute.Goal()
+        goal.mission_id = job.mission_id
+        goal.task_type = ExecuteRoute.Goal.TASK_RETURN_DOCK
+        goal.waypoints = [make_pose_stamped(
+            self.zones_config['dock_approach_poses'][robot],
+            frame_id=self.map_frame, stamp=self.get_clock().now().to_msg(),
+        )]
+        goal.zone_ids = [DOCK_ZONE_ID]
+        token = object()
+        try:
+            future = self.route_cli[robot].send_goal_async(goal)
+        except Exception as exc:  # noqa: BLE001
+            return self._end_return_locked(f'도크 복귀 실패: {robot} 전송 오류 ({exc})')
+        now = time.monotonic()
+        job.attempts += 1
+        job.token = token
+        job.awaiting_accept = True
+        job.deadline = now + self.return_timeout_sec
+        self._route_tokens[robot] = token  # 이후의 STOP 요청이 이 Goal을 무효화한다.
+        self._pending_goals[token] = now + self.stop_response_timeout_sec
+        self._set_return_status_locked(f'{robot} 로봇이 도크 앞으로 복귀 중입니다.')
+
+        # 완료 콜백은 잠금 해제 뒤에 연결한다.
+        def register_response() -> None:
+            future.add_done_callback(lambda f: self._on_return_response(robot, token, f))
+
+        return register_response
+
+    # 기능: 복귀 Goal의 수락 응답을 반영한다. 무효가 된 Goal은 취소한다.
+    def _on_return_response(self, robot_id: str, token: object, fut) -> None:
+        error = ''
+        try:
+            goal_handle = fut.result()
+        except Exception as exc:  # noqa: BLE001
+            error = f'{robot_id} 복귀 수락 응답 오류 ({exc})'
+            self.get_logger().error(f'[관제] {error}')
+            goal_handle = None
+        accepted = goal_handle is not None and goal_handle.accepted
+        followup = None
+        with self._lock:
+            self._pending_goals.pop(token, None)
+            job = self._return_job
+            if job is None or job.token is not token or self._route_tokens[robot_id] is not token:
+                if self._stop_batch is not None and (accepted or error):
+                    self._stop_batch.goal_overlap_error = (
+                        error or '이전 경로의 수락 응답이 정지 확인과 겹쳤습니다.'
+                    )
+                if accepted:
+                    try:
+                        goal_handle.cancel_goal_async()
+                    except Exception as exc:  # noqa: BLE001
+                        self.get_logger().error(f'[관제] {robot_id} 복귀 Goal 취소 요청 실패: {exc}')
+                return
+            job.awaiting_accept = False
+            if self._handover is not None:  # 새 신고가 기다리므로 수락된 복귀를 바로 정지한다.
+                followup = self._begin_handover_stop_locked()
+            elif error:  # 수락 여부를 모르면 다시 보내지 않는다.
+                followup = self._end_return_locked(f'도크 복귀 실패: {error}')
+            elif not accepted:
+                followup = self._retry_return_locked(f'{robot_id} 복귀 Goal 거절')
+        if followup is not None:
+            followup()
+            return
+        try:
+            result_future = goal_handle.get_result_async()
+        except Exception as exc:  # noqa: BLE001
+            self.get_logger().error(f'[관제] {robot_id} 복귀 결과 요청 실패: {exc}')
+            with self._lock:
+                if self._return_job is None or self._return_job.token is not token:
+                    return
+                followup = self._end_return_locked(f'도크 복귀 실패: {robot_id} 결과 요청 오류')
+            followup()
+            return
+        result_future.add_done_callback(lambda f: self._on_return_result(robot_id, token, f))
+
+    # 기능: 복귀 결과에 따라 다음 로봇, 재시도, 중단, 완료를 결정한다.
+    def _on_return_result(self, robot_id: str, token: object, fut) -> None:
+        status = None  # 결과를 받지 못하면 None이다.
+        completed = False
+        try:
+            wrapped = fut.result()
+            status = wrapped.result.status
+            completed = (
+                status == ExecuteRoute.Result.STATUS_COMPLETED
+                and wrapped.status == GoalStatus.STATUS_SUCCEEDED
+                and not wrapped.result.unverified_zones
+            )
+        except Exception as exc:  # noqa: BLE001
+            self.get_logger().error(f'[관제] {robot_id} 복귀 결과 수신 실패: {exc}')
+        with self._lock:
+            job = self._return_job
+            if job is None or job.token is not token or self._route_tokens[robot_id] is not token:
+                return  # 취소·시간 초과·새 신고로 무효가 된 결과다.
+            if completed:
+                job.robots.pop(0)
+                job.attempts = 0
+                followup = (
+                    self._send_return_goal_locked() if job.robots
+                    else self._complete_return_locked()
+                )
+            elif status == ExecuteRoute.Result.STATUS_FAILED:
+                followup = self._retry_return_locked(f'{robot_id} 주행에 실패했습니다')
+            else:
+                reason = {
+                    ExecuteRoute.Result.STATUS_BLOCKED: '복귀 길이 막혔습니다',
+                    ExecuteRoute.Result.STATUS_CANCELED: '복귀 경로가 취소됐습니다',
+                }.get(status, '복귀 결과를 확인하지 못했습니다')
+                followup = self._end_return_locked(f'도크 복귀 실패: {robot_id} {reason}')
+        if followup is not None:
+            followup()
+
+    # 기능: 시도 횟수가 남으면 정지를 다시 확인한 뒤 재시도하고, 아니면 중단한다.
+    def _retry_return_locked(self, reason: str) -> Callable[[], None]:
+        job = self._return_job
+        if job.attempts >= MAX_ATTEMPTS:
+            return self._end_return_locked(f'도크 복귀 실패: {reason}')
+        job.token = None
+        batch = self._begin_stop_locked()
+        batch.resume_return = True
+        self._set_return_status_locked(f'{reason}. 정지를 확인한 뒤 다시 시도합니다.')
+        return lambda: self._stop_both_robots(batch, '도크 복귀 재시도 전 정지')
+
+    # 기능: 복귀를 포기하고 두 로봇을 현 위치에 정지시킨다.
+    # 출력: 잠금 밖에서 STOP을 보낼 함수.
+    def _end_return_locked(self, reason: str) -> Callable[[], None]:
+        self._unconfirmed_mission_id = self._return_job.mission_id
+        self._return_job = None
+        self._stop_unconfirmed = True
+        batch = self._begin_stop_locked()
+        self.get_logger().warn(f'[관제] {reason}')
+        self._set_return_status_locked(reason)
+        return lambda: self._stop_both_robots(batch, reason)
+
+    # 기능: 두 로봇의 도착을 확정한다. 경로 실패 미션은 직원 조작 없이 대기로 돌린다.
+    # 출력: 없음. 후속 요청이 없다.
+    def _complete_return_locked(self) -> None:
+        job = self._return_job
+        self._return_job = None
+        if self.state == 'ROUTE_FAILED' and self.mission_id == job.mission_id:
+            self._reset_to_idle_locked()
+        self._set_return_status_locked('도크 앞 복귀 완료. 탐색 요청을 기다립니다.')
+
+    # 기능: 이동 중인 복귀의 제한 시간과 안전 조건을 확인한다.
+    # 출력: 멈춰야 하면 잠금 밖에서 실행할 함수.
+    def _check_return_locked(self) -> Callable[[], None] | None:
+        job = self._return_job
+        if job is None or job.token is None:
+            return None
+        expired = time.monotonic() >= job.deadline
+        issues = self._return_issues_locked()
+        if not expired and not issues:
+            return None
+        if self._handover is not None:  # 새 신고가 기다리는 중이면 정지 뒤 결과로 판단한다.
+            return self._begin_handover_stop_locked()
+        cause = f'시간 초과 ({self.return_timeout_sec:g}초)' if expired else ', '.join(issues)
+        return self._end_return_locked(f'도크 복귀를 중단합니다: {job.robots[0]} {cause}')
+
+    # 기능: 새 신고의 탐색 전에 복귀를 끝내고 두 로봇의 정지를 요청한다.
+    def _begin_handover_stop_locked(self) -> Callable[[], None]:
+        self._return_job = None
+        batch = self._begin_stop_locked(handover=True)
+        batch.handover, self._handover = self._handover, None
+        return lambda: self._stop_both_robots(batch, '새 탐색 전 도크 복귀 정지')
+
+    # 기능: 복귀 정지를 확인한 새 미션의 탐색을 시작한다.
+    def _start_handover_locked(
+        self, assignments: dict[str, list[str]],
+    ) -> Callable[[], None]:
+        self.status_message = '두 로봇이 구역을 나누어 탐색 중입니다.'
+        followups = self._start_search_locked(assignments)
+        if self.state == 'SEARCHING':
+            self._publish_ui_state_locked()
+
+        # 기능: 모아 둔 후속 동작을 잠금 밖에서 순서대로 실행한다.
+        def run_followups() -> None:
+            for followup in followups:
+                followup()
+
+        return run_followups
 
     # 기능: 현재 단계의 주행 Goal을 보내고 잠금을 푼 뒤 수락 콜백을 연결한다.
     # 입력: 로봇·미션·작업과 경로. 출력: 없음.
@@ -1523,14 +1818,28 @@ class TraceCoordinatorNode(Node):
             self.mission_result = MissionUiState.RESULT_NONE
             self.status_message = '두 로봇이 구역을 나누어 탐색 중입니다.'
 
-            # 후보 처리나 중단이 끼어들기 전에 배정된 로봇의 탐색 Goal을 전송한다.
-            register_responses = self._start_search_locked(assignments)
+            self._return_used = False  # 새 미션은 끝날 때 한 번 복귀할 수 있다.
+            handover = self._return_job is not None or self._stop_unconfirmed
+            if handover:
+                # 복귀 중이거나 정지를 모르면 STOP을 확인한 뒤에 탐색 Goal을 보낸다.
+                self._handover = assignments
+                self.status_message = '도크 복귀를 멈춘 뒤 탐색을 시작합니다.'
+                job = self._return_job
+                register_responses = (
+                    [] if job is not None and job.awaiting_accept  # 수락 응답 뒤에 정지한다.
+                    else [self._begin_handover_stop_locked()]
+                )
+            else:
+                # 후보 처리나 중단이 끼어들기 전에 배정된 로봇의 탐색 Goal을 전송한다.
+                register_responses = self._start_search_locked(assignments)
 
             # 전송 중 실패했으면 종료 상태가 이미 발행됐다.
             if self.state == 'SEARCHING':
                 self._publish_ui_state_locked()
             res.message = (
-                '분실물 탐색을 시작했습니다.' if self.state == 'SEARCHING' else self.status_message
+                '분실물 탐색을 시작했습니다.'
+                if self.state == 'SEARCHING' and not handover
+                else self.status_message
             )
 
         # 응답이 이미 도착했더라도 수락 콜백은 잠금 밖에서 실행되도록 연결한다.
@@ -1737,18 +2046,65 @@ class TraceCoordinatorNode(Node):
         stop_reason = (req.reason or '').strip()
 
         with self._lock:
+            job = self._return_job
+            # 미션이 이미 끝난 뒤의 복귀는 빈 ID나 끝난 미션 ID의 CMD_ABORT로 취소한다.
+            cancel_return = None
+            resend_stop = False  # 끝난 미션에 STOP만 다시 보내는 요청인지 나타낸다.
+            if (
+                req.command == ControlMission.Request.CMD_ABORT
+                and job is not None
+                and not self.mission_id
+                and req.mission_id in ('', job.mission_id)
+            ):
+                cancel_return = self._end_return_locked('도크 복귀를 취소했습니다. 두 로봇을 정지합니다.')
+                res.success = True
+                res.message = '도크 복귀를 취소했습니다. 두 로봇의 정지를 확인하고 있습니다.'
+            # 끝난 미션의 복귀 정지를 확인하지 못했으면 같은 명령으로 STOP을 다시 보낸다.
+            elif (
+                req.command == ControlMission.Request.CMD_ABORT
+                and self._stop_unconfirmed
+                and not self.mission_id
+                and req.mission_id in ('', self._unconfirmed_mission_id)
+            ):
+                previous = self._stop_batch
+                # 응답을 기다리는 STOP에 실패가 없으면 새로 보내지 않고 그대로 쓴다.
+                if previous is None or any(previous.replies.values()):
+                    batch_to_send = self._begin_stop_locked()
+                    if previous is not None:
+                        # 이전 Goal의 수락 문제는 유지하고 교체한 요청의 응답은 버린다.
+                        batch_to_send.goal_overlap_error = previous.goal_overlap_error
+                        for robot, future in previous.futures.items():
+                            if robot not in previous.replies:
+                                self.nav_ctrl_cli[robot].remove_pending_request(future)
+                self._stop_batch.report_stopped = True
+                self.status_message = '두 로봇의 정지를 다시 확인하고 있습니다.'
+                self._publish_ui_state_locked()
+                stop_reason = stop_reason or '도크 복귀 정지 재확인'
+                res.success = True
+                res.message = self.status_message
+                resend_stop = True
             # 활성 미션이 없거나 다른 미션 ID면 거절한다.
-            if not self.mission_id or req.mission_id != self.mission_id:
+            elif not self.mission_id or req.mission_id != self.mission_id:
                 res.success = False
                 res.message = '활성 미션이 없거나 mission_id가 다릅니다.'
                 return res
 
             # 1) CMD_ABORT(1): 두 로봇 즉시 정지 + 미해결 DB 기록 + mission_result=3 발행(FINISH 대기)
-            if req.command == ControlMission.Request.CMD_ABORT:
+            if cancel_return is not None or resend_stop:
+                pass  # 복귀 취소와 STOP 재전송은 위에서 처리했다. STOP은 잠금 밖에서 보낸다.
+            elif req.command == ControlMission.Request.CMD_ABORT:
                 if self.state in ('BOOT', 'IDLE', 'ABORTED'):
                     res.success = False
                     res.message = '현재 상태에서는 중단할 수 없습니다.'
                     return res
+<<<<<<< HEAD
+=======
+                if self._return_job is not None or self._handover is not None:
+                    self._return_job = None  # 중단은 복귀를 취소하며 다시 시작하지 않는다.
+                    self._handover = None
+                    self._return_used = True
+                # 미발견은 이미 저장했으므로 결과와 DB 기록을 바꾸지 않고 STOP만 다시 보낸다.
+>>>>>>> 9ccee03e8a9564861e54893755dac16ece5f3463
                 not_found = self.state == 'NOT_FOUND'
                 batch_to_send = self._abort_mission_locked()
                 stop_reason = stop_reason or '미션 중단(CMD_ABORT)'
@@ -1766,9 +2122,19 @@ class TraceCoordinatorNode(Node):
                     res.success = False
                     res.message = '종료할 수 있는 상태가 아닙니다.'
                     return res
+<<<<<<< HEAD
                 if self.state == 'PAUSED_FAULT':  # 장애 정지의 종료는 중단 기록을 남긴 뒤 진행한다.
                     self.recovery.hide_result = True  # 아래 발행부터 화면에 결과를 내지 않는다.
                     batch_to_send = self._abort_mission_locked()
+=======
+                if self._return_job is not None:
+                    # 복귀 중인 실패 미션은 바로 닫고 복귀는 계속한다.
+                    self._reset_to_idle_locked()
+                    self._set_return_status_locked('도크 앞으로 복귀 중입니다.')
+                    res.success = True
+                    res.message = '미션을 종료했습니다. 도크 앞 복귀는 계속합니다.'
+                    return res
+>>>>>>> 9ccee03e8a9564861e54893755dac16ece5f3463
                 self._finish_requested = True
                 if self._stop_batch is None:
                     batch_to_send = self._begin_stop_locked()
@@ -1794,12 +2160,15 @@ class TraceCoordinatorNode(Node):
                 return res
 
         # 응답은 서비스 처리 스레드에서 기다리지 않는다.
+        if cancel_return is not None:
+            cancel_return()
         if batch_to_send is not None:
             self._stop_both_robots(batch_to_send, stop_reason)
         for action in actions:
             action()
         return res
 
+<<<<<<< HEAD
     # 기능: 미션을 중단 상태로 바꿔 미해결 기록을 남기고 두 로봇의 정지를 준비한다.
     # 입력: 없음(잠금 안에서 호출). 출력: 새로 보낼 정지 요청, 진행 중인 요청을 함께 쓰면 None.
     def _abort_mission_locked(self) -> StopBatch | None:
@@ -1852,6 +2221,11 @@ class TraceCoordinatorNode(Node):
     # 기능: 두 로봇이 정지한 뒤 정상 인계의 관측을 정리하고 신규 신고를 허용한다.
     # 입력과 출력 없음. 관제 잠금 안에서 호출한다.
     def _finish_mission_locked(self) -> None:
+=======
+    # 기능: 두 로봇이 정지한 뒤 정상 인계의 관측을 정리하고 신규 신고를 허용하며 복귀를 시작한다.
+    # 출력: 복귀를 시작하면 잠금 밖에서 실행할 함수. 관제 잠금 안에서 호출한다.
+    def _finish_mission_locked(self) -> Callable[[], None] | None:
+>>>>>>> 9ccee03e8a9564861e54893755dac16ece5f3463
         if self.state == 'ARRIVED_HANDOFF' and self.current_observation_id:
             try:
                 removed = self.store.remove_observation(self.current_observation_id)
@@ -1861,8 +2235,10 @@ class TraceCoordinatorNode(Node):
                 )
             except Exception as exc:  # noqa: BLE001
                 self.get_logger().error(f'[관제] PatrolStore.remove_observation 실패: {exc}')
+        mission_id = self.mission_id
         self._reset_to_idle_locked()
         self._publish_ui_state_locked()
+        return None if self._return_used else self._start_return_locked(mission_id)
 
     # 기능: 활성 미션 변수를 모두 비우고 대기(IDLE) 상태로 되돌린다(self._lock 안에서 호출).
     # 입력: 없음. 출력: 없음.
