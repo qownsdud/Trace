@@ -1,0 +1,2 @@
+scenario_id,title,status,duration_sec,detail,metrics
+T5,실행 오류,FAIL,11.255,RuntimeError: robot1: Goal 수락 응답 시간 초과,{}

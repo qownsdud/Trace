@@ -1,0 +1,163 @@
+{
+  "kind": "가상 물건 발견(카메라·탐지 모델 미사용)",
+  "run_id": "20261231-142053",
+  "started_at": "2026-12-31 14:20:53",
+  "round": 1,
+  "total_rounds": 1,
+  "zone": "zone_a",
+  "seed": null,
+  "item_xy_m": [
+    -2.868,
+    4.288
+  ],
+  "finder": "robot2",
+  "guide": "robot1",
+  "config": {
+    "zone": "random",
+    "seed": null,
+    "rounds": 1,
+    "skip_guide": false,
+    "output_root": "",
+    "run_name": "",
+    "robots": [
+      "robot1",
+      "robot2"
+    ],
+    "zones_file": "",
+    "map_yaml": "",
+    "coverage_params_file": "",
+    "preflight_timeout_sec": 90.0,
+    "server_wait_sec": 60.0,
+    "goal_accept_timeout_sec": 45.0,
+    "service_timeout_sec": 30.0,
+    "route_timeout_sec": 300.0,
+    "search_timeout_sec": 420.0,
+    "stop_wait_sec": 30.0,
+    "stage_retries": 3,
+    "retry_backoff_sec": 3.0,
+    "status_log_interval_sec": 2.0,
+    "countdown_sec": 5,
+    "search_ready_sec": 40.0,
+    "post_stop_settle_sec": 1.5
+  },
+  "git": {
+    "branch": "feat/coverage-exploration",
+    "commit": "726a46cedda9ff7a7d7cbda531e788dc645331a6",
+    "uncommitted": "M docs/part1_notes/members/qownsdud.html\n M ros2_ws/src/trace_navigation/package.xml\n M ros2_ws/src/trace_navigation/setup.py\n M ros2_ws/src/trace_navigation/trace_navigation/coverage_coordinator_node.py\n?? docs/diagrams/\n?? docs/p1_05_prompts/\n?? experiments/p1_coverage_e2e/\n?? ros2_ws/src/trace_navigation/test/test_e2e_mission_runner.py\n?? ros2_ws/src/trace_navigation/trace_navigation/e2e_mission_runner.py\n?? ros2_ws/src/trace_navigation/trace_navigation/robot_log_monitor.py"
+  },
+  "command": "<REPO_ROOT>/experiments/p1_coverage_e2e/run_e2e.py --zone random",
+  "ros_domain_id": "6",
+  "search_sec": 106.1,
+  "finished_at": "2026-12-31 14:24:47",
+  "exit_code": 0,
+  "interrupted": false,
+  "stages": [
+    {
+      "stage_id": "PREFLIGHT",
+      "title": "PREFLIGHT",
+      "status": "PASS",
+      "attempts": 1,
+      "duration_sec": 3.587,
+      "detail": "두 로봇 준비 확인",
+      "metrics": {
+        "robot1": {
+          "pose": true,
+          "localized": true,
+          "execute_route": true,
+          "nav_control": true,
+          "bt_navigator": true
+        },
+        "robot2": {
+          "pose": true,
+          "localized": true,
+          "execute_route": true,
+          "nav_control": true,
+          "bt_navigator": true
+        }
+      }
+    },
+    {
+      "stage_id": "SEARCH",
+      "title": "SEARCH",
+      "status": "PASS",
+      "attempts": 1,
+      "duration_sec": 111.867,
+      "detail": "robot2 발견",
+      "metrics": {
+        "finder": "robot2",
+        "search_sec": 106.1,
+        "item_xy_m": [
+          -2.868,
+          4.288
+        ],
+        "all_stopped": true,
+        "stop_confirm_sec": 1.5
+      }
+    },
+    {
+      "stage_id": "STOP",
+      "title": "STOP",
+      "status": "PASS",
+      "attempts": 1,
+      "duration_sec": 1.5,
+      "detail": "정지 확인",
+      "metrics": {}
+    },
+    {
+      "stage_id": "GUIDE_PICKUP",
+      "title": "GUIDE_PICKUP",
+      "status": "PASS",
+      "attempts": 1,
+      "duration_sec": 14.985,
+      "detail": "robot1: status=0 모든 웨이포인트를 완료했습니다.",
+      "metrics": {
+        "robot": "robot1",
+        "attempt": 1,
+        "status": 0,
+        "route_sec": 15.0
+      }
+    },
+    {
+      "stage_id": "GUIDE_ESCORT",
+      "title": "GUIDE_ESCORT",
+      "status": "PASS",
+      "attempts": 1,
+      "duration_sec": 47.665,
+      "detail": "robot1: status=0 모든 웨이포인트를 완료했습니다.",
+      "metrics": {
+        "robot": "robot1",
+        "attempt": 1,
+        "status": 0,
+        "route_sec": 47.7
+      }
+    },
+    {
+      "stage_id": "RETURN_GUIDE",
+      "title": "안내 로봇 복귀",
+      "status": "PASS",
+      "attempts": 1,
+      "duration_sec": 14.192,
+      "detail": "robot1: status=0 모든 웨이포인트를 완료했습니다.",
+      "metrics": {
+        "robot": "robot1",
+        "attempt": 1,
+        "status": 0,
+        "route_sec": 14.2
+      }
+    },
+    {
+      "stage_id": "RETURN_FINDER",
+      "title": "발견 로봇 복귀",
+      "status": "PASS",
+      "attempts": 1,
+      "duration_sec": 36.571,
+      "detail": "robot2: status=0 모든 웨이포인트를 완료했습니다.",
+      "metrics": {
+        "robot": "robot2",
+        "attempt": 1,
+        "status": 0,
+        "route_sec": 36.6
+      }
+    }
+  ]
+}
