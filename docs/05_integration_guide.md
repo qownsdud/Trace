@@ -12,7 +12,7 @@
 | 웹 신고 → 관제 → 실물 로봇 이동 | **예비 확인** | 웹에서 신고해 로봇이 움직임. 횟수와 시간은 기록하지 않음 |
 | 후보 표시 → `맞아요` → 안내 → 도착 → 종료 | 확인 기록 없음 | 관제와 웹에는 구현됨. 실물에서 끝까지 확인해야 함 |
 | 후보 거절 뒤 탐색 재개 | 확인 기록 없음 | 관제에는 구현됨 |
-| 못 찾음, 길 막힘, 신호 끊김 | 실물 확인 전 | 관제에 구현됨. 길 막힘 뒤 도크 복귀는 없음. [구현 범위](../ros2_ws/src/trace_coordinator/README.md#구현-범위) |
+| 못 찾음, 길 막힘, 신호 끊김 | 실물 확인 전 | 관제에 구현됨. 길 막힘 뒤 도크 앞 복귀도 구현됨. [구현 범위](../ros2_ws/src/trace_coordinator/README.md#구현-범위) |
 | 실제 카메라로 물품 찾기 | 비전 노드 없음 | 파트 2 작업 뒤 확인 |
 
 자세한 조건과 실패한 실행은 [실험 기록](../experiments/system_hybrid_check/20261231-154822-4b09/README.md)에 있습니다. 정식 합격 판정이 아닙니다.
@@ -198,11 +198,7 @@ for r in robot1 robot2; do
 done; wait
 ```
 
-<<<<<<< HEAD
-**미션 끝내기:** 못 찾았거나 길이 막히면 관제가 결과를 발행하고 종료 요청을 기다립니다. 종료(`command: 2`)를 보내야 다음 신고를 받습니다. 진행 중인 미션을 끝낼 때는 중단(`command: 1`)과 종료를 차례로 보냅니다.
-=======
 **미션 끝내기:** 안내를 마쳤거나 못 찾았으면 종료(`command: 2`)를 보내야 다음 신고를 받습니다. 진행 중인 미션을 그만두려면 중단(`command: 1`)과 종료를 차례로 보냅니다. 길이 막히거나 주행에 실패하면 관제가 스스로 두 로봇을 정지하고 도크 앞으로 복귀시키며, 복귀에 성공하면 종료 없이 대기로 돌아옵니다. **종료를 보내면 로봇이 움직이므로** 주변을 먼저 확인합니다.
->>>>>>> 9ccee03e8a9564861e54893755dac16ece5f3463
 
 ```bash
 ros2 topic echo /mission/ui_state --once --field mission_id
@@ -233,6 +229,11 @@ ros2 service call /ui/control_mission trace_interfaces/srv/ControlMission "{miss
 ```bash
 ros2 action send_goal /robot1/execute_route trace_interfaces/action/ExecuteRoute \
   "{mission_id: '', task_type: 5, zone_ids: ['dock_approach'], waypoints: [{header: {frame_id: map}, pose: {position: {x: -0.714, y: -0.026}, orientation: {w: 1.0}}}]}"
+```
+
+robot1이 도착해 멈춘 것을 확인한 뒤 robot2를 보냅니다.
+
+```bash
 ros2 action send_goal /robot2/execute_route trace_interfaces/action/ExecuteRoute \
   "{mission_id: '', task_type: 5, zone_ids: ['dock_approach'], waypoints: [{header: {frame_id: map}, pose: {position: {x: -0.605, y: -1.140}, orientation: {w: 1.0}}}]}"
 ```

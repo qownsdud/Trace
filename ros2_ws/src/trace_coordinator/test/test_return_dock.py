@@ -324,6 +324,90 @@ def test_lost_accept_response_does_not_block_next_search(monkeypatch):
     handle.cancel_goal_async.assert_called_once()
 
 
+# 기능: 관제의 단조 시계를 시험에서 옮길 수 있게 하고 장애 재개에 필요한 값을 채운다.
+# 입력: 관제 객체, monkeypatch. 출력: 시각(now)을 바꿀 수 있는 객체.
+def enable_fault_watch(node, monkeypatch):
+    clock = SimpleNamespace(now=time.monotonic())
+    monkeypatch.setattr('trace_coordinator.coordinator_node.time.monotonic', lambda: clock.now)
+    node.recovery_stable_sec = 3.0
+    node.last_perc_time = dict.fromkeys(ROBOTS, clock.now)
+    node.perception_error_code = dict.fromkeys(ROBOTS, '')
+    node.perc_mode_cli = {robot: Mock() for robot in ROBOTS}
+    return clock
+
+
+# 기능: 시계를 옮긴 뒤 두 로봇의 위치·비전 신호를 최신으로 맞춘다.
+def refresh_signals(node, clock):
+    node.last_pose_time = dict.fromkeys(ROBOTS, clock.now)
+    node.last_perc_time = dict.fromkeys(ROBOTS, clock.now)
+
+
+@pytest.mark.parametrize('phase', ['waiting_accept', 'stopping'])
+def test_fault_during_handover_keeps_new_search(monkeypatch, phase):
+    node = finished_node()
+    clock = enable_fault_watch(node, monkeypatch)
+    if phase == 'stopping':
+        accept(node, 'robot1')
+    request = SubmitLostItem.Request(item_type='bag', selected_zones=['zone_a'])
+    assert node._srv_submit(request, SubmitLostItem.Response()).accepted
+    node.robot_localized['robot2'] = False
+    node._fault_tick()
+    assert node.state == 'PAUSED_FAULT'
+    if phase == 'waiting_accept':
+        accept(node, 'robot1')  # 늦게 수락된 복귀 Goal은 정지를 다시 확인하게 한다.
+    confirm_stops(node)
+    node._watchdog_tick()
+    assert node.state == 'PAUSED_FAULT' and len(goals(node, 'robot1')) == 1
+
+    node.robot_localized['robot2'] = True
+    node._fault_tick()
+    clock.now += node.recovery_stable_sec
+    refresh_signals(node, clock)
+    response = node.control(ControlMission.Request.CMD_RESUME)
+    if not response.success:  # 늦은 수락 때문에 STOP만 다시 보낸 경우다.
+        confirm_stops(node)
+        response = node.control(ControlMission.Request.CMD_RESUME)
+    assert response.success and node.state == 'SEARCHING'
+    assert goals(node, 'robot1')[-1].task_type == ExecuteRoute.Goal.TASK_SEARCH
+
+
+def test_late_return_accept_after_fault_stop_requires_new_stop(monkeypatch):
+    node = finished_node()
+    clock = enable_fault_watch(node, monkeypatch)
+    old = node.replies['robot1'][-1]
+    request = SubmitLostItem.Request(item_type='bag', selected_zones=['zone_a'])
+    assert node._srv_submit(request, SubmitLostItem.Response()).accepted
+    clock.now += node.stop_response_timeout_sec + 1  # 수락 대기 기한이 지난다.
+    refresh_signals(node, clock)
+    node.robot_localized['robot2'] = False
+    node._fault_tick()
+    confirm_stops(node)
+    assert node.recovery.stop_confirmed
+    old.set_result(SimpleNamespace(accepted=True, cancel_goal_async=Mock()))
+    assert not node.recovery.stop_confirmed
+
+
+def test_monitor_critical_blocks_return():
+    node = make_node()
+    node.use_health_monitor, node.monitor_ready = True, True
+    node.health_faults = {'robot2': 'ERR_NAV'}
+    assert node.control(FINISH).success
+    confirm_stops(node)
+    assert goals(node, 'robot1') == [] and 'ERR_NAV' in node.status_message
+
+
+def test_monitor_critical_stops_moving_return():
+    node = make_node()
+    node.use_health_monitor, node.monitor_ready = True, True
+    assert node.control(FINISH).success
+    confirm_stops(node)
+    accept(node, 'robot1')
+    before = stop_count(node, 'robot1')
+    node.health_faults = {'': 'ERR_NAV'}
+    node._watchdog_tick()
+    assert node._return_job is None and stop_count(node, 'robot1') == before + 1
+
+
 def test_handover_stop_drops_expired_accept_wait(monkeypatch):
     node = finished_node()  # 신고가 먼저 오고 수락 응답은 오지 않는다.
     request = SubmitLostItem.Request(item_type='bag', selected_zones=['zone_a'])
