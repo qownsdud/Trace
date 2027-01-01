@@ -1,4 +1,5 @@
 # TRACE 전체 시스템 통합 시험 계획 및 실물 검증 체크리스트 (`INTEGRATION_TEST_PLAN.md`)
+> **2027-01-01 갱신:** 아래 표의 `후보 상태`와 "미구현" 표기는 구현 전 계획 시점의 것이다. 현재 조건별 판정은 [추가 검증 시험 매트릭스](../experiments/additional_validation/TEST_MATRIX.md)를 본다.
 
 - **도구 위치:**
   - Preflight 검증기: `tools/integration/preflight.py`

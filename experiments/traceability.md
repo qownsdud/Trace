@@ -14,29 +14,60 @@
 | `SR-06` (`BR-03`) | `ST-06`, `IT-02`, `IT-05`, `IT-06`, `UT-05` | `COO-Q01`, `SYS-Q01` | 파트 3 관제 | 초안 | 미실행 |
 | `SR-07` (`BR-04`) | `ST-07`, `IT-02`, `IT-06`, `UT-05` | `NAV-F07`, `COO-F05`, `UIG-F04`, `SYS-Q01` | 파트 1, 파트 3 관제·웹 | 초안 | 안내 이동: 실물 1회 완료(T5, 시험 도구가 명령, [파트 1 실물 시험](p1_08_part1_integration/20261230-215335-dual-scan/README.md)). 관제와 웹을 거친 실물 안내: 확인 기록 없음 |
 | `SR-08` (`BR-03`, `BR-06`) | `ST-08`, `IT-03`, `IT-04`, `IT-05`, `UT-06`, `UT-07` | `PER-F07`, `UIG-F08` | 파트 2, 파트 3 웹 | 초안 | 미실행 |
-| `SR-09` (`BR-06`, `BR-07`) | `ST-09`, `IT-01`, `IT-02`, `IT-08`, `UT-08`, `UT-09` | `NAV-F08`, `COO-F06`, `COO-F07`, `COO-F08`, `COO-F10`, `COO-F11`, `COO-Q02`, `UIG-F05`, `UIG-F06`, `UIG-F07`, `UIG-F09`, `UIG-Q02` | 파트 3 관제·웹, 파트 1 | 초안 | 도크 앞 복귀: 실물 2대 각 1회 완료(T7, [파트 1 실물 시험](p1_08_part1_integration/20261230-215335-dual-scan/README.md)). 관제의 길 막힘, 미발견, 신호 끊김 처리: 구현 전 |
+| `SR-09` (`BR-06`, `BR-07`) | `ST-09`, `IT-01`, `IT-02`, `IT-08`, `UT-08`, `UT-09` | `NAV-F08`, `COO-F06`, `COO-F07`, `COO-F08`, `COO-F10`, `COO-F11`, `COO-Q02`, `UIG-F05`, `UIG-F06`, `UIG-F07`, `UIG-F09`, `UIG-Q02` | 파트 3 관제·웹, 파트 1 | 초안 | 도크 앞 복귀: 실물 2대 각 1회 완료(T7, [파트 1 실물 시험](p1_08_part1_integration/20261230-215335-dual-scan/README.md)). 관제의 길 막힘, 미발견, 신호 끊김 처리: 구현, FAKE 확인(아래 표) |
 | `SR-NFR-01` (`BR-01`, `BR-06`) | `ST-NFR-01`, `IT-03` | `PER-Q02` | 파트 2 | 초안 | 미실행 |
 | `SR-NFR-02` (`BR-01`, `BR-02`) | `ST-NFR-02`, `UT-03` | `PER-Q01` | 파트 2 | 초안 | 미실행 |
 | `SR-NFR-03` (`BR-03`, `BR-05`) | `ST-NFR-03` | `COO-Q01`, `SYS-Q02` | 파트 3 관제, 통합 담당 | 초안 | 미실행 |
-| `SR-NFR-04` (`BR-07`) | `ST-NFR-04`, `IT-06`, `IT-08`, `UT-08` | `NAV-F06`, `NAV-F08`, `NAV-Q02`, `COO-F07`, `COO-Q02`, `UIG-F09` | 파트 1, 파트 3 관제·웹 | 초안 | 재시도 후 차단 보고: 가상 통과, 실물 전 ([P1-06](p1_06_navigation_ut/20261230-180622/README.md)). 막힌 통로가 열린 뒤 도착: 가상 4/4회 ([RPP](rpp_tuning/README.md)). 도크 앞 복귀: 실물 2대 각 1회 완료(T7, [파트 1 실물 시험](p1_08_part1_integration/20261230-215335-dual-scan/README.md)). 실물 차단 시험(T5b, T7b): 미실행. 관제의 차단 처리: 구현 전 |
+| `SR-NFR-04` (`BR-07`) | `ST-NFR-04`, `IT-06`, `IT-08`, `UT-08` | `NAV-F06`, `NAV-F08`, `NAV-Q02`, `COO-F07`, `COO-Q02`, `UIG-F09` | 파트 1, 파트 3 관제·웹 | 초안 | 재시도 후 차단 보고: 가상 통과, 실물 전 ([P1-06](p1_06_navigation_ut/20261230-180622/README.md)). 막힌 통로가 열린 뒤 도착: 가상 4/4회 ([RPP](rpp_tuning/README.md)). 도크 앞 복귀: 실물 2대 각 1회 완료(T7, [파트 1 실물 시험](p1_08_part1_integration/20261230-215335-dual-scan/README.md)). 실물 차단 시험(T5b, T7b): 미실행. 관제의 차단 처리: 구현, FAKE 확인 |
 | `SR-NFR-05` (`BR-07`) | `ST-NFR-05`, `IT-07`, `IT-08`, `UT-09` | `COO-F08`, `COO-Q02` | 파트 3 관제 | 초안 | 미실행 |
 
 기준이 모두 초안이므로 `PASS`로 적지 않습니다.
 
-### 구현과 시험 상태
+### 구현 파일과 현재 검증 결과
 
-2026-12-31 main `714a91a` 기준입니다. 주행 결과의 통과는 파트 1 시험 도구의 기준이며, 이 문서의 초안 기준으로 판정한 것이 아닙니다.
+2027-01-01 `integration/eunjeong-trace-robustness`(코드 `55f5df6`) 기준입니다. "FAKE 통과"는 실물 통과가 아니며, 위 초안 기준의 `PASS`가 아닙니다. 시험 ID의 판정은 [추가](additional_validation/TEST_MATRIX.md)에 있습니다.
+
+| 요구사항 | 구현 | 시험 ID | 상태 | 남은 것 |
+|---|---|---|---|---|
+| `SR-01` | `trace_ui/backend/main.py`, `trace_coordinator/coordinator_node.py` | UI-1, S02 | 부분 | 신고 접수 FAKE 통과. **영문 검색 프롬프트 변환 미충족**(UI-2 FAIL) |
+| `SR-02` | `trace_navigation`, `trace_coordinator/coordinator_node.py` | S01, S09 | 부분 | FAKE 통과. 실물 위치 발행은 아래 표 |
+| `SR-03` | `trace_coordinator/coordinator_node.py`, `trace_navigation/route_executor.py` | S04, S10, S13, S14, R1 | 부분 | FAKE 통과. **웹 신고의 선택 구역 우선 탐색 미충족**(UI-3) |
+| `SR-04` | `trace_perception` | 비전 단위 15개 | 미검증 | 실제 영상·모델 시험 없음 |
+| `SR-05` | `trace_coordinator/coordinator_node.py`, `trace_ui` | S02, S03, R2~R4, M1~M4 | FAKE 통과 | 브라우저 클릭 미시험 |
+| `SR-06` | `trace_coordinator/coordinator_node.py` | S02, R3 | FAKE 통과 | 실물 역할 교대 전 |
+| `SR-07` | `trace_coordinator/coordinator_node.py`, `trace_navigation` | S02, 30회 연속 | FAKE 통과 | **이용객 추적 없음** |
+| `SR-08` | `trace_perception/mode_logic.py`, `trace_coordinator/coordinator_node.py` | M8, 비전 단위 | 부분 | 실제 비전의 재발견 해제 알림 없음(`DEF-08`), 실물 전 |
+| `SR-09` | `trace_coordinator/coordinator_node.py`, `fault_recovery.py`, `trace_monitor` | S05~S09, S15~S17, F1~F6 | 부분 | FAKE 통과, **웹 종료(S17-D) 미충족** |
+| `SR-NFR-01` | `trace_perception` | - | 미검증 | 추론 속도 측정 없음 |
+| `SR-NFR-02` | `trace_perception` | - | 미검증 | 탐지 안정성 실측 없음 |
+| `SR-NFR-03` | `trace_coordinator/coordinator_node.py` | 30회 연속(FAKE) | 부분 | FAKE 30/30. 실물 반복 시연 전 |
+| `SR-NFR-04` | `trace_coordinator/coordinator_node.py`, `trace_navigation` | S06, S07, S11 | 부분 | 실물 충돌 회피·차단 시험 전 |
+| `SR-NFR-05` | `trace_coordinator/coordinator_node.py`, `trace_monitor` | F1~F3, Monitor 민감도 | 부분 | FAKE 감지 약 3초. 실제 무선망 전. 시간 기준 `TBD` |
+
+`BR`과의 대응은 1절 첫 열을 따릅니다. 별도의 `SA` 식별자는 문서에 없어 인터페이스(`IF`)와 모듈(`MOD`) 계약으로 대조했습니다.
+
+| 인터페이스 계약 | 상태 |
+|---|---|
+| `IF-01`, `IF-02` (웹 ↔ 관제) | FAKE 통과. `selected_zones`의 의미와 검색어 언어는 미확정·미충족 |
+| `IF-03` (카메라 → 비전) | 실물 전. 설정의 토픽 이름은 실제 로봇 이름으로 바꿈 |
+| `IF-04`, `IF-05` (비전 ↔ 관제) | 가짜 비전으로 통과. 실제 비전 연동 전 |
+| `IF-06` (관제 ↔ 주행) | 가짜 주행으로 통과. `/navigation/validate_path` 미구현·미사용 |
+| `IF-07` (위치) | FAKE 통과, 실물 발행은 파트 1 기록 |
+| `IF-08` (Monitor) | FAKE 통과. 메시지 순서 규칙 없음 |
+
+### 구현과 시험 상태
 
 | 부분 | 구현 | 시험 |
 |---|---|---|
-| 주행 노드 `trace_navigation` | main에 있음. `TASK_RETURN_DOCK`도 구현됨 | 가상 Nav2 43/43 통과(파트 1 기록). 실물 2대 T0~T7 8/8 통과([파트 1 실물 시험](p1_08_part1_integration/20261230-215335-dual-scan/README.md)). 앞선 실물 실행에는 실패도 있음([전체 기록](p1_08_part1_integration/)). 실물 차단 시험은 미실행 |
-| 주행 설정 `nav2.yaml` | RPP로 바뀜 | 로봇 1 실물 7/7회 도착. 로봇 2도 [파트 1 실물 시험](p1_08_part1_integration/20261230-215335-dual-scan/README.md)에서 탐색과 복귀 완료 |
-| 가짜 주행·비전 노드 `trace_fakes` | main에 있음. 시험용이며 실제 노드를 대신하지 않음 | 노드 자체 시험 32/32 통과. 관제와 함께 돌리는 시험 코드는 `trace_coordinator/test`에 있고, 실행 결과 기록은 없음. 이 통과는 실제 주행·비전의 통과가 아님 |
-| 관제 `trace_coordinator` | 1차 구현이 main에 있음(#27). 정상 흐름과 중단·종료. 순찰, 기록 조회, 미발견, 길 막힘, 신호 끊김 처리는 없음([구현 범위](../ros2_ws/src/trace_coordinator/README.md#구현-범위)) | 실물 주행과 가짜 비전으로 이동까지 예비 확인([실물 주행 + 가짜 비전](system_hybrid_check/20261231-154822-4b09/README.md)) |
-| 비전 `trace_perception` | 실행 노드가 main에 없음. 시험용 코드와 사진만 있음 | 미실행 |
-| 웹 `trace_ui` | main에 있음(#15). `ROS_MODE=real`로 관제와 연결 | 가상 관제 시험 기록([계약 시험](trace_ui_contract/)). 신고로 실물 로봇이 움직이는 것까지 예비 확인([실물 주행 + 가짜 비전](system_hybrid_check/20261231-154822-4b09/README.md)) |
-| 순찰 DB `trace_storage` | main에 있음(#15). 관제가 후보, 종료, 중단 때 씀 | 관제와 함께 쓴 실물 결과 기록 없음 |
-| Monitor `trace_monitor` | 선택 기능, 구현 전 | 미실행 |
+| 주행 `trace_navigation` | `main`에 있음 | 단위 67개. 실물 2대 T0~T7 8/8([파트 1 실물 시험](p1_08_part1_integration/20261230-215335-dual-scan/README.md)). 실물 차단 시험 미실행. 일시정지 중 종료 결함(FAKE) |
+| 가짜 노드 `trace_fakes` | 시험용 | 34개 통과 |
+| 관제 `trace_coordinator` | 01~09 구현(이 브랜치) | 230개 통과, FAKE 통합. 실물은 이전 1차 구현의 예비 확인만 |
+| 비전 `trace_perception` | 실행 노드 있음 | 단위 15개. 실제 통합 미실행 |
+| 웹 `trace_ui` | `main`에 있음 | 83개 통과, FAKE 관제와 HTTP 연동. 브라우저 조작 미시험 |
+| 순찰 DB `trace_storage` | `main`에 있음 | 14개 통과 |
+| Monitor `trace_monitor` | 구현(이 브랜치, 선택 기능) | 9개 통과, FAKE 통합. 실물 전 |
+
+자동 시험 합계 452개 통과([기록](final_integration_verification/20270101-133938-05a9/reports/system-integration.md)).
 
 ## 2. 기존 실험 자료
 
@@ -62,12 +93,8 @@
 
 | 내용 | 관련 파일 | 확인할 파트 |
 |---|---|---|
-| 주행 노드의 도크 앞 복귀(`TASK_RETURN_DOCK`)는 실물에서 됐지만([파트 1 실물 시험](p1_08_part1_integration/20261230-215335-dual-scan/README.md)), 관제가 이 명령을 보내지 않는다 | `trace_coordinator/coordinator_node.py` | 파트 3 관제 |
-| 탐색이 끝나거나 길이 막혀도 관제가 `SEARCHING`에 머문다. 신호가 끊겨도 멈추지 않는다 | `trace_coordinator/coordinator_node.py` | 파트 3 관제 |
 | `trace_common`은 노드 이름이 아니라서 값이 어느 노드에도 전달되지 않는다. `/**`로 바꿀지 정해야 한다 | `trace_params.yaml` | 파트 3 관제 |
 | `robot_nav_stack.launch.py`의 초기 위치 대기가 `[1/3]`에서 넘어가지 않는 일이 있었다. Discovery Server 환경에서 `ROS_SUPER_CLIENT`를 끈 상태였고, 원인은 확정하지 않았다 | `trace_bringup/scripts/wait_initial_pose.py` | 파트 1 |
-| 설정 파일의 탐지 모델이 Grounding DINO다. 설계는 YOLOE다 | `trace_params.yaml`, `docs/04_detailed_design.md` | 파트 2, 파트 3 관제 |
-| 설정 파일의 카메라 토픽이 `/{ns}/camera/image_raw/compressed`다. 설계는 `/{ns}/camera/rgb/compressed`이고 실제 로봇의 이름으로 맞춰야 한다 | `trace_params.yaml`, `docs/04_detailed_design.md` | 파트 2, 파트 3 관제 |
 | 사용자 대기 지점이 도킹 전 위치 두 곳의 중간값 `(-0.660, -0.583)`이다. 계산으로 정했고 현장에서 재지 않았다 | `zones.yaml` | 파트 1, 통합 담당 |
 | 제자리로 돌며 살피는 기능(`enable_waypoint_scan`)을 `robots_bringup.launch.py`로 켜면 기본으로 켜지고, 노드를 직접 켜면 꺼져 있다 | `robots_bringup.launch.py`, `trace_navigation/navigation_node.py` | 파트 1, 파트 2 |
 | [다시 찾기]를 정확히 3회 했을 때 한 번 더 허용하는지, 같은 이용객을 어떻게 구분하는지 정해지지 않았다 | `docs/04_detailed_design.md` | 파트 3 관제·웹 |
@@ -77,4 +104,5 @@
 
 ## 4. 후속 확장
 
-- 독립 Monitor 노드: 선택 기능. 설계와 IDL은 유지하며 기본 기능 이후 구현 예정. 현재 미구현, 시험 미실행
+- GUIDE 중 사용자 추적, 후방 USB 웹캠, 유실 시 정지·재개: 미구현([인수인계 7절](../docs/TEAM_HANDOFF.md))
+- 재탐색(`FC-08`), 직원 승인: 미구현

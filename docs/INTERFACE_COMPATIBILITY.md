@@ -14,7 +14,7 @@
 | Msg | `DetectionEvent` | `/robot{1,2}/perception/detections` | `RELIABLE`, `KEEP_LAST(10)` | `trace_perception`/`trace_fakes` → `trace_coordinator` (**정합**, 실비전 빈 `zone_id`는 관제 `detection_zone.py`가 보정) |
 | Msg | `GuardAlert` | `/robot{1,2}/perception/guard_alert` | `RELIABLE`, `KEEP_LAST(10)` | `trace_perception`/`trace_fakes` → `trace_coordinator` (**부분 주의:** 실비전은 `is_missing=false` 복구 미발행) |
 | Msg | `PerceptionStatus` | `/robot{1,2}/perception/status` | `RELIABLE`, `KEEP_LAST(5)`, 1Hz | `trace_perception`/`trace_fakes` → `trace_coordinator` (**정합**) |
-| Msg | `SystemHealth` | `/system/health_status` | `RELIABLE`, `TRANSIENT_LOCAL(10)` | `trace_monitor`(미구현) → `trace_coordinator`, `trace_ui/ros_bridge` (**IDL 정합, 발행자 미구현**) |
+| Msg | `SystemHealth` | `/system/health_status` | `RELIABLE`, `TRANSIENT_LOCAL(10)` | `trace_monitor` → `trace_coordinator`, `trace_ui/ros_bridge` (FAKE 확인, 실물 전) |
 | Msg | `MissionUiState` | `/mission/ui_state` | `RELIABLE`, `TRANSIENT_LOCAL(10)`, 4Hz+이벤트 | `trace_coordinator` → `trace_ui/ros_bridge` (**타입 정합, 의미론 충돌 2건 존재**) |
 | Srv | `SubmitLostItem` | `/ui/submit_request` | Request/Response | `trace_ui` → `trace_coordinator` (**주의:** UI가 `selected_zones`에 전 구역을 붙여 확대 탐색 무력화) |
 | Srv | `ConfirmCandidate` | `/ui/confirm_candidate` | Request/Response | `trace_ui` → `trace_coordinator` (**정합**) |
@@ -85,11 +85,11 @@
 ## 5. Monitor (`trace_monitor`) 연결 및 실행 모드 대조
 
 - **설계 사양:** 노드 `/trace_health_monitor_node`, 구독 `/robot{1,2}/robot_pose`, `/robot{1,2}/perception/status`, 발행 `/system/health_status` (`SystemHealth`, `RELIABLE + TRANSIENT_LOCAL`).
-- **현재 구현 상태:** `ros2_ws/src/trace_monitor/`는 `README.md`만 존재(미구현, 선택 기능).
+- **현재 구현 상태:** 구현됨(선택 기능). 단위 시험 9개와 FAKE 통합 확인, 실물 전.
 - **Monitor 미사용 모드 (`use_health_monitor:=false`, 기본값):**
   - Coordinator가 `RobotPose`(3초 타임아웃, `is_localized=false`)와 `PerceptionStatus`(3초 타임아웃, 비어 있지 않은 `error_code`)를 직접 감시.
   - `central_system.launch.py`가 관제 `use_health_monitor=false`를 명시 주입.
 - **Monitor 사용 모드 (`use_health_monitor:=true`):**
   - 본 브랜치 `central_system.launch.py` 수정으로 `use_health_monitor:=true` 시 관제 `use_health_monitor=true`가 자동 동기화(`coordinator_use_health_monitor:=auto`).
   - Coordinator는 `robot_id==""`의 `is_ready`를 READY 조건에 포함하고, `severity==SEVERITY_CRITICAL` 수신 시 `message`가 아닌 `severity`/`error_code` 기준으로 즉시 `PAUSED_FAULT` 진입 및 신고 거절.
-  - **주의:** 현재 `trace_coordinator`는 `/system/health_status` 자체의 heartbeat timeout(모니터 노드 다운)은 감지하지 않음(`README.md` 명시). Monitor 구현 후 실전 적용 시 고려 항목.
+  - Monitor 발행이 `health_timeout_sec`(6초) 넘게 끊기면 관제가 장애로 처리한다. 메시지의 앞뒤 순서는 검사하지 않는다(6초 안의 이전 `OK`가 `CRITICAL`을 풀 수 있음).

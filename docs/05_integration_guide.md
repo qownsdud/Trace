@@ -1,6 +1,14 @@
 # TRACE 통합 실행 안내
 
-실물 로봇 2대, 관제, 웹을 함께 켜는 방법입니다. 비전 노드는 아직 없어 **가짜 비전**을 씁니다. 실물과 가짜를 섞었으므로 실행 환경은 `hybrid`입니다.
+실물 로봇 2대, 관제, 웹을 함께 켜는 방법입니다. 이 문서는 **가짜 비전**을 쓰는 순서입니다. 실물과 가짜를 섞었으므로 실행 환경은 `hybrid`입니다.
+
+| 모드 | 주행 | 비전 | `central_system.launch.py` 인자 |
+| --- | --- | --- | --- |
+| FAKE | 가짜 | 가짜 | `use_coordinator:=true use_fake_navigation:=true use_fake_perception:=true` |
+| Hybrid | 실물 | 가짜 | `use_coordinator:=true use_fake_perception:=true` |
+| Real | 실물 | 실물 | `use_coordinator:=true use_perception:=true` |
+
+Monitor를 쓰려면 `use_health_monitor:=true`를 더합니다(관제 설정은 자동으로 맞춰집니다). FAKE는 실물 로봇과 분리한 환경에서만 실행합니다([trace_fakes README](../ros2_ws/src/trace_fakes/README.md)). 모드별 전체 명령은 [실행 매뉴얼](./FINAL_RUNBOOK.md)에 있습니다.
 
 2026-12-31에 관제 PC 한 대에서 SSH로 실행한 순서를 정리했습니다. IP, 도메인 번호 같은 현장 값은 `<...>`로 적었습니다. 공개 저장소이므로 실제 값은 커밋하지 않습니다.
 
@@ -13,7 +21,7 @@
 | 후보 표시 → `맞아요` → 안내 → 도착 → 종료 | 확인 기록 없음 | 관제와 웹에는 구현됨. 실물에서 끝까지 확인해야 함 |
 | 후보 거절 뒤 탐색 재개 | 확인 기록 없음 | 관제에는 구현됨 |
 | 못 찾음, 길 막힘, 신호 끊김 | 실물 확인 전 | 관제에 구현됨. 길 막힘 뒤 도크 앞 복귀도 구현됨. [구현 범위](../ros2_ws/src/trace_coordinator/README.md#구현-범위) |
-| 실제 카메라로 물품 찾기 | 비전 노드 없음 | 파트 2 작업 뒤 확인 |
+| 실제 카메라로 물품 찾기 | 확인 전 | 비전 노드는 있음. 검색어 언어 합의와 GPU 환경이 필요([호환성 보고서](../experiments/additional_validation/COMPATIBILITY_REPORT.md)) |
 
 자세한 조건과 실패한 실행은 [실험 기록](../experiments/system_hybrid_check/20261231-154822-4b09/README.md)에 있습니다. 정식 합격 판정이 아닙니다.
 

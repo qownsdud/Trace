@@ -308,42 +308,125 @@ stateDiagram-v2
 
 ### 5-4. 관제 노드 구현 상태
 
-2026-12-31 main의 `trace_coordinator`(1차 구현, #27) 기준이다. 5-1~5-3절은 목표 설계이며 아래와 다르다. 기능별 자세한 상태는 [trace_coordinator README](../ros2_ws/src/trace_coordinator/README.md#구현-범위)에 있다.
+2027-01-01 `integration/eunjeong-trace-robustness`(코드 `55f5df6`) 기준이며 `main`에는 아직 합치지 않았다. 5-1~5-3절은 목표 설계이며 아래와 다르다. 실물 로봇에서 확인한 것이 아니다. 기능별 상태는 [trace_coordinator README](../ros2_ws/src/trace_coordinator/README.md#구현-범위), 시험 결과는 [추가 검증](../experiments/additional_validation/FINAL_VALIDATION_REPORT.md)에 있다.
+
+#### 실행 구성
+
+| 위치 | 노드 | 패키지 |
+| --- | --- | --- |
+| 관제 PC | `trace_coordinator_node`(미션 상태 SSOT), `trace_health_monitor_node`(선택), 웹 Gateway | `trace_coordinator`, `trace_monitor`, `trace_ui` |
+| 비전 PC | 로봇별 `perception_node` (`/robot1`, `/robot2`) | `trace_perception` |
+| 로봇별 PC | 주행 노드, Nav2, 위치 추정 | `trace_navigation`, `trace_bringup` |
+| 로봇 | TurtleBot 4 2대(LiDAR, OAK-D) | - |
+
+공통 계약은 `trace_interfaces`, 공통 설정은 `trace_bringup/config`(`zones.yaml`, `trace_params.yaml`), 순찰 DB는 `trace_storage`(SQLite)다.
+
+#### 상태 전이
 
 ```mermaid
 stateDiagram-v2
     [*] --> BOOT
-    BOOT --> IDLE: 두 로봇의 위치와 비전 신호 수신
-    IDLE --> SEARCHING: SubmitLostItem
-    SEARCHING --> WAITING_USER_CONFIRM: DetectionEvent
-    WAITING_USER_CONFIRM --> SEARCHING: ConfirmCandidate(accept=false)
-    WAITING_USER_CONFIRM --> ROLE_SWITCHING: ConfirmCandidate(accept=true)
-    ROLE_SWITCHING --> GUIDING_AND_GUARDING: 픽업 도착 후 ConfirmDeparture
-    GUIDING_AND_GUARDING --> ARRIVED_HANDOFF: 안전 도착 지점 도착
-    ARRIVED_HANDOFF --> IDLE: CMD_FINISH
-    SEARCHING --> ABORTED: CMD_ABORT
-    WAITING_USER_CONFIRM --> ABORTED: CMD_ABORT
-    ROLE_SWITCHING --> ABORTED: CMD_ABORT
-    GUIDING_AND_GUARDING --> ABORTED: CMD_ABORT
-    ARRIVED_HANDOFF --> ABORTED: CMD_ABORT
-    ABORTED --> IDLE: CMD_FINISH
-    SEARCHING --> PAUSED_FAULT: 장애 감지
-    WAITING_USER_CONFIRM --> PAUSED_FAULT: 장애 감지
-    ROLE_SWITCHING --> PAUSED_FAULT: 장애 감지
-    GUIDING_AND_GUARDING --> PAUSED_FAULT: 장애 감지
-    PAUSED_FAULT --> SEARCHING: CMD_RESUME
-    PAUSED_FAULT --> WAITING_USER_CONFIRM: CMD_RESUME
-    PAUSED_FAULT --> ROLE_SWITCHING: CMD_RESUME
-    PAUSED_FAULT --> GUIDING_AND_GUARDING: CMD_RESUME
-    PAUSED_FAULT --> ABORTED: CMD_ABORT 또는 CMD_FINISH
+    BOOT --> IDLE: 위치와 비전 신호 확인
+    IDLE --> PATROL: 순찰 주기
+    PATROL --> IDLE: 순찰 완료 또는 정지
+    PATROL --> SEARCHING: 신고(순찰 정지 확인 뒤)
+    IDLE --> SEARCHING: 신고(과거 기록이 있으면 FC-03 재확인)
+    SEARCHING --> WAITING_USER_CONFIRM: 탐지
+    WAITING_USER_CONFIRM --> SEARCHING: 거절
+    WAITING_USER_CONFIRM --> ROLE_SWITCHING: 수락
+    ROLE_SWITCHING --> GUIDING_AND_GUARDING: 픽업 도착 후 출발 확인
+    GUIDING_AND_GUARDING --> ARRIVED_HANDOFF: 안전 도착
+    ARRIVED_HANDOFF --> IDLE: 종료 후 정지 확인
+    SEARCHING --> NOT_FOUND: 확대 탐색까지 미발견
+    SEARCHING --> ROUTE_FAILED: 경로 실패
+    WAITING_USER_CONFIRM --> ROUTE_FAILED: 경로 실패
+    ROLE_SWITCHING --> ROUTE_FAILED: 경로 실패
+    GUIDING_AND_GUARDING --> ROUTE_FAILED: 경로 실패
+    ROLE_SWITCHING --> STOP_FAILED: 정지 확인 실패
+    SEARCHING --> STOP_FAILED: 정지 확인 실패
+    NOT_FOUND --> IDLE: 종료
+    ROUTE_FAILED --> IDLE: 도크 앞 복귀 성공 또는 종료
+    STOP_FAILED --> ABORTED: 중단
+    SEARCHING --> PAUSED_FAULT: 장애
+    WAITING_USER_CONFIRM --> PAUSED_FAULT: 장애
+    ROLE_SWITCHING --> PAUSED_FAULT: 장애
+    GUIDING_AND_GUARDING --> PAUSED_FAULT: 장애
+    PAUSED_FAULT --> SEARCHING: 재개(직전 단계로)
+    PAUSED_FAULT --> ABORTED: 중단 또는 종료
+    ABORTED --> IDLE: 종료
 ```
+
+재개는 직전 단계(`SEARCHING`, `WAITING_USER_CONFIRM`, `ROLE_SWITCHING`, `GUIDING_AND_GUARDING`)로 돌아가며 그림에는 하나만 그렸다. 중단(`ABORTED`)은 진행 중인 다른 상태에서도 할 수 있다.
+
+#### 정상 미션
+
+```mermaid
+sequenceDiagram
+    participant U as 웹
+    participant C as 관제
+    participant N as 주행(R1, R2)
+    participant P as 비전(R1, R2)
+    U->>C: /ui/submit_request
+    C->>P: set_perception_mode(SEARCH)
+    C->>N: execute_route(SEARCH)
+    P->>C: perception/detections
+    C->>N: nav_control(STOP) 두 로봇
+    U->>C: /ui/confirm_candidate(수락)
+    N-->>C: STOP 응답 2건
+    C->>P: set_perception_mode(GUARD / IDLE)
+    C->>N: execute_route(PICKUP)
+    U->>C: /ui/confirm_departure
+    C->>N: execute_route(ESCORT)
+    U->>C: /ui/control_mission(FINISH)
+    C->>N: STOP 확인 뒤 execute_route(RETURN_DOCK), 한 대씩
+```
+
+#### 장애 감지, 정지, 복구
+
+```mermaid
+sequenceDiagram
+    participant S as 위치·비전·Monitor
+    participant C as 관제
+    participant N as 주행(R1, R2)
+    participant O as 운영자
+    S--xC: 3초 넘게 끊김 또는 CRITICAL
+    C->>N: nav_control(STOP) 두 로봇
+    alt 두 응답 성공
+        C-->>O: PAUSED_FAULT, 단계·후보·남은 구역 보존
+    else 응답 없음 또는 거절
+        C-->>O: 정지 확인 실패, 이동 금지
+    end
+    S->>C: 신호 복귀, recovery_stable_sec(3초) 유지
+    O->>C: control_mission(RESUME)
+    C->>N: 남은 경로만 다시 전송
+```
+
+Monitor를 켜면 Monitor의 복구 안정화(2초) 뒤에 관제의 3초가 시작돼, FAKE에서 신호 복귀부터 재개 승인까지 5.15~5.68초였다.
+
+#### Topic, Service, Action
+
+| 이름 | 형식 | 방향 |
+| --- | --- | --- |
+| `/ui/submit_request`, `/ui/confirm_candidate`, `/ui/confirm_departure`, `/ui/control_mission` | Service | 웹 → 관제 |
+| `/mission/ui_state` | `MissionUiState` | 관제 → 웹 |
+| `/robot{1,2}/robot_pose` | `RobotPose` | 주행 → 관제, Monitor |
+| `/robot{1,2}/perception/detections`, `guard_alert` | `DetectionEvent`, `GuardAlert` | 비전 → 관제 |
+| `/robot{1,2}/perception/status` | `PerceptionStatus` | 비전 → 관제, Monitor |
+| `/robot{1,2}/set_perception_mode` | `SetPerceptionMode` | 관제 → 비전 |
+| `/robot{1,2}/execute_route` | `ExecuteRoute` Action | 관제 → 주행 |
+| `/robot{1,2}/nav_control` | `NavControl` | 관제 → 주행 |
+| `/system/health_status` | `SystemHealth` | Monitor → 관제 |
+
+주요 파라미터와 현재값은 [`trace_params.yaml`](../ros2_ws/src/trace_bringup/config/trace_params.yaml)에 있다. `TBD` 표시는 실측 전 임시값이다.
+
+#### 목표 설계와의 차이
 
 | 설계 | 지금의 구현 |
 | --- | --- |
 | `NOT_FOUND`, 2단계 전체 탐색 | 있음. `CMD_FINISH`로 끝낸다 |
 | 길 막힘 뒤 도크 앞 복귀와 자동 `IDLE` | 구현됨(실물 미검증). 두 로봇의 정지를 확인한 뒤 한 대씩 복귀하며 `CMD_FINISH`로 끝난 미션도 복귀한다. 설계와 달리 복귀하지 못하면 자동 `IDLE`이 되지 않고, `[다시 찾기]` 횟수 제한은 없다. 조건은 [관제 README](../ros2_ws/src/trace_coordinator/README.md#도크-앞-복귀) 참고 |
 | `PAUSED_FAULT`, `CMD_RESUME` | 있음(가짜 노드 시험, 실물 확인 전). 정지 확인과 신호 안정화 뒤에만 재개한다. 장애 화면의 `CMD_FINISH`는 `mission_result`를 발행하지 않는다. [장애 정지와 재개](../ros2_ws/src/trace_coordinator/README.md#장애-정지와-재개) |
-| 정기 순찰(`FC-02`) | 구현됨. 가짜 노드 통합 시험 추가, 실행 전 |
+| 정기 순찰(`FC-02`) | 구현됨. 가짜 노드 통합 시험 확인(S13, S14), 실물 전 |
 | 재탐색(`FC-08`) | 없음 |
 | 과거 기록 조회(`FC-03`) | 일부 있음(실물 미검증). 순찰 관측(`observations`)만 조회하고 `found_items`는 보지 않는다. 재확인 실패 시 일반 탐색으로 전환한다. [과거 기록 현장 재확인](../ros2_ws/src/trace_coordinator/README.md#과거-기록-현장-재확인) |
 | 거절 물품을 `found_items`에 저장 | 없음. `trace_storage`의 관측 기록만 남는다 |
