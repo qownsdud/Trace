@@ -133,6 +133,18 @@ class SpotCheck:
     record: dict
 
 
+# 기능: 신고와 별개인 한 번의 순찰을 보관한다. 잠금 안에서만 수정한다.
+# 입력: 구역 배정, 관측 시작 시각(ns), 단조 시계 기준 주행 마감 시각.
+@dataclass
+class PatrolRun:
+    assignments: dict[str, list[str]]
+    started_ns: int
+    deadline: float
+    mode_replies: dict[str, Future | None] = field(default_factory=dict)  # 비전 모드가 확인된 뒤 경로를 보낸다.
+
+
+
+
 # 기능: 정지 응답에서 실패 사유를 꺼낸다. 정상 응답만 빈 문자열을 반환한다.
 def stop_error(response) -> str:
     if response is None:
@@ -1211,17 +1223,7 @@ class TraceCoordinatorNode(Node):
             )
         return [] if followup is None else [followup]
 
-    # 기능: 신고와 별개인 한 번의 순찰을 보관한다. 잠금 안에서만 수정한다.
-# 입력: 구역 배정, 관측 시작 시각(ns), 단조 시계 기준 주행 마감 시각.
-@dataclass
-class PatrolRun:
-    assignments: dict[str, list[str]]
-    started_ns: int
-    deadline: float
-    mode_replies: dict[str, Future | None] = field(default_factory=dict)  # 비전 모드가 확인된 뒤 경로를 보낸다.
-
-
-# 기능: 현장 재확인을 끝내고 일반 탐색으로 넘어간다. 잠금 안에서 호출한다.
+    # 기능: 현장 재확인을 끝내고 일반 탐색으로 넘어간다. 잠금 안에서 호출한다.
     # 출력: 잠금 밖에서 실행할 함수.
     # 주의: 재확인 경로가 남아 있으면 두 로봇의 정지를 확인한 뒤에 탐색 Goal을 보낸다.
     def _fallback_to_search_locked(self, reason: str) -> Callable[[], None]:
