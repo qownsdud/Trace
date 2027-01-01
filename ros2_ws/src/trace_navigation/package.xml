@@ -1,34 +1,32 @@
 <?xml version="1.0"?>
 <?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
+<!-- colcon·rosdep용 패키지 명세 (trace_interfaces 미사용, 표준 ROS 2/Nav2 전용) -->
 <package format="3">
-  <name>trace_navigation</name>
-  <version>0.1.0</version>
-  <description>TRACE 파트 1 분산 주행 제어 노드 패키지 (ExecuteRoute, NavControl, RobotPose, ValidatePath)</description>
-  <maintainer email="trace@example.com">TRACE Part 1</maintainer>
-  <license>Apache-2.0</license>
+  <name>trace_navigation</name> <!-- 패키지 이름 -->
+  <version>0.2.0</version> <!-- Direct-Nav2 2모듈 버전 -->
+  <description>TRACE 파트 1 순정 Nav2 직결 동적 바닥 커버리지 탐색 패키지 (표준 ROS 2/Nav2 인터페이스 전용)</description> <!-- 설명 -->
+  <maintainer email="trace@example.com">TRACE Part 1</maintainer> <!-- 관리자(공개용 임시 이메일) -->
+  <license>Apache-2.0</license> <!-- 라이선스 -->
 
-  <!-- Python 패키지 빌드 도구 -->
-  <buildtool_depend>ament_python</buildtool_depend>
+  <buildtool_depend>ament_python</buildtool_depend> <!-- setup.py 기반 빌드 도구 -->
 
-  <!-- ROS 2 런타임 및 인터페이스 의존성 -->
-  <exec_depend>rclpy</exec_depend>
-  <exec_depend>action_msgs</exec_depend>
-  <exec_depend>builtin_interfaces</exec_depend>
-  <exec_depend>geometry_msgs</exec_depend>
-  <exec_depend>lifecycle_msgs</exec_depend>
-  <exec_depend>nav_msgs</exec_depend>
-  <exec_depend>nav2_msgs</exec_depend>
-  <exec_depend>std_msgs</exec_depend>
-  <exec_depend>tf2_ros</exec_depend>
-  <exec_depend>trace_interfaces</exec_depend>
-  <exec_depend>visualization_msgs</exec_depend>
-  <exec_depend>python3-numpy</exec_depend>
-  <exec_depend>python3-yaml</exec_depend>
+  <exec_depend>rclpy</exec_depend> <!-- Node·타이머·ActionClient·실행기 -->
+  <exec_depend>action_msgs</exec_depend> <!-- GoalStatus 결과 코드 -->
+  <exec_depend>geometry_msgs</exec_depend> <!-- Pose/Point 메시지 -->
+  <exec_depend>nav_msgs</exec_depend> <!-- OccupancyGrid·Odometry -->
+  <exec_depend>nav2_msgs</exec_depend> <!-- NavigateToPose 액션 -->
+  <exec_depend>std_msgs</exec_depend> <!-- JSON 명령·상태 String -->
+  <exec_depend>tf2_msgs</exec_depend> <!-- /{ns}/tf·tf_static TFMessage -->
+  <exec_depend>tf2_ros</exec_depend> <!-- 로봇별 tf2_ros.Buffer -->
+  <exec_depend>tf_transformations</exec_depend> <!-- 쿼터니언↔yaw 변환 -->
+  <exec_depend>python3-numpy</exec_depend> <!-- 다운샘플·costmap·여유 거리 배열 -->
+  <exec_depend>python3-scipy</exec_depend> <!-- ndimage.label 연결 성분 -->
+  <exec_depend>python3-yaml</exec_depend> <!-- zones.yaml 파싱 -->
 
-  <!-- 단위 테스트 도구 -->
-  <test_depend>python3-pytest</test_depend>
+  <test_depend>python3-pytest</test_depend> <!-- 단위·통합 테스트 실행기 -->
+  <test_depend>python3-pil</test_depend> <!-- 테스트용 map.pgm 로더 -->
 
   <export>
-    <build_type>ament_python</build_type>
+    <build_type>ament_python</build_type> <!-- Python 패키지 지정 -->
   </export>
 </package>

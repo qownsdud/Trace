@@ -1,26 +1,18 @@
-# ROS 2 Jazzy에서 쓰는 최소 CMake 버전
-cmake_minimum_required(VERSION 3.8)
-# 컴파일할 코드가 없으므로 언어를 지정하지 않는다
-project(trace_bringup NONE)
+cmake_minimum_required(VERSION 3.8) # Jazzy 최소 CMake 버전
+project(trace_bringup NONE) # 컴파일 없는 설정·런치 패키지
 
-# ROS 2 패키지 빌드 도구를 찾는다
-find_package(ament_cmake REQUIRED)
+find_package(ament_cmake REQUIRED) # ament 빌드 매크로 로드
 
-# 설정, launch, 지도, 보조 스크립트를 share/trace_bringup/ 아래에 같은 폴더 이름으로 설치한다
-install(
-  DIRECTORY config launch maps scripts
-  DESTINATION share/${PROJECT_NAME}
-  # 빈 폴더를 Git에 남기려고 둔 파일은 설치하지 않는다
-  PATTERN ".gitkeep" EXCLUDE
-  # Python이 만든 캐시는 설치하지 않는다
-  PATTERN "__pycache__" EXCLUDE
+install( # share/trace_bringup/ 아래로 리소스 복사
+  DIRECTORY config launch maps scripts # 설치할 폴더 목록
+  DESTINATION share/${PROJECT_NAME} # 설치 목적지
+  PATTERN ".gitkeep" EXCLUDE # 빈 폴더 마커 제외
+  PATTERN "__pycache__" EXCLUDE # Python 캐시 제외
 )
 
-# 2D Pose 대기 헬퍼를 실행 파일로 설치한다
-install(
-  PROGRAMS scripts/wait_initial_pose.py
-  DESTINATION lib/${PROJECT_NAME}
+install( # 대기 스크립트를 실행 가능 경로에 설치
+  PROGRAMS scripts/wait_initial_pose.py # 실행 권한 포함 설치
+  DESTINATION lib/${PROJECT_NAME} # lib/trace_bringup/
 )
 
-# 패키지 정보를 등록해 다른 노드가 이 패키지를 찾을 수 있게 한다
-ament_package()
+ament_package() # 패키지 메타데이터 등록

@@ -1,9 +1,6 @@
-"""TRACE 파트 1 분산 주행 제어 패키지 (`trace_navigation`).
+"""TRACE 파트 1 순정 Nav2 직결 동적 바닥 커버리지 패키지 (`trace_interfaces` 미사용).
 
-주요 구성:
-- `nav_client_wrapper`: Nav2 NavigateToPose·Spin 호출, 재시도, 취소 검증, 예외 방어
-- `route_executor`: ExecuteRoute 순차 루프, PAUSE/RESUME/STOP, 관찰·스캔, 구역 집계
-- `pose_bridge`: TF(map->base_link) + amcl_pose 공분산 결합 RobotPose(15 Hz) 발행
-- `path_validator`: /navigation/validate_path (costmap 우선 / static map 폴백, 벽 넘음 방지)
-- `navigation_node`: PC A·PC B 대칭 실행 노드 진입점
+읽는 순서:
+- `coverage_grid.py`: 지도 다운샘플·방 분할·시야 누적·시간 효율 시점 선택 엔진
+- `coverage_node.py`: 로봇별 Nav2/AMCL/TF 직결 탐색 노드(`coverage_search_node`)
 """
