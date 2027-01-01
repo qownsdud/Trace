@@ -78,12 +78,12 @@ Trace/
 2027-01-01 기준, `integration/eunjeong-trace-robustness` 브랜치의 상태입니다. `main`에는 아직 합치지 않았습니다.
 
 - **이 브랜치에 있는 것:** 주행 노드, 비전 노드, 관제(순찰, 과거 기록 현장 확인, 확대 탐색, 미발견 처리, 길 막힘 뒤 도크 앞 복귀, 신호 끊김 정지와 재개), Monitor(선택 기능), 웹, 순찰 DB, 가짜 노드, 통합 Preflight
-- **확인한 것:** 자동 시험 452개 통과, 가짜 노드 통합 시나리오 S01~S17 통과(2027-01-01). **실물 로봇 통과가 아닙니다.**
+- **확인한 것:** 자동 시험 452개 통과, 가짜 노드로 통합 시나리오 S01~S17의 핵심 흐름 확인(2027-01-01). 막힌 미션의 웹 종료(S17-D)는 UI 수정이 필요해 통과하지 못했습니다([기록](./experiments/final_integration_verification/20270101-133938-05a9/README.md)). **실물 로봇 통과가 아닙니다.**
 - **실물로 함께 돌려 본 것:** 실물 로봇 + 관제 + 웹 + **가짜 비전**. 신고를 넣으면 실물 로봇이 구역으로 움직이는 것까지 확인했습니다([기록](./experiments/system_hybrid_check/20261231-154822-4b09/README.md)). 그 뒤에 추가한 관제 기능은 실물에서 확인하지 않았습니다.
 - **알려진 문제:** 웹에서 일부 구역만 골라도 전 구역이 관제에 전달돼 확대 탐색이 생략됩니다. 도크 앞 복귀까지 실패한 미션은 웹 버튼으로 종료할 수 없습니다(관리자 API로는 가능).
 - **구현과 시험의 자세한 상태:** [trace_coordinator README](./ros2_ws/src/trace_coordinator/README.md#구현-범위), [요구사항·시험 추적표](./experiments/traceability.md)
 
-빌드와 실행 방법은 각 README에 있습니다.
+빌드와 실행 방법은 각 README에 있습니다. 시험·가짜·실물 모드별 명령은 [실행 매뉴얼](./docs/FINAL_RUNBOOK.md)에 모았습니다.
 
 - [통합 실행 안내](./docs/05_integration_guide.md): 전체를 함께 켜는 순서
 - [trace_bringup](./ros2_ws/src/trace_bringup/README.md): 관제 PC launch

@@ -1,0 +1,31 @@
+{
+  "sha": "48e5d2d15aa88a5b29aca759d32362849ddc57d9",
+  "driver_sha256": "2f104c646f272f029654f47255d0f86b2307e0f3e2db55fe543d8488ca997f65",
+  "wrapper_sha256": "07dd8219e0374c9a8b844cd82097663ed0644811a878975b477c15ff5d1d347a",
+  "guard_sha256": "99fca3b215443ac49410b3613b44b610dd17f50c00499ef2277b1f6c2012d742",
+  "runtime": "rmw_fastrtps_cpp",
+  "python": "3.12.3 (main, Dec 15 2026, 18:28:39) [GCC 13.3.0]",
+  "ros": "jazzy",
+  "discovery": "LOCALHOST",
+  "rmw": "rmw_fastrtps_cpp",
+  "domains": [
+    80,
+    81,
+    82,
+    83,
+    84,
+    85,
+    86,
+    87,
+    88,
+    89,
+    90,
+    91,
+    92,
+    93,
+    94
+  ],
+  "trials_per_scenario": 3,
+  "trials": 15,
+  "monitor": false
+}

@@ -20,7 +20,7 @@
 
 ## 결과
 - 자동 시험: 452 통과 / 0 실패 (coordinator 230, fakes 34, monitor 9, storage 14, ui 83, navigation 67, perception 15)
-- 통합 시나리오: S01~S17 PASS (FAKE). 1차 시도 실패는 아래 참고
+- 통합 시나리오: S01~S17의 핵심 흐름 통과(FAKE). 단 S17-D(막힌 미션의 웹 종료)는 미통과이며 UI 수정이 필요하다. 시험 계획의 모든 합격 조건을 판정한 것은 아니다([시나리오별 범위](reports/system-integration.md))
 - B/C 장애 대응: 각 15회, 시험 오류 0회. 판정은 `judge_v3.py`
 
 | 장애 | 지표 | B (Monitor 끔) | C (Monitor 켬) |
@@ -62,7 +62,7 @@
 ![B/C 지연 시간](b_vs_c_latency.png)
 
 - 실행 시간: 전체 회귀 약 8분, B/C 약 19분
-- 요약: B와 C의 감지·정지·복구 성공 횟수는 같다. 카메라·위치 장애의 복구 시간은 C가 약 1.7~2.1초 길다. Monitor의 안정화 시간(`recovery_stabilization_sec` 2.0초)과 1Hz 발행이 원인으로 추정되며 분리 측정은 하지 않았다.
+- 요약: B와 C의 감지·정지·복구 성공 횟수는 같다. 카메라·위치 장애의 평균 복구 시간은 C가 약 1.7~2.1초 길다. 이 시험에서 Monitor의 추가 효과는 확인되지 않았다([A/B/C 비교](reports/benchmark.md)).
 - `metrics.csv`(v2 판정)의 `nav_blocked` recovery_success=False는 관제가 도크 복귀 뒤 스스로 IDLE이 되어 `CMD_FINISH`가 거절되기 때문이다. v3는 이를 복구로 인정한다.
 
 ## 문제와 다음 조치
@@ -72,8 +72,9 @@
 - 알려진 UI 문제: 확대 탐색 생략(ISS-B01), 도크 복귀 실패 미션의 웹 종료 불가(ISS-B02).
 
 ## 원본 데이터
-- 파일: `raw/b_vs_c/`(시도별 JSON·ROS 로그·CSV), `raw/logs/`
-- 공유 상태: Git 로컬 커밋에 포함. 원격 미업로드
+- 보고서: [기능 추적표](reports/feature-verification.md), [통합 시험](reports/system-integration.md), [A/B/C 비교](reports/benchmark.md)
+- 파일: `raw/b_vs_c/`, `raw/condition_a/`, `raw/v3_scores/`, `raw/preflight/`, `raw/logs/`
+- 공유 상태: Git 포함. 개발 중간본 `ec747ab`의 시도별 원본은 저장소에 없고 시험 PC에만 있다
 
 ## 확인하지 못한 것
 - 실물 로봇 주행·정지·복귀, 실제 비전 추론(`torch`/`ultralytics` 미설치), 무선 DDS.

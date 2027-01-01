@@ -1,0 +1,203 @@
+{
+  "mode": "fake",
+  "monitor": "on",
+  "check_graph": false,
+  "repo_root": "~/trace-ai/final-integration",
+  "counts": {
+    "PASS": 21,
+    "WARN": 4,
+    "FAIL": 0,
+    "SKIP": 2
+  },
+  "results": [
+    {
+      "check_id": "PKG-trace_interfaces",
+      "category": "static",
+      "status": "PASS",
+      "summary": "trace_interfaces 소스 및 설치 산출물 확인 완료",
+      "detail": "executables=[]"
+    },
+    {
+      "check_id": "PKG-trace_storage",
+      "category": "static",
+      "status": "PASS",
+      "summary": "trace_storage 소스 및 설치 산출물 확인 완료",
+      "detail": "executables=[]"
+    },
+    {
+      "check_id": "PKG-trace_bringup",
+      "category": "static",
+      "status": "PASS",
+      "summary": "trace_bringup 소스 및 설치 산출물 확인 완료",
+      "detail": "executables=['wait_initial_pose.py']"
+    },
+    {
+      "check_id": "PKG-trace_coordinator",
+      "category": "static",
+      "status": "PASS",
+      "summary": "trace_coordinator 소스 및 설치 산출물 확인 완료",
+      "detail": "executables=['coordinator_node']"
+    },
+    {
+      "check_id": "PKG-trace_fakes",
+      "category": "static",
+      "status": "PASS",
+      "summary": "trace_fakes 소스 및 설치 산출물 확인 완료",
+      "detail": "executables=['fake_navigation_node', 'fake_perception_node']"
+    },
+    {
+      "check_id": "PKG-trace_navigation",
+      "category": "static",
+      "status": "PASS",
+      "summary": "trace_navigation 소스 및 설치 산출물 확인 완료",
+      "detail": "executables=['navigation_node']"
+    },
+    {
+      "check_id": "PKG-trace_monitor",
+      "category": "static",
+      "status": "PASS",
+      "summary": "trace_monitor 소스 및 설치 산출물 확인 완료",
+      "detail": "executables=['health_monitor_node']"
+    },
+    {
+      "check_id": "IDL-14",
+      "category": "static",
+      "status": "PASS",
+      "summary": "trace_interfaces 14종(msg 6, srv 7, action 1) 확인",
+      "detail": ""
+    },
+    {
+      "check_id": "CONTRACT-1",
+      "category": "static",
+      "status": "PASS",
+      "summary": "Coordinator ROS 2 인터페이스 계약 정적 일치",
+      "detail": ""
+    },
+    {
+      "check_id": "CONTRACT-2",
+      "category": "static",
+      "status": "PASS",
+      "summary": "Navigation 노드 ROS 2 인터페이스 계약 정적 일치",
+      "detail": ""
+    },
+    {
+      "check_id": "CONTRACT-3",
+      "category": "static",
+      "status": "PASS",
+      "summary": "Perception 노드 ROS 2 인터페이스 계약 정적 일치",
+      "detail": ""
+    },
+    {
+      "check_id": "CONTRACT-4",
+      "category": "static",
+      "status": "PASS",
+      "summary": "UI Gateway ROS 2 인터페이스 계약 정적 일치",
+      "detail": ""
+    },
+    {
+      "check_id": "CONTRACT-5",
+      "category": "static",
+      "status": "PASS",
+      "summary": "Health Monitor 노드 ROS 2 인터페이스 계약 정적 일치",
+      "detail": ""
+    },
+    {
+      "check_id": "CFG-MAP",
+      "category": "static",
+      "status": "PASS",
+      "summary": "지도 파일 확인 (map.pgm, resolution=0.05)",
+      "detail": "origin=[-3.243, -2.387, 0]"
+    },
+    {
+      "check_id": "CFG-ZONES",
+      "category": "static",
+      "status": "PASS",
+      "summary": "zones.yaml 정합 (zones=['zone_a', 'zone_b', 'zone_c'], wait=['wait_desk'], docks=['robot1', 'robot2'])",
+      "detail": ""
+    },
+    {
+      "check_id": "CFG-PARAMS",
+      "category": "static",
+      "status": "PASS",
+      "summary": "trace_params.yaml 관제 신규 파라미터 10종 반영 확인",
+      "detail": "stop_response_timeout_sec=15.0, use_health_monitor=False"
+    },
+    {
+      "check_id": "CFG-COMMON-KEY",
+      "category": "static",
+      "status": "WARN",
+      "summary": "trace_params.yaml의 trace_common 섹션은 ROS 노드명이 아니어서 노드에 자동 주입되지 않음",
+      "detail": "팀 합의 후 /** 전환 또는 참조 템플릿 유지 결정 필요"
+    },
+    {
+      "check_id": "SSOT-AREAS",
+      "category": "static",
+      "status": "WARN",
+      "summary": "zone_areas.yaml UI↔Coordinator A~C 좌표 일치 (단, SSOT 사본 분리 상태)",
+      "detail": "정식 실측 후 trace_bringup/config/zones.yaml 통합 합의 필요"
+    },
+    {
+      "check_id": "LAUNCH-CENTRAL",
+      "category": "static",
+      "status": "PASS",
+      "summary": "central_system.launch.py 비전 로봇별 네임스페이스 및 Monitor 동기화 확인",
+      "detail": ""
+    },
+    {
+      "check_id": "MONITOR-IMPL",
+      "category": "static",
+      "status": "PASS",
+      "summary": "trace_monitor(health_monitor_node / health_evaluator) 구현 확인 완료",
+      "detail": ""
+    },
+    {
+      "check_id": "RISK-UI-EXPAND",
+      "category": "static",
+      "status": "WARN",
+      "summary": "UI Gateway가 미선택 구역까지 selected_zones에 붙여 보내 관제 2단계 확대 탐색(FC-05)이 무력화됨",
+      "detail": "trace_ui/backend/main.py 및 route.py 확인 필요 (직접 ROS 서비스 호출 시에는 정상 동작)"
+    },
+    {
+      "check_id": "RISK-UI-BLOCKED",
+      "category": "static",
+      "status": "WARN",
+      "summary": "UI AdminView/UserView가 길 막힘(BLOCKED) 시 자동 IDLE을 가정해 관리자 FINISH 버튼이 비활성화됨",
+      "detail": "관제는 CMD_FINISH를 대기하므로 UI 수정 전에는 CLI(/ui/control_mission command=2)로 종료 필요"
+    },
+    {
+      "check_id": "ENV-DOMAIN",
+      "category": "env",
+      "status": "PASS",
+      "summary": "ROS_DOMAIN_ID=97",
+      "detail": "ROS_DISCOVERY_SERVER=(unset), ROS_SUPER_CLIENT=(unset)"
+    },
+    {
+      "check_id": "ENV-DB",
+      "category": "env",
+      "status": "PASS",
+      "summary": "TRACE_PATROL_DB=~/trace-ai/final-integration/runtime/logs/patrol.sqlite3",
+      "detail": ""
+    },
+    {
+      "check_id": "ENV-DISK",
+      "category": "env",
+      "status": "PASS",
+      "summary": "디스크 여유 공간 27.8 GB (>= 2.0 GB)",
+      "detail": ""
+    },
+    {
+      "check_id": "GPU-VISION",
+      "category": "gpu",
+      "status": "SKIP",
+      "summary": "FAKE 모드에서는 실제 Vision GPU 점검 생략",
+      "detail": ""
+    },
+    {
+      "check_id": "GRAPH-LIVE",
+      "category": "live_graph",
+      "status": "SKIP",
+      "summary": "정적 모드 실행 중 (--check-graph 미지정으로 라이브 ROS 그래프 검사 생략)",
+      "detail": ""
+    }
+  ]
+}

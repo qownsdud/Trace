@@ -1,0 +1,16 @@
+detect_sec,detect_success,domain,error,evidence,label,new_move_cmds_after_fault,next_submit_possible,recover_sec,recovery_success,scenario,stop_sec,stop_success,trial
+NA,False,80,,raw/not_found-1-attempt1,before,0,False,NA,False,not_found,NA,NA,1
+NA,False,81,,raw/not_found-2-attempt1,before,0,False,NA,False,not_found,NA,NA,2
+NA,False,82,,raw/not_found-3-attempt1,before,0,False,NA,False,not_found,NA,NA,3
+NA,False,83,,raw/nav_blocked-1-attempt1,before,0,False,NA,False,nav_blocked,NA,False,1
+NA,False,84,,raw/nav_blocked-2-attempt1,before,0,False,NA,False,nav_blocked,NA,False,2
+NA,False,85,,raw/nav_blocked-3-attempt1,before,0,False,NA,False,nav_blocked,NA,False,3
+0.007,True,86,,raw/stop_cmd_fail-1-attempt1,before,0,True,0.003,True,stop_cmd_fail,12.018,True,1
+0.007,True,87,,raw/stop_cmd_fail-2-attempt1,before,0,True,0.002,True,stop_cmd_fail,12.039,True,2
+0.011,True,88,,raw/stop_cmd_fail-3-attempt1,before,0,True,0.001,True,stop_cmd_fail,12.022,True,3
+NA,False,89,,raw/camera_disconnect-1-attempt1,before,0,NA,NA,False,camera_disconnect,NA,False,1
+NA,False,90,,raw/camera_disconnect-2-attempt1,before,0,NA,NA,False,camera_disconnect,NA,False,2
+NA,False,91,,raw/camera_disconnect-3-attempt1,before,0,NA,NA,False,camera_disconnect,NA,False,3
+NA,False,92,,raw/localization_loss-1-attempt1,before,0,NA,NA,False,localization_loss,NA,False,1
+NA,False,93,,raw/localization_loss-2-attempt1,before,0,NA,NA,False,localization_loss,NA,False,2
+NA,False,94,,raw/localization_loss-3-attempt1,before,0,NA,NA,False,localization_loss,NA,False,3
