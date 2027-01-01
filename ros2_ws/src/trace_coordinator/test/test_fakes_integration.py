@@ -146,7 +146,8 @@ def isolated_domain(monkeypatch):
 # 공통 fixture 진입점이다. 시험마다 DB, ROS 로그, 검증 컨텍스트와 프로세스가 분리된다.
 # 준비가 실패하거나 pytest가 강제 종료되어도 전용 보호 프로세스가 자식 launch를 정리한다.
 @contextmanager
-def launch_central(tmp_path, scenario):
+# 입력: 기존 시나리오와 선택적 ROS 파라미터 파일. 생략하면 기존 launch 기본 파일을 쓴다.
+def launch_central(tmp_path, scenario, *, params_file=None):
     with pytest.MonkeyPatch.context() as patch:
         db_path = tmp_path / 'patrol.sqlite3'
         patch.setenv('TRACE_PATROL_DB', str(db_path))
@@ -160,6 +161,8 @@ def launch_central(tmp_path, scenario):
                 'use_coordinator:=true', 'use_fake_navigation:=true', 'use_fake_perception:=true',
                 f'scenario:={scenario}',
             ]
+            if params_file is not None:
+                command.append(f'params_file:={params_file}')  # 새 통합 시험에만 설정을 주입한다.
             proc = subprocess.Popen(
                 command, stdin=subprocess.PIPE, stdout=log,
                 stderr=subprocess.STDOUT, start_new_session=True, pass_fds=(lease_fd,),

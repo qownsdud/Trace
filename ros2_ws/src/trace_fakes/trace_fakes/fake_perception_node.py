@@ -77,6 +77,8 @@ class FakePerceptionNode(Node):
         # 이 로봇이 물품을 발견할지 정한다.
         self.declare_parameter('has_item', False)
         # 물품이 있는 구역이다.
+        # 켠 경우에만 순찰 모드에서도 같은 시험 물품을 한 번 발행한다.
+        self.declare_parameter('emit_patrol_detection', False)
         self.declare_parameter('item_zone', 'zone_a')
         self.declare_parameter('omit_zone_id', False)  # 탐지 메시지의 구역 누락을 재현한다.
         # 정하지 않으면 item_zone의 방 안 좌표를 쓴다. 정수로 적은 값도 받는다.
@@ -198,8 +200,12 @@ class FakePerceptionNode(Node):
     def _check_events(self):
         # 이 모드에서 지난 시간(초)이다.
         elapsed = time.monotonic() - self._mode_began
-        # 탐색과 현장 재확인에서는 후보를 한 번만 보낸다.
-        if self._request.mode in DETECT_MODES and not self._detected:
+        # 기본 후보 동작에 더해, 시험 옵션이 켜졌을 때만 순찰 관측을 발행한다.
+        patrol_detection = (
+            self._request.mode == Mode.MODE_PATROL
+            and self.get_parameter('emit_patrol_detection').value
+        )
+        if (self._request.mode in DETECT_MODES or patrol_detection) and not self._detected:
             # 물품이 있고 정한 시간이 지났을 때만 확인한다.
             if self.get_parameter('has_item').value and elapsed >= self.get_parameter('detect_after_sec').value:
                 self._publish_detection()

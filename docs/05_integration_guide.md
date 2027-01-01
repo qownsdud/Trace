@@ -221,7 +221,7 @@ ros2 service call /ui/control_mission trace_interfaces/srv/ControlMission "{miss
 **수동 복귀는 자동 복귀가 차단되거나 실패한 뒤에만** 합니다. 관제가 복귀시키는 동안 직접 보내면 두 로봇이 동시에 움직일 수 있습니다. 먼저 다음을 확인합니다.
 
 - 미션 ID가 비어 있습니다. 남아 있으면 종료를 보냅니다. 처음 복귀가 차단됐던 경로 실패 미션은 조건이 회복된 상태에서 종료하면 자동 복귀가 시작됩니다.
-- 안내 문구가 `복귀 중`이 아니고, 두 로봇이 멈춰 있습니다.
+- 안내 문구가 `복귀 중` 또는 `정기 순찰 중`이 아니고, 두 로봇이 멈춰 있습니다.
 - `정지 확인 실패`가 남아 있지 않습니다.
 
 그다음 **한 대씩** 보내고, 앞 로봇이 도착한 것을 확인한 뒤 다음 명령을 실행합니다. 좌표는 [zones.yaml](../ros2_ws/src/trace_bringup/config/zones.yaml)의 `dock_approach_poses`입니다.
@@ -239,6 +239,28 @@ ros2 action send_goal /robot2/execute_route trace_interfaces/action/ExecuteRoute
 ```
 
 **모두 끄기:** 로봇이 멈춘 것을 보고 터미널 6 → 1 순서로 `Ctrl+C`를 누릅니다.
+
+### 정기 순찰 설정과 확인
+
+관제는 기본 1시간 주기로 대기 중 순찰을 시작합니다. 주기를 바꾸려면 `trace_params.yaml` 사본의 관제 항목에 값을 추가하고 기존 관제 launch에 `params_file:=<사본 절대 경로>`를 넘깁니다. 아래 설정은 기본값입니다. 순찰 없이 운용할 때는 주기를 `0.0`으로 설정합니다.
+
+```yaml
+trace_coordinator_node:
+  ros__parameters:
+    patrol_interval_sec: 3600.0
+    patrol_timeout_sec: 900.0
+```
+
+`/mission/ui_state`에서 `FC-02`와 `ROLE_PATROL`을 확인합니다. 순찰 관측은 관제와 웹이 공유하는 `TRACE_PATROL_DB`에 기록됩니다. 비전과 관제는 같은 ROS 시간 기준을 써야 합니다. 신고를 보내면 정지를 확인한 뒤 과거 기록 재확인 또는 일반 탐색이 시작됩니다. 순찰을 직접 멈추거나 신고 없이 정지 확인에 실패한 상태에서 STOP을 재시도할 때는 빈 미션 ID로 `CMD_ABORT`를 보냅니다.
+
+가짜 노드 시험은 기존 `launch_central`의 LOCALHOST 및 별도 DDS 도메인 격리를 사용합니다. 시험 설정은 주기를 2초로 줄이고 가짜 비전의 `emit_patrol_detection`을 켭니다. 2초는 다음 순찰 주기를 짧은 시간에 확인하기 위한 시험값입니다. 빌드한 작업공간을 불러온 뒤 저장소 루트에서 실행합니다.
+
+```bash
+python3 -m pytest ros2_ws/src/trace_coordinator/test/test_periodic_patrol.py \
+  ros2_ws/src/trace_coordinator/test/test_periodic_patrol_integration.py
+```
+
+확인 항목은 순찰 완료와 반복, SQLite 관측, 신고 전환 전 양쪽 정지 확인, 늦은 Goal 수락, 중복 신고·관측, 정지 실패와 주행 실패입니다. 이 시험의 합성 좌표·시간은 실제 주행·탐지 측정값과 구분해 기록합니다.
 
 ## 10. 문제 해결
 

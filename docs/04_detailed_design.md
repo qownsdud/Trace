@@ -168,6 +168,14 @@ Trace/
 4. `/trace_coordinator_node`가 초기 `MissionUiState.msg`를 `/mission/ui_state`(`TRANSIENT_LOCAL`)로 발행하며, 대기 중에는 1시간 주기 정기 순찰(`FC-02`: `SetPerceptionMode(MODE_PATROL)` + `ExecuteRoute(TASK_PATROL)`)을 수행해 관측 DB를 축적한다.
 5. 브라우저 UI는 기동 시 `GET /api/zones`로 구역 정보를 로드하고 `WS /ws/status`로 초기 상태 스냅샷을 수신한다.
 
+#### 정기 순찰 실행 조건
+
+- 관제를 켠 뒤 `patrol_interval_sec`가 지나면 순찰 기한이 됩니다. 순찰이 끝나거나 정지를 요청한 때부터 다음 주기를 셉니다. 기한이 되어도 신고 미션, 도크 복귀, 정지 확인 또는 이전 Goal 응답이 남아 있으면 대기합니다. 두 로봇의 위치·위치 추정·비전 신호와 서비스·액션 서버가 모두 준비되어야 출발합니다. Monitor를 켰다면 준비 여부와 중대 장애도 확인합니다.
+- `zones.yaml`의 구역 순서를 두 로봇에 교대로 배정하고 각 구역의 `search_waypoints`를 재사용합니다. 배정된 로봇의 `MODE_PATROL` 적용을 확인한 뒤 `TASK_PATROL`을 한 번 보냅니다. 순찰 중 `mission_id`는 빈 값이며 관제 상태는 `FC-02`, 배정된 로봇의 역할은 `ROLE_PATROL`입니다.
+- 현재 순찰에서 배정된 로봇의 `MODE_PATROL` 이벤트만 `PatrolStore.record_observation()`으로 기록합니다. 지도 좌표와 배정 구역을 확인하고 `candidate_id`로 재전송을 걸러냅니다. 비전과 관제의 시계는 같은 ROS 시간 기준을 사용해야 이전 순찰 시각의 관측을 제외할 수 있습니다.
+- 유효한 신고가 들어오면 순찰 토큰을 무효화하고 비전을 대기로 돌리며 두 로봇에 `CMD_STOP`을 보냅니다. 정지 확인과 겹쳐 순찰 Goal이 늦게 수락되면 취소한 뒤 양쪽 STOP을 다시 확인합니다. 정지하고 준비 상태를 확인한 뒤 기존 FC-03 조회 및 현장 재확인 또는 FC-04 일반 탐색으로 이어갑니다.
+- 주행 결과가 실패·차단·취소이거나, 신호 장애·비전 모드 거절·응답 시간 초과가 발생하면 두 로봇을 정지시킵니다. 정지를 확인할 수 없으면 새 이동을 보류합니다. 이때 활성 신고가 없으면 빈 미션 ID의 `CMD_ABORT`로 정지를 재확인할 수 있습니다.
+
 ### Phase 1: `IDLE / PATROL → DB 조회 → SEARCHING`
 1. `UserView`가 `POST /api/missions`를 호출하면 `/trace_gateway_node`가 `/ui/submit_request` (`SubmitLostItem.srv`)를 호출하고, `/trace_coordinator_node`가 `MissionSession`을 생성한다(SSOT).
 2. `FC-03` 과거 관측·습득물 기록 우선 조회 (관제 로컬 SQLite 직접 조회): `/trace_coordinator_node`가 로컬 SQLite DB(`observations`, `found_items`)를 직접 `SELECT` 조회해 `(map_x, map_y, zone_id, image_uri)` 후보가 존재하면 가까운 로봇 1대에 `SetPerceptionMode(MODE_SPOT_VERIFY, target_point=...)` + `ExecuteRoute(TASK_SPOT_VERIFY)`를 지시해 현장 재확인으로 진입한다.
@@ -335,7 +343,8 @@ stateDiagram-v2
 | `NOT_FOUND`, 2단계 전체 탐색 | 있음. `CMD_FINISH`로 끝낸다 |
 | 길 막힘 뒤 도크 앞 복귀와 자동 `IDLE` | 구현됨(실물 미검증). 두 로봇의 정지를 확인한 뒤 한 대씩 복귀하며 `CMD_FINISH`로 끝난 미션도 복귀한다. 설계와 달리 복귀하지 못하면 자동 `IDLE`이 되지 않고, `[다시 찾기]` 횟수 제한은 없다. 조건은 [관제 README](../ros2_ws/src/trace_coordinator/README.md#도크-앞-복귀) 참고 |
 | `PAUSED_FAULT`, `CMD_RESUME` | 있음(가짜 노드 시험, 실물 확인 전). 정지 확인과 신호 안정화 뒤에만 재개한다. 장애 화면의 `CMD_FINISH`는 `mission_result`를 발행하지 않는다. [장애 정지와 재개](../ros2_ws/src/trace_coordinator/README.md#장애-정지와-재개) |
-| 정기 순찰(`FC-02`), 재탐색(`FC-08`) | 없음 |
+| 정기 순찰(`FC-02`) | 구현됨. 가짜 노드 통합 시험 추가, 실행 전 |
+| 재탐색(`FC-08`) | 없음 |
 | 과거 기록 조회(`FC-03`) | 일부 있음(실물 미검증). 순찰 관측(`observations`)만 조회하고 `found_items`는 보지 않는다. 재확인 실패 시 일반 탐색으로 전환한다. [과거 기록 현장 재확인](../ros2_ws/src/trace_coordinator/README.md#과거-기록-현장-재확인) |
 | 거절 물품을 `found_items`에 저장 | 없음. `trace_storage`의 관측 기록만 남는다 |
 | 개별 로봇 FSM(5-3절) | 별도 상태로 두지 않고 역할(`ROLE_*`)과 경로 완료 여부로 관리한다 |
@@ -498,6 +507,8 @@ trace_health_monitor_node:
 ```
 
 관제 노드가 실제로 읽는 파라미터는 `zones_file`, `patrol_db_path`, `require_staff_approval`(미사용), `require_departure_confirm`, `use_health_monitor`, `require_ready_before_submit`, `ui_state_publish_hz`다. `max_path_blocked_retries`는 아직 읽지 않는다. `trace_params.yaml`에는 이 중 `require_staff_approval`, `require_departure_confirm`만 있고 나머지는 코드의 기본값을 쓴다.
+
+순찰 시작 시 읽는 ROS 파라미터는 `patrol_interval_sec`와 `patrol_timeout_sec`입니다. 기본 주기 `3600.0`초는 FC-02의 1시간 기준이며 `0.0`초로 자동 순찰을 끕니다. 주행 제한 `900.0`초는 다중 웨이포인트의 이동·정지 관찰을 포함하면서 응답이 없는 순찰을 끝내기 위한 임시 상한입니다. 비전 모드 응답과 Goal 수락 대기는 기존 정지 응답 제한 `stop_response_timeout_sec`(기본 15초)를 사용합니다. 실제 주행 시간을 측정한 뒤 주기를 운영 환경에 맞추고 주행 제한을 조정합니다.
 
 *주의:* `trace_common`은 노드 이름이 아니므로 이 항목의 값은 어느 노드에도 전달되지 않는다. 모든 노드에 적용하려면 `/**`로 바꿔야 한다. 지금은 launch가 `zones_file`을 따로 전달한다.
 

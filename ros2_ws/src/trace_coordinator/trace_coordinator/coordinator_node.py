@@ -34,6 +34,7 @@ from rclpy.callback_groups import ReentrantCallbackGroup  # 서비스·타이머
 from rclpy.clock import Clock, ClockType  # 시뮬레이션이 멈춰도 정지 응답 기한을 검사한다.
 from rclpy.executors import ExternalShutdownException, MultiThreadedExecutor  # 다중 스레드 실행기다.
 from rclpy.node import Node  # ROS 2 기본 노드 클래스다.
+from rclpy.task import Future  # 비전 모드 서비스의 응답을 기다릴 때 쓴다.
 from rclpy.qos import (  # 계약에 맞는 QoS 프로필을 구성한다.
     DurabilityPolicy,
     HistoryPolicy,
@@ -111,8 +112,10 @@ class StopBatch:
     replies: dict[str, str] = field(default_factory=dict)  # 빈 사유는 정지 성공이다.
     futures: dict = field(default_factory=dict)  # 응답 기한이 지나면 클라이언트에서 제거한다.
     goal_overlap_error: str = ''  # 정지 도중 이전 Goal의 수락 또는 응답 오류를 기록한다.
-    # 복귀를 멈춘 뒤 시작할 신고의 구역 배정과 원래 물품 종류다.
+    # 복귀나 순찰을 멈춘 뒤 시작할 신고의 구역 배정과 원래 물품 종류다.
     handover: tuple[dict[str, list[str]], str] | None = None
+    patrol: bool = False  # 순찰 종료 또는 신고 전환에 사용한 정지다.
+    patrol_late_accept: bool = False  # 정지와 겹친 순찰 수락 뒤에는 새 STOP이 필요하다.
     resume_return: bool = False  # 정지를 확인한 뒤 같은 로봇의 복귀를 다시 시도한다.
     report_stopped: bool = False  # 끝난 미션에 STOP을 다시 보냈으면 성공도 화면에 알린다.
     search: dict[str, list[str]] | None = None  # 정지 확인 뒤 시작할 일반 탐색의 배정이다.
@@ -196,6 +199,17 @@ class TraceCoordinatorNode(Node):
             if not math.isfinite(value) or value <= 0.0:
                 raise ValueError(f'{name}는 0보다 큰 유한한 값이어야 합니다.')
             setattr(self, name, value)
+
+        # FC-02의 기본 주기는 1시간이며 0은 순찰을 끈다.
+        self.patrol_interval_sec = self.declare_parameter('patrol_interval_sec', 3600.0).value
+        # 장시간 결과가 없는 주행을 끝내기 위한 운영 제한이다. 실측값은 아니다.
+        self.patrol_timeout_sec = self.declare_parameter('patrol_timeout_sec', 900.0).value
+        if not math.isfinite(self.patrol_interval_sec) or self.patrol_interval_sec < 0.0:
+            raise ValueError('patrol_interval_sec는 0 이상의 유한한 값이어야 합니다.')
+        if not math.isfinite(self.patrol_timeout_sec) or self.patrol_timeout_sec <= 0.0:
+            raise ValueError('patrol_timeout_sec는 0보다 큰 유한한 값이어야 합니다.')
+        self._next_patrol_at = time.monotonic() + self.patrol_interval_sec  # 첫 실행 기한이다.
+        self._patrol: PatrolRun | None = None  # 순찰 시작부터 정지를 요청하기 전까지만 보관한다.
 
         # 구역 좌표 설정 파일을 찾아 메모리에 적재한다.
         zones_param = str(self.get_parameter('zones_file').value or '')
@@ -507,7 +521,7 @@ class TraceCoordinatorNode(Node):
             self._publish_ui_state_locked()
             self.get_logger().info('[관제] FC-01 READY 달성 -> IDLE 대기 상태 진입')
 
-    # 기능: 준비 상태, STOP 응답 기한, 도크 복귀 안전 조건과 재확인 기한을 0.5초마다 확인한다.
+    # 기능: 준비 상태, STOP 응답 기한, 도크 복귀·재확인·순찰 조건을 0.5초마다 확인한다.
     # 입력: 없음. 출력: 없음.
     def _watchdog_tick(self) -> None:
         followup = None
@@ -517,6 +531,8 @@ class TraceCoordinatorNode(Node):
             if batch is not None and time.monotonic() >= batch.deadline:
                 self._expire_stop_locked(batch)
             followup = self._check_return_locked()  # 복귀 안전 정지가 필요하면 먼저 처리한다.
+            if followup is None:
+                followup = self._check_patrol_stop_locked()
             # 후보 확인 중에는 이용객의 응답을 기다리므로 시간 초과로 넘기지 않는다.
             if (
                 followup is None
@@ -527,8 +543,147 @@ class TraceCoordinatorNode(Node):
                 followup = self._fallback_to_search_locked(
                     '과거 기록 위치에서 물품을 다시 찾지 못해 일반 탐색을 시작합니다.',
                 )
+            if followup is None:
+                followup = self._patrol_tick_locked()
         if followup is not None:
             followup()  # STOP 전송과 Goal 응답 연결은 잠금 밖에서 한다.
+
+    # 기능: 양쪽 STOP 뒤에도 순찰 Goal 수락이 늦었으면 수락 이후 다시 정지한다.
+    # 출력: 잠금 밖에서 실행할 STOP 또는 확인을 마친 신고의 후속 함수.
+    def _check_patrol_stop_locked(self) -> Callable[[], None] | None:
+        batch = self._stop_batch
+        if (
+            batch is None or not batch.patrol or len(batch.replies) != len(ROBOTS)
+            or self._pending_goals
+        ):
+            return None
+        if not batch.patrol_late_accept or batch.goal_overlap_error:
+            return self._complete_stop_locked(batch)
+        retry = self._begin_stop_locked()
+        retry.patrol, retry.handover = True, batch.handover
+        return partial(self._stop_both_robots, retry, '늦게 수락한 순찰 Goal 정지 재확인')
+
+    # 기능: 순찰 기한과 준비 상태를 확인한다. 출력: 잠금 밖에서 실행할 후속 함수.
+    def _patrol_tick_locked(self) -> Callable[[], None] | None:
+        now = time.monotonic()  # ROS 시계가 멈춰도 안전 기한은 진행한다.
+        if self._stop_batch is not None:
+            return None  # 두 로봇의 정지 확인이 끝날 때까지 다음 이동을 금지한다.
+        if self.state == 'PATROL':
+            return self._advance_patrol_locked(now)
+        if (
+            self.state != 'IDLE' or self.mission_id or self._return_job is not None
+            or self._stop_unconfirmed or self._pending_goals
+            or not getattr(self, 'patrol_interval_sec', 0.0) or now < self._next_patrol_at
+            or self._ready_server_issues() or self._ready_signal_issues_locked()
+        ):
+            return None
+        assignments = split_zones_in_order([], self.zones_config['zone_order'], ROBOTS)
+        if not any(assignments.values()):
+            return None  # 주행 가능한 구역이 없다.
+        self._patrol = PatrolRun(
+            assignments, self.get_clock().now().nanoseconds, now + self.stop_response_timeout_sec,
+        )
+        self.state, self.fc_stage = 'PATROL', 'FC-02'
+        self.status_message = '정기 순찰 중입니다.'
+        for robot, zones in assignments.items():
+            self.robot_route_done[robot] = not zones  # 구역을 받지 않은 로봇은 계속 대기한다.
+            if zones:
+                self.robot_roles[robot] = MissionUiState.ROLE_PATROL
+                self._search_zones[robot] = ''  # 이전 경로의 피드백은 재사용하지 않는다.
+                self._patrol.mode_replies[robot] = self._call_set_perception_mode(
+                    robot, SetPerceptionMode.Request.MODE_PATROL, active_zones=zones,
+                )
+        self._publish_ui_state_locked()
+        return None
+
+    # 기능: 비전 확인 후 순찰 경로를 한 번만 보내고 주행 중 장애와 기한을 확인한다.
+    # 입력: 단조 시계 기준 현재 시각. 출력: 잠금 밖에서 실행할 후속 함수.
+    def _advance_patrol_locked(self, now: float) -> Callable[[], None] | None:
+        patrol = self._patrol
+        issues = self._ready_signal_issues_locked() + self._ready_server_issues()
+        if issues:
+            return self._stop_patrol_locked('순찰 장애: ' + ' / '.join(issues))
+        if now >= patrol.deadline or any(now >= end for end in self._pending_goals.values()):
+            return self._stop_patrol_locked('순찰 응답 시간 초과')
+        if not patrol.mode_replies:
+            return None  # 이미 주행을 시작했다.
+        for future in patrol.mode_replies.values():
+            if future is None:
+                return self._stop_patrol_locked('순찰 비전 모드 전송 실패')
+            if not future.done():
+                return None  # 비전 응답을 기다리는 동안 이동하지 않는다.
+            try:
+                if not future.result().success:
+                    return self._stop_patrol_locked('순찰 비전 모드 거절')
+            except Exception as exc:  # noqa: BLE001
+                return self._stop_patrol_locked(f'순찰 비전 모드 응답 실패: {exc}')
+        patrol.mode_replies.clear()  # 같은 주기에 비전이나 경로 명령을 다시 보내지 않는다.
+        patrol.deadline = now + self.patrol_timeout_sec
+        followups = []
+        for robot, zones in patrol.assignments.items():
+            if not zones:
+                continue
+            waypoints, zone_ids = self._build_search_waypoints(zones)
+            followup = self._send_route_goal_locked(
+                robot, '', ExecuteRoute.Goal.TASK_PATROL, waypoints, zone_ids,
+            )
+            if followup is not None:
+                followups.append(followup)
+            if self._patrol is None:  # 전송 실패로 정지를 시작했다면 다른 로봇은 출발시키지 않는다.
+                break
+        return partial(self._run_followups, followups)
+
+    # 기능: 순찰 관측과 비전 모드를 종료하고 다음 주기를 예약한다. 잠금 안에서 호출한다.
+    def _clear_patrol_locked(self) -> None:
+        self._patrol = None
+        self._next_patrol_at = time.monotonic() + self.patrol_interval_sec
+        for robot in ROBOTS:
+            self.robot_roles[robot] = MissionUiState.ROLE_IDLE
+            self._call_set_perception_mode(robot, SetPerceptionMode.Request.MODE_IDLE)
+
+    # 기능: 순찰 경로를 무효화하고 두 로봇에 STOP을 보낼 함수를 반환한다.
+    # 입력: 정지 사유. 정지 배치가 응답을 확인하는 동안 새 이동을 막는다.
+    def _stop_patrol_locked(self, reason: str) -> Callable[[], None]:
+        pending = tuple(self._pending_goals)  # 정지 후에도 미확인 순찰 Goal을 추적한다.
+        self._clear_patrol_locked()
+        batch = self._begin_stop_locked()
+        # 미확인 순찰 Goal은 신고 ID가 바뀌어도 늦은 수락을 확인할 때까지 이동을 막는다.
+        self._pending_goals.update(dict.fromkeys(pending, math.inf))
+        batch.patrol = True
+        self.status_message = f'{reason}. 두 로봇의 정지를 확인하고 있습니다.'
+        self._publish_ui_state_locked()
+        return partial(self._stop_both_robots, batch, reason)
+
+    # 기능: 현재 순찰의 지도 좌표 관측을 공용 DB에 쓰며 후보 팝업은 만들지 않는다.
+    # 입력: 구독 로봇과 탐지 이벤트. 중복 candidate_id는 PatrolStore가 한 번만 반영한다.
+    def _record_patrol_detection_locked(self, robot_id: str, msg: DetectionEvent) -> None:
+        patrol = self._patrol
+        if (
+            patrol is None or self.robot_route_done[robot_id]
+            or self._route_tokens[robot_id] is None
+            or msg.mission_id or msg.robot_id != robot_id or msg.header.frame_id != self.map_frame
+            or not msg.candidate_id.strip() or not msg.label.strip()
+        ):
+            return
+        stamp = msg.header.stamp
+        if stamp.sec * 1_000_000_000 + stamp.nanosec < patrol.started_ns:
+            return  # 비동기 전송으로 늦게 도착한 이전 순찰 관측이다.
+        point = msg.object_pose
+        if not all(math.isfinite(value) for value in (point.x, point.y, point.z, msg.confidence)):
+            return
+        zone = resolve_detection_zone(
+            msg.zone_id, (point.x, point.y), self._search_zones[robot_id],
+            self.zones_config['zones'], self._detection_areas,
+        )
+        if zone not in patrol.assignments[robot_id]:
+            return  # 이 로봇이 순찰하도록 배정받은 구역만 기록한다.
+        try:
+            self.store.record_observation(
+                event_id=msg.candidate_id, label=msg.label, zone_id=zone, robot_id=robot_id,
+                x=point.x, y=point.y, z=point.z, confidence=max(0.0, min(1.0, msg.confidence)),
+            )
+        except Exception as exc:  # noqa: BLE001
+            self.get_logger().error(f'[관제] 순찰 관측 저장 실패 ({msg.candidate_id}): {exc}')
 
     # -----------------------------------------------------------------
     # 미션 중 장애 감시, 안전 정지, 재개
@@ -647,6 +802,8 @@ class TraceCoordinatorNode(Node):
         batch = self._begin_stop_locked()  # 기존 경로의 콜백을 무효화하고 픽업 예약을 없앤다.
         if previous is not None:
             batch.goal_overlap_error = previous.goal_overlap_error
+            if previous.patrol_late_accept:
+                batch.goal_overlap_error = '순찰 수락이 이전 정지 확인과 겹쳤습니다.'
             # 재확인 뒤 일반 탐색을 위한 정지 중이었으면 재개할 때 그 배정을 쓴다.
             recovery.pending_search = previous.search
             for robot, future in previous.futures.items():
@@ -681,6 +838,8 @@ class TraceCoordinatorNode(Node):
             self.robot_roles[robot] = (
                 MissionUiState.ROLE_SEARCH if assignments[robot] else MissionUiState.ROLE_IDLE
             )
+        if self.fc_stage == 'FC-02':
+            self.fc_stage = 'FC-04'  # 순찰 인계 중 장애가 나면 재개는 일반 탐색부터 한다.
         self.status_message = '두 로봇이 구역을 나누어 탐색 중입니다.'  # 재개 뒤에 보일 문구다.
 
     # 기능: 장애 원인, 정지 확인 여부와 다음 조치를 화면에 발행한다.
@@ -814,7 +973,7 @@ class TraceCoordinatorNode(Node):
 
     # 기능: 특정 로봇의 비전 노드에 모드 변경 서비스(SetPerceptionMode)를 비동기로 호출한다.
     # 입력: robot_id, mode, mission_id, raw_query_ko, text_prompts, active_zones, rejected_points, target_point.
-    # 출력: 없음.
+    # 출력: 서비스 응답 Future. 요청을 보내지 못하면 None.
     def _call_set_perception_mode(
         self,
         robot_id: str,
@@ -825,7 +984,7 @@ class TraceCoordinatorNode(Node):
         active_zones: list[str] | None = None,
         rejected_points: list[Point] | None = None,
         target_point: Point | None = None,
-    ) -> None:
+    ) -> Future | None:
         cli = self.perc_mode_cli[robot_id]
         if not cli.service_is_ready():
             self.get_logger().warn(f'[관제] /{robot_id}/set_perception_mode 서비스 미준비')
@@ -840,10 +999,11 @@ class TraceCoordinatorNode(Node):
         if target_point is not None:
             req.target_point = target_point
         try:
-            cli.call_async(req)
+            return cli.call_async(req)  # 순찰 시작 시에만 모드 응답을 확인한다.
         except Exception as exc:  # noqa: BLE001
             # 비전 전송 오류가 같은 전이의 주행 정지 요청을 막지 않게 한다.
             self.get_logger().warn(f'[관제] {robot_id} 비전 모드 전송 예외: {exc}')
+            return None
 
     # 기능: 주행 제어를 비동기로 전송하고 STOP 결과를 해당 정지 요청에 반영한다.
     # 입력: 로봇, 명령, 사유, STOP 요청 묶음 또는 PAUSE/RESUME의 현재 미션 ID.
@@ -974,7 +1134,7 @@ class TraceCoordinatorNode(Node):
 
     # 기능: 새 신고를 재확인 또는 일반 탐색으로 시작한다. 잠금 안에서 호출한다.
     # 입력: 일반 탐색 구역 배정과 원래 물품 종류. 출력: 잠금 밖에서 실행할 함수 목록.
-    # 주의: 복귀 중인 신고는 두 로봇의 정지가 확인된 뒤에만 이 함수에 도달한다.
+    # 주의: 복귀·순찰 중 신고는 두 로봇의 정지가 확인된 뒤에만 이 함수에 도달한다.
     def _start_request_locked(
         self, assignments: dict[str, list[str]], item_type: str,
     ) -> list[Callable[[], None]]:
@@ -1051,7 +1211,17 @@ class TraceCoordinatorNode(Node):
             )
         return [] if followup is None else [followup]
 
-    # 기능: 현장 재확인을 끝내고 일반 탐색으로 넘어간다. 잠금 안에서 호출한다.
+    # 기능: 신고와 별개인 한 번의 순찰을 보관한다. 잠금 안에서만 수정한다.
+# 입력: 구역 배정, 관측 시작 시각(ns), 단조 시계 기준 주행 마감 시각.
+@dataclass
+class PatrolRun:
+    assignments: dict[str, list[str]]
+    started_ns: int
+    deadline: float
+    mode_replies: dict[str, Future | None] = field(default_factory=dict)  # 비전 모드가 확인된 뒤 경로를 보낸다.
+
+
+# 기능: 현장 재확인을 끝내고 일반 탐색으로 넘어간다. 잠금 안에서 호출한다.
     # 출력: 잠금 밖에서 실행할 함수.
     # 주의: 재확인 경로가 남아 있으면 두 로봇의 정지를 확인한 뒤에 탐색 Goal을 보낸다.
     def _fallback_to_search_locked(self, reason: str) -> Callable[[], None]:
@@ -1153,12 +1323,18 @@ class TraceCoordinatorNode(Node):
             batch.replies[robot_id] = error
             if len(batch.replies) != len(ROBOTS):
                 return
+            if batch.patrol and not any(batch.replies.values()) and (
+                self._pending_goals or batch.patrol_late_accept
+            ):
+                return  # 기한 내 수락 여부를 확인하고 필요하면 새 STOP을 보낸다.
             followup = self._complete_stop_locked(batch)
         if followup is not None:
             followup()
 
     # 기능: 응답이 없는 로봇의 STOP을 실패로 확정한다. 잠금 안에서 호출한다.
     def _expire_stop_locked(self, batch: StopBatch) -> None:
+        if batch.patrol and len(batch.replies) == len(ROBOTS):
+            batch.goal_overlap_error = '정지 기한 내에 순찰 Goal 수락 여부를 확인하지 못했습니다.'
         for robot in ROBOTS:
             if robot in batch.replies:
                 continue
@@ -1178,6 +1354,18 @@ class TraceCoordinatorNode(Node):
             failures.append('이전 경로의 수락 응답을 아직 확인하지 못했습니다.')
         if batch.goal_overlap_error:
             failures.append(batch.goal_overlap_error)
+        if batch.patrol_late_accept:
+            failures.append('늦게 수락한 순찰 Goal의 정지를 확인하지 못했습니다.')
+        if batch.patrol and batch.handover is not None and not failures:
+            failures.extend(self._ready_signal_issues_locked() + self._ready_server_issues())
+        if batch.patrol and self.state == 'PATROL':
+            self.state, self.fc_stage = 'IDLE', 'FC-01'  # 신고 없는 순찰의 안전 정지가 끝났다.
+            if not failures:
+                self.status_message = '순찰을 정지했습니다. 탐색 요청을 기다립니다.'
+                self._publish_ui_state_locked()
+        if batch.patrol and failures:
+            self._stop_unconfirmed = True  # 정지 재확인 전에는 순찰과 신고 모두 이동할 수 없다.
+            self._unconfirmed_mission_id = ''
         if self.state == 'PAUSED_FAULT':
             if not failures:  # 장애 정지로 확인해도 앞서 확인하지 못한 복귀 정지가 풀린다.
                 self._stop_unconfirmed = False
@@ -1195,7 +1383,8 @@ class TraceCoordinatorNode(Node):
                 self.fc_stage = 'FC-09'
                 self.mission_result = MissionUiState.RESULT_ABORTED
                 self.robot_roles = dict.fromkeys(ROBOTS, MissionUiState.ROLE_IDLE)
-                self.end_reason = '도크 복귀를 멈추지 못해 탐색을 시작하지 않았습니다. 종료를 눌러 주세요.'
+                previous_task = '순찰을' if batch.patrol else '도크 복귀를'
+                self.end_reason = f'{previous_task} 멈추지 못해 탐색을 시작하지 않았습니다. 종료를 눌러 주세요.'
             # 정지 뒤 이동을 이어 가려던 전환이 실패하면 중단과 종료만 허용한다.
             if self.state == 'ROLE_SWITCHING' or (
                 self.state == 'SEARCHING' and batch.search is not None
@@ -1465,11 +1654,12 @@ class TraceCoordinatorNode(Node):
         batch.handover, self._handover = self._handover, None
         return lambda: self._stop_both_robots(batch, '새 탐색 전 도크 복귀 정지')
 
-    # 기능: 복귀 정지를 확인한 새 신고의 첫 이동을 시작한다. 잠금 안에서 호출한다.
+    # 기능: 복귀 또는 순찰 정지를 확인한 새 신고의 첫 이동을 시작한다. 잠금 안에서 호출한다.
     # 입력: 구역 배정과 신고의 물품 종류. 출력: 잠금 밖에서 실행할 함수.
     def _start_handover_locked(
         self, assignments: dict[str, list[str]], item_type: str,
     ) -> Callable[[], None]:
+        self.fc_stage = 'FC-04'  # 기록이 맞으면 _start_request_locked에서 FC-03으로 전환한다.
         self.status_message = '두 로봇이 구역을 나누어 탐색 중입니다.'  # 일반 탐색의 기본 문구다.
         followups = self._start_request_locked(assignments, item_type)
         if self.state == 'SEARCHING':  # 전송 실패 시에는 실패 화면이 이미 발행됐다.
@@ -1496,7 +1686,9 @@ class TraceCoordinatorNode(Node):
         self, robot_id: str, goal_mission_id: str, task_type: int,
         waypoints: list[PoseStamped], zone_ids: list[str],
     ) -> Callable[[], None] | None:
+        patrol = task_type == ExecuteRoute.Goal.TASK_PATROL
         expected_state = {
+            ExecuteRoute.Goal.TASK_PATROL: 'PATROL',
             ExecuteRoute.Goal.TASK_SEARCH: 'SEARCHING',
             ExecuteRoute.Goal.TASK_SPOT_VERIFY: 'SEARCHING',
             ExecuteRoute.Goal.TASK_GUIDE_PICKUP: 'ROLE_SWITCHING',
@@ -1510,6 +1702,8 @@ class TraceCoordinatorNode(Node):
             return None
         cli = self.route_cli[robot_id]
         if not cli.server_is_ready():
+            if patrol:
+                return self._stop_patrol_locked(f'{robot_id} 순찰 액션 서버 미준비')
             return self._end_route_locked(
                 'ROUTE_FAILED', f'{robot_id} ExecuteRoute 액션 서버 미준비. 종료를 눌러 주세요.',
             )
@@ -1525,7 +1719,7 @@ class TraceCoordinatorNode(Node):
         self._route_tokens[robot_id] = token
         self.robot_route_done[robot_id] = False
         try:
-            if task_type == ExecuteRoute.Goal.TASK_SEARCH:
+            if patrol or task_type == ExecuteRoute.Goal.TASK_SEARCH:
                 self._search_zones[robot_id] = ''  # 새 탐색은 첫 피드백을 기다린다.
                 future = cli.send_goal_async(
                     goal,
@@ -1536,6 +1730,8 @@ class TraceCoordinatorNode(Node):
             else:
                 future = cli.send_goal_async(goal)  # 안내 경로의 피드백은 구역 판정에 쓰지 않는다.
         except Exception as exc:  # noqa: BLE001
+            if patrol:
+                return self._stop_patrol_locked(f'{robot_id} 순찰 Goal 전송 실패: {exc}')
             return self._end_route_locked(
                 'ROUTE_FAILED', f'{robot_id} ExecuteRoute 전송 실패: {exc}. 종료를 눌러 주세요.',
             )
@@ -1577,14 +1773,17 @@ class TraceCoordinatorNode(Node):
         with self._lock:
             self._pending_goals.pop(token, None)  # 종료용 STOP에서 이미 정리됐을 수 있다.
             if not self._is_current_route_locked(robot_id, goal_mission_id, token):
+                patrol = task_type == ExecuteRoute.Goal.TASK_PATROL  # 순찰 Goal의 미션 ID는 비어 있다.
                 # 같은 미션의 늦은 수락과 수락 여부를 모르는 응답 오류는 새 STOP 확인이 필요하다.
-                if self._stop_batch is not None and goal_mission_id == self.mission_id:
+                if self._stop_batch is not None and (patrol or goal_mission_id == self.mission_id):
                     if response_error:
                         self._stop_batch.goal_overlap_error = response_error
+                    elif accepted and self._stop_batch.patrol and patrol:
+                        self._stop_batch.patrol_late_accept = True  # 수락 뒤에 새 STOP을 보내야 한다.
                     elif accepted:
                         self._stop_batch.goal_overlap_error = '이전 경로의 수락 응답이 정지 확인과 겹쳤습니다.'
                 if accepted:
-                    if self.state == 'PAUSED_FAULT' and goal_mission_id == self.mission_id:
+                    if self.state == 'PAUSED_FAULT' and (patrol or goal_mission_id == self.mission_id):
                         self.recovery.stop_confirmed = False  # STOP 뒤의 수락은 다시 정지를 확인한다.
                     try:
                         goal_handle.cancel_goal_async()
@@ -1593,7 +1792,10 @@ class TraceCoordinatorNode(Node):
                 return
             if not accepted:
                 reason = response_error or f'{robot_id} ExecuteRoute Goal 거절'
-                stop = self._end_route_locked('ROUTE_FAILED', f'{reason}. 종료를 눌러 주세요.')
+                stop = (
+                    self._stop_patrol_locked(reason) if task_type == ExecuteRoute.Goal.TASK_PATROL
+                    else self._end_route_locked('ROUTE_FAILED', f'{reason}. 종료를 눌러 주세요.')
+                )
             else:
                 self.recovery.goal_handles[robot_id] = goal_handle
         if not accepted:
@@ -1615,8 +1817,9 @@ class TraceCoordinatorNode(Node):
         with self._lock:
             if not self._is_current_route_locked(robot_id, mission_id, token):
                 return  # 후보 수락과 중단으로 무효화한 경로는 건드리지 않는다.
-            stop = self._end_route_locked(
-                'ROUTE_FAILED', f'{robot_id} {reason}. 종료를 눌러 주세요.',
+            stop = (
+                self._stop_patrol_locked(f'{robot_id} {reason}') if self.state == 'PATROL'
+                else self._end_route_locked('ROUTE_FAILED', f'{robot_id} {reason}. 종료를 눌러 주세요.')
             )
         stop()
 
@@ -1704,11 +1907,17 @@ class TraceCoordinatorNode(Node):
     # 주의: 단일 Lock으로 동시 후보 수신을 1건만 수락해 UI 팝업 충돌을 막는다.
     def _on_detection(self, robot_id: str, msg: DetectionEvent) -> None:
         with self._lock:
+            if self.state == 'PATROL':
+                if msg.mode == SetPerceptionMode.Request.MODE_PATROL:
+                    self._record_patrol_detection_locked(robot_id, msg)
+                return
             # 활성 탐색 중이고 아직 확인 대기 중인 후보가 없을 때만 현재 미션의 후보를 수락한다.
             if self.state != 'SEARCHING' or self.pending_candidate is not None:
                 return
             if msg.mission_id != self.mission_id:
                 return
+            if msg.mode == SetPerceptionMode.Request.MODE_PATROL:
+                return  # 늦게 온 순찰 관측은 신고 후보가 될 수 없다.
             # 재확인 중에는 재확인 로봇의 재확인 탐지만, 그 밖에는 재확인이 아닌 탐지만 받는다.
             verifying = msg.mode == SetPerceptionMode.Request.MODE_SPOT_VERIFY
             if verifying != (self._spot is not None) or (verifying and robot_id != self._spot.robot):
@@ -1803,6 +2012,10 @@ class TraceCoordinatorNode(Node):
             result: ExecuteRoute.Result = wrapped.result
         except Exception as exc:  # noqa: BLE001
             self._fail_route(robot_id, goal_mission_id, token, f'경로 결과 수신 실패: {exc}')
+            return
+
+        if task_type == ExecuteRoute.Goal.TASK_PATROL:
+            self._on_patrol_result(robot_id, token, wrapped)
             return
 
         stop = None
@@ -1908,6 +2121,34 @@ class TraceCoordinatorNode(Node):
     # UI 서비스 서버 4종 (/ui/submit_request, confirm_candidate, confirm_departure, control_mission)
     # -----------------------------------------------------------------
 
+    # 기능: 현재 순찰의 경로 결과를 판정하고 마지막 완료 또는 첫 실패를 처리한다.
+    # 입력: 로봇, 경로 토큰, ROS 액션 결과. 실패 시 잠금 밖에서 안전 정지를 요청한다.
+    def _on_patrol_result(self, robot_id: str, token: object, wrapped) -> None:
+        stop = None
+        with self._lock:
+            if self.state != 'PATROL' or not self._is_current_route_locked(robot_id, '', token):
+                return  # 신고 인계나 순찰 중단으로 무효화된 결과다.
+            result = wrapped.result
+            assigned = self._patrol.assignments[robot_id]
+            if (
+                wrapped.status != GoalStatus.STATUS_SUCCEEDED
+                or result.status != ExecuteRoute.Result.STATUS_COMPLETED
+                or result.unverified_zones or not set(assigned).issubset(result.verified_zones)
+            ):
+                stop = self._stop_patrol_locked(f'{robot_id} 순찰 경로 실패: {result.message}')
+            else:
+                self._route_tokens[robot_id] = None  # 같은 결과를 두 번 처리하지 않는다.
+                self.recovery.goal_handles.pop(robot_id, None)
+                self.robot_route_done[robot_id] = True
+                self.robot_roles[robot_id] = MissionUiState.ROLE_IDLE
+                if all(self.robot_route_done.values()):
+                    self._clear_patrol_locked()
+                    self.state, self.fc_stage = 'IDLE', 'FC-01'
+                    self.status_message = '정기 순찰 완료. 탐색 요청을 기다립니다.'
+                self._publish_ui_state_locked()
+        if stop is not None:
+            stop()
+
     # 기능: 분실물 신고를 받아 selected_zones 순서대로 두 로봇에 탐색 경로와 비전 모드를 내린다.
     # 입력: SubmitLostItem.Request. 출력: SubmitLostItem.Response.
     def _srv_submit(
@@ -1919,7 +2160,7 @@ class TraceCoordinatorNode(Node):
 
         with self._lock:
             # 이미 활성 미션이 진행 중이면 중복 접수를 막는다.
-            if self.state not in ('BOOT', 'IDLE'):
+            if self.state not in ('BOOT', 'IDLE', 'PATROL'):
                 res.accepted = False
                 res.mission_id = self.mission_id
                 res.message = f'이미 진행 중인 미션이 있습니다({self.state}).'
@@ -1952,6 +2193,11 @@ class TraceCoordinatorNode(Node):
                 res.mission_id = ''
                 res.message = '유효한 탐색 구역이 없습니다.'
                 return res
+
+            patrol_handover = self.state == 'PATROL'
+            patrol_stop = None
+            if patrol_handover and self._stop_batch is None:
+                patrol_stop = self._stop_patrol_locked('신고 접수로 순찰을 중단합니다')
 
             # 새 미션 정보를 SSOT에 기록한다.
             mission_id = f'MIS-{uuid.uuid4().hex[:8].upper()}'
@@ -2013,8 +2259,14 @@ class TraceCoordinatorNode(Node):
 
             self._return_used = False  # 새 미션은 끝날 때 한 번 복귀할 수 있다.
             item_type = (req.item_type or '').strip()  # 빈 종류는 과거 기록을 조회하지 않는다.
-            handover = self._return_job is not None or self._stop_unconfirmed
-            if handover:
+            handover = patrol_handover or self._return_job is not None or self._stop_unconfirmed
+            if patrol_handover:
+                # 이미 순찰 실패 정지가 진행 중이면 동일한 배치에 신고를 연결한다.
+                self._stop_batch.handover = (assignments, item_type)
+                self.fc_stage = 'FC-02'  # 양쪽 정지를 확인할 때까지 순찰 종료 단계로 표시한다.
+                self.status_message = '순찰 정지를 확인한 뒤 탐색을 시작합니다.'
+                register_responses = [patrol_stop] if patrol_stop is not None else []
+            elif handover:
                 # 복귀 중이거나 정지를 모르면 STOP을 확인한 뒤에 탐색 Goal을 보낸다.
                 self._handover = (assignments, item_type)
                 self.status_message = '도크 복귀를 멈춘 뒤 탐색을 시작합니다.'
@@ -2254,6 +2506,15 @@ class TraceCoordinatorNode(Node):
             resend_stop = False  # 끝난 미션에 STOP만 다시 보내는 요청인지 나타낸다.
             if (
                 req.command == ControlMission.Request.CMD_ABORT
+                and self.state == 'PATROL' and not req.mission_id
+            ):
+                if self._stop_batch is None:
+                    actions.append(self._stop_patrol_locked('정기 순찰을 중단합니다'))
+                res.success = True
+                res.message = self.status_message
+                resend_stop = True  # 중복 중단은 이미 진행 중인 STOP을 그대로 쓴다.
+            elif (
+                req.command == ControlMission.Request.CMD_ABORT
                 and job is not None
                 and not self.mission_id
                 and req.mission_id in ('', job.mission_id)
@@ -2281,7 +2542,7 @@ class TraceCoordinatorNode(Node):
                 self._stop_batch.report_stopped = True
                 self.status_message = '두 로봇의 정지를 다시 확인하고 있습니다.'
                 self._publish_ui_state_locked()
-                stop_reason = stop_reason or '도크 복귀 정지 재확인'
+                stop_reason = stop_reason or '이전 경로 정지 재확인'
                 res.success = True
                 res.message = self.status_message
                 resend_stop = True
