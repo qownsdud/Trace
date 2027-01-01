@@ -300,6 +300,7 @@ main에만 있는 변경은 3절의 9개뿐입니다. 아래는 final 쪽이 mai
 ## 7. main 변경 여부: UNKNOWN
 
 - 이 실행용 저장소에는 `main`, `origin/main` ref가 없습니다(`git log` 실패: unknown revision).
+- 로컬 ref `snapshot/main`은 `5ca72b9`로 기준 SHA와 같습니다. 원격을 따라가는 ref가 아니므로 `main`이 바뀌지 않았다는 근거로 쓰지 않았습니다.
 - `git log --all`에서 main과 final 밖의 커밋은 이번 실행의 감사 작업과 체크포인트 커밋뿐이었습니다.
 - 원격은 조회하지 않았습니다. 실제 `main`이 `5ca72b9` 뒤로 바뀌었는지는 원격 조회 권한이 있는 쪽에서 확인해야 합니다.
 - 기준 SHA는 바꾸지 않았습니다.
