@@ -17,7 +17,9 @@
   <exec_depend>launch_ros</exec_depend>
   <exec_depend>ros2launch</exec_depend>
 
-  <!-- 관제·비전·Monitor는 아직 ROS 패키지가 아니므로 넣지 않는다. 넣으면 빌드가 막힌다. -->
+  <!-- 선택 실행 대상(trace_coordinator, trace_perception, trace_monitor, trace_fakes)은
+       central_system.launch.py 실행 시점에 옵션별로 설치 여부를 검증한다.
+       로봇 PC 단독 빌드 등 부분 워크스페이스 호환을 위해 필수 exec_depend에는 넣지 않는다. -->
 
   <export>
     <!-- colcon이 ament_cmake 방식으로 빌드하게 한다 -->
