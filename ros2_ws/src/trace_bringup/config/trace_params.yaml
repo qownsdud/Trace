@@ -7,7 +7,8 @@ trace_common:
     map_frame: "map"
     zones_file: "zones.yaml"
     snapshot_root_dir: "runtime/snapshots"
-    camera_topic_template: "/{ns}/camera/image_raw/compressed"
+    camera_rgb_topic_template: "/{ns}/oakd/rgb/image_raw/compressed"            # 실물 로봇에서 확인
+    camera_depth_topic_template: "/{ns}/oakd/stereo/image_raw/compressedDepth"  # 실물 로봇에서 확인. 원본 Depth는 0.1Hz라 압축을 쓴다
     amcl_pose_topic_template: "/{ns}/amcl_pose"
     nav_action_template: "/{ns}/navigate_to_pose"
 
@@ -18,10 +19,10 @@ trace_coordinator_node:
 
 trace_perception_node:
   ros__parameters:
-    detector_weights: "IDEA-Research/grounding-dino-tiny"  # 또는 파인튜닝 체크포인트 경로
+    detector_weights: "yoloe-26s-seg.pt"  # 가방, 노트북 등 이름으로 찾는 모델
+    finetuned_weights: ""             # 지갑·여권용 YOLO26s best.pt 경로. 비우면 쓰지 않음
     inference_hz_per_robot: 3.0       # TBD (PoC 측정 후 확정)
-    box_threshold: 0.35               # TBD (PoC 측정 후 확정, 모델 간 단순 비교 금지)
-    text_threshold: 0.25              # TBD (PoC 측정 후 확정)
+    box_threshold: 0.25               # TBD (모델 비교 예비 시험에 쓴 값, 모델 간 단순 비교 금지)
     confirm_window_n: 5               # TBD (PoC 측정 후 확정)
     confirm_hits_k: 3                 # TBD (PoC 측정 후 확정, K <= N)
     max_bbox_jitter_px: 40.0          # TBD (PoC 측정 후 확정)
