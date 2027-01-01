@@ -4,7 +4,7 @@
 - **기준 코드:** `6e03a2d` (브랜치 `ai-orch/task/audit-control`, `origin/main`의 PR #32·#33 병합 포함)
 - **대상:** `ros2_ws/src`의 `trace_coordinator`, `trace_navigation`, `trace_monitor`, `trace_fakes`
 - **방법:** 읽기 전용 코드 감사와 저장소에 남은 시험 기록 대조. 제품 코드는 바꾸지 않았다.
-- **실행한 시험:** ROS 없는 단위 시험 두 파일만 실행했다. 2027-01-02, `ros2_ws/src`가 `6e03a2d`와 같은 상태에서 `test_health_evaluator.py` 7개와 `test_guide_tracking.py` 5개, 합계 12/12 통과했다. 이 시험은 `F-1`~`F-6`, `N-1`을 재현하지 않으므로 표의 판정은 바꾸지 않았다. ROS 노드를 띄우는 동작 시험과 실물 로봇 확인은 없다.
+- **실행한 시험:** 감사 작업자가 직접 실행한 것은 ROS 없는 단위 시험 두 파일이다. 2027-01-02, `ros2_ws/src`가 `6e03a2d`와 같은 상태에서 `test_health_evaluator.py` 7개와 `test_guide_tracking.py` 5개, 합계 12/12 통과했다. 그 밖에 오케스트레이터가 같은 날 실행한 자동 시험(`R4`, 1절)이 있다. FAKE 동작 시험(`fake_integration`)은 **실패**로 끝났다. 어느 것도 `F-1`~`F-6`, `N-1`의 재현 절차를 실행한 것이 아니며 실물 로봇 확인은 없다.
   - 실행 명령(`<저장소>`는 저장소의 절대 경로): `python3 -m pytest -p no:cacheprovider --rootdir=. -o "pythonpath=<저장소>/ros2_ws/src/trace_monitor <저장소>/ros2_ws/src/trace_coordinator" ros2_ws/src/trace_monitor/test/test_health_evaluator.py ros2_ws/src/trace_coordinator/test/test_guide_tracking.py -q`
 
 ## 1. 읽는 법
@@ -16,7 +16,7 @@
 | `PASS` | 감사 대상 코드(`6e03a2d`)에서 시험해 통과를 확인했다. **이번 감사에는 해당 항목이 없다.** |
 | `PARTIAL` | 일부 경로만 구현됐거나, 확인된 빈틈이 있다. |
 | `FAIL` | 코드에서 요구와 어긋나는 동작을 확인했다. `(코드 분석)`은 재현 시험을 하지 않았다는 뜻이다. |
-| `UNKNOWN` | 감사 대상 코드에서 시험하지 않았거나 실물에서만 알 수 있다. 과거에 통과한 기록이 있어도 여기에 둔다. |
+| `UNKNOWN` | 감사 대상 코드에서 시험하지 않았거나, FAKE에서만 시험했고 실물 동작은 알 수 없다. 과거 또는 FAKE에서 통과한 기록이 있어도 여기에 둔다. |
 
 ### 과거 시험 이력의 기준 커밋
 
@@ -26,7 +26,33 @@
 | `R2` | [추가 검증 매트릭스](../experiments/additional_validation/TEST_MATRIX.md) | `55f5df6` |
 | `R3` | [GUIDE 통합 검증](../experiments/final_guide_integration/20270101-160646-a0a7/README.md): 전체 회귀 462개, GUIDE FAKE 17건 | `6a4bfe4` (coordinator 일부 `b0dbd2b`) |
 
-`R1`~`R3`는 모두 `6e03a2d` 병합 **이전** 코드를 시험했다. 병합 결과의 동작 시험 기록은 확인하지 못했다. 그래서 아래 표의 `과거 시험 이력` 열은 참고용이며 **현재 판정의 근거가 아니다.** 2차 리뷰에 제공된 `STATIC_CHECK/built-in` 종료 코드 0은 감사 커밋 `35cc2e23552b`의 결과다. 이 커밋이 `6e03a2d`와 다른 파일은 이 문서뿐이며, 이 결과는 표의 동작을 검증한 것이 아니다. 이번 수정 뒤의 커밋에 대한 결과는 여기에 적지 않았다.
+`R1`~`R3`는 모두 `6e03a2d` 병합 **이전** 코드를 시험했다. 그래서 아래 표의 `과거 시험 이력` 열은 참고용이며 **현재 판정의 근거가 아니다.** 병합 이후 코드의 결과는 아래 `R4`다.
+
+### `R4`: 현재 제품 코드의 자동 시험 (2027-01-02, FAKE, 실물 없음)
+
+시험한 커밋은 `c655512`다. `6e03a2d`와 다른 파일은 이 문서뿐이므로 제품 코드는 감사 대상과 같다. 이 문서를 고친 뒤의 커밋은 시험 결과에 포함되지 않는다.
+
+| 시험 | 결과 |
+|---|---|
+| `static`, `contract`, `build` | 통과 |
+| `unit` 274개, `coordinator` 240개, `navigation` 73개 | 통과 (실패 0, 건너뜀 0) |
+| `vision` 15개, `ui` 177개, `monitor` 9개, `guide` 22개 | 통과 (실패 0, 건너뜀 0) |
+| `fake_integration` | **실패** (818.1초). 아래 표 |
+| `fault_injection`, `endurance`, `fault_comparison`, `regression` | 이 문서를 고칠 때 `c655512`의 결과가 없었다. |
+
+묶음별 시험 수는 같은 시험이 겹칠 수 있어 합산하지 않았다.
+
+| `fake_integration` 구성 | 결과 |
+|---|---|
+| 동적 1차: S01, S02, S11, S12, S16, S17-B | 통과 |
+| 동적 2차: S03, S05~S14, S16, S17 | 통과 |
+| 동적 2차: S04 | **실패.** 신고 전 설정 단계에서 `ros2 param set`이 `Node not found`를 돌려줬다. 확대 탐색은 시험되지 않았다. |
+| 동적 2차: S15 | **실패.** Monitor OFF 미션은 종료까지 진행했고 health 발행자는 0이었으나, 실행 중 점검에서 `/robot2/fake_perception_node` 중복(`GRAPH-DUP`)이 나왔다. 뒤이은 Monitor OFF 카메라 장애 확인은 실행되지 않았다. |
+| 시나리오 10개 | 문제 0건. `P1-02-H2`, `M5`, `M6`, `M8`은 판정 기준이 없어 **미판정**이다. 관제를 직접 호출하는 확대 탐색(`S04-1`, `S04-2`)은 통과했다. |
+
+- `S04`, `S15` 실패 원인은 확정하지 못했다. `S04`는 실패 전에 관제가 READY에 도달했고, `S15`의 launch 로그에는 robot2 가짜 비전 프로세스가 하나만 시작됐다. 그래서 `ros2` CLI의 노드 탐색(daemon) 지연·잔여 정보로 **추정**한다. 재실행으로 확인하지 않았으며 통과로 바꾸지 않는다.
+- 원본은 시험 PC의 `<시험 결과 폴더>/20270102-<시각>-c655512c3c6f-<시험 이름>-<번호>/`에 있다. `fake_integration`은 `20270102-005039-c655512c3c6f-fake_integration-1078740`이다. **Git에는 올리지 않았다.**
+- FAKE 통과는 실물 통과가 아니므로 표의 `UNKNOWN`은 그대로 둔다.
 
 `git diff --stat`으로 확인한 `ros2_ws/src`의 차이는 다음과 같다.
 
@@ -54,7 +80,7 @@
 |---|---|---|---|---|
 | `F-1` | 높음 | **Monitor ON + 실제 비전이면 미션이 장애 정지에서 못 벗어날 수 있다.** 실제 비전은 쉬기 모드에서 추론하지 않아 `last_infer_stamp`가 마지막 추론 시각에 멈춘다. Monitor는 모드를 보지 않고 5초가 지나면 `CRITICAL`로 판정한다. 후보 확인 대기(두 로봇 IDLE)나 안내(GUIDE 로봇 IDLE)에서 걸리고, 쉬는 로봇은 추론하지 않으므로 풀리지 않는다. 첫 추론 뒤의 신규 신고도 거절될 수 있다. 가짜 비전은 추론 시각을 계속 갱신해 FAKE에서는 드러나지 않는다. | `health_evaluator.py` `_evaluate_raw_robot` L380-389, `perception_node.py` `find` L193·`on_pair` L157·`publish_status` L245, `fake_perception_node.py` `_publish_status` L298 | Monitor를 켠 실물 운영. 기본값은 OFF |
 | `F-2` | 높음 | **후보를 빨리 거절하면 로봇이 일시정지에 남을 수 있다.** 주행 노드가 `PAUSING`인 동안 온 `RESUME`은 거절되고, 이후 `PAUSED`로 들어간다. 관제는 `RESUME` 실패를 로그만 남기고 재시도하지 않는다. 탐색 전체 시간 제한이 없어 미션이 `SEARCHING`에 머문다. | `route_executor.py` `handle_nav_control` L189-196·L198-209, `관제` `_call_nav_control.report` L1296-1300, `_srv_confirm_candidate` L2706-2712 | 실물·FAKE 공통. 중단(ABORT)으로는 벗어날 수 있음 |
-| `F-3` | 높음 | **커버리지 탐색은 정지를 확인하지 못해도 새 경로를 보낸다.** `CMD_STOP` 응답의 `success`를 보지 않고, 제한 시간(10초)이 지나도 경고만 남긴 뒤 다음 배정을 한다. | `coverage_coordinator_node.py` `_try_finish_preempt` L393-414 | `coverage_search_node`를 실행할 때. `main` 기존 코드 |
+| `F-3` | 높음 | **커버리지 탐색은 정지를 확인하지 못해도 새 경로를 보낸다.** `CMD_STOP` 응답의 `success`를 보지 않고, 제한 시간(10초)이 지나도 경고만 남긴 뒤 다음 배정을 한다. `nav_control` 서비스가 미준비면 `CMD_STOP` 없이 Goal 취소만 하고, 기존 Goal이 끝나면 다음 경로를 보낸다. 위치 수신이 끊기면 정지·취소 완료를 확인하지 않고 `IDLE`로 되돌린다. | `coverage_coordinator_node.py` `_request_preempt` L369-391, `_try_finish_preempt` L393-414, `_on_stale` L674-691 | `coverage_search_node`를 실행할 때. `main` 기존 코드 |
 | `F-4` | 높음 | **`/odom`을 한 번도 받지 못하면 `is_odom_stopped()`가 `True`다.** 활성 경로가 없는 `CMD_STOP`은 정지를 관측하지 않고 성공 응답을 준다. 오래된 `odom`도 거르지 않는다. (기존 인수인계 항목 재확인) | `nav_client_wrapper.py` L134-142, `route_executor.py` L223-226 | 실물에서 정지 미확인이 정지 성공이 될 수 있음 |
 | `F-5` | 중간 | 후보 확인의 `CMD_PAUSE` 실패·시간 초과를 관제가 처리하지 않는다. 로봇이 움직이는 채 후보 팝업이 뜰 수 있다. | `관제` `_on_detection` L2242-2247, `_call_nav_control` L1274-1300 | 정지 확인 |
 | `F-6` | 높음 | **GUIDE 추적을 켠 상태에서 `CMD_PAUSE`/`CMD_RESUME` 응답이 끝내 오지 않으면 관제를 재시작할 때까지 잠긴다.** 시간 초과 때 장애 정지로 넘어가지만 `_guide_request`를 비우지 않는다. | `관제` `_guide_tick_locked` L1030-1040, `_on_guide_nav_reply` L1090-1093 | `guide_tracking_enabled=true`일 때(기본 `false`). 신규 신고, 안내 재개, 새 경로, 복귀, 순찰이 막힘 |
@@ -78,7 +104,7 @@
 | ID | 소스에서 확인한 것 | 재현 절차 | 고칠 때 만족해야 할 동작 |
 |---|---|---|---|
 | `F-2` | `RESUME`은 `STATE_PAUSED`가 아니면 거절된다. `PAUSING`에서 거절한 뒤에도 `_pause_requested`가 남아 `_wait_while_paused`가 `PAUSED`로 바꾼다. | 탐색 중 PAUSE 완료(Nav2 취소 응답 또는 odom 정지)를 늦춘다 → 후보를 띄운다 → 완료 전에 거절한다. 주행 `PAUSED`, 관제 `SEARCHING`이 남는지 본다. | 거절 뒤의 재개가 유실되지 않는다. 주행 노드가 `PAUSING` 중 `RESUME`을 받아 두거나, 관제가 실패를 재시도하거나 장애로 처리한다(`handle_nav_control`, `_call_nav_control`). |
-| `F-3` | `_try_finish_preempt`는 `future.done()`만 보고 응답의 `success`를 읽지 않는다. 마감(`preempt_stop_timeout_sec`)이 지나면 경고 후 다음 배정으로 넘어간다. | 커버리지 주행 중 긴급 확인을 요청한다 → STOP에 `success=false`를 돌려주거나 응답을 보류한다 → 새 `ExecuteRoute` Goal이 오는지 본다. | 정지 성공을 확인하기 전에는 새 Goal을 보내지 않는다(`_try_finish_preempt`). |
+| `F-3` | `_try_finish_preempt`는 `future.done()`만 보고 응답의 `success`를 읽지 않는다. 마감(`preempt_stop_timeout_sec`)이 지나면 경고 후 다음 배정으로 넘어간다. `_request_preempt`는 서비스가 미준비면 `preempt_future=None`으로 두고, 이 값은 정지 응답을 받은 것처럼 처리된다. `_on_stale`은 취소를 요청만 하고 `_reset_track`을 부른다. | (1) 커버리지 주행 중 긴급 확인을 요청한다 → STOP에 `success=false`를 돌려주거나 응답을 보류한다. (2) `nav_control` 서비스가 미준비인 상태에서 긴급 확인을 요청하고 기존 Goal을 끝낸다. (3) `robot_pose`를 `robot_stale_sec`보다 오래 끊었다가 복구한다. 각각 정지 확인 없이 새 `ExecuteRoute` Goal이 오는지 본다. | 정지 성공을 확인하기 전에는 새 Goal을 보내지 않는다. 서비스 미준비와 위치 두절 복구도 같은 조건을 따른다(`_request_preempt`, `_try_finish_preempt`, `_on_stale`). |
 | `F-4` | `_has_odom`이 거짓이면 `is_odom_stopped()`가 `True`다. 경로가 없는 `CMD_STOP`은 이 값만으로 성공한다. | `/odom` 발행 없이 주행 노드를 시작한다 → 활성 경로 없이 `CMD_STOP`을 호출한다 → `success=true`인지 본다. | 정지를 관측하지 못하면 `정지 미확인`으로 답한다(`is_odom_stopped`). 오래된 odom의 허용 시간은 정해야 한다. |
 
 ## 3. 지정 항목 재확인
@@ -107,7 +133,7 @@
 | ID | 위험 | 수정 검증 방법 |
 |---|---|---|
 | `F-2` | 높음. 미션이 `SEARCHING`에 머물고 로봇은 서 있어, 직원이 중단해야 한다. | PAUSE 완료를 늦춘 상태에서 완료 전·후에 각각 거절한다. 두 경우 모두 남은 웨이포인트를 이어 가거나 명시적인 장애 상태가 되는지 본다. |
-| `F-3` | 높음. 이전 경로의 정지를 모른 채 새 이동을 요청한다. | STOP 실패·무응답·서비스 미준비 각각에서 새 Goal이 0건인지, 정지 성공 뒤에는 배정이 재개되는지 본다. |
+| `F-3` | 높음. 이전 경로의 정지를 모른 채 새 이동을 요청한다. | STOP 실패·무응답·서비스 미준비·위치 두절 복구 각각에서 새 Goal이 0건인지, 정지 성공 뒤에는 배정이 재개되는지 본다. |
 | `F-4` | 높음. 움직이는 로봇을 정지한 것으로 보고 역할 전환과 새 이동을 허용할 수 있다. | `test_nav_client_wrapper.py`에 odom 미수신·오래된 odom·속도 0·속도 있음 네 경우를 추가한다. 실물에서는 odom을 끊고 `CMD_STOP`이 실패로 답하는지 본다. |
 | `F-5` | 중간. 이용객이 후보를 확인하는 동안 로봇이 계속 움직인다. | 2절의 `F-5` 행. |
 
@@ -146,7 +172,7 @@
 
 ## 5. 탐색 실패·확대·재확인·순찰·복귀
 
-| 항목 | 판정 | 확인 내용과 한계 | 함수 | 커밋 | 구분 | 과거 시험 이력 (현재 판정 아님) |
+| 항목 | 판정 | 확인 내용과 한계 | 함수 (`관제`, 다른 파일은 따로 표기) | 커밋 | 구분 | 과거 시험 이력 (현재 판정 아님) |
 |---|---|---|---|---|---|---|
 | 미발견(NOT_FOUND) | `UNKNOWN` | 배정 경로가 모두 완료돼야 확정한다. "확인"은 웨이포인트 완료 기준이며 카메라가 실제로 봤다는 뜻은 아니다. | `_check_search_complete_locked` | `03-stuck` `0bfc43d` | 기존+보강 | 통과: `R2` S05 |
 | 경로 막힘(BLOCKED) | `UNKNOWN` | 확대하지 않고 두 로봇을 정지한 뒤 복귀를 시도한다. 복귀까지 실패한 미션의 웹 종료는 UI 결함(`DEF-03`, 이번 대상 밖). | `_end_route_locked`, `_on_route_result` | `0bfc43d` | 추가 | 통과: `R2` S06 |
@@ -201,26 +227,26 @@
 
 | 항목 | 판정 | 확인 내용과 한계 | 근거 | 커밋 | 구분 |
 |---|---|---|---|---|---|
-| 격자 배정·긴급 확인·선점 | `UNKNOWN` | `test_coverage_grid.py`가 있으나 `6e03a2d`에서 실행한 기록을 확인하지 못했다. 실물 기록(`experiments/p1_coverage_e2e/`)은 이번 판정에 쓰지 않았다. | `coverage_coordinator_node.py` | `557f2f1`, `80f579d` | 기존 |
-| 선점 정지 확인 | `FAIL` (코드 분석) | `F-3`. | `_try_finish_preempt` | `557f2f1` | 기존 |
+| 격자 배정·긴급 확인·선점 | `UNKNOWN` | `test_coverage_grid.py`는 `R4`에서 통과했다. 격자 계산 시험이며 노드의 선점·정지 동작은 확인하지 않았다. 실물 기록(`experiments/p1_coverage_e2e/`)은 이번 판정에 쓰지 않았다. | `coverage_coordinator_node.py` `_assign_coverage`, `_dispatch_inspects`, `_request_preempt` | `557f2f1`, `80f579d` | 기존 |
+| 선점 정지 확인 | `FAIL` (코드 분석) | `F-3`. | `_request_preempt`, `_try_finish_preempt`, `_on_stale` | `557f2f1` | 기존 |
 | 커버리지의 verified/unverified | `PARTIAL` | 위치·자세·속도로 "본 칸"을 계산한다. 비전이 꺼져 있거나 고장이어도 누적된다. 주행 결과의 `unverified_zones`는 읽지 않고 격자 비율만 낸다. | `_on_pose`, `_on_result`, `build_status_dict` | `557f2f1` | 기존 |
 | 관제와의 연동 | `FAIL` (코드 분석) | 관제 FSM·장애 정지·`MissionUiState`와 연결돼 있지 않고 `central_system.launch.py`에도 없다. 함께 실행하면 같은 `execute_route`를 두고 다투며, 관제의 `CMD_STOP` 뒤에도 새 경로를 보낼 수 있다. | `coverage_coordinator_node.py`, `trace_navigation/setup.py` | `557f2f1` | 기존 |
 
 ## 11. 가짜 노드 (`trace_fakes`)가 재현할 수 있는 범위
 
-위 표의 `과거 시험 이력` 중 FAKE 결과를 읽을 때의 한계다. 소스를 읽어 확인했고 실행하지 않았다. 기본 가짜 노드는 `main`의 `f03998e`(#20)에서 왔고, 이후 `1c9bcf6`, `1fe0dbd`, `d184373`, `e86ca5d`에서 보강됐다 (`기존+보강`).
+위 표의 `과거 시험 이력`과 `R4`의 FAKE 결과를 읽을 때의 한계다. 아래 한계는 소스를 읽어 확인했다. 기본 가짜 노드는 `main`의 `f03998e`(#20)에서 왔고, 이후 `1c9bcf6`, `1fe0dbd`, `d184373`, `e86ca5d`에서 보강됐다 (`기존+보강`).
 
 | 항목 | 판정 | 확인 내용과 한계 | 근거 파일·함수 | 관련 결함 |
 |---|---|---|---|---|
-| 주행 규칙 재사용 | `UNKNOWN` | 실제 `RouteExecutor`를 그대로 쓰고 Nav2 이동만 직선 이동으로 바꾼다. 감사 대상 코드에서 `test_fake_navigation.py`를 실행하지 않았다. | `fake_navigation_node.py` `FakeRouteExecutor`, `FakeMover.send_goal` | `N-1`, `F-2`의 상태 전이는 같은 코드다. |
+| 주행 규칙 재사용 | `UNKNOWN` | 실제 `RouteExecutor`를 그대로 쓰고 Nav2 이동만 직선 이동으로 바꾼다. 감사 대상 코드에서 `test_fake_navigation.py`를 실행한 기록은 확인하지 못했다. | `fake_navigation_node.py` `FakeRouteExecutor`, `FakeMover.send_goal` | `N-1`, `F-2`의 상태 전이는 같은 코드다. |
 | odom 정지 확인 재현 | `PARTIAL` | 경로가 없을 때의 정지 판정이 항상 `True`다. 가짜 노드로는 `F-4`를 검증할 수 없다. | `fake_navigation_node.py` `FakeMover.is_odom_stopped` | `F-4` |
 | PAUSE 지연 재현 | `PARTIAL` | PAUSE 요청을 받으면 이동 반복(0.05초 간격)이 바로 끝난다. 정지에 걸리는 시간을 늘리는 파라미터가 없어 `F-2`의 시점을 만들기 어렵다. 재현하려면 지연 주입이 필요하다. | `fake_navigation_node.py` `FakeMover.send_goal` | `F-2` |
-| 정지 실패 주입 | `UNKNOWN` | `reject_stop`, `reject_pause`가 실패 응답을 돌려준다. `F-3`, `F-5` 재현에 쓸 수 있다. 이번에는 실행하지 않았다. | `fake_navigation_node.py` `_on_nav_control` | `F-3`, `F-5` |
+| 정지 실패 주입 | `UNKNOWN` | `reject_stop`, `reject_pause`가 실패 응답을 돌려준다. `F-3`, `F-5` 재현에 쓸 수 있다. `reject_stop`은 `R4`의 S07에서 썼다. 결함 재현에는 아직 쓰지 않았다. | `fake_navigation_node.py` `_on_nav_control` | `F-3`, `F-5` |
 | 비전 상태·모드 응답 재현 | `PARTIAL` | 쉬기 모드에서도 `last_infer_stamp`를 현재 시각으로 갱신해 실제 비전과 다르다. 모드 요청은 알 수 없는 모드만 거부하므로 정상 모드의 실패(`DEF-06`)를 주입할 수 없다. | `fake_perception_node.py` `_publish_status`, `_on_set_mode` | `F-1`, `DEF-06` |
 
 ## 12. 남은 확인
 
-1. `6e03a2d` 병합 결과의 빌드와 전체 자동 시험. 결과를 확인하기 전에는 `UNKNOWN` 항목을 `PASS`로 올리지 않는다.
+1. `R4`의 `fake_integration` S04·S15 재실행과 실패 원인 확인, 결과가 없는 `fault_injection`·`endurance`·`fault_comparison`·`regression` 실행. `R4` 원본을 팀 공유 위치에 보존한다.
 2. `F-1`: 실제 비전(또는 쉬기 모드에서 추론 시각을 멈추는 가짜 비전) + Monitor ON으로 재현. 추론을 최소 1회 마쳐 `last_infer_stamp > 0`이 된 뒤 `MODE_IDLE`로 바꾸고, 마지막 추론부터 5.5초(`infer_timeout_sec + clock_skew_tolerance_sec`)를 넘겨야 한다.
 3. `F-2`~`F-6`, `N-1`: 2절·3절의 재현 절차 실행과 제품 코드 수정(별도 작업).
 4. 실물: odom 발행과 정지 시간, 무선 끊김, 도크 복귀, 실제 비전 ([실물 체크리스트](REAL_ROBOT_ACCEPTANCE.md)).
