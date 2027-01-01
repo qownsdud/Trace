@@ -1,0 +1,41 @@
+{
+  "run_id": "20270101-154229-75d2",
+  "experiment_name": "guide_tracking_contract",
+  "created_at": "2027-01-01T15:42:29+09:00",
+  "test_id": "G01-G15",
+  "criteria": {
+    "version": "draft",
+    "file": "experiments/criteria/03_coordinator.md",
+    "git_sha": "f453681c968e9b4f213b6021a98bbd8fcdef3002",
+    "sha256": "9247b5870b3a2bc8433bb696c59a6663204b3cd19096ba96b1d7da724a5ed37f",
+    "uncommitted": false
+  },
+  "test_type": "UT",
+  "mode": "fake",
+  "part": "coordinator",
+  "author": "CHOI-510",
+  "git": {
+    "branch": "feat/local-guide-user-tracking",
+    "sha": "e6d44e5b94fc858e0c1dc9179d476efab2c138ea",
+    "dirty": true,
+    "changed_files": [
+      "ros2_ws/src/trace_bringup/config/trace_params.yaml",
+      "ros2_ws/src/trace_coordinator/package.xml",
+      "ros2_ws/src/trace_coordinator/trace_coordinator/coordinator_node.py",
+      "ros2_ws/src/trace_fakes/package.xml",
+      "ros2_ws/src/trace_fakes/setup.py",
+      "ros2_ws/src/trace_fakes/trace_fakes/fake_navigation_node.py",
+      "ros2_ws/src/trace_interfaces/CMakeLists.txt",
+      "ros2_ws/src/trace_coordinator/trace_coordinator/guide_tracking.py",
+      "ros2_ws/src/trace_fakes/trace_fakes/fake_guide_tracking_node.py",
+      "ros2_ws/src/trace_interfaces/msg/GuideTrackingStatus.msg"
+    ]
+  },
+  "configs": [
+    {
+      "source": "ros2_ws/src/trace_bringup/config/trace_params.yaml",
+      "copy": "config/trace_params.yaml",
+      "sha256": "81816ed3708528dc8f04089453f8617cb3df44fb15c543a20362dacad21c4d80"
+    }
+  ]
+}

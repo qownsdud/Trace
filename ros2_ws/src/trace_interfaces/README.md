@@ -1,10 +1,10 @@
 # `trace_interfaces`
 
 - **담당 파트:** 파트 3 (공통 계약, PR 리뷰·머지 관리)
-- **역할:** TRACE 노드 간 ROS 2 커스텀 `msg` / `srv` / `action` 단일 원본 계약 정의 (**14종**)
+- **역할:** TRACE 노드 간 ROS 2 커스텀 `msg` / `srv` / `action` 단일 원본 계약 정의 (기존 14종 + GUIDE 제안 2종)
 - **탐지 모델 기준:** `YOLOE-26n / 26s` (+ 조건부 `YOLO26s`) + OPUS-MT 한→영 검색어 변환
 
-## 인터페이스 목록 (총 14종)
+## 기존 인터페이스 목록 (14종)
 
 | 구분 | 파일명 | 토픽 / 서비스 / 액션 이름 | 권장 QoS | 비고 |
 | :--- | :--- | :--- | :--- | :--- |
@@ -44,3 +44,7 @@ colcon build --packages-select trace_interfaces
 source install/setup.bash
 ros2 interface package trace_interfaces
 ```
+
+## GUIDE 제안 계약
+
+후방 추적 상태에는 `GuideTrackingStatus.msg`, 키오스크 인증 성공에는 `GuideKioskAuthorized.msg`를 제안합니다. 미션/대상 지정 및 정지 계약은 [연동 가이드](../../../docs/GUIDE_USER_TRACKING.md)를 참고하세요.

@@ -29,6 +29,7 @@ setup(
             # 실행 파일 이름 = 모듈:함수
             'fake_navigation_node = trace_fakes.fake_navigation_node:main',
             'fake_perception_node = trace_fakes.fake_perception_node:main',
+            'fake_guide_tracking_node = trace_fakes.fake_guide_tracking_node:main',
         ],
     },
 )

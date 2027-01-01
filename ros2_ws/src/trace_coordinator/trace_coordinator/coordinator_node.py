@@ -27,6 +27,7 @@ import time  # 로봇 위치·비전 상태 수신 시각(단조 시계)을 기�
 import uuid  # 고유 미션 ID와 기본 신고 ID를 생성한다.
 
 from action_msgs.msg import GoalStatus  # 주행 액션 자체의 종료 상태다.
+from nav_msgs.msg import Odometry  # GUIDE 재개 전 정지 증거다.
 from geometry_msgs.msg import Point, PoseStamped  # 거절 좌표와 로봇·목표 위치 메시지다.
 import rclpy  # ROS 2 Python 클라이언트 라이브러리다.
 from rclpy.action import ActionClient  # 주행 경로 실행 액션 클라이언트다.
@@ -45,6 +46,8 @@ from trace_interfaces.action import ExecuteRoute  # 두 로봇 경로 주행 액
 from trace_interfaces.msg import (  # 관제가 구독·발행하는 공통 메시지다.
     DetectionEvent,
     GuardAlert,
+    GuideKioskAuthorized,
+    GuideTrackingStatus,
     MissionUiState,
     PerceptionStatus,
     RobotPose,
@@ -70,6 +73,7 @@ from trace_coordinator.fault_recovery import (  # 미션 중 장애 판정과 �
     runtime_issues,
     unverified_zones,
 )
+from trace_coordinator.guide_tracking import GuideTracking, TrackingSample
 from trace_coordinator.readiness import robot_signal_issues  # 준비 신호를 판정한다.
 from trace_coordinator.return_dock import (  # 도크 앞 복귀의 상태와 판정이다.
     DEFAULT_RETURN_TIMEOUT_SEC,
@@ -246,6 +250,30 @@ class TraceCoordinatorNode(Node):
         self.require_ready_before_submit = bool(self.get_parameter('require_ready_before_submit').value)
         ui_hz = max(0.5, float(self.get_parameter('ui_state_publish_hz').value))
 
+        # 후방 추적은 명시적으로 켠 미션에서만 주행에 관여한다.
+        self.guide_tracking_enabled = self.declare_parameter('guide_tracking_enabled', False).value
+        guide_limits = [
+            self.declare_parameter(name, default).value
+            for name, default in (
+                ('guide_freshness_sec', 1.0), ('guide_loss_delay_sec', 0.75),
+                ('guide_stable_sec', 0.5), ('guide_long_loss_sec', 15.0),
+            )
+        ]
+        if any(not math.isfinite(value) or value <= 0 for value in guide_limits):
+            raise ValueError('GUIDE 시간 설정은 양의 유한한 초여야 합니다.')
+        if guide_limits[3] <= guide_limits[1]:
+            raise ValueError('GUIDE 장기 유실 시간은 PAUSE 유예보다 길어야 합니다.')
+        self._guide_linear_stop = self.declare_parameter('guide_linear_stop_mps', 0.01).value
+        self._guide_angular_stop = self.declare_parameter('guide_angular_stop_radps', 0.01).value
+        if any(not math.isfinite(value) or value <= 0 for value in (
+            self._guide_linear_stop, self._guide_angular_stop,
+        )):
+            raise ValueError('GUIDE odom 정지 임계값은 양의 유한한 값이어야 합니다.')
+        self._guide_tracking = GuideTracking(*guide_limits)
+        self._guide_request = None  # (Future, 단조 시각 기한, 명령). 응답 전에는 새 목표 금지.
+        self._guide_pickup_arrived_at = None  # 픽업 도착 전 인증의 지연 도착을 차단한다.
+        self._guide_odom = {}  # GUIDE 로봇별 최근 odom 증거다.
+
         # --- 2) 관제 SSOT 상태 변수 초기화 ---
         # 상태 목록: BOOT, IDLE, SEARCHING, WAITING_USER_CONFIRM,
         #           ROLE_SWITCHING, GUIDING_AND_GUARDING, ARRIVED_HANDOFF, ABORTED, STOP_FAILED
@@ -342,6 +370,17 @@ class TraceCoordinatorNode(Node):
             depth=5,
         )
         for robot in ROBOTS:
+            if self.guide_tracking_enabled:
+                self.create_subscription(
+                    GuideKioskAuthorized,
+    GuideTrackingStatus, f'/{robot}/guide_tracking/status',
+                    lambda msg, r=robot: self._on_guide_tracking(r, msg),
+                    status_qos, callback_group=self.cb_group,
+                )
+                self.create_subscription(
+                    Odometry, f'/{robot}/odom', lambda msg, r=robot: self._on_guide_odom(r, msg),
+                    pose_qos, callback_group=self.cb_group,
+                )
             self.create_subscription(
                 RobotPose,
                 f'/{robot}/robot_pose',
@@ -369,6 +408,11 @@ class TraceCoordinatorNode(Node):
                 lambda msg, r=robot: self._on_perception_status(r, msg),
                 status_qos,
                 callback_group=self.cb_group,
+            )
+        if self.guide_tracking_enabled:
+            self.create_subscription(
+                GuideKioskAuthorized, '/ui/guide_kiosk_authorized',
+                self._on_guide_kiosk_authorized, status_qos, callback_group=self.cb_group,
             )
         self.create_subscription(
             SystemHealth,
@@ -592,6 +636,8 @@ class TraceCoordinatorNode(Node):
 
     # 기능: 순찰 기한과 준비 상태를 확인한다. 출력: 잠금 밖에서 실행할 후속 함수.
     def _patrol_tick_locked(self) -> Callable[[], None] | None:
+        if self._guide_request is not None:
+            return None
         now = time.monotonic()  # ROS 시계가 멈춰도 안전 기한은 진행한다.
         if self._stop_batch is not None:
             return None  # 두 로봇의 정지 확인이 끝날 때까지 다음 이동을 금지한다.
@@ -902,6 +948,174 @@ class TraceCoordinatorNode(Node):
     def _fault_tick(self) -> None:
         with self._lock:
             action = self._evaluate_faults_locked()
+            if action is None and self.guide_tracking_enabled:
+                action = self._guide_tick_locked()
+        if action is not None:
+            action()
+
+    # Gateway 제안 이벤트는 현재 미션의 키오스크 도착 뒤에만 수락한다.
+    def _on_guide_kiosk_authorized(self, msg):
+        with self._lock:
+            stamp = self._guide_stamp(msg.header.stamp)
+            if (
+                not self.mission_id or msg.mission_id != self.mission_id
+                or self.state != 'ROLE_SWITCHING' or not self.waiting_departure_confirm
+                or self._guide_pickup_arrived_at is None or stamp <= self._guide_pickup_arrived_at
+            ):
+                return
+            self._guide_tracking.authorize(stamp, self.get_clock().now().nanoseconds / 1e9)
+
+    # 입력: 로봇별 상태 메시지. 현재 GUIDE의 출발 대기·안내·복구 중에만 수락한다.
+    def _on_guide_tracking(self, robot, msg):
+        with self._lock:
+            tracking_window = (
+                self.waiting_departure_confirm and self.state == 'ROLE_SWITCHING'
+                or self.state == 'GUIDING_AND_GUARDING'
+                or self.state == 'PAUSED_FAULT'
+                and self.recovery.prev_state in ('ROLE_SWITCHING', 'GUIDING_AND_GUARDING')
+                and (self.waiting_departure_confirm or self._guide_tracking.subject)
+            )
+            if (
+                not tracking_window or robot != self.guide_robot or msg.robot_id != robot
+                or not self.mission_id or msg.mission_id != self.mission_id
+            ):
+                return
+            sample = TrackingSample(
+                msg.session_id, msg.sequence, self._guide_stamp(msg.header.stamp),
+                self._guide_stamp(msg.capture_stamp), self._guide_stamp(msg.inference_stamp),
+                msg.active, msg.stream_ok, msg.inference_ok, msg.subject_selected,
+                msg.subject_token, msg.subject_visible, msg.same_subject,
+            )
+            now = time.monotonic()
+            if self._guide_tracking.subject:
+                self._guide_tracking.latch_long_loss(now)
+            previous_loss = self._guide_tracking.loss_since
+            self._guide_tracking.accept(sample, now, self.get_clock().now().nanoseconds / 1e9)
+            if previous_loss is None and self._guide_tracking.loss_since is not None:
+                self.get_logger().info(f'GUIDE user_lost robot={robot} mission={self.mission_id} mono={now:.9f}')
+
+    # 메시지의 ROS 시각을 초로 변환한다. 단조 시각과 직접 비교하지 않는다.
+    @staticmethod
+    def _guide_stamp(stamp):
+        return stamp.sec + stamp.nanosec / 1e9
+
+    # 정지 응답 뒤 생성된 odom만 재개 증거로 사용한다.
+    def _on_guide_odom(self, robot, msg):
+        with self._lock:
+            stamp = self._guide_stamp(msg.header.stamp)
+            previous = self._guide_odom.get(robot)
+            if previous is not None and stamp <= previous[0]:
+                return
+            twist = msg.twist.twist
+            self._guide_odom[robot] = (
+                stamp, time.monotonic(),
+                math.hypot(twist.linear.x, twist.linear.y) <= self._guide_linear_stop
+                and abs(twist.angular.z) <= self._guide_angular_stop,
+            )
+
+    # 최초 출발과 기존 장애 복구에 사용하는 동일한 후방 추적 게이트다.
+    def _guide_ready_locked(self):
+        return self._guide_tracking.ready(
+            time.monotonic(), self.get_clock().now().nanoseconds / 1e9,
+        )
+
+    # 현재 경로에만 NavControl을 보내고, 응답 콜백 등록은 잠금 밖에서 수행한다.
+    def _guide_tick_locked(self):
+        now = time.monotonic()
+        ros_now = self.get_clock().now().nanoseconds / 1e9
+        tracking = self._guide_tracking
+        robot = self.guide_robot
+        if self.state != 'GUIDING_AND_GUARDING' or self._stop_batch is not None:
+            return None
+        token = self._route_tokens[robot]
+        if self._guide_request is not None:
+            if (
+                self._guide_request[2] == NavControl.Request.CMD_RESUME
+                and tracking.holds(now, ros_now)
+            ):
+                tracking.failure = 'GUIDE 재개 응답 대기 중 추적이 중단됐습니다.'
+                return self._pause_for_fault_locked([tracking.failure])
+            if now >= self._guide_request[1]:
+                tracking.failure = 'GUIDE 제어 응답 시간 초과. 정지를 확인해 주세요.'
+                return self._pause_for_fault_locked([tracking.failure])
+            return None
+        if token is None or self.robot_route_done[robot]:
+            return None
+        tracking.latch_long_loss(now)
+        if tracking.paused:
+            ack_mono, ack_ros = tracking.pause_ack
+            stamp, received, stopped = self._guide_odom.get(robot, (0.0, 0.0, False))
+            stop_confirmed = (
+                stopped and stamp > ack_ros and received > ack_mono
+                and 0 <= ros_now - stamp <= tracking.freshness
+                and now - received <= tracking.freshness
+            )
+            if not stop_confirmed and now - ack_mono >= self.stop_response_timeout_sec:
+                tracking.failure = 'GUIDE PAUSE 뒤 최신 odom 정지 미확인.'
+                return self._pause_for_fault_locked([tracking.failure])
+            if not stop_confirmed or not self._guide_ready_locked() or self._runtime_issues_locked():
+                if tracking.failure and self.status_message != tracking.failure:
+                    self.status_message = tracking.failure
+                    self._publish_ui_state_locked()
+                return None
+            command = NavControl.Request.CMD_RESUME
+        elif tracking.failure or tracking.should_pause(now, ros_now):
+            command = NavControl.Request.CMD_PAUSE
+        else:
+            return None
+        cli = self.nav_ctrl_cli[robot]
+        try:
+            if not cli.service_is_ready():
+                raise RuntimeError('nav_control 서비스 미준비')
+            req = NavControl.Request()
+            req.command = command
+            req.reason = (
+                'GUIDE 추적 보류: ' + ', '.join(tracking.holds(now, ros_now))
+                if command == NavControl.Request.CMD_PAUSE else 'GUIDE 동일 이용객 재획득'
+            )
+            future = cli.call_async(req)
+        except Exception as exc:  # 서비스 전송 오류도 기존 STOP 경로에서 처리한다.
+            tracking.failure = f'GUIDE 제어 전송 실패: {exc}'
+            return self._pause_for_fault_locked([tracking.failure])
+        self._guide_request = (future, now + self.stop_response_timeout_sec, command)
+        mission_id = self.mission_id
+        self.get_logger().info(f'GUIDE nav_control robot={robot} command={command} mission={mission_id} mono={now:.9f}')
+        return lambda: future.add_done_callback(
+            lambda done: self._on_guide_nav_reply(robot, mission_id, token, command, done),
+        )
+
+    # 이전 미션·경로의 응답은 제어 송신 차단만 해제하고 현재 상태는 변경하지 않는다.
+    def _on_guide_nav_reply(self, robot, mission_id, token, command, future):
+        action = None
+        with self._lock:
+            if self._guide_request is None or self._guide_request[0] is not future:
+                return
+            _, deadline, _ = self._guide_request
+            self._guide_request = None
+            if not self._is_current_route_locked(robot, mission_id, token):
+                return
+            try:
+                error = stop_error(future.result())
+            except Exception as exc:
+                error = str(exc) or type(exc).__name__
+            now = time.monotonic()
+            if error or now >= deadline:
+                self._guide_tracking.failure = error or 'GUIDE 제어 응답 시간 초과'
+                action = self._pause_for_fault_locked([self._guide_tracking.failure])
+            else:
+                paused = command == NavControl.Request.CMD_PAUSE
+                self._guide_tracking.paused = paused
+                self._guide_tracking.pause_ack = (
+                    now, self.get_clock().now().nanoseconds / 1e9,
+                ) if paused else None
+                self.status_message = (
+                    '안내 일시 정지. 이용객과 정지 상태를 확인 중입니다.'
+                    if paused else '안내를 재개했습니다.'
+                )
+                self._publish_ui_state_locked()
+            self.get_logger().info(
+                f'GUIDE nav_reply robot={robot} command={command} mission={mission_id} mono={now:.9f} error={error!r}',
+            )
         if action is not None:
             action()
 
@@ -932,6 +1146,11 @@ class TraceCoordinatorNode(Node):
             res.message = '서버가 준비되지 않았습니다: ' + ', '.join(server_issues)
             return []
 
+        if self.guide_tracking_enabled and recovery.prev_state == 'GUIDING_AND_GUARDING':
+            if self._guide_request is not None or not self._guide_ready_locked():
+                res.message = '안내 이용객 또는 주행 정지 상태를 다시 확인해 주세요.'
+                return []
+            self._guide_tracking.paused = False  # STOP으로 취소된 경로는 기존 복구 절차가 다시 보낸다.
         self.state = recovery.prev_state
         self.fc_stage = recovery.prev_fc_stage
         self.status_message = recovery.prev_status
@@ -1502,6 +1721,8 @@ class TraceCoordinatorNode(Node):
     # 기능: 현재 순서의 로봇 한 대에 도크 앞 복귀 Goal을 보낸다.
     # 출력: 잠금 밖에서 실행할 함수.
     def _send_return_goal_locked(self) -> Callable[[], None]:
+        if self._guide_request is not None:
+            return self._end_return_locked('이전 GUIDE 제어 응답 미확인으로 복귀를 중단합니다.')
         job = self._return_job
         issues = self._return_issues_locked()  # 앞 로봇이 이동하는 동안 바뀌었을 수 있다.
         if issues:
@@ -1719,6 +1940,11 @@ class TraceCoordinatorNode(Node):
             or self._stop_batch is not None
         ):
             return None
+        if self._guide_request is not None:
+            return None  # 늦은 NavControl이 다른 경로에 적용되는 것을 방지한다.
+        if self.guide_tracking_enabled and task_type == ExecuteRoute.Goal.TASK_GUIDE_ESCORT:
+            if not self._guide_ready_locked() or self._runtime_issues_locked():
+                return self._pause_for_fault_locked(['GUIDE 출발 직전 추적 또는 건강 상태 변경'])
         cli = self.route_cli[robot_id]
         if not cli.server_is_ready():
             if patrol:
@@ -2116,7 +2342,10 @@ class TraceCoordinatorNode(Node):
                 and self.state == 'ROLE_SWITCHING'
                 and robot_id == self.guide_robot
             ):
-                if self.require_departure_confirm:
+                if self.guide_tracking_enabled:
+                    self._guide_tracking.reset()  # 픽업 중·이전 미션의 인증과 추적을 버린다.
+                    self._guide_pickup_arrived_at = self.get_clock().now().nanoseconds / 1e9
+                if self.require_departure_confirm or self.guide_tracking_enabled:
                     self.waiting_departure_confirm = True
                     self.fc_stage = 'FC-07'
                     self.status_message = '안내 로봇이 도착했습니다. 출발을 확인해 주세요.'
@@ -2136,6 +2365,7 @@ class TraceCoordinatorNode(Node):
                 and self.state == 'GUIDING_AND_GUARDING'
                 and robot_id == self.guide_robot
             ):
+                self._guide_tracking.reset()
                 self.state = 'ARRIVED_HANDOFF'
                 self.fc_stage = 'FC-07'
                 # 대기로 돌아가기 전에 mission_result=RESULT_COMPLETED(1)을 반드시 발행한다.
@@ -2196,6 +2426,10 @@ class TraceCoordinatorNode(Node):
         mission_id = ''
 
         with self._lock:
+            if self._guide_request is not None:
+                res.accepted = False
+                res.message = '이전 안내 제어의 응답을 기다립니다.'
+                return res
             # 이미 활성 미션이 진행 중이면 중복 접수를 막는다.
             if self.state not in ('BOOT', 'IDLE', 'PATROL'):
                 res.accepted = False
@@ -2502,6 +2736,16 @@ class TraceCoordinatorNode(Node):
                 res.started = False
                 res.message = '출발 확인을 기다리는 미션이 아닙니다.'
                 return res
+            if self.guide_tracking_enabled:
+                if self._guide_tracking.authorized_at is None:
+                    res.started = False
+                    res.message = '이 미션의 키오스크 인증을 기다립니다.'
+                    return res
+                if not self._guide_ready_locked() or self._runtime_issues_locked():
+                    res.started = False
+                    res.message = '후방 영상에서 안내 이용객과 로봇 상태를 확인 중입니다.'
+                    return res
+                self._guide_tracking.subject = self._guide_tracking.sample.subject
             self.waiting_departure_confirm = False
             self.state = 'GUIDING_AND_GUARDING'
             self.fc_stage = 'FC-07'
@@ -2671,6 +2915,8 @@ class TraceCoordinatorNode(Node):
     # 기능: 미션을 중단 상태로 바꿔 미해결 기록을 남기고 두 로봇의 정지를 준비한다.
     # 입력: 없음(잠금 안에서 호출). 출력: 새로 보낼 정지 요청, 진행 중인 요청을 함께 쓰면 None.
     def _abort_mission_locked(self) -> StopBatch | None:
+        self._guide_tracking.reset()  # 지연된 응답의 전송 차단은 별도 Future에 유지한다.
+        self._guide_pickup_arrived_at = None
         # 미발견은 이미 저장했으므로 결과와 DB 기록을 바꾸지 않고 STOP만 다시 보낸다.
         if self.state == 'NOT_FOUND':
             self.status_message = self.end_reason  # 이전 정지 실패 문구를 지운다.
@@ -2745,6 +2991,8 @@ class TraceCoordinatorNode(Node):
     # 기능: 활성 미션 변수를 모두 비우고 대기(IDLE) 상태로 되돌린다(self._lock 안에서 호출).
     # 입력: 없음. 출력: 없음.
     def _reset_to_idle_locked(self) -> None:
+        self._guide_tracking.reset()
+        self._guide_pickup_arrived_at = None
         self.state = 'IDLE'
         self.fc_stage = 'FC-01'
         self.mission_id = ''

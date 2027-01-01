@@ -1,0 +1,27 @@
+
+==================================== ERRORS ====================================
+___________________ ERROR collecting test/test_readiness.py ____________________
+ImportError while importing test module '/home/eunjeong/trace-ai/guide-tracking-integration/ros2_ws/src/trace_coordinator/test/test_readiness.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+/usr/lib/python3.12/importlib/__init__.py:90: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+ros2_ws/src/trace_coordinator/test/test_readiness.py:8: in <module>
+    from test_stop_confirmation import CoordinatorHarness
+ros2_ws/src/trace_coordinator/test/test_stop_confirmation.py:8: in <module>
+    from builtin_interfaces.msg import Time
+E   ModuleNotFoundError: No module named 'builtin_interfaces'
+________________ ERROR collecting test/test_expanded_search.py _________________
+ImportError while importing test module '/home/eunjeong/trace-ai/guide-tracking-integration/ros2_ws/src/trace_coordinator/test/test_expanded_search.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+/usr/lib/python3.12/importlib/__init__.py:90: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+ros2_ws/src/trace_coordinator/test/test_expanded_search.py:7: in <module>
+    from action_msgs.msg import GoalStatus
+E   ModuleNotFoundError: No module named 'action_msgs'
+=========================== short test summary info ============================
+ERROR ros2_ws/src/trace_coordinator/test/test_readiness.py
+ERROR ros2_ws/src/trace_coordinator/test/test_expanded_search.py
+!!!!!!!!!!!!!!!!!!! Interrupted: 2 errors during collection !!!!!!!!!!!!!!!!!!!!
+2 errors in 0.17s

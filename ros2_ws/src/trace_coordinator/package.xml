@@ -14,6 +14,8 @@
   <exec_depend>action_msgs</exec_depend>
   <exec_depend>ament_index_python</exec_depend>
   <exec_depend>geometry_msgs</exec_depend>
+  <!-- GUIDE 재개 전 실제 정지 속도를 확인한다. -->
+  <exec_depend>nav_msgs</exec_depend>
   <exec_depend>python3-yaml</exec_depend>
   <!-- 공통 메시지·서비스·액션(14종) -->
   <exec_depend>trace_interfaces</exec_depend>

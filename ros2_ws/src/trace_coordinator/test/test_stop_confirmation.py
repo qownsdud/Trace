@@ -21,6 +21,9 @@ from trace_coordinator.coordinator_node import (
 # 입력: 시작 상태. 출력: 요청과 응답을 직접 제어할 수 있는 관제 객체.
 class CoordinatorHarness:
     def __init__(self, state='ARRIVED_HANDOFF'):
+        self.guide_tracking_enabled = False  # 기존 회귀 시험은 기본 설정을 사용한다.
+        self._guide_request = None
+        self._guide_tracking = Mock()
         self._lock = Lock()
         self.state = state
         self.require_ready_before_submit = False  # 제어 시험에서는 준비 검사를 건너뛴다.

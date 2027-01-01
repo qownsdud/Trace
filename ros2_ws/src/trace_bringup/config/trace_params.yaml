@@ -16,6 +16,13 @@ trace_coordinator_node:
   ros__parameters:
     require_staff_approval: false     # 교육장 시연 false, 실공항 확장 true (미사용 예약)
     require_departure_confirm: true   # 이용객 출발 버튼 확인 여부
+    guide_tracking_enabled: false     # 후방 추적 계약은 시험에서 명시적으로 활성화
+    guide_freshness_sec: 1.0           # 상태·영상·odom 최대 나이, 잠정값(초)
+    guide_loss_delay_sec: 0.75         # 순간 미검출 유예, 잠정값(초)
+    guide_stable_sec: 0.5              # 동일 대상 연속 확인 구간, 잠정값(초)
+    guide_long_loss_sec: 15.0          # 이 시간부터 자동 재개를 잠금, 잠정값(초)
+    guide_linear_stop_mps: 0.01       # 정지 확인 기준 선속도, 잠정값(m/s)
+    guide_angular_stop_radps: 0.01    # 정지 확인 기준 각속도, 잠정값(rad/s)
     require_ready_before_submit: true # 신고 직전 두 로봇 위치·비전 및 서버 준비 검사
     use_health_monitor: false         # 선택 기능 Monitor(/system/health_status) 연동 여부
     ui_state_publish_hz: 4.0          # /mission/ui_state 주기 발행 Hz

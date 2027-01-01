@@ -8,6 +8,7 @@ import sys  # 종료 코드를 전달한다.
 import threading  # 여러 콜백이 위치를 함께 쓸 때 보호한다.
 import time  # 이동 시간을 잰다.
 
+from nav_msgs.msg import Odometry  # GUIDE 시험 전용 가짜 정지 증거다.
 from geometry_msgs.msg import PoseStamped  # 지도 위의 위치와 방향이다.
 from rcl_interfaces.msg import ParameterDescriptor  # 파라미터의 성질을 정한다.
 from rclpy.action import ActionServer, CancelResponse, GoalResponse  # 액션 서버를 만든다.
@@ -223,6 +224,8 @@ class FakeNavigationNode(Node):
         self.declare_parameter('is_localized', True)
         # 장애 주입: true면 CMD_STOP에 정지 확인 실패로 답하고 경로를 그대로 둔다.
         self.declare_parameter('reject_stop', False)
+        self.declare_parameter('reject_pause', False)  # GUIDE 정지 오류를 주입한다.
+        self.declare_parameter('publish_guide_odom', False)  # 기존 FAKE 구성에서는 발행하지 않는다.
         # 전체에서 하나만 있어야 하는 경로 확인 서비스를 열지 정한다.
         use_validator = self.declare_parameter('enable_path_validator', False).value
 
@@ -253,6 +256,7 @@ class FakeNavigationNode(Node):
         )
         # 위치 토픽을 연다.
         self._pose_publisher = self.create_publisher(RobotPose, 'robot_pose', pose_qos)
+        self._guide_odom_pub = None  # 시험에서 기능을 켤 때만 가짜 odom 토픽을 생성한다.
         # 정지 중에도 같은 주기로 발행한다.
         self.create_timer(1.0 / POSE_HZ, self._publish_pose, callback_group=group)
         # 경로 실행 액션을 연다.
@@ -307,6 +311,9 @@ class FakeNavigationNode(Node):
         if request.command == NavControl.Request.CMD_STOP and self.get_parameter('reject_stop').value:
             response.success, response.message = False, '정지 미확인: 가짜 정지 실패입니다.'
             return response
+        if request.command == NavControl.Request.CMD_PAUSE and self.get_parameter('reject_pause').value:
+            response.success, response.message = False, '정지 미확인: 가짜 PAUSE 실패입니다.'
+            return response
         # 실제 주행 노드와 같은 규칙으로 처리한다.
         response.success, response.message = self._route.handle_nav_control(request.command, request.reason)
         return response
@@ -350,6 +357,15 @@ class FakeNavigationNode(Node):
         message.is_localized = self.get_parameter('is_localized').value  # 기본값은 추정 완료다.
         # 메시지를 보낸다.
         self._pose_publisher.publish(message)
+        if self.get_parameter('publish_guide_odom').value:
+            if self._guide_odom_pub is None:
+                self._guide_odom_pub = self.create_publisher(Odometry, 'odom', 5)
+            odom = Odometry()
+            odom.header.stamp = message.header.stamp
+            # 속도는 계측값이 아니다. 가짜 실행기가 정지한 상태만 0으로 표현한다.
+            if self._route.get_state() not in ('IDLE', 'PAUSED'):
+                odom.twist.twist.linear.x = 0.1
+            self._guide_odom_pub.publish(odom)
 
 
 # 기능: 가짜 주행 노드를 실행한다.

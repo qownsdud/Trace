@@ -1,0 +1,12 @@
+OK experiments/guide_tracking_contract/20270101-154229-75d2/config/trace_params.yaml
+OK ros2_ws/src/trace_bringup/config/trace_params.yaml
+OK ros2_ws/src/trace_coordinator/package.xml
+OK ros2_ws/src/trace_coordinator/test/test_guide_tracking.py
+OK ros2_ws/src/trace_coordinator/test/test_guide_tracking_integration.py
+OK ros2_ws/src/trace_coordinator/test/test_stop_confirmation.py
+OK ros2_ws/src/trace_coordinator/trace_coordinator/coordinator_node.py
+OK ros2_ws/src/trace_coordinator/trace_coordinator/guide_tracking.py
+OK ros2_ws/src/trace_fakes/package.xml
+OK ros2_ws/src/trace_fakes/setup.py
+OK ros2_ws/src/trace_fakes/trace_fakes/fake_guide_tracking_node.py
+OK ros2_ws/src/trace_fakes/trace_fakes/fake_navigation_node.py
