@@ -285,6 +285,7 @@ class TraceCoordinatorNode(Node):
 
         # 후보 확인·거절 좌표·역할 전환·DB 관측 ID를 관리한다.
         self.rejected_points: list[Point] = []
+        self.spot_rejected_points = []  # 현장 재확인에서 거절한 좌표다.
         self.pending_candidate: DetectionEvent | None = None
         self.current_observation_id: str | None = None
         self.spot_source_id: str | None = None  # 재확인 후보의 원본 관측 ID다.
@@ -1955,9 +1956,13 @@ class TraceCoordinatorNode(Node):
                 if msg.header.frame_id == self.map_frame else None
             )
             # 이미 거절한 후보 반경(0.6m) 안에 뒤늦게 도착한 중복 DetectionEvent 레이스를 차단한다.
+            # 현장 재확인에서 거절한 좌표는 제외한다. 그때의 늦은 중복은 위의 mode 검사가 이미 버리며,
+            # 일반 탐색의 반경 억제는 rejected_points를 전달받는 비전이 맡는다.
+            spot_points = getattr(self, 'spot_rejected_points', ())
             if map_xy is not None and any(
                 math.hypot(map_xy[0] - pt.x, map_xy[1] - pt.y) <= 0.6
                 for pt in getattr(self, 'rejected_points', ())
+                if not any(pt is spot_pt for spot_pt in spot_points)
             ):
                 return
             msg.zone_id = resolve_detection_zone(
@@ -2278,6 +2283,7 @@ class TraceCoordinatorNode(Node):
             self.recovery = RecoveryState()  # 이전 미션의 복구 정보를 지운다.
             self._search_zones = dict.fromkeys(ROBOTS, '')  # 이전 미션의 피드백을 지운다.
             self.rejected_points = []
+            self.spot_rejected_points = []  # 현장 재확인에서 거절한 좌표다.
             self.pending_candidate = None
             self.current_observation_id = None
             self.spot_source_id = None
@@ -2383,6 +2389,10 @@ class TraceCoordinatorNode(Node):
                 self.status_message = '후보를 제외하고 남은 구역 탐색을 재개합니다.'
                 spot_rejected = self._spot is not None
                 if spot_rejected:  # 재확인 후보를 거절하면 재개하지 않고 일반 탐색한다.
+                    # 비전에는 계속 전달하되, 관제의 늦은 중복 가드에서는 뺄 좌표로 표시한다.
+                    self.spot_rejected_points = [
+                        *getattr(self, 'spot_rejected_points', ()), cand.object_pose,
+                    ]
                     followup = self._fallback_to_search_locked(
                         '후보를 제외하고 일반 탐색을 시작합니다.',
                     )
@@ -2753,6 +2763,7 @@ class TraceCoordinatorNode(Node):
         self.verified_zones = []
         self.unverified_zones = []
         self.rejected_points = []
+        self.spot_rejected_points = []  # 현장 재확인에서 거절한 좌표다.
         self.pending_candidate = None
         self.current_observation_id = None
         self.spot_source_id = None
