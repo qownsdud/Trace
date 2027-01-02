@@ -1,0 +1,90 @@
+{
+  "scenarios": {
+    "T1": {
+      "name": "T1_submit_search_pause",
+      "mission_id": "MIS-14CAC124",
+      "ok_search": true,
+      "ok_start_cmd": true,
+      "ok_moving": true,
+      "pose_before_pause": [
+        -0.2677051923166821,
+        -1.0942250610823623
+      ],
+      "ok_wait_confirm": true,
+      "ok_pause_cmd": true,
+      "ok_stopped": true,
+      "pause_stop_s": 0.554,
+      "passed": true
+    },
+    "T2": {
+      "name": "T2_reject_resume",
+      "processed": true,
+      "ok_resume_state": true,
+      "ok_resume_cmd": true,
+      "ok_resumed_moving": true,
+      "pose_before_resume": [
+        -0.4324936863379577,
+        -0.8926344588096858
+      ],
+      "pose_after_resume": [
+        -0.6907071478942318,
+        -0.3519683971591452
+      ],
+      "passed": true
+    },
+    "T3": {
+      "name": "T3_accept_pickup_escort_return",
+      "ok_t3_wait": true,
+      "processed": true,
+      "ok_role": true,
+      "ok_cov_stop": true,
+      "ok_pickup": true,
+      "pickup_s": 6.935,
+      "pickup_pose": [
+        -0.7662098021708843,
+        -0.42925011972734983
+      ],
+      "pickup_err_m": 0.1869,
+      "dep_started": true,
+      "ok_escort": true,
+      "escort_s": 19.376,
+      "escort_pose": [
+        -2.594835860238795,
+        2.780910232592774
+      ],
+      "escort_err_m": 0.1558,
+      "finish_success": true,
+      "ok_dock": true,
+      "dock_s": 18.901,
+      "dock_pose": [
+        -0.6671628836800912,
+        -0.9521083708070878
+      ],
+      "dock_err_m": 0.1979,
+      "passed": true
+    },
+    "T4": {
+      "name": "T4_abort_stop_hold_finish",
+      "mission_id": "MIS-417A96C2",
+      "accepted": true,
+      "ok_t4_search": true,
+      "ok_t4_moving": true,
+      "abort_success": true,
+      "ok_aborted": true,
+      "ok_ab_stop": true,
+      "abort_stop_s": 0.507,
+      "max_post_v": 0.0153,
+      "max_post_w": 0.018,
+      "no_restart_5s": true,
+      "finish_success": true,
+      "ok_t4_dock": true,
+      "dock_pose": [
+        -0.6467832367302733,
+        -0.9705489033347523
+      ],
+      "dock_err_m": 0.1745,
+      "passed": true
+    }
+  },
+  "passed": true
+}

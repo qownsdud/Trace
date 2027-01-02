@@ -1,0 +1,17 @@
+trial,robot_id,metric,value,unit,note
+D1,robot1,initial_amcl_cov,0.0453,m^2,perc_err=OK
+D1,robot2,initial_amcl_cov,0.0369,m^2,perc_err=OK
+D2,robot1,pause_stop_time,0.676,s,cand to stop
+D2,robot2,pause_stop_time,0.547,s,cand to stop
+D2,dual,d2_min_separation,0.9166,m,"n=106, limit>=0.60m"
+D3,robot2,pickup_time,10.227,s,accept to wait_desk
+D3,robot2,pickup_goal_error,0.1587,m,AMCL/TF vs wait_desk
+D3,robot2,escort_time,19.669,s,depart to zone_a safe
+D3,robot2,escort_goal_error,0.1455,m,AMCL/TF vs zone_a safe
+D3,robot1,dock_goal_error,0.165,m,seq 2nd (GUARD)
+D3,robot2,dock_goal_error,0.1433,m,seq 1st (GUIDE)
+D4,robot1,abort_stop_time,0.478,s,CMD_ABORT to stop
+D4,robot2,abort_stop_time,0.544,s,CMD_ABORT to stop
+D4,robot1,dock_goal_error,0.1947,m,seq 1st
+D4,robot2,dock_goal_error,0.1941,m,seq 2nd
+ALL,dual,overall_min_separation,0.5739,m,"t=34.78s, n=1021"

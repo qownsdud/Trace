@@ -1,0 +1,46 @@
+# coverage_search_node 파라미터 SSOT (nav2.yaml 속도·TB4 반경 0.189m·비전 3fps 기준)
+coverage_search_node:
+  ros__parameters:
+    robot_namespaces: ["robot1", "robot2"]  # 대상 로봇 네임스페이스
+    map_frame: "map"                        # 정적 지도 프레임
+    base_frame: "base_link"                 # 로봇 몸체 프레임
+    zones_file: ""                          # 비면 trace_bringup/config/zones.yaml 자동 탐색
+    priority_zones: []                      # 우선 탐색 구역 순서(비면 자동)
+    include_lobby: true                     # 방 외 로비 바닥 포함 여부
+
+    auto_start: true                        # 기동 즉시 탐색(관제 연동 시 false)
+    max_amcl_cov: 0.5                       # amcl_pose max(cov[0],cov[7]) 정합 상한
+    tf_stale_sec: 5.0                       # TF 허용 나이 상한(s, 하한 -2.0s 고정)
+    goal_accept_timeout_sec: 10.0           # NavigateToPose 수락 대기 상한(s)
+
+    downsample_factor: 4                    # 0.05m * 4 = 0.20m 격자 셀
+    min_clearance_m: 0.40                   # 기본 벽 여유 거리(m)
+    fallback_clearance_m: 0.30              # 기본 후보 없을 때 폴백 여유(m)
+    candidate_spacing_m: 0.40               # 후보 시점 최소 간격(m)
+    candidate_yaw_steps: 8                  # 후보 방향 수(45도 간격)
+    doorway_margin_m: 0.25                  # 방 문턱 안쪽 여백(m)
+
+    camera_fov_deg: 60.0                    # 카메라 유효 수평 화각(도)
+    camera_min_range_m: 0.70                # 바닥 유효 최소 거리(m)
+    camera_max_range_m: 1.60                # 소형 분실물 유효 최대 거리(m)
+
+    required_seen_sec: 1.5                  # SEEN 확정 누적 시간(s, 3fps 약 5장)
+    max_linear_vel_mps: 0.30                # 모션 블러 허용 선속도 상한(m/s)
+    max_angular_vel_radps: 0.60             # 모션 블러 허용 각속도 상한(rad/s)
+
+    nav_v_max_mps: 0.26                     # 시간 추정용 이동 속도(m/s)
+    nav_w_max_radps: 1.0                    # 시간 추정용 회전 속도(rad/s)
+    dwell_sec: 1.5                          # 도착 후 정지 관찰 시간(s)
+    min_gain_cells: 3                       # 종료 기준 최소 신규 셀 수
+
+    min_robot_goal_sep_m: 0.80              # 로봇 간 최소 이격(m)
+    blocked_radius_m: 0.60                  # ABORTED 차단 반경(m)
+    blocked_cooldown_sec: 20.0              # 1차 차단 쿨다운(s, 재시도마다 2배)
+    blocked_max_retries: 2                  # 차단 위치 최대 재시도 횟수
+
+    vantage_min_range_m: 0.70               # 긴급 확인 시점 최소 거리(m)
+    vantage_max_range_m: 1.50               # 긴급 확인 시점 최대 거리(m)
+
+    robot_stale_sec: 5.0                    # 통신 두절 판정 시간(s)
+    control_period_sec: 0.5                 # 제어 루프 주기(s)
+    publish_period_sec: 1.0                 # 지도·상태 발행 주기(s)

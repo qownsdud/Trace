@@ -1,0 +1,40 @@
+{
+  "observations": [
+    {
+      "observation_id": "7ac1d859f3764373b65975f33e2bd3ff",
+      "label": "black bag",
+      "zone_id": "zone_a",
+      "x": -2.068,
+      "y": 4.066,
+      "z": 0.0,
+      "confidence": 0.9200000166893005,
+      "robot_id": "robot1",
+      "image_uri": "/snapshots/MIS-14CAC124/cand-t1-001.jpg",
+      "first_seen_at": "2027-01-02T07:57:17.880302+00:00",
+      "last_seen_at": "2027-01-02T07:57:17.880302+00:00",
+      "seen_count": 1,
+      "status": "PRESENT"
+    }
+  ],
+  "observation_events": [
+    {
+      "event_id": "cand-t1-001",
+      "observation_id": "7ac1d859f3764373b65975f33e2bd3ff"
+    }
+  ],
+  "unresolved_requests": [
+    {
+      "mission_id": "MIS-417A96C2",
+      "item_type": "wallet",
+      "color": "brown",
+      "features": "",
+      "selected_zones": "[\"zone_b\"]",
+      "reason": "ABORTED",
+      "status": "OPEN",
+      "created_at": "2027-01-02T07:58:10.737436+00:00",
+      "retry_count": 0,
+      "last_retry_at": null,
+      "resolved_at": null
+    }
+  ]
+}

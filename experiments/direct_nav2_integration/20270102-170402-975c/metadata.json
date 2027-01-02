@@ -1,0 +1,77 @@
+{
+  "run_id": "20270102-170402-975c",
+  "experiment_name": "direct_nav2_integration",
+  "created_at": "2027-01-02T17:04:02+09:00",
+  "test_id": "SYS-INT-02",
+  "criteria": {
+    "version": "v0.1",
+    "file": "experiments/criteria/05_system_integration.md",
+    "git_sha": "f453681c968e9b4f213b6021a98bbd8fcdef3002",
+    "sha256": "0072ac33e1e14f46044d2db20ede0a6a817dc783747929218c5f92c614f6c4c5",
+    "uncommitted": false
+  },
+  "test_type": "IT",
+  "mode": "hybrid",
+  "part": "integration",
+  "author": "qownsdud",
+  "git": {
+    "branch": "test/direct-nav2-integration",
+    "sha": "e5ce5d2da6008940dc350435c5f9c2dfad4b4f99",
+    "dirty": true,
+    "changed_files": [
+      "docs/diagrams/TRACE_통합_상세_플로우차트4.pdf",
+      "docs/diagrams/TRACE_통합_상세_플로우차트7.pdf",
+      "docs/diagrams/part1_system_architecture.drawio",
+      "docs/diagrams/part1_system_architecture.pdf",
+      "docs/diagrams/trace_master_system_architecture.drawio",
+      "docs/diagrams/trace_master_system_architecture.html",
+      "docs/diagrams/trace_master_system_architecture.png",
+      "docs/diagrams/trace_master_system_architecture.svg",
+      "docs/diagrams/trace_part1_system_architecture_v2.drawio",
+      "docs/diagrams/trace_part1_system_architecture_v2.png",
+      "docs/diagrams/trace_rqt_computation_graph.dot",
+      "docs/diagrams/trace_rqt_computation_graph.png",
+      "docs/diagrams/trace_rqt_computation_graph.svg",
+      "docs/diagrams/trace_system_architecture_v3.drawio",
+      "docs/diagrams/trace_system_architecture_v3.html",
+      "docs/diagrams/trace_system_architecture_v3_4tier.png",
+      "docs/diagrams/trace_system_design_4step.drawio",
+      "docs/diagrams/trace_system_design_4step.pdf",
+      "docs/diagrams/trace_system_design_4step_p-1.png",
+      "docs/diagrams/trace_system_design_4step_p-2.png",
+      "docs/diagrams/trace_system_design_4step_p-3.png",
+      "docs/diagrams/trace_system_design_4step_p-4.png",
+      "docs/part1_amr_improvement_audit.html",
+      "experiments/direct_nav2_integration/20270102-165606-10eb/README.md",
+      "experiments/direct_nav2_integration/20270102-165606-10eb/config/coverage_params.yaml",
+      "experiments/direct_nav2_integration/20270102-165606-10eb/config/trace_params.yaml",
+      "experiments/direct_nav2_integration/20270102-165606-10eb/config/zones.yaml",
+      "experiments/direct_nav2_integration/20270102-165606-10eb/metadata.json",
+      "experiments/direct_nav2_integration/20270102-165606-10eb/metrics.csv",
+      "experiments/direct_nav2_integration/20270102-165606-10eb/plots/make_plot.py",
+      "experiments/direct_nav2_integration/20270102-165606-10eb/plots/robot2_integration_overview.png",
+      "experiments/direct_nav2_integration/20270102-165606-10eb/raw/events.jsonl",
+      "experiments/direct_nav2_integration/20270102-165606-10eb/raw/patrol_db_after.json",
+      "experiments/direct_nav2_integration/20270102-165606-10eb/raw/pose_odom_trace.csv",
+      "experiments/direct_nav2_integration/20270102-165606-10eb/raw/summary.json",
+      "experiments/direct_nav2_integration/20270102-165606-10eb/run_robot2_integration.py"
+    ]
+  },
+  "configs": [
+    {
+      "source": "ros2_ws/src/trace_bringup/config/coverage_params.yaml",
+      "copy": "config/coverage_params.yaml",
+      "sha256": "9041e58c75fdc8a43235631724dd63660c9435f11963607dc1262a21c00d8a28"
+    },
+    {
+      "source": "ros2_ws/src/trace_bringup/config/trace_params.yaml",
+      "copy": "config/trace_params.yaml",
+      "sha256": "585c9b801faf7f11dcb02ae92f9679bac059761ffce1b6e60574b88f09b4c045"
+    },
+    {
+      "source": "ros2_ws/src/trace_bringup/config/zones.yaml",
+      "copy": "config/zones.yaml",
+      "sha256": "772dc1808430cf68d58a5963d34a38729cbe4b8013e892d483787f57007997f9"
+    }
+  ]
+}
