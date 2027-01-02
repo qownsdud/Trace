@@ -1,0 +1,27 @@
+[WARN] [1798891221.032344371] [rcl]: ROS_LOCALHOST_ONLY is deprecated but still honored if it is enabled. Use ROS_AUTOMATIC_DISCOVERY_RANGE and ROS_STATIC_PEERS instead.
+[WARN] [1798891221.032371007] [rcl]: 'localhost_only' is enabled, 'automatic_discovery_range' and 'static_peers' will be ignored.
+link_kill_driving: FAIL 40.3s clean_exit=False violations=0  ERROR TimeoutError: READY 대기 초과: fc=None status=None
+[WARN] [1798891261.328366454] [rcl]: ROS_LOCALHOST_ONLY is deprecated but still honored if it is enabled. Use ROS_AUTOMATIC_DISCOVERY_RANGE and ROS_STATIC_PEERS instead.
+[WARN] [1798891261.328382156] [rcl]: 'localhost_only' is enabled, 'automatic_discovery_range' and 'static_peers' will be ignored.
+link_freeze_paused: FAIL 40.0s clean_exit=False violations=0  ERROR TimeoutError: READY 대기 초과: fc=None status=None
+[WARN] [1798891301.356548146] [rcl]: ROS_LOCALHOST_ONLY is deprecated but still honored if it is enabled. Use ROS_AUTOMATIC_DISCOVERY_RANGE and ROS_STATIC_PEERS instead.
+[WARN] [1798891301.356563357] [rcl]: 'localhost_only' is enabled, 'automatic_discovery_range' and 'static_peers' will be ignored.
+link_short_gap: FAIL 40.0s clean_exit=False violations=0  ERROR TimeoutError: READY 대기 초과: fc=None status=None
+[WARN] [1798891341.391892698] [rcl]: ROS_LOCALHOST_ONLY is deprecated but still honored if it is enabled. Use ROS_AUTOMATIC_DISCOVERY_RANGE and ROS_STATIC_PEERS instead.
+[WARN] [1798891341.391913832] [rcl]: 'localhost_only' is enabled, 'automatic_discovery_range' and 'static_peers' will be ignored.
+pause_silent: FAIL 40.0s clean_exit=False violations=0  ERROR TimeoutError: READY 대기 초과: fc=None status=None
+[WARN] [1798891381.414805278] [rcl]: ROS_LOCALHOST_ONLY is deprecated but still honored if it is enabled. Use ROS_AUTOMATIC_DISCOVERY_RANGE and ROS_STATIC_PEERS instead.
+[WARN] [1798891381.414823068] [rcl]: 'localhost_only' is enabled, 'automatic_discovery_range' and 'static_peers' will be ignored.
+pause_rejected: FAIL 40.0s clean_exit=False violations=0  ERROR TimeoutError: READY 대기 초과: fc=None status=None
+[WARN] [1798891421.433678231] [rcl]: ROS_LOCALHOST_ONLY is deprecated but still honored if it is enabled. Use ROS_AUTOMATIC_DISCOVERY_RANGE and ROS_STATIC_PEERS instead.
+[WARN] [1798891421.433693293] [rcl]: 'localhost_only' is enabled, 'automatic_discovery_range' and 'static_peers' will be ignored.
+stop_silent: FAIL 40.0s clean_exit=False violations=0  ERROR TimeoutError: READY 대기 초과: fc=None status=None
+[WARN] [1798891461.462176395] [rcl]: ROS_LOCALHOST_ONLY is deprecated but still honored if it is enabled. Use ROS_AUTOMATIC_DISCOVERY_RANGE and ROS_STATIC_PEERS instead.
+[WARN] [1798891461.462190611] [rcl]: 'localhost_only' is enabled, 'automatic_discovery_range' and 'static_peers' will be ignored.
+stop_rejected: FAIL 40.0s clean_exit=False violations=0  ERROR TimeoutError: READY 대기 초과: fc=None status=None
+[WARN] [1798891501.492984245] [rcl]: ROS_LOCALHOST_ONLY is deprecated but still honored if it is enabled. Use ROS_AUTOMATIC_DISCOVERY_RANGE and ROS_STATIC_PEERS instead.
+[WARN] [1798891501.492998824] [rcl]: 'localhost_only' is enabled, 'automatic_discovery_range' and 'static_peers' will be ignored.
+evidence_lost: FAIL 40.0s clean_exit=False violations=0  ERROR TimeoutError: READY 대기 초과: fc=None status=None
+[WARN] [1798891541.526604905] [rcl]: ROS_LOCALHOST_ONLY is deprecated but still honored if it is enabled. Use ROS_AUTOMATIC_DISCOVERY_RANGE and ROS_STATIC_PEERS instead.
+[WARN] [1798891541.526618921] [rcl]: 'localhost_only' is enabled, 'automatic_discovery_range' and 'static_peers' will be ignored.
+late_detection: FAIL 40.0s clean_exit=False violations=0  ERROR TimeoutError: READY 대기 초과: fc=None status=None

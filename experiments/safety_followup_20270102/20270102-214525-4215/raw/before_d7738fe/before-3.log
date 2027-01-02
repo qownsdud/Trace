@@ -1,0 +1,106 @@
+FFF...                                                                   [100%]
+=================================== FAILURES ===================================
+_______________ test_overlapping_commands_leave_threads_for_nav2 _______________
+
+bench = <test.test_navigation_process.Bench object at 0x7b7ea43c5820>
+
+    def test_overlapping_commands_leave_threads_for_nav2(bench):  # noqa: F811
+        """실제 노드에 STOP·PAUSE가 여러 개 겹쳐도 Nav2 취소 응답과 odom을 처리해 정지를 확인한다."""
+        future = bench.drive()
+        futures = [
+            bench.control.call_async(NavControl.Request(command=c, reason='test'))
+            for c in (PAUSE, STOP, STOP, STOP, PAUSE)]
+>       assert _wait_for(lambda: all(f.done() for f in futures), 6.0), '응답이 막혔습니다.'
+E       AssertionError: 응답이 막혔습니다.
+E       assert False
+E        +  where False = _wait_for(<function test_overlapping_commands_leave_threads_for_nav2.<locals>.<lambda> at 0x7b7e9f1bb6a0>, 6.0)
+
+test/test_command_serialization.py:251: AssertionError
+---------------------------- Captured stderr setup -----------------------------
+[WARN] [1798889954.294293486] [t7e9d6b14.trace_navigation_node]: ExecuteRoute 거부: 웨이포인트가 비어 있습니다.
+[INFO] [1798889954.296533026] [t7e9d6b14.trace_navigation_node]: NavControl command=1 reason=
+----------------------------- Captured stderr call -----------------------------
+[INFO] [1798889954.338705555] [t7e9d6b14.trace_navigation_node]: NavControl command=0 reason=test
+[INFO] [1798889954.339509586] [t7e9d6b14.trace_navigation_node]: NavControl command=2 reason=test
+[INFO] [1798889954.339770471] [t7e9d6b14.trace_navigation_node]: NavControl command=2 reason=test
+___________________ test_command_flood_keeps_callbacks_alive ___________________
+
+bench = <test.test_navigation_process.Bench object at 0x7b7e9f5bf0e0>
+
+    def test_command_flood_keeps_callbacks_alive(bench):  # noqa: F811
+        """실행기 스레드보다 많은 명령이 와도 모두 답하고, 처리하지 못한 STOP은 성공으로 답하지 않는다.
+    
+        ROS 2 서비스의 기본 요청 대기열이 10개라 한꺼번에 10개까지만 보낸다(더 보내면 전달 전에 버려짐).
+        """
+        bench.drive()
+        futures = [
+            bench.control.call_async(NavControl.Request(command=STOP, reason='test')) for _ in range(10)]
+>       assert _wait_for(lambda: all(f.done() for f in futures), 10.0), '응답이 막혔습니다.'
+E       AssertionError: 응답이 막혔습니다.
+E       assert False
+E        +  where False = _wait_for(<function test_command_flood_keeps_callbacks_alive.<locals>.<lambda> at 0x7b7e9f1d9580>, 10.0)
+
+test/test_command_serialization.py:265: AssertionError
+---------------------------- Captured stderr setup -----------------------------
+[WARN] [1798889964.889815592] [t3a846299.trace_navigation_node]: ExecuteRoute 거부: 웨이포인트가 비어 있습니다.
+[INFO] [1798889964.891905253] [t3a846299.trace_navigation_node]: NavControl command=1 reason=
+----------------------------- Captured stderr call -----------------------------
+[INFO] [1798889964.935446551] [t3a846299.trace_navigation_node]: NavControl command=2 reason=test
+[INFO] [1798889964.935590881] [t3a846299.trace_navigation_node]: NavControl command=2 reason=test
+[INFO] [1798889964.935841969] [t3a846299.trace_navigation_node]: NavControl command=2 reason=test
+____________________ test_dead_link_thread_stops_and_blocks ____________________
+
+make_robot = <function make_robot.<locals>._make at 0x7b7e9f2e7060>
+
+    def test_dead_link_thread_stops_and_blocks(make_robot):  # noqa: F811
+        """감시 스레드가 오류로 죽으면 감시 대상이 아니던 경로도 멈추고, 살아나기 전에는 새 Goal을 받지 않는다."""
+        robot = make_robot()
+        monitor = ControlLinkMonitor(robot.node, LIMIT)
+        robot.route._link_monitor = monitor
+        try:
+            monitor.start_route('part1-integration')  # 관제 없이 쓰는 도구의 경로
+            future = _drive(robot)
+            assert not monitor.lost_reason()
+    
+            def _broken():
+                """감시 실행기 안에서 예외를 만든다."""
+                raise RuntimeError('시험용 감시 오류')
+    
+            monitor._executor.create_task(_broken)
+            assert _wait_for(lambda: not monitor._thread.is_alive(), 3.0)
+>           assert monitor.lost_reason()
+E           AssertionError: assert ''
+E            +  where '' = <bound method ControlLinkMonitor.lost_reason of <trace_navigation.control_link.ControlLinkMonitor object at 0x7b7e9f150440>>()
+E            +    where <bound method ControlLinkMonitor.lost_reason of <trace_navigation.control_link.ControlLinkMonitor object at 0x7b7e9f150440>> = <trace_navigation.control_link.ControlLinkMonitor object at 0x7b7e9f150440>.lost_reason
+
+test/test_command_serialization.py:289: AssertionError
+--------------------------- Captured stderr teardown ---------------------------
+[INFO] [1798889975.250603414] [t96326588.robot1.route_node]: NavControl command=2 reason=
+=============================== warnings summary ===============================
+test/test_command_serialization.py::test_dead_link_thread_stops_and_blocks
+  Warning: Exception in thread control_link
+  
+  Traceback (most recent call last):
+    File "/usr/lib/python3.12/threading.py", line 1073, in _bootstrap_inner
+      self.run()
+    File "/usr/lib/python3.12/threading.py", line 1010, in run
+      self._target(*self._args, **self._kwargs)
+    File "<SCRATCH>/old7/ros2_ws/src/trace_navigation/trace_navigation/control_link.py", line 71, in _spin
+      self._executor.spin()
+    File "/opt/ros/jazzy/lib/python3.12/site-packages/rclpy/executors.py", line 367, in spin
+      self._spin_once_impl()
+    File "/opt/ros/jazzy/lib/python3.12/site-packages/rclpy/executors.py", line 926, in _spin_once_impl
+      raise handler.exception()
+    File "/opt/ros/jazzy/lib/python3.12/site-packages/rclpy/task.py", line 274, in __call__
+      self.set_result(self._handler(*self._args, **self._kwargs))
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    File "<SCRATCH>/old7/ros2_ws/src/trace_navigation/test/test_command_serialization.py", line 285, in _broken
+      raise RuntimeError('시험용 감시 오류')
+  RuntimeError: 시험용 감시 오류
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED test/test_command_serialization.py::test_overlapping_commands_leave_threads_for_nav2
+FAILED test/test_command_serialization.py::test_command_flood_keeps_callbacks_alive
+FAILED test/test_command_serialization.py::test_dead_link_thread_stops_and_blocks
+3 failed, 3 passed, 16 deselected, 1 warning in 46.64s

@@ -1,0 +1,75 @@
+{
+ "scenario": "link_kill_driving",
+ "started": 1798893508.520846,
+ "mode": "FAKE",
+ "ros_domain_id": 81,
+ "expected_violations": [
+  "중복/거절 Goal: robot1 task=1"
+ ],
+ "violations": [],
+ "shutdown": {
+  "fake_nav_robot1": {
+   "forced": false,
+   "returncode": 0
+  },
+  "fake_perc_robot1": {
+   "forced": false,
+   "returncode": 0
+  },
+  "fake_nav_robot2": {
+   "forced": false,
+   "returncode": 0
+  },
+  "fake_perc_robot2": {
+   "forced": false,
+   "returncode": 0
+  },
+  "coordinator": {
+   "forced": false,
+   "returncode": 0
+  }
+ },
+ "checks": [
+  {
+   "id": "LINK-1",
+   "condition": "주행 중 관제 종료: 제한 시간 안에 두 로봇 정지, 경로 실패",
+   "pass": true,
+   "evidence": {
+    "stop_sec": [
+     2.8,
+     2.8
+    ]
+   }
+  },
+  {
+   "id": "LINK-2",
+   "condition": "관제 재시작 뒤 자동 재개와 새 주행 0건",
+   "pass": true,
+   "evidence": {}
+  },
+  {
+   "id": "LINK-3",
+   "condition": "정지 확인 전 첫 Goal은 거부되고 관제가 STOP을 보냄",
+   "pass": true,
+   "evidence": {
+    "rejected": 1
+   }
+  },
+  {
+   "id": "LINK-4",
+   "condition": "단절 뒤 수락된 모든 Goal보다 먼저 STOP 성공이 있음",
+   "pass": true,
+   "evidence": {}
+  },
+  {
+   "id": "LINK-5",
+   "condition": "정지 확인 뒤 새 미션은 정상 주행",
+   "pass": true,
+   "evidence": {
+    "status": 0
+   }
+  }
+ ],
+ "duration_sec": 21.7,
+ "passed": true
+}

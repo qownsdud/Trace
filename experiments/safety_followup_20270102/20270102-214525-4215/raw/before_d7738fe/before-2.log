@@ -1,0 +1,93 @@
+FFFF.....                                                                [100%]
+=================================== FAILURES ===================================
+____________________ test_goal_during_idle_stop_is_rejected ____________________
+
+make_robot = <function make_robot.<locals>._make at 0x75b24f16f240>
+
+    def test_goal_during_idle_stop_is_rejected(make_robot):  # noqa: F811
+        """STOP이 정지를 확인하는 동안 온 새 Goal은 받지 않고, 끝나면 받는다."""
+        robot = make_robot()
+        with Gate(robot.wrapper) as gate:
+            stop = Call(robot.route.handle_nav_control, STOP)
+            assert gate.entered.wait(3.0)
+>           assert not robot.route.validate_goal(_goal(['a']))[0]
+E           assert not True
+
+test/test_command_serialization.py:169: AssertionError
+----------------------------- Captured stderr call -----------------------------
+[INFO] [1798889950.276033094] [tcb1a794d.robot1.route_node]: NavControl command=2 reason=
+--------------------------- Captured stderr teardown ---------------------------
+[INFO] [1798889950.285115422] [tcb1a794d.robot1.route_node]: NavControl command=2 reason=
+______________________ test_failed_stop_blocks_next_goal _______________________
+
+make_robot = <function make_robot.<locals>._make at 0x75b24f0b44a0>
+
+    def test_failed_stop_blocks_next_goal(make_robot):  # noqa: F811
+        """경로가 없을 때의 STOP이 실패해도, 시간 초과로 실패해도 다음 STOP 성공 전에는 새 Goal을 받지 않는다."""
+        robot = make_robot()
+        robot.fake.speed = 0.2
+        time.sleep(0.2)
+        assert not robot.route.handle_nav_control(STOP)[0]
+        robot.fake.speed = 0.0
+        time.sleep(0.2)
+>       assert not robot.route.reserve_goal(_goal(['a']))[0]
+E       assert not True
+
+test/test_command_serialization.py:186: AssertionError
+----------------------------- Captured stderr call -----------------------------
+[INFO] [1798889950.761112599] [t962cf5b9.robot1.route_node]: NavControl command=2 reason=
+--------------------------- Captured stderr teardown ---------------------------
+[INFO] [1798889952.470654734] [t962cf5b9.robot1.route_node]: NavControl command=2 reason=
+______________________ test_resume_cannot_overtake_pause _______________________
+
+make_robot = <function make_robot.<locals>._make at 0x75b24f16f1a0>
+
+    def test_resume_cannot_overtake_pause(make_robot):  # noqa: F811
+        """PAUSE가 정지를 다시 확인하는 동안 온 RESUME은 거부한다. 그래야 PAUSE 성공이 사실이다."""
+        robot = make_robot()
+        _drive(robot)
+        assert robot.route.handle_nav_control(PAUSE)[0]
+        with Gate(robot.wrapper) as gate:
+            pause = Call(robot.route.handle_nav_control, PAUSE)
+            assert gate.entered.wait(3.0)
+>           assert not robot.route.handle_nav_control(RESUME)[0]
+E           assert not True
+
+test/test_command_serialization.py:206: AssertionError
+----------------------------- Captured stderr call -----------------------------
+[INFO] [1798889959.717513612] [t77d26131.robot1.route_node]: NavControl command=0 reason=
+[INFO] [1798889960.009301657] [t77d26131.robot1.route_node]: NavControl command=0 reason=
+[INFO] [1798889960.009675533] [t77d26131.robot1.route_node]: NavControl command=1 reason=
+--------------------------- Captured stderr teardown ---------------------------
+[INFO] [1798889960.016439440] [t77d26131.robot1.route_node]: NavControl command=2 reason=
+______________________ test_stop_during_pause_check_wins _______________________
+
+make_robot = <function make_robot.<locals>._make at 0x75b24c1fee80>
+
+    def test_stop_during_pause_check_wins(make_robot):  # noqa: F811
+        """PAUSE 확인 중 STOP이 오면 경로는 끝나고 PAUSE는 일시 정지 성공으로 답하지 않는다."""
+        robot = make_robot()
+        future = _drive(robot)
+        assert robot.route.handle_nav_control(PAUSE)[0]
+        with Gate(robot.wrapper) as gate:
+            pause = Call(robot.route.handle_nav_control, PAUSE)
+            assert gate.entered.wait(3.0)
+            stop = Call(robot.route.handle_nav_control, STOP)
+            time.sleep(0.2)
+            gate.release.set()
+>           assert stop.get()[0] and not pause.get()[0]
+E           assert (True and not True)
+
+test/test_command_serialization.py:224: AssertionError
+----------------------------- Captured stderr call -----------------------------
+[INFO] [1798889960.423925546] [t7736399b.robot1.route_node]: NavControl command=0 reason=
+[INFO] [1798889960.705478031] [t7736399b.robot1.route_node]: NavControl command=0 reason=
+[INFO] [1798889960.706035558] [t7736399b.robot1.route_node]: NavControl command=2 reason=
+--------------------------- Captured stderr teardown ---------------------------
+[INFO] [1798889961.014047246] [t7736399b.robot1.route_node]: NavControl command=2 reason=
+=========================== short test summary info ============================
+FAILED test/test_command_serialization.py::test_goal_during_idle_stop_is_rejected
+FAILED test/test_command_serialization.py::test_failed_stop_blocks_next_goal
+FAILED test/test_command_serialization.py::test_resume_cannot_overtake_pause
+FAILED test/test_command_serialization.py::test_stop_during_pause_check_wins
+4 failed, 5 passed, 13 deselected in 17.46s

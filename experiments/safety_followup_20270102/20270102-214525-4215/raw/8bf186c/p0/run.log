@@ -1,0 +1,27 @@
+[WARN] [1798893508.528454845] [rcl]: ROS_LOCALHOST_ONLY is deprecated but still honored if it is enabled. Use ROS_AUTOMATIC_DISCOVERY_RANGE and ROS_STATIC_PEERS instead.
+[WARN] [1798893508.528480763] [rcl]: 'localhost_only' is enabled, 'automatic_discovery_range' and 'static_peers' will be ignored.
+link_kill_driving: PASS 21.7s clean_exit=True violations=0 LINK-1=True{'stop_sec': [2.8, 2.8]} LINK-2=True{} LINK-3=True{'rejected': 1} LINK-4=True{} LINK-5=True{'status': 0}
+[WARN] [1798893530.212571681] [rcl]: ROS_LOCALHOST_ONLY is deprecated but still honored if it is enabled. Use ROS_AUTOMATIC_DISCOVERY_RANGE and ROS_STATIC_PEERS instead.
+[WARN] [1798893530.212585560] [rcl]: 'localhost_only' is enabled, 'automatic_discovery_range' and 'static_peers' will be ignored.
+link_freeze_paused: PASS 18.5s clean_exit=True violations=0 LINK-6=True{'stop_sec': [2.97, 2.97]} LINK-7=True{'status': '장애로 일시 중단했습니다(신호가 안정됐습니다). 두 로봇 정지를 확인했습니다. 조치 후 재개 또는 중단해 주세요.'}
+[WARN] [1798893548.736750497] [rcl]: ROS_LOCALHOST_ONLY is deprecated but still honored if it is enabled. Use ROS_AUTOMATIC_DISCOVERY_RANGE and ROS_STATIC_PEERS instead.
+[WARN] [1798893548.736765264] [rcl]: 'localhost_only' is enabled, 'automatic_discovery_range' and 'static_peers' will be ignored.
+link_short_gap: PASS 17.1s clean_exit=True violations=0 LINK-8=True{'status': '두 로봇이 구역을 나누어 탐색 중입니다.'}
+[WARN] [1798893565.859166981] [rcl]: ROS_LOCALHOST_ONLY is deprecated but still honored if it is enabled. Use ROS_AUTOMATIC_DISCOVERY_RANGE and ROS_STATIC_PEERS instead.
+[WARN] [1798893565.859182045] [rcl]: 'localhost_only' is enabled, 'automatic_discovery_range' and 'static_peers' will be ignored.
+pause_silent: PASS 28.7s clean_exit=True violations=0 PAUSE-1=True{'robot2_moving_sec': 15.5} PAUSE-2=True{}
+[WARN] [1798893594.588303989] [rcl]: ROS_LOCALHOST_ONLY is deprecated but still honored if it is enabled. Use ROS_AUTOMATIC_DISCOVERY_RANGE and ROS_STATIC_PEERS instead.
+[WARN] [1798893594.588318333] [rcl]: 'localhost_only' is enabled, 'automatic_discovery_range' and 'static_peers' will be ignored.
+pause_rejected: PASS 12.2s clean_exit=True violations=0 PAUSE-3=True{'pauses': 2, 'robot2_moving_sec': 0.77}
+[WARN] [1798893606.755317380] [rcl]: ROS_LOCALHOST_ONLY is deprecated but still honored if it is enabled. Use ROS_AUTOMATIC_DISCOVERY_RANGE and ROS_STATIC_PEERS instead.
+[WARN] [1798893606.755331583] [rcl]: 'localhost_only' is enabled, 'automatic_discovery_range' and 'static_peers' will be ignored.
+stop_silent: PASS 32.6s clean_exit=True violations=0 STOP-hold_command=True{'status': '정지 확인 실패. 이동을 금지합니다. 종료를 다시 요청해 주세요. robot2: 정지 응답 시간 초과 (15초)'} STOP-hold_command-복구=True{}
+[WARN] [1798893639.368194478] [rcl]: ROS_LOCALHOST_ONLY is deprecated but still honored if it is enabled. Use ROS_AUTOMATIC_DISCOVERY_RANGE and ROS_STATIC_PEERS instead.
+[WARN] [1798893639.368209261] [rcl]: 'localhost_only' is enabled, 'automatic_discovery_range' and 'static_peers' will be ignored.
+stop_rejected: PASS 32.6s clean_exit=True violations=0 STOP-reject_stop=True{'status': '정지 확인 실패. 이동을 금지합니다. 종료를 다시 요청해 주세요. robot2: 정지 미확인: 가짜 정지 실패입니다.'} STOP-reject_stop-복구=True{}
+[WARN] [1798893672.006216070] [rcl]: ROS_LOCALHOST_ONLY is deprecated but still honored if it is enabled. Use ROS_AUTOMATIC_DISCOVERY_RANGE and ROS_STATIC_PEERS instead.
+[WARN] [1798893672.006231166] [rcl]: 'localhost_only' is enabled, 'automatic_discovery_range' and 'static_peers' will be ignored.
+evidence_lost: PASS 15.2s clean_exit=True violations=0 ODOM-1=True{'goals': 2, 'status': 'robot2 주행에 실패했습니다 (ERR_NAV_FAILED: 정지 미확인: 가짜 odom 끊김입니다.). 종료를 눌러 주세요. 미확인 구역: zone_a, zone_b, zone_c 정지 확인 실패. 이동을 금지합니다. 종료를 다시 요청해 주세요. robot2: 정지 미확인: 가짜 odom 끊김입니다.'} ODOM-2=True{}
+[WARN] [1798893687.212112891] [rcl]: ROS_LOCALHOST_ONLY is deprecated but still honored if it is enabled. Use ROS_AUTOMATIC_DISCOVERY_RANGE and ROS_STATIC_PEERS instead.
+[WARN] [1798893687.212125801] [rcl]: 'localhost_only' is enabled, 'automatic_discovery_range' and 'static_peers' will be ignored.
+late_detection: PASS 16.1s clean_exit=True violations=0 DET-1=True{} DET-2=True{'status': 'robot2가 후보(bag)를 발견했습니다. 사진을 확인해 주세요.'} DET-3=True{'commands': [1, 0]}

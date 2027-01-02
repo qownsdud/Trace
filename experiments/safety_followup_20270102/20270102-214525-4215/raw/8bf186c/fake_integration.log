@@ -1,0 +1,38 @@
+NOTE the FAKE nodes differ from orch-final, check in review: ['ros2_ws/src/trace_fakes/README.md', 'ros2_ws/src/trace_fakes/trace_fakes/common.py', 'ros2_ws/src/trace_fakes/trace_fakes/fake_navigation_node.py']
+build of 8bf186cb0181 reused
+NOTE the Hybrid check of the original script is left out: real navigation nodes are not allowed here
+RUN dynamic-s01-s02-s11-s12-s16-s17: ~/ai-orchestrator/runs/trace-tests/venv/bin/python ~/trace-final-202701/trace-tests/results/20270102-211140-8bf186cb0181-fake_integration-581794/scripts/run_dynamic_s01_s17.py
+S01 S02 S11 S12 S16 S17-B PASS
+RUN dynamic-s03-s17: ~/ai-orchestrator/runs/trace-tests/venv/bin/python ~/trace-final-202701/trace-tests/results/20270102-211140-8bf186cb0181-fake_integration-581794/scripts/run_dynamic_extra.py
+S03 PASS 
+S04 FAIL param set 실패: /robot1/fake_perception_node item_zone: Node not found
+
+S05 PASS 
+S06 PASS 
+S07 PASS 
+S08 PASS 
+S09 PASS 
+S10 PASS 
+S11 PASS 
+S12 PASS 
+S13 PASS 
+S14 PASS 
+S15 PASS 
+S16 PASS 
+S17 PASS 
+
+RUN scenario-s01_s02_order: python3 ~/trace-final-202701/trace-tests/builds/8bf186cb0181a3c6fb3ba7fca492301988883284/experiments/additional_validation/scripts/scenarios.py ~/trace-final-202701/trace-tests/results/20270102-211140-8bf186cb0181-fake_integration-581794/scenarios s01_s02_order
+RUN scenario-s03_resume: python3 ~/trace-final-202701/trace-tests/builds/8bf186cb0181a3c6fb3ba7fca492301988883284/experiments/additional_validation/scripts/scenarios.py ~/trace-final-202701/trace-tests/results/20270102-211140-8bf186cb0181-fake_integration-581794/scenarios s03_resume
+RUN scenario-s04_s05_expand: python3 ~/trace-final-202701/trace-tests/builds/8bf186cb0181a3c6fb3ba7fca492301988883284/experiments/additional_validation/scripts/scenarios.py ~/trace-final-202701/trace-tests/results/20270102-211140-8bf186cb0181-fake_integration-581794/scenarios s04_s05_expand
+RUN scenario-s10_spot: python3 ~/trace-final-202701/trace-tests/builds/8bf186cb0181a3c6fb3ba7fca492301988883284/experiments/additional_validation/scripts/scenarios.py ~/trace-final-202701/trace-tests/results/20270102-211140-8bf186cb0181-fake_integration-581794/scenarios s10_spot
+RUN scenario-s13_s14_patrol: python3 ~/trace-final-202701/trace-tests/builds/8bf186cb0181a3c6fb3ba7fca492301988883284/experiments/additional_validation/scripts/scenarios.py ~/trace-final-202701/trace-tests/results/20270102-211140-8bf186cb0181-fake_integration-581794/scenarios s13_s14_patrol
+RUN scenario-s15_s16_health: python3 ~/trace-final-202701/trace-tests/builds/8bf186cb0181a3c6fb3ba7fca492301988883284/experiments/additional_validation/scripts/scenarios.py ~/trace-final-202701/trace-tests/results/20270102-211140-8bf186cb0181-fake_integration-581794/scenarios s15_s16_health
+RUN scenario-race_submit_patrol_detection: python3 ~/trace-final-202701/trace-tests/builds/8bf186cb0181a3c6fb3ba7fca492301988883284/experiments/additional_validation/scripts/scenarios.py ~/trace-final-202701/trace-tests/results/20270102-211140-8bf186cb0181-fake_integration-581794/scenarios race_submit_patrol_detecti
+RUN scenario-race_detection_abort: python3 ~/trace-final-202701/trace-tests/builds/8bf186cb0181a3c6fb3ba7fca492301988883284/experiments/additional_validation/scripts/scenarios.py ~/trace-final-202701/trace-tests/results/20270102-211140-8bf186cb0181-fake_integration-581794/scenarios race_detection_abort
+RUN scenario-stale_and_duplicate: python3 ~/trace-final-202701/trace-tests/builds/8bf186cb0181a3c6fb3ba7fca492301988883284/experiments/additional_validation/scripts/scenarios.py ~/trace-final-202701/trace-tests/results/20270102-211140-8bf186cb0181-fake_integration-581794/scenarios stale_and_duplicate
+RUN scenario-guard_alert_order: python3 ~/trace-final-202701/trace-tests/builds/8bf186cb0181a3c6fb3ba7fca492301988883284/experiments/additional_validation/scripts/scenarios.py ~/trace-final-202701/trace-tests/results/20270102-211140-8bf186cb0181-fake_integration-581794/scenarios guard_alert_order
+scenarios: 10 run, 0 problems, not decided by the original judge: ['P1-02-H2', 'M5', 'M6', 'M8']
+NOTE 2 processes of this test were still running and were ended
+FAIL fake_integration commit 8bf186cb0181a3c6fb3ba7fca492301988883284 in 829.6 s
+results: ~/trace-final-202701/trace-tests/results/20270102-211140-8bf186cb0181-fake_integration-581794
+reason: dynamic scenarios failed (exit codes 0, 1)

@@ -1,0 +1,6 @@
+NOTE the FAKE nodes differ from orch-final, check in review: ['ros2_ws/src/trace_fakes/README.md', 'ros2_ws/src/trace_fakes/trace_fakes/common.py', 'ros2_ws/src/trace_fakes/trace_fakes/fake_navigation_node.py']
+build of 8bf186cb0181 reused
+RUN regression: bash ~/trace-final-202701/trace-tests/results/20270102-204755-8bf186cb0181-navigation-572191/run_regression.sh ~/trace-final-202701/trace-tests/results/20270102-204755-8bf186cb0181-navigation-572191 ~/ai-orchestrator/runs/trace-tests/venv/bin/python trace_navig
+trace_navigation: 157 passed, 0 failed, 0 skipped
+PASS navigation commit 8bf186cb0181a3c6fb3ba7fca492301988883284 in 300.1 s
+results: ~/trace-final-202701/trace-tests/results/20270102-204755-8bf186cb0181-navigation-572191

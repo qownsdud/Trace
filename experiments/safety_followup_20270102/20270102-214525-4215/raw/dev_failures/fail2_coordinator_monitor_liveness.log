@@ -1,0 +1,42 @@
+................................................F....................... [ 25%]
+........................................................................ [ 50%]
+........................................................................ [ 76%]
+....................................................................     [100%]
+=================================== FAILURES ===================================
+______________________ test_system_health_critical[True] _______________________
+
+ctx = (<test_stop_confirmation.CoordinatorHarness object at 0x7f524eb94410>, <test_fault_recovery.Clock object at 0x7f524eb964b0>)
+enabled = True
+
+    @pytest.mark.parametrize('enabled', [False, True])
+    def test_system_health_critical(ctx, enabled):
+        node, clock = ctx
+        node.use_health_monitor = enabled
+        stops = capture_stops(node)
+        critical = SystemHealth(
+            robot_id='robot2', severity=SystemHealth.SEVERITY_CRITICAL, error_code='ERR_COMM_LOST',
+        )
+        node._on_system_health(critical)
+        assert node.state == ('PAUSED_FAULT' if enabled else 'SEARCHING')
+        if not enabled:
+            return
+        reply(stops)
+        stabilize(node, clock)
+        assert not node.control(ControlMission.Request.CMD_RESUME).success
+        node._on_system_health(SystemHealth(robot_id='robot2', severity=SystemHealth.SEVERITY_UNKNOWN))
+        stabilize(node, clock)
+        assert not node.control(ControlMission.Request.CMD_RESUME).success
+        node._on_system_health(SystemHealth(robot_id='robot2', severity=SystemHealth.SEVERITY_OK))
+        stabilize(node, clock)
+>       assert node.control(ControlMission.Request.CMD_RESUME).success
+E       AssertionError: assert False
+E        +  where False = namespace(success=False, message='신호가 정상이 아닙니다: 시스템: 모니터 응답 시간 초과').success
+E        +    where namespace(success=False, message='신호가 정상이 아닙니다: 시스템: 모니터 응답 시간 초과') = <bound method CoordinatorHarness.control of <test_stop_confirmation.CoordinatorHarness object at 0x7f524eb94410>>(0)
+E        +      where <bound method CoordinatorHarness.control of <test_stop_confirmation.CoordinatorHarness object at 0x7f524eb94410>> = <test_stop_confirmation.CoordinatorHarness object at 0x7f524eb94410>.control
+E        +      and   0 = <class 'trace_interfaces.srv._control_mission.ControlMission_Request'>.CMD_RESUME
+E        +        where <class 'trace_interfaces.srv._control_mission.ControlMission_Request'> = ControlMission.Request
+
+test/test_fault_recovery.py:365: AssertionError
+=========================== short test summary info ============================
+FAILED test/test_fault_recovery.py::test_system_health_critical[True] - Asser...
+1 failed, 283 passed in 2.64s
