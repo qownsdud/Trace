@@ -1,0 +1,161 @@
+{
+ "test": "fault_comparison",
+ "passed": true,
+ "error": null,
+ "sha": "829af344e4744dfd1e1b064318bce82a4f699227",
+ "tree": "67b09aa2429b8d8471fa606cfd2e73a2af2c41fe",
+ "pin": "6e03a2d4ebd80b771a56b9d2226029a4479f6b42",
+ "mode": "FAKE, no robot",
+ "wrapper_sha256": "83cefeefd2ad2efd4c13b35d8a73cc62c732c472ec960f14dcd97236f3aa6522",
+ "seconds": 1248.8,
+ "limit": 3300,
+ "ai_orch_job": null,
+ "notes": [],
+ "comparison": {
+  "before": "5ca72b954e6f0d8e09fe63c361353909d63287a9",
+  "after": "829af344e4744dfd1e1b064318bce82a4f699227",
+  "rates": {
+   "camera_disconnect.detect_success": {
+    "before": [
+     0,
+     3
+    ],
+    "after": [
+     3,
+     3
+    ]
+   },
+   "camera_disconnect.stop_success": {
+    "before": [
+     0,
+     3
+    ],
+    "after": [
+     3,
+     3
+    ]
+   },
+   "camera_disconnect.recovery_success": {
+    "before": [
+     0,
+     3
+    ],
+    "after": [
+     3,
+     3
+    ]
+   },
+   "localization_loss.detect_success": {
+    "before": [
+     0,
+     3
+    ],
+    "after": [
+     3,
+     3
+    ]
+   },
+   "localization_loss.stop_success": {
+    "before": [
+     0,
+     3
+    ],
+    "after": [
+     3,
+     3
+    ]
+   },
+   "localization_loss.recovery_success": {
+    "before": [
+     0,
+     3
+    ],
+    "after": [
+     3,
+     3
+    ]
+   },
+   "nav_blocked.detect_success": {
+    "before": [
+     0,
+     3
+    ],
+    "after": [
+     3,
+     3
+    ]
+   },
+   "nav_blocked.stop_success": {
+    "before": [
+     0,
+     3
+    ],
+    "after": [
+     3,
+     3
+    ]
+   },
+   "nav_blocked.recovery_success": {
+    "before": [
+     0,
+     3
+    ],
+    "after": [
+     3,
+     3
+    ]
+   },
+   "not_found.detect_success": {
+    "before": [
+     0,
+     3
+    ],
+    "after": [
+     3,
+     3
+    ]
+   },
+   "not_found.recovery_success": {
+    "before": [
+     0,
+     3
+    ],
+    "after": [
+     3,
+     3
+    ]
+   },
+   "stop_cmd_fail.detect_success": {
+    "before": [
+     3,
+     3
+    ],
+    "after": [
+     3,
+     3
+    ]
+   },
+   "stop_cmd_fail.stop_success": {
+    "before": [
+     0,
+     3
+    ],
+    "after": [
+     3,
+     3
+    ]
+   },
+   "stop_cmd_fail.recovery_success": {
+    "before": [
+     0,
+     3
+    ],
+    "after": [
+     3,
+     3
+    ]
+   }
+  },
+  "worse": []
+ }
+}

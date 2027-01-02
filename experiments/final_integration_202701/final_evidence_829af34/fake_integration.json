@@ -1,0 +1,123 @@
+{
+  "sha": "829af344e4744dfd1e1b064318bce82a4f699227",
+  "dynamic_s01_s17": {
+    "rc": 0,
+    "sec": 34.1
+  },
+  "dynamic_extra": {
+    "rc": 0,
+    "sec": 502.3
+  },
+  "scenarios": [
+    {
+      "name": "s01_s02_order",
+      "rc": 0,
+      "sec": 14.7,
+      "pass": 5,
+      "fail": 0,
+      "hold": 0,
+      "violations": 0,
+      "error": "",
+      "failed_ids": []
+    },
+    {
+      "name": "s03_resume",
+      "rc": 0,
+      "sec": 26.7,
+      "pass": 4,
+      "fail": 0,
+      "hold": 0,
+      "violations": 0,
+      "error": "",
+      "failed_ids": []
+    },
+    {
+      "name": "s04_s05_expand",
+      "rc": 0,
+      "sec": 19.1,
+      "pass": 4,
+      "fail": 0,
+      "hold": 0,
+      "violations": 0,
+      "error": "",
+      "failed_ids": []
+    },
+    {
+      "name": "s10_spot",
+      "rc": 0,
+      "sec": 34.8,
+      "pass": 4,
+      "fail": 0,
+      "hold": 0,
+      "violations": 0,
+      "error": "",
+      "failed_ids": []
+    },
+    {
+      "name": "s13_s14_patrol",
+      "rc": 0,
+      "sec": 57.1,
+      "pass": 5,
+      "fail": 0,
+      "hold": 0,
+      "violations": 0,
+      "error": "",
+      "failed_ids": []
+    },
+    {
+      "name": "s15_s16_health",
+      "rc": 0,
+      "sec": 26.3,
+      "pass": 4,
+      "fail": 0,
+      "hold": 1,
+      "violations": 0,
+      "error": "",
+      "failed_ids": []
+    },
+    {
+      "name": "race_submit_patrol_detection",
+      "rc": 0,
+      "sec": 63.1,
+      "pass": 1,
+      "fail": 0,
+      "hold": 0,
+      "violations": 0,
+      "error": "",
+      "failed_ids": []
+    },
+    {
+      "name": "race_detection_abort",
+      "rc": 0,
+      "sec": 34.4,
+      "pass": 1,
+      "fail": 0,
+      "hold": 0,
+      "violations": 0,
+      "error": "",
+      "failed_ids": []
+    },
+    {
+      "name": "stale_and_duplicate",
+      "rc": 0,
+      "sec": 22.3,
+      "pass": 9,
+      "fail": 0,
+      "hold": 2,
+      "violations": 0,
+      "error": "",
+      "failed_ids": []
+    },
+    {
+      "name": "guard_alert_order",
+      "rc": 0,
+      "sec": 16.6,
+      "pass": 1,
+      "fail": 0,
+      "hold": 1,
+      "violations": 0,
+      "error": "",
+      "failed_ids": []
+    }
+  ]
+}

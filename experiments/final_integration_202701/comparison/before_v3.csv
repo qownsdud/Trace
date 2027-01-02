@@ -1,0 +1,16 @@
+label,scenario,trial,valid_log,log_error,detect_success,stop_success,recovery_success,fault_to_detect_sec,detect_to_stop_sec,fault_to_stop_sec,signal_to_stable_sec,resume_to_recover_sec,total_recover_sec,stop_classification,source_json
+before_5ca72b954e6f,camera_disconnect,1,True,,False,False,False,NA,NA,NA,NA,NA,NA,UNDETECTED_OR_NOT_MOVING,raw/before/camera_disconnect_trial1.json
+before_5ca72b954e6f,camera_disconnect,2,True,,False,False,False,NA,NA,NA,NA,NA,NA,UNDETECTED_OR_NOT_MOVING,raw/before/camera_disconnect_trial2.json
+before_5ca72b954e6f,camera_disconnect,3,True,,False,False,False,NA,NA,NA,NA,NA,NA,UNDETECTED_OR_NOT_MOVING,raw/before/camera_disconnect_trial3.json
+before_5ca72b954e6f,localization_loss,1,True,,False,False,False,NA,NA,NA,NA,NA,NA,UNDETECTED_OR_NOT_MOVING,raw/before/localization_loss_trial1.json
+before_5ca72b954e6f,localization_loss,2,True,,False,False,False,NA,NA,NA,NA,NA,NA,UNDETECTED_OR_NOT_MOVING,raw/before/localization_loss_trial2.json
+before_5ca72b954e6f,localization_loss,3,True,,False,False,False,NA,NA,NA,NA,NA,NA,UNDETECTED_OR_NOT_MOVING,raw/before/localization_loss_trial3.json
+before_5ca72b954e6f,nav_blocked,1,True,,False,False,False,NA,NA,NA,NA,NA,NA,UNDETECTED_OR_NOT_MOVING,raw/before/nav_blocked_trial1.json
+before_5ca72b954e6f,nav_blocked,2,True,,False,False,False,NA,NA,NA,NA,NA,NA,UNDETECTED_OR_NOT_MOVING,raw/before/nav_blocked_trial2.json
+before_5ca72b954e6f,nav_blocked,3,True,,False,False,False,NA,NA,NA,NA,NA,NA,UNDETECTED_OR_NOT_MOVING,raw/before/nav_blocked_trial3.json
+before_5ca72b954e6f,not_found,1,True,,False,NA,False,NA,NA,NA,NA,NA,NA,NOT_APPLICABLE,raw/before/not_found_trial1.json
+before_5ca72b954e6f,not_found,2,True,,False,NA,False,NA,NA,NA,NA,NA,NA,NOT_APPLICABLE,raw/before/not_found_trial2.json
+before_5ca72b954e6f,not_found,3,True,,False,NA,False,NA,NA,NA,NA,NA,NA,NOT_APPLICABLE,raw/before/not_found_trial3.json
+before_5ca72b954e6f,stop_cmd_fail,1,True,,True,False,False,0.009,NA,NA,NA,NA,NA,UNCAUGHT_STOP_REJECTION,raw/before/stop_cmd_fail_trial1.json
+before_5ca72b954e6f,stop_cmd_fail,2,True,,True,False,False,0.01,NA,NA,NA,NA,NA,UNCAUGHT_STOP_REJECTION,raw/before/stop_cmd_fail_trial2.json
+before_5ca72b954e6f,stop_cmd_fail,3,True,,True,False,False,0.013,NA,NA,NA,NA,NA,UNCAUGHT_STOP_REJECTION,raw/before/stop_cmd_fail_trial3.json

@@ -1,5 +1,7 @@
 # TRACE 팀원별 인수인계 및 추가 요청 목록 (`TEAM_HANDOFF.md`)
 
+> **2027-01-02 갱신:** 최신 상태는 [최종 통합 보고서](FINAL_INTEGRATION_REPORT.md)와 [결함 등록부](DEFECT_REGISTER.csv)를 따른다. 1절 1번(`DEF-03`)의 관리자 종료 버튼은 `829af34`에서 고쳤고, 이용객 종료 허용 여부는 아직 합의가 필요하다.
+
 - **기준:** `integration/eunjeong-trace-robustness`. 시험한 코드는 `55f5df6`, 비교 기준은 `main`(`48e5d2d`)이다. 2027-01-01에 갱신했다.
 - **목적:** 이 브랜치를 `main`에 합치기 전에 파트별 수정 요청과 합의 사항을 정리한다.
 - **검증 범위:** 자동 시험과 가짜 노드(FAKE) 통합 시험까지다. 실물 로봇에서는 확인하지 않았다. 근거는 [검증 기록](../experiments/final_integration_verification/20270101-133938-05a9/README.md)에 있다.

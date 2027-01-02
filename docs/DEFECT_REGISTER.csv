@@ -1,0 +1,20 @@
+id,severity,area,summary,evidence,status,owner,verified_sha
+F-2,HIGH,관제,정지가 끝나기 전에 후보를 거절하면 재개가 유실되어 로봇이 일시 정지에 남음,"coordinator_node.py _advance_holds_locked; test_resume_retry.py; s03_resume 4/4 (FAKE)",FIXED_FAKE,관제,829af344e4744dfd1e1b064318bce82a4f699227
+F-5,HIGH,관제,후보 확인 중 일시 정지 실패·무응답을 처리하지 않아 로봇이 계속 움직일 수 있음,"test_resume_retry.py의 거부·미전송·시간 초과 시험",FIXED_FAKE,관제,829af344e4744dfd1e1b064318bce82a4f699227
+DEF-03,HIGH,UI,도크 복귀까지 실패한 길 막힘 미션을 관리자 화면에서 종료할 수 없음,"AdminView.js renderButtons; test_gateway.py 신규 시험; 실제 브라우저 미검증",FIXED_FAKE,UI,829af344e4744dfd1e1b064318bce82a4f699227
+DEF-04,HIGH,UI·관제,고객이 고른 구역 대신 전 구역을 selected_zones로 보내 확대 탐색 FC-05가 생략됨,"backend/main.py submit의 route[sequence]; 기존 test_gateway.py가 현재 동작을 기대함",BLOCKED_CONTRACT_CHANGE,UI·관제 협의,
+V-1,HIGH,Vision·UI·관제,단어장에 없는 말은 원문 그대로 전달되고 관제가 특징을 붙여 비전이 마지막 낱말을 물품으로 오인할 수 있음,"main.py translate; coordinator_node.py raw_query_ko 조합; detector.py head_word",BLOCKED_CONTRACT_CHANGE,Vision·UI·관제 협의,
+N-1,HIGH,AMR,일시 정지 중인 주행 노드가 SIGINT·SIGTERM으로 끝나지 않음,"route_executor.py _wait_while_paused; 과거 FAKE 9/9 재현",BLOCKED_TEAM,AMR,
+F-3,HIGH,AMR,커버리지 탐색이 정지 실패·무응답·서비스 미준비에도 다음 경로를 보냄,"coverage_coordinator_node.py _try_finish_preempt·_on_stale; 코드 분석이며 재현 시험 없음",BLOCKED_TEAM,AMR,
+F-4,HIGH,AMR,odom을 받지 못했거나 끊겨도 정지로 판정함,"nav_client_wrapper.py is_odom_stopped; 코드 분석이며 재현 시험 없음",BLOCKED_TEAM,AMR,
+LINK,HIGH,AMR·관제,관제가 종료되거나 통신이 끊겨도 로봇이 남은 경로를 계속 주행함,"navigation_node.py에 관제 생존 감시 없음; 코드 분석",BLOCKED_CONTRACT_CHANGE,AMR·관제 협의,
+COV-I,HIGH,AMR·관제,커버리지 탐색 노드가 관제의 정지·중단과 연동되지 않아 새 경로를 보낼 수 있음,"coverage_coordinator_node.py _on_control_tick; 통합 launch에는 포함되지 않음",BLOCKED_CONTRACT_CHANGE,AMR·관제 협의,
+COV-V,HIGH,AMR·Vision,비전이 꺼져 있어도 커버리지를 확인 완료로 셈,"coverage_coordinator_node.py _on_pose·_on_result; 코드 분석",BLOCKED_TEAM,AMR·Vision,
+F-1,HIGH,Monitor·Vision,Monitor를 켜고 실제 비전이 쉬기 모드에 들어가면 오류로 판정되어 재개가 막힘,"health_evaluator.py _evaluate_raw_robot; 기본값 OFF; FAKE 미재현",OPEN,Monitor·Vision 협의,
+DEF-08,MEDIUM,Vision,지킴이 물품을 다시 봐도 안 보임 경보가 해제되지 않음,"mode_logic.py GuardBranch.handle; 코드 분석",BLOCKED_TEAM,Vision,
+DEF-06,MEDIUM,관제·Vision,탐색·재확인·지킴이에서 비전 모드 변경 실패를 확인하지 않음,"coordinator_node.py _call_set_perception_mode; 코드 분석",OPEN,관제,
+I-1,MEDIUM,관제·공통,6초 이내의 뒤바뀐 상태와 오래된 탐지·지킴이 메시지를 적용함,"FAKE 시나리오 H2·M6·M8 HOLD",OPEN,관제·공통 협의,
+C-1,MEDIUM,관제,거절한 후보 ID가 다른 좌표로 오면 다시 알림,"FAKE 시나리오 M5 HOLD",OPEN,관제·UI 협의,
+F-6,HIGH,관제(GUIDE),GUIDE 추적 중 제어 응답이 영구히 오지 않으면 관제를 재시작할 때까지 이동이 막힘,"coordinator_node.py _guide_tick_locked; 기본값 OFF; 코드 분석",OPEN,관제,
+R-1,LOW,관제·AMR,재개와 일시 정지 요청이 거의 동시에 도착해 처리 순서가 뒤바뀌면 정지 확인이 어긋날 수 있음,"2027-01-02 코드 리뷰의 이론적 경합; 재현 없음",OPEN,관제·AMR,
+PATROL-UI,HIGH,UI·관제,정기 순찰이 기본 1시간 주기로 켜져 있지만 웹에서 순찰을 멈출 수 없음,"trace_params.yaml patrol_interval_sec; INTERFACE_COMPATIBILITY.md 5-2절",BLOCKED_TEAM,UI·관제 협의,

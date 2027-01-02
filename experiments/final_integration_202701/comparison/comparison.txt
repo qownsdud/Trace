@@ -1,0 +1,18 @@
+before 5ca72b954e6f0d8e09fe63c361353909d63287a9
+after  829af344e4744dfd1e1b064318bce82a4f699227
+FAKE simulation, not real-robot data
+
+camera_disconnect    detect_success     before 0/3  after 3/3
+camera_disconnect    recovery_success   before 0/3  after 3/3
+camera_disconnect    stop_success       before 0/3  after 3/3
+localization_loss    detect_success     before 0/3  after 3/3
+localization_loss    recovery_success   before 0/3  after 3/3
+localization_loss    stop_success       before 0/3  after 3/3
+nav_blocked          detect_success     before 0/3  after 3/3
+nav_blocked          recovery_success   before 0/3  after 3/3
+nav_blocked          stop_success       before 0/3  after 3/3
+not_found            detect_success     before 0/3  after 3/3
+not_found            recovery_success   before 0/3  after 3/3
+stop_cmd_fail        detect_success     before 3/3  after 3/3
+stop_cmd_fail        recovery_success   before 0/3  after 3/3
+stop_cmd_fail        stop_success       before 0/3  after 3/3
