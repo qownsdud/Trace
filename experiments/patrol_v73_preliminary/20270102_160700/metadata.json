@@ -1,0 +1,52 @@
+{
+  "experiment_name": "patrol_v73_preliminary",
+  "run_id": "20270102_160700",
+  "created_at": "2027-01-02T16:19:04.313177+09:00",
+  "actual_test_started_at": "2027-01-02T16:07:00+09:00",
+  "part": "perception",
+  "author": "gy00014",
+  "test_id": "PER-F03",
+  "related_test_ids": [
+    "PER-Q01",
+    "PER-Q02"
+  ],
+  "criteria": {
+    "version": "v1.0",
+    "file": "experiments/criteria/02_perception.md"
+  },
+  "test_type": "UT",
+  "mode": "hybrid",
+  "preliminary": true,
+  "ground_truth_verified": false,
+  "runtime_git": null,
+  "git": {
+    "branch": "feat/perception-patrol-v5",
+    "sha": "42a801d402db925bb606ec518fbb4510e46d976e",
+    "note": "Git information at report creation, not original test"
+  },
+  "configs": {
+    "confidence": 0.15,
+    "imgsz": 640,
+    "device": "cpu",
+    "parallel": false,
+    "sam2": false,
+    "classes_sha256": "46f40a6b1fc264a756d770a4a271b74e46747a0eff0148c5d85ce56ecfcc4741",
+    "models_sha256": {
+      "general": "48f24206bc8680d60cbbfa296b0140da849669b9515058b72f5a945142df0654",
+      "specialist": "c39c324305364dfc88d1f65f11657358d44ab4568cf65ccbf611612a79113163"
+    },
+    "source_sha256": {
+      "verify_dual_patrol.py": "8234f2b2a8458b0f963a792ae3a0dd411f0ec072ac9468ab7d1ed679f26baeb0",
+      "verify_patrol_bag.py": "94bbebe5d7ac9221bacaad148114253e8bb000d9b977907e65f211cdcc76c0bd",
+      "patrol_v51.py": "0ac46595778dd94a50d75fa227b416fee8fe2e5ddbca4abdd63c69ed5ee38a16",
+      "patrol_wall_map.py": "3cafb1492bc8657c890d2ac9d884db87b1a8f58aea34be5679a19bef9e3306e9",
+      "verify_patrol_v57_static.py": "fc377222489a3e1a20336b37f39c37976c2bdd6d6245aff9b744091689025fc4",
+      "verify_dual_patrol_v73_final.py": "c106dbe765717795d80b8a2d83221db0cc64a1c200518670ab57424973ffe8ca"
+    }
+  },
+  "shared_robot_filter": {
+    "unit_tests_reported": 4,
+    "unit_tests_passed": 4,
+    "live_integration_verified": false
+  }
+}

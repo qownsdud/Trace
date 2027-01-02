@@ -1,0 +1,15 @@
+trial,robot_id,metric,value,unit,note
+many,robot1,processed_frames,25,frames,offline preliminary
+many,robot1,raw_candidates,29,boxes,offline preliminary
+many,robot1,accepted_candidates,6,boxes,offline preliminary
+many,robot1,mean_latency,490.22,ms,offline preliminary
+many,robot1,p95_latency,556.947,ms,offline preliminary
+many,robot1,max_latency,822.968,ms,offline preliminary
+many,robot1,estimated_fps,2.04,fps,offline preliminary
+empty,robot1,processed_frames,20,frames,offline preliminary
+empty,robot1,raw_candidates,34,boxes,offline preliminary
+empty,robot1,accepted_candidates,0,boxes,offline preliminary
+empty,robot1,mean_latency,495.211,ms,offline preliminary
+empty,robot1,p95_latency,585.239,ms,offline preliminary
+empty,robot1,max_latency,779.539,ms,offline preliminary
+empty,robot1,estimated_fps,2.019,fps,offline preliminary

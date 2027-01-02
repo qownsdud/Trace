@@ -1,0 +1,41 @@
+bag: bag
+backpack: bag
+shoulder bag: bag
+shopping bag: shopping_bag
+tote bag: shopping_bag
+suitcase: suitcase
+rolling luggage: suitcase
+wallet: wallet
+coin purse: wallet
+passport: passport
+passport booklet: passport
+set of keys: keys
+key ring: keys
+smartphone: phone
+mobile phone: phone
+laptop computer: laptop
+notebook computer: laptop
+tablet computer: tablet
+tablet device: tablet
+headphones: headphones
+over-ear headphones: headphones
+wireless earbuds: earbuds
+earbud charging case: earbuds
+power bank: power_bank
+portable charger: power_bank
+power adapter: charger
+phone charger: charger
+eyeglasses: glasses
+sunglasses: glasses
+tumbler: tumbler
+travel mug: tumbler
+insulated tumbler: tumbler
+water bottle: water_bottle
+reusable bottle: water_bottle
+umbrella: umbrella
+folded umbrella: umbrella
+jacket: jacket
+coat: jacket
+person: __person__
+robot charging dock: __dock__
+robot docking station: __dock__

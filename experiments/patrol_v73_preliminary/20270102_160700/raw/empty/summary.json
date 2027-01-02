@@ -1,0 +1,66 @@
+{
+  "complete": true,
+  "ground_truth_verified": false,
+  "bag": "input/20261231_155914_robot1_empty/bag",
+  "empty_bag": null,
+  "general_model": "$HOME/TRACE_bag_verify/yoloe-26s-seg.pt",
+  "special_model": "$HOME/Desktop/Final_pjt_검증/learn/item_model_base.pt",
+  "models_sha256": {
+    "general": "48f24206bc8680d60cbbfa296b0140da849669b9515058b72f5a945142df0654",
+    "specialist": "c39c324305364dfc88d1f65f11657358d44ab4568cf65ccbf611612a79113163"
+  },
+  "classes_sha256": "46f40a6b1fc264a756d770a4a271b74e46747a0eff0148c5d85ce56ecfcc4741",
+  "source_frames": 1152,
+  "selected_frames": 20,
+  "start_frame": 941,
+  "end_frame_exclusive": 1037,
+  "stride": 5,
+  "device": "cpu",
+  "scope": "offline RGB-D/TF/recorded SLAM; no robot commands",
+  "parallel": false,
+  "confidence": 0.15,
+  "imgsz": 640,
+  "focal_scale": 1.8181818181818181,
+  "pitch": 4.0,
+  "static_enabled": false,
+  "wall_m": 0.15,
+  "wall_ratio": 0.6,
+  "floor_fit_required": true,
+  "map_free_min": 0.8,
+  "map_blocked_ratio": 0.8,
+  "mask_fallback": "depth-coherent bbox ROI; unverified proxy",
+  "source_sha256": {
+    "verify_dual_patrol.py": "8234f2b2a8458b0f963a792ae3a0dd411f0ec072ac9468ab7d1ed679f26baeb0",
+    "verify_patrol_bag.py": "94bbebe5d7ac9221bacaad148114253e8bb000d9b977907e65f211cdcc76c0bd",
+    "patrol_v51.py": "0ac46595778dd94a50d75fa227b416fee8fe2e5ddbca4abdd63c69ed5ee38a16",
+    "patrol_wall_map.py": "3cafb1492bc8657c890d2ac9d884db87b1a8f58aea34be5679a19bef9e3306e9",
+    "verify_patrol_v57_static.py": "fc377222489a3e1a20336b37f39c37976c2bdd6d6245aff9b744091689025fc4",
+    "verify_dual_patrol_v73_final.py": "c106dbe765717795d80b8a2d83221db0cc64a1c200518670ab57424973ffe8ca"
+  },
+  "counts": {
+    "raw": 34,
+    "merged": 0,
+    "ground": 4,
+    "map": 4,
+    "accepted": 0,
+    "frames_with_accept": 0,
+    "processed_frames": 20,
+    "OK": 20
+  },
+  "final_states": {
+    "HOLD_DOCK_CLASS": 20,
+    "HOLD_DEPTH": 7,
+    "HOLD_EQUIPMENT_OVERLAP": 4,
+    "ELEVATED": 3
+  },
+  "raw_class_counts": {
+    "__dock__": 20,
+    "bag": 7,
+    "suitcase": 4,
+    "laptop": 2,
+    "headphones": 1
+  },
+  "accepted_class_counts": {},
+  "mean_seconds": 0.49521052724994663,
+  "elapsed_seconds": 16.008288682000057
+}
