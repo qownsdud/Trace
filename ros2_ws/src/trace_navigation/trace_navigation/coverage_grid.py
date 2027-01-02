@@ -22,7 +22,7 @@ STATIC_MAP_OCCUPIED_MIN = 50  # 정적 지도 벽 판정 하한
 SCORING_GAIN_RATE = 'gain_rate'  # 점수 방식명(신규 면적/시간), 이 파일 내 미사용
 
 # 8-이웃 (dc, dr): 직교 4 + 대각 4
-_NEIGHBORS = ((1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (1, -1), (-1, 1), (-1, -1))
+_NEIGHBORS = ((1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (1, -1), (-1, 1), (-1, -1))  # 8-이웃 오프셋
 _SNAP_RADIUS_M = 1.0  # 비자유 시작점 -> 대체 셀 탐색 반경(m), 벽 여유 0.40의 2배 이상
 
 
@@ -107,7 +107,7 @@ def _grid_to_world(grid: OccupancyGrid, col: int, row: int) -> Tuple[float, floa
     """
     origin, q = grid.info.origin.position, grid.info.origin.orientation  # 원점 위치·쿼터니언
     # 쿼터니언 -> Z축 회전각(rad)
-    yaw = math.atan2(2.0 * (q.w * q.z + q.x * q.y), 1.0 - 2.0 * (q.y * q.y + q.z * q.z))
+    yaw = math.atan2(2.0 * (q.w * q.z + q.x * q.y), 1.0 - 2.0 * (q.y * q.y + q.z * q.z))  # 평면 yaw(rad)
     dx = (col + 0.5) * grid.info.resolution  # 지도 가로 거리(m), +0.5=셀 중심
     dy = (row + 0.5) * grid.info.resolution  # 지도 세로 거리(m)
     return (origin.x + dx * math.cos(yaw) - dy * math.sin(yaw),  # 2D 회전 + 원점: map X
@@ -216,7 +216,7 @@ class CoverageGrid:
             zones = {LOBBY_ZONE_ID: ZoneSpec(LOBBY_ZONE_ID, True, cells, set(cells))}  # 로비 1개
         self.zones = zones  # 구역 ID -> ZoneSpec
         self._cell_zone = {  # 셀 -> 구역 ID 역매핑
-            cell: zone_id for zone_id, spec in zones.items() for cell in spec.cells}
+            cell: zone_id for zone_id, spec in zones.items() for cell in spec.cells}  # O(1) 구역 조회용
         self._include_lobby = True  # 로비 탐색 여부
         self.seen_time = [0.0] * (self.width * self.height)  # 셀별 누적 관측(s)
         self._costmap_blocked: Dict[str, Set[Tuple[int, int]]] = {}  # 로봇별 점유 셀
@@ -226,13 +226,13 @@ class CoverageGrid:
         self._active_zones: Dict[str, str] = {}  # 로봇별 잠금 구역
         self._blocked_entries: List[BlockedZoneEntry] = []  # 주행 실패 기록
         # 방문 완료 키 (col, row, 방향 번호): 실수 오차 회피
-        self._visited_viewpoints: Set[Tuple[int, int, int]] = set()
+        self._visited_viewpoints: Set[Tuple[int, int, int]] = set()  # 완료 시점 집합
         self._clearance_m: Dict[Tuple[int, int], float] = {}  # 통행 셀별 장애물 여유(m)
         self._candidates: List[ViewpointCandidate] = []  # 후보 시점
         # (col, row, 방향 번호) -> 벽만 고려한 가시 셀
-        self._static_visible: Dict[Tuple[int, int, int], Set[Tuple[int, int]]] = {}
+        self._static_visible: Dict[Tuple[int, int, int], Set[Tuple[int, int]]] = {}  # 정적 가시 캐시
         # (col, row, yaw) -> 실시간 장애물 반영 가시 셀
-        self._dynamic_visible: Dict[Tuple[int, int, float], Set[Tuple[int, int]]] = {}
+        self._dynamic_visible: Dict[Tuple[int, int, float], Set[Tuple[int, int]]] = {}  # 동적 가시 캐시
         self.coverable_cells: Set[Tuple[int, int]] = set()  # 관측 가능 바닥(완료율 분모)
         self._refresh_clearance_and_candidates()  # 후보 생성
         self._rebuild_coverable()  # 관측 가능 바닥 산출
@@ -289,7 +289,7 @@ class CoverageGrid:
         if not chosen and count:  # 시드 실패 -> 최대 성분
             chosen = int(np.argmax(np.bincount(labels.ravel())[1:])) + 1  # 배경 제외 -> +1 보정
         floor: Set[Tuple[int, int]] = (  # 도달 가능 바닥
-            {tuple(cell) for cell in np.argwhere(labels == chosen).tolist()} if chosen else set())
+            {tuple(cell) for cell in np.argwhere(labels == chosen).tolist()} if chosen else set())  # 선택 성분만
         floor_mask = [(c, r) in floor for r in range(height) for c in range(width)]  # 1차원화
 
         room_configs = (zones_config or {}).get('zones') or []  # 방 설정(None -> [])
@@ -320,7 +320,7 @@ class CoverageGrid:
             for zone_id in rooms:  # 방별 셀 정리
                 cells = {c for c, (_, z) in best.items() if z == zone_id}  # 방 셀
                 # 경계에서 s m 진입 시 거리차 2s -> 2*margin_m 이상이면 안쪽
-                interior = {c for c in cells if best[c][0] >= 2.0 * margin_m - 1e-9}
+                interior = {c for c in cells if best[c][0] >= 2.0 * margin_m - 1e-9}  # 문턱 여백 적용 안쪽 셀
                 zones[zone_id] = ZoneSpec(zone_id, False, cells, interior or set(cells))  # 1대 전용
             lobby = floor - set(best)  # 방 밖 바닥
             zones[LOBBY_ZONE_ID] = ZoneSpec(LOBBY_ZONE_ID, True, lobby, set(lobby))  # 다중 허용
@@ -534,7 +534,7 @@ class CoverageGrid:
         info = costmap.info  # 지도 크기·해상도
         cells: Set[Tuple[int, int]] = set()  # 이 로봇의 점유 바닥
         lethal = np.flatnonzero(  # LETHAL의 1차원 인덱스
-            np.asarray(costmap.data, dtype=np.int16) >= COSTMAP_LETHAL_MIN)
+            np.asarray(costmap.data, dtype=np.int16) >= COSTMAP_LETHAL_MIN)  # 팽창 99 제외, 실물 장애물만
         for index in lethal.tolist():  # 점유 픽셀별
             x, y = _grid_to_world(costmap, index % info.width, index // info.width)  # 열·행 -> map
             cell = self._to_grid(x, y)  # 커버리지 셀로 투영

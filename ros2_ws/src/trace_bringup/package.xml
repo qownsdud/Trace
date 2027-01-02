@@ -1,0 +1,23 @@
+<?xml version="1.0"?>
+<?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
+<!-- colcon 빌드·의존성 확인용 패키지 명세 -->
+<package format="3">
+  <name>trace_bringup</name> <!-- 다른 노드가 share 경로를 찾을 때 쓰는 패키지 이름 -->
+  <version>0.1.0</version> <!-- 패키지 버전 -->
+  <description>TRACE 공통 설정·지도와 관제 PC 통합 launch 패키지</description> <!-- 패키지 설명 -->
+  <maintainer email="trace@example.com">TRACE Team</maintainer> <!-- 담당자(공개용 임시 이메일) -->
+  <license>Apache-2.0</license> <!-- 라이선스 -->
+
+  <buildtool_depend>ament_cmake</buildtool_depend> <!-- 설정·지도·launch 설치용 빌드 도구 -->
+
+  <exec_depend>ament_index_python</exec_depend> <!-- Python 런치에서 패키지 share/lib 경로 탐색 -->
+  <exec_depend>launch</exec_depend> <!-- ROS 2 launch 실행 프레임워크 -->
+  <exec_depend>launch_ros</exec_depend> <!-- Node·PushRosNamespace·SetRemap 등 ROS 액션 -->
+  <exec_depend>ros2launch</exec_depend> <!-- `ros2 launch` CLI 실행기 -->
+
+  <!-- 관제·비전·Monitor는 아직 ROS 패키지가 아니므로 넣지 않는다. 넣으면 빌드가 막힌다. -->
+
+  <export>
+    <build_type>ament_cmake</build_type> <!-- colcon이 ament_cmake 방식으로 빌드하도록 지정 -->
+  </export>
+</package>

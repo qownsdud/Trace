@@ -1,0 +1,80 @@
+<!-- Nav2 기본 트리에서 2곳 변경: 재계획 1->2Hz, ComputePathToPose 뒤 SmoothPath(+실패 시 원본 유지) -->
+<root BTCPP_format="4" main_tree_to_execute="MainTree">
+  <!-- bt_navigator가 NavigateToPose 수신 시 실행하는 최상위 트리 -->
+  <BehaviorTree ID="MainTree">
+    <!-- 전체 주행 실패 시 전역 복구 후 최대 6회 재시도 -->
+    <RecoveryNode number_of_retries="6" name="NavigateRecovery">
+      <!-- 우측 FollowPath 실행 중에도 좌측 재계획을 병행 평가 -->
+      <PipelineSequence name="NavigateWithReplanning">
+        <!-- 기본 제어기 FollowPath(RPP)를 블랙보드 {selected_controller}에 기록 -->
+        <ControllerSelector selected_controller="{selected_controller}" default_controller="FollowPath" topic_name="controller_selector"/>
+        <!-- 기본 플래너 GridBased(NavfnPlanner)를 블랙보드 {selected_planner}에 기록 -->
+        <PlannerSelector selected_planner="{selected_planner}" default_planner="GridBased" topic_name="planner_selector"/>
+        <!-- 전역 경로 재계산 주기를 초당 2회(0.5s 간격)로 제한 -->
+        <RateController hz="2.0">
+          <!-- 계획 실패 시 전역 코스트맵 초기화 후 1회 재시도 -->
+          <RecoveryNode number_of_retries="1" name="ComputePathToPose">
+            <!-- 경로 계산 -> 평활화 순차 실행 -->
+            <Sequence name="PlanAndSmooth">
+              <!-- {goal}까지 원본 경로 {raw_path} 계산, 실패 코드 {compute_path_error_code} 저장 -->
+              <ComputePathToPose goal="{goal}" path="{raw_path}" planner_id="{selected_planner}" error_code_id="{compute_path_error_code}"/>
+              <!-- 평활화 성공 시 {path} 사용, 실패 시 아래 SetBlackboard로 원본 복사 -->
+              <Fallback name="SmoothOrRaw">
+                <!-- simple_smoother로 0.2s 내 평활화, 충돌 시 FAILURE -->
+                <SmoothPath unsmoothed_path="{raw_path}" smoothed_path="{path}" smoother_id="simple_smoother" max_smoothing_duration="0.2" check_for_collisions="true" error_code_id="{smoother_error_code}"/>
+                <!-- 평활화 실패 대비: {raw_path}를 {path}에 복사(항상 SUCCESS) -->
+                <SetBlackboard value="{raw_path}" output_key="path"/>
+              </Fallback>
+            </Sequence>
+            <!-- 계획 복구: 코스트맵 초기화가 유효한 오류일 때만 전역 지도 삭제 -->
+            <Sequence>
+              <!-- 복구 가능한 계획 오류 코드인지 판정 -->
+              <WouldAPlannerRecoveryHelp error_code="{compute_path_error_code}"/>
+              <!-- 전역 코스트맵 전체 초기화 서비스 호출 -->
+              <ClearEntireCostmap name="ClearGlobalCostmap-Context" service_name="global_costmap/clear_entirely_global_costmap"/>
+            </Sequence>
+          </RecoveryNode>
+        </RateController>
+        <!-- 추종 실패 시 지역 코스트맵 초기화 후 1회 재시도 -->
+        <RecoveryNode number_of_retries="1" name="FollowPath">
+          <!-- {path}를 RPP 제어기로 추종, 실패 코드 {follow_path_error_code} 저장 -->
+          <FollowPath path="{path}" controller_id="{selected_controller}" error_code_id="{follow_path_error_code}"/>
+          <!-- 추종 복구: 유효한 제어 오류일 때만 지역 지도 삭제 -->
+          <Sequence>
+            <!-- 복구 가능한 제어 오류 코드인지 판정 -->
+            <WouldAControllerRecoveryHelp error_code="{follow_path_error_code}"/>
+            <!-- 지역 코스트맵 전체 초기화 서비스 호출 -->
+            <ClearEntireCostmap name="ClearLocalCostmap-Context" service_name="local_costmap/clear_entirely_local_costmap"/>
+          </Sequence>
+        </RecoveryNode>
+      </PipelineSequence>
+      <!-- 전역 복구: 제어 또는 계획 오류가 복구 가능할 때 진입 -->
+      <Sequence>
+        <!-- 제어·계획 오류 중 하나라도 복구 가능하면 통과 -->
+        <Fallback>
+          <WouldAControllerRecoveryHelp error_code="{follow_path_error_code}"/>
+          <WouldAPlannerRecoveryHelp error_code="{compute_path_error_code}"/>
+        </Fallback>
+        <!-- 복구 중 매 틱 GoalUpdated 확인, 새 목표 수신 시 즉시 복구 중단 -->
+        <ReactiveFallback name="RecoveryFallback">
+          <!-- 블랙보드 목표 변경 감지 시 SUCCESS 반환 -->
+          <GoalUpdated/>
+          <!-- 실패마다 1->2->3->4 순서로 하나씩 순환 실행 -->
+          <RoundRobin name="RecoveryActions">
+            <!-- 1) 지역·전역 코스트맵 전체 초기화 -->
+            <Sequence name="ClearingActions">
+              <ClearEntireCostmap name="ClearLocalCostmap-Subtree" service_name="local_costmap/clear_entirely_local_costmap"/>
+              <ClearEntireCostmap name="ClearGlobalCostmap-Subtree" service_name="global_costmap/clear_entirely_global_costmap"/>
+            </Sequence>
+            <!-- 2) 제자리 1.57rad(90도) 회전으로 라이다 재탐색 -->
+            <Spin spin_dist="1.57" error_code_id="{spin_error_code}"/>
+            <!-- 3) 장애물 이동 대기 5.0초 -->
+            <Wait wait_duration="5.0"/>
+            <!-- 4) 0.15m/s로 0.30m 후진해 구석 탈출 -->
+            <BackUp backup_dist="0.30" backup_speed="0.15" error_code_id="{backup_code_id}"/>
+          </RoundRobin>
+        </ReactiveFallback>
+      </Sequence>
+    </RecoveryNode>
+  </BehaviorTree>
+</root>

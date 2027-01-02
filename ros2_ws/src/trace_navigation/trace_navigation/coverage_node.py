@@ -43,7 +43,7 @@ import yaml  # 구역 파일 해석
 from trace_navigation.coverage_grid import CoverageGrid  # 격자 누적·시점 선택 (통신 무관)
 
 # 실물 AMCL의 약 +1 s 미래 stamp, PC 간 시계 차 허용 하한
-MIN_TF_AGE_SEC = -2.0
+MIN_TF_AGE_SEC = -2.0  # 미래 스탬프 허용 하한(s)
 POSE_TICK_HZ = 10.0  # 위치 갱신·관측 누적 주파수 (Hz)
 RETRY_BACKOFF_SEC = 2.0  # 목표 실패 로봇의 재배정 대기 (s)
 # 격자 생성자에 그대로 전달할 파라미터 (인자명 일치 필수)
@@ -213,7 +213,7 @@ class CoverageNode(Node):
         super().__init__(node_name, **kwargs)  # Node API 사용 전 초기화
         for name, default in _DEFAULT_PARAMS:  # 선언한 파라미터만 조회 가능
             # 빈 [] BYTE_ARRAY 오추론 방지
-            descriptor = ParameterDescriptor(dynamic_typing=default == [])
+            descriptor = ParameterDescriptor(dynamic_typing=default == [])  # 빈 목록은 동적 타입 허용
             self.declare_parameter(name, default, descriptor)  # 실행 인자가 기본값보다 우선
 
         def value(name):
@@ -243,7 +243,7 @@ class CoverageNode(Node):
         self._inspect_queue = deque()  # 긴급 확인 FIFO
         self._active_inspects: Dict[str, InspectRequest] = {}  # ns → 수행 중 요청
         # None은 빈 목록, 원소는 str 통일
-        self._priority_zones: List[str] = [str(z) for z in (value('priority_zones') or [])]
+        self._priority_zones: List[str] = [str(z) for z in (value('priority_zones') or [])]  # 우선 탐색 구역 목록
         self._paused = not bool(value('auto_start'))  # 자동 시작 아니면 정지
         self._completed_goals = 0  # 탐색 완료 수
         self._completed_inspects = 0  # 긴급 확인 완료 수
@@ -252,22 +252,22 @@ class CoverageNode(Node):
         self._last_pose_tick_mono = 0.0  # 직전 위치 틱 시각, 0은 첫 틱 전
 
         # latched: 마지막 1개 보관, 늦게 켜도 드문 메시지 수신
-        latched = QoSProfile(
+        latched = QoSProfile(  # 정적 지도·AMCL·커버리지 지도용 QoS
             history=HistoryPolicy.KEEP_LAST, depth=1,  # 최신 값만 유효
-            reliability=ReliabilityPolicy.RELIABLE, durability=DurabilityPolicy.TRANSIENT_LOCAL)
+            reliability=ReliabilityPolicy.RELIABLE, durability=DurabilityPolicy.TRANSIENT_LOCAL)  # 재전송+과거분 보관
         # 동적 TF: 고빈도라 큐 100, 과거 값 불필요
-        tf_qos = QoSProfile(
+        tf_qos = QoSProfile(  # /{ns}/tf 구독용 QoS
             history=HistoryPolicy.KEEP_LAST, depth=100,  # 여러 변환 연속 수신 여유
-            reliability=ReliabilityPolicy.RELIABLE, durability=DurabilityPolicy.VOLATILE)
+            reliability=ReliabilityPolicy.RELIABLE, durability=DurabilityPolicy.VOLATILE)  # 실시간 전송만
         # 정적 TF: 1회 발행이라 TRANSIENT_LOCAL 필수
-        tf_static_qos = QoSProfile(
+        tf_static_qos = QoSProfile(  # /{ns}/tf_static 구독용 QoS
             history=HistoryPolicy.KEEP_LAST, depth=100,  # 센서 장착 변환 다수 대비
-            reliability=ReliabilityPolicy.RELIABLE, durability=DurabilityPolicy.TRANSIENT_LOCAL)
+            reliability=ReliabilityPolicy.RELIABLE, durability=DurabilityPolicy.TRANSIENT_LOCAL)  # 과거 장착 변환 수신
 
         # 커버리지 지도: RViz를 늦게 켜도 표시
-        self._map_pub = self.create_publisher(OccupancyGrid, '/navigation/coverage_map', latched)
+        self._map_pub = self.create_publisher(OccupancyGrid, '/navigation/coverage_map', latched)  # RViz 탐색 현황 지도 발행
         # 상태 발행, 정수는 큐 depth
-        self._status_pub = self.create_publisher(String, '/navigation/coverage_status', 10)
+        self._status_pub = self.create_publisher(String, '/navigation/coverage_status', 10)  # 관제용 JSON 상태 발행
 
         for raw in value('robot_namespaces'):  # 로봇별 상태·액션·구독 생성
             ns = str(raw).strip('/')  # 토픽명 '//' 방지
