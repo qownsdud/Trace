@@ -1,11 +1,13 @@
 # `trace_perception`
 
+> **코드 리뷰 자료:** [docs/code_review](docs/code_review/README.md) — 흐름도, 핵심 코드, 검증 결과. 누르면 실제 코드로 이동합니다.
+
 - **담당 파트:** 파트 2 (3명)
 - **대응 노드 / 모듈:** `/trace_perception_node` (`MOD-03`)
 - **역할:** OPUS-MT 한→영 검색어 변환, `YOLOE-26n / 26s` 기반 물품 탐지 및 6중 후보 검증(5장 중 3장, 0.7~3.0m, 50cm 일치, 폭 10~80cm, 벽 너머·타 로봇·거절 위치 제외), 가장 선명한 JPEG 1장 전송, GUARD 5초 미확인 경보, 1Hz 비전 생존 상태 발행
 - **ROS 2 인터페이스:**
-  - Subscribe: `/robot{1,2}/camera/rgb/compressed`, `/robot{1,2}/camera/depth`, `/robot{1,2}/robot_pose` (`RobotPose.msg`), `/map`
-  - Publish: `/robot{1,2}/perception/detections` (`DetectionEvent.msg`), `/robot{1,2}/perception/guard_alert` (`GuardAlert.msg`), `/robot{1,2}/perception/status` (`PerceptionStatus.msg`, 1Hz)
+  - Subscribe: `/robot{1,2}/camera/rgb/compressed`, `/robot{1,2}/camera/depth`, `/robot{1,2}/tf`, `/robot{1,2}/amcl_pose`(상대 로봇 위치), `/robot{1,2}/map`
+  - Publish: `/robot{1,2}/perception/detections` (`DetectionEvent.msg`), `/robot{1,2}/perception/guard_alert` (`GuardAlert.msg`), `/robot{1,2}/perception/status` (`PerceptionStatus.msg`, 1Hz), `/robot{1,2}/perception/person_track_status` (`std_msgs/String` JSON, 안내 중 5Hz)
   - Service Server: `/robot{1,2}/set_perception_mode` (`SetPerceptionMode.srv`)
 - **담당자 자율 영역:** OPUS-MT·단어표 변환 튜닝, `YOLOE-26n`/`26s` 비교 및 조건부 파인튜닝(2m 탐지 80% 목표), Depth 중앙값 3D 역투영 방식
 - **주의:** `weights/` 내부 가중치 파일은 `.gitignore` 처리되어 있습니다.
@@ -31,12 +33,12 @@ ros2 launch trace_perception perception.launch.py robots:=robot2   # 두 대면 
 | `item/patrol_filter.py` | 순찰에서만 쓰는 거르기. 정우현 님의 순찰 코드 V7.3에서 필요한 부분만 옮김 |
 | `item/detector.py` | YOLOE-26s와 YOLO26s 실행 |
 | `item/frame_builder.py` | 영상 압축 풀기, 컬러와 Depth 맞추기, 사진 자르기 |
-| `item/depth_localization/` | 지도 좌표 계산 (`feat/part2-depth-localization` 32d01a6에서 옮김, import 경로만 바꿈) |
+| `item/depth_localization/` | 지도 좌표 계산 (`feat/part2-depth-localization` 32d01a6에서 옮기고 안 쓰는 기능만 지움) |
 | `item/photo_test.py`, `item/field_test.py` | 검증 기록용 시험 도구 |
 | `follow/follow_node.py` | 이용객 등록 요청과 웹캠 영상을 받고, 상태를 관제로 보냄 |
 | `follow/follow_logic.py` | 멈출지 다시 갈지 판단 |
 | `follow/person_finder.py` | 사람 찾기와 옷차림 특징 뽑기 |
-| `follow/guide_reporter.py` | 관제의 형식으로 이용객 추적 상태 보내기 |
+| `follow/guide_reporter.py` | 관제의 등록(6)·추적(7) 명령을 받고 추적 상태 보내기 |
 | `follow/follow_calibrate.py` | 사람까지의 거리 환산값 재기 |
 | `follow/webcam_pub.py` | 로봇에서 켜는 웹캠 영상 보내기 |
 | `config/perception.yaml` | 모든 숫자와 이유 |
@@ -89,8 +91,16 @@ ros2 launch trace_perception follow.launch.py robot:=robot1 device:=0 log:=~/tra
 ros2 service call /robot1/follow/register std_srvs/srv/Trigger
 ```
 
-관제와 연결할 때는 `guide:=true`를 붙인다. 관제가 정한 안내 로봇에서 키오스크 본인 확인(`/ui/guide_kiosk_authorized`)이 끝나면
-스스로 등록하고 `guide_tracking/status`(`GuideTrackingStatus`)를 1초에 5번 보낸다. 이 메시지는 `trace_interfaces`의 통합 브랜치에 있다.
+관제와 연결할 때는 따로 붙일 것이 없다. 물품 찾기 노드도 같은 로봇 이름으로 켜져 있어야 한다.
+
+| 관제가 `set_perception_mode`로 보내는 모드 | 하는 일 |
+|---|---|
+| 6 등록 | 웹캠 앞의 한 명을 등록하고 결과를 `perception/person_track_status`로 알린다. 실패는 한 번만 알린다 |
+| 7 추적 | 이용객이 보이는지, 같은 사람인지를 1초에 5번 알린다 |
+| 그 밖의 모드 | 이용객 정보를 지우고 알리기를 멈춘다. 관제의 소식이 10초 끊겨도 지운다 |
+
+명령은 `perception_node`가 받아 `follow/set_mode`로 넘겨준다. `follow_node`가 꺼져 있으면 6과 7을 거부한다.
+물품을 찾은 로봇의 반대쪽이 안내하므로 웹캠은 두 로봇에 모두 필요하다.
 옷이 바뀌어도 이어 보려면 `keep:=true`를 붙인다(시험 중).
 
 `device`를 빼면 `/robot1/webcam/image_raw/compressed`로 로봇의 웹캠 영상을 받는다. `reid:=false`면 같은 사람인지 구분하지 않는다.

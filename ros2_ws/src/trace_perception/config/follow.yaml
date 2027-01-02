@@ -42,5 +42,4 @@
     distance_slope: 0.0                 # 0이면 아직 안 잰 것으로 보고 멀어짐을 판단하지 않는다
     distance_offset: 0.0
 
-    guide_report: false                 # 관제와 연결할 때 guide:=true로 켠다. 관제의 GuideTrackingStatus 형식으로 보낸다
     log_csv: ""                         # 파일 이름을 넣으면 영상마다 결과를 남긴다. 켤 때 log:=이름

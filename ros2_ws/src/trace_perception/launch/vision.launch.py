@@ -15,7 +15,7 @@ from launch.substitutions import LaunchConfiguration
 def start_all(context):
     """물품 찾기 launch 한 번과, 웹캠이 있는 로봇마다 이용객 확인 launch를 부른다."""
     value = {name: LaunchConfiguration(name).perform(context)
-             for name in ('robots', 'webcams', 'item_model', 'keep', 'guide', 'log_dir')}
+             for name in ('robots', 'webcams', 'item_model', 'keep', 'log_dir')}
     folder = os.path.join(get_package_share_directory('trace_perception'), 'launch')
 
     def include(name, **arguments):
@@ -33,7 +33,7 @@ def start_all(context):
     return [include('perception.launch.py', robots=value['robots'], item_model=value['item_model'],
                     log=log('vision.csv'))] + [
         include('follow.launch.py', robot=robot, device='', reid='', keep=value['keep'],
-                guide=value['guide'], log=log(f'{robot}_follow.csv'))
+                log=log(f'{robot}_follow.csv'))
         for robot in followers]
 
 
@@ -44,7 +44,6 @@ def generate_launch_description():
         DeclareLaunchArgument('webcams', default_value='', description='웹캠을 단 로봇. 비우면 robots와 같고, none이면 안 켠다'),
         DeclareLaunchArgument('item_model', default_value='', description='지갑·여권 모델 파일 경로'),
         DeclareLaunchArgument('keep', default_value='', description='true: 옷이 바뀌어도 이어 보기'),
-        DeclareLaunchArgument('guide', default_value='', description='true: 관제에 이용객 추적 상태 보내기'),
         DeclareLaunchArgument('log_dir', default_value='', description='검증 기록을 남길 폴더'),
         OpaqueFunction(function=start_all),
     ])

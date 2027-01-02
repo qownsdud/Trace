@@ -52,7 +52,6 @@ class Frame:
     camera_matrix: np.ndarray  # 카메라의 초점거리와 중심. 초점거리를 고친 뒤의 값이다
     rgb_shape: tuple  # 컬러 영상의 (높이, 너비)
     rgb_maps: tuple  # 컬러의 렌즈 왜곡을 펴는 표
-    rgb_stamp: int  # 컬러를 찍은 시각(ns)
     depth_stamp: int  # Depth를 찍은 시각(ns). 이 시각의 로봇 위치로 지도 좌표를 구한다
     metadata: dict  # 카메라 기준 이름(frame). TF에서 카메라를 찾을 때 쓴다
 
@@ -110,7 +109,7 @@ class FrameBuilder:
         # 표대로 Depth를 옮긴다. 물품과 배경의 거리를 섞어 평균 내지 않도록 가장 가까운 픽셀 하나만 쓴다.
         depth_mm = cv2.remap(depth_mm, *depth_maps, cv2.INTER_NEAREST)
         return Frame(depth=depth_mm, valid=valid_depth(depth_mm, *self.depth_range), camera_matrix=matrix,
-                     rgb_shape=image.shape[:2], rgb_maps=color_maps, rgb_stamp=stamp_ns(color_message),
+                     rgb_shape=image.shape[:2], rgb_maps=color_maps,
                      depth_stamp=stamp_ns(depth_message), metadata={'frame': frame_id})
 
 

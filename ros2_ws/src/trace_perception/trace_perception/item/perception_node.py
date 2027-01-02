@@ -11,9 +11,9 @@
 """
 from threading import Lock
 import time
-from types import SimpleNamespace
 import uuid
 
+from geometry_msgs.msg import PoseWithCovarianceStamped
 from message_filters import ApproximateTimeSynchronizer, Subscriber
 from nav_msgs.msg import OccupancyGrid
 from rclpy.callback_groups import MutuallyExclusiveCallbackGroup
@@ -21,7 +21,8 @@ from rclpy.node import Node
 from rclpy.qos import DurabilityPolicy, QoSProfile, ReliabilityPolicy
 from rclpy.time import Time
 from sensor_msgs.msg import CameraInfo, CompressedImage
-from trace_interfaces.msg import DetectionEvent, GuardAlert, PerceptionStatus, RobotPose
+from tf2_msgs.msg import TFMessage
+from trace_interfaces.msg import DetectionEvent, GuardAlert, PerceptionStatus
 from trace_interfaces.srv import SetPerceptionMode
 
 from .depth_localization.batch_localization import localize_batch
@@ -31,7 +32,7 @@ from .frame_builder import crop_jpeg, decode_color, FrameBuilder, stamp_ns
 from .map_area import MapArea
 from .mode_logic import CandidateFilter, GuardBranch, PatrolBranch, RequestBranch
 from .patrol_filter import OtherRobots, PatrolFilter
-from ..common import number, open_csv, read_config, run_node
+from ..common import MODE_REGISTER, MODE_TRACK, number, open_csv, read_config, run_node
 
 Mode = SetPerceptionMode.Request  # 모드 번호(MODE_IDLE 등)가 들어 있는 명령 메시지
 RETRY_SEC = 5.0  # 모델을 못 불러왔을 때 다시 해 보는 간격(초)
@@ -87,10 +88,7 @@ class PerceptionNode(Node):
         self.other_robots = OtherRobots(self.config.robot_radius_m, self.config.robot_pose_max_age_sec,
                                         self.config.robot_pose_max_covariance)
         # 로봇의 위치 정보(TF)를 켤 때부터 계속 모아 둔다. 그래야 사진을 찍은 순간의 위치를 나중에 꺼낼 수 있다.
-        self.transforms = RobotTransforms(self, self.robot_id, SimpleNamespace(
-            base_frame='base_link', map_frame='map', tf_max_age=5.0, timeout=2.0,
-            tf_topic='/{namespace}/tf', tf_static_topic='/{namespace}/tf_static',
-            robot1_camera_pitch_deg=self.config.robot1_camera_pitch_deg))
+        self.transforms = RobotTransforms(self, self.robot_id, self.config.robot1_camera_pitch_deg)
         # 검증 기록은 켤 때 log:=이름을 준 경우에만 남긴다.
         self.log_file = None
         self.frame_count = 0  # 기록에 적는 영상 번호
@@ -124,6 +122,8 @@ class PerceptionNode(Node):
         control = MutuallyExclusiveCallbackGroup()
         vision = MutuallyExclusiveCallbackGroup()
         self.create_service(SetPerceptionMode, 'set_perception_mode', self.on_set_mode, callback_group=control)
+        # 관제는 이용객 등록(6)·추적(7)도 위 서비스로 보낸다. 웹캠을 맡은 follow_node에 그대로 넘겨준다.
+        self.follow_client = self.create_client(SetPerceptionMode, 'follow/set_mode', callback_group=control)
         self.create_timer(1.0, self.publish_status, callback_group=control)
         self.create_timer(1.0 / self.config.process_hz, self.process_latest, callback_group=vision)
         # 영상은 놓치면 다음 것을 쓰면 되므로 다시 보내 달라고 하지 않는다(BEST_EFFORT).
@@ -135,17 +135,26 @@ class PerceptionNode(Node):
         # 지도는 localization이 켜질 때 한 번만 보낸다. 늦게 켜도 받을 수 있게 TRANSIENT_LOCAL로 받는다.
         latched = QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL)
         self.create_subscription(OccupancyGrid, 'map', self.on_map, latched, callback_group=control)
-        # 상대 로봇의 위치. 이름이 '/'로 시작하면 내 로봇 이름이 앞에 붙지 않는다.
         for robot in ROBOTS:
             if robot != self.robot_id:
-                self.create_subscription(RobotPose, f'/{robot}/robot_pose', self.other_robots.update, qos,
-                                         callback_group=control)
+                self._listen_other_robot(robot, latched)
         # 컬러와 Depth는 따로 온다. 찍은 시각의 차이가 pair_slop_sec 안인 것끼리 짝지어 on_pair에 준다.
         # 숫자 5는 짝을 기다리며 쌓아 두는 영상 수다.
         color = Subscriber(self, CompressedImage, 'oakd/rgb/image_raw/compressed', qos_profile=qos)
         depth = Subscriber(self, CompressedImage, 'oakd/stereo/image_raw/compressedDepth', qos_profile=qos)
         self.sync = ApproximateTimeSynchronizer([color, depth], 5, self.config.pair_slop_sec)
         self.sync.registerCallback(self.on_pair)
+
+    def _listen_other_robot(self, robot, latched):
+        """상대 로봇의 위치(TF)와 위치 오차(amcl_pose)를 받는다. 이름이 '/'로 시작하면 내 로봇 이름이 앞에 붙지 않는다."""
+        others = self.other_robots
+        # 움직이는 TF는 계속 오므로 놓쳐도 된다. 고정 TF와 amcl_pose는 가끔만 오므로 마지막 것을 꼭 받는다.
+        moving = QoSProfile(depth=100, reliability=ReliabilityPolicy.BEST_EFFORT)
+        fixed = QoSProfile(depth=100, durability=DurabilityPolicy.TRANSIENT_LOCAL)
+        self.create_subscription(TFMessage, f'/{robot}/tf', lambda m: others.on_tf(robot, m), moving)
+        self.create_subscription(TFMessage, f'/{robot}/tf_static', lambda m: others.on_static_tf(robot, m), fixed)
+        self.create_subscription(PoseWithCovarianceStamped, f'/{robot}/amcl_pose',
+                                 lambda m: others.on_amcl(robot, m), latched)
 
     def on_map(self, message):
         """지도를 받으면 지도 밖의 물품을 거르기 시작한다."""
@@ -164,6 +173,8 @@ class PerceptionNode(Node):
         with self.lock:
             self.request, self.branch = request, branch
             self.latest_pair = None  # 명령을 받기 전에 찍은 영상은 쓰지 않는다
+        if self.follow_client.service_is_ready():
+            self.follow_client.call_async(request)  # 다른 모드도 넘겨야 안내가 끝난 것을 안다. 답은 기다리지 않는다
         response.success, response.message = True, f'모드 {request.mode}(으)로 바꿨습니다'
         self.get_logger().info(f'{response.message}. 찾을 이름: {branch.names if branch else "없음"}')
         return response
@@ -171,6 +182,10 @@ class PerceptionNode(Node):
     def _make_branch(self, request):
         """모드 번호에 맞는 갈래를 새로 만든다. 새로 만들기 때문에 앞 명령의 기록은 남지 않는다."""
         c = self.config
+        if request.mode in (MODE_REGISTER, MODE_TRACK):  # 안내하는 로봇은 물품을 찾지 않는다
+            if not self.follow_client.service_is_ready():
+                raise ValueError('이용객 확인 노드(follow_node)가 켜져 있지 않습니다')
+            return None
         if request.mode == Mode.MODE_IDLE:
             return None
         if request.mode == Mode.MODE_PATROL:  # 순찰은 찾을 이름을 설정 파일에서 가져온다
@@ -259,12 +274,11 @@ class PerceptionNode(Node):
         frame = self.builder.build(image, color, depth)
         items = self.patrol_filter.drop_unlikely(items, persons, frame, self.transforms)
         self.locate(frame, items)
-        return self.patrol_filter.drop_robots(items, self.other_robots, stamp_ns(color) / 1e9)
+        return self.patrol_filter.drop_robots(items, self.other_robots, stamp_ns(color))
 
     def locate(self, frame, items):
         """찾은 물품마다 거리와 지도 좌표를 채운다. 못 구한 물품은 None으로 남는다."""
-        results = localize_batch(frame, [{'bbox': item.bbox} for item in items],
-                                 self.transforms, robot_id=self.robot_id)
+        results = localize_batch(frame, [item.bbox for item in items], self.transforms)
         for item, result in zip(items, results):  # 결과는 넣은 순서대로 나온다
             item.map_xyz = result['map_xyz_m']
             item.distance_m = result['distance_m']

@@ -7,12 +7,12 @@
     4) 상대 로봇               : OtherRobots
 공통 규칙: 거리(Depth)나 위치를 몰라서 판단할 수 없으면 빼지 않는다. 진짜 분실물을 놓치지 않기 위해서다.
 """
-from collections import deque
 from math import cos, hypot, sin
-from threading import Lock
 
 import cv2
 import numpy as np
+from rclpy.time import Time
+from tf2_ros import Buffer, TransformException
 
 # 이름표에서 물품이 아닌 것을 나타내는 표시. 거르는 데만 쓰고 관제로 보내지 않는다.
 PERSON, DOCK = '__person__', '__dock__'
@@ -235,43 +235,62 @@ class PatrolFilter:
                 kept.append(item)
         return kept
 
-    def drop_robots(self, items, robots, stamp_sec):
+    def drop_robots(self, items, robots, stamp_ns):
         """상대 로봇이 서 있는 자리의 물품을 뺀다. 지도 좌표를 구한 뒤에 부른다."""
-        return self._keep(items, lambda item: robots.is_at(item.map_xyz, stamp_sec), '상대 로봇')
+        return self._keep(items, lambda item: robots.is_at(item.map_xyz, stamp_ns), '상대 로봇')
 
 
 class OtherRobots:
-    """상대 로봇의 지도 위치를 기억해 두고, 어떤 자리가 그 로봇의 자리인지 답한다."""
+    """상대 로봇이 사진을 찍은 때 어디에 있었는지 알아내고, 어떤 자리가 그 로봇의 자리인지 답한다.
+
+    위치는 TF에서, 그 위치를 믿어도 되는지는 amcl_pose의 오차에서 얻는다.
+    amcl_pose의 위치를 쓰지 않는 이유: 로봇이 조금 움직인 뒤에야 새로 와서 달리는 로봇의 위치로는 늦다.
+    """
 
     def __init__(self, radius, max_age, max_covariance):
         """radius: 로봇 몸으로 볼 거리(m), max_age: 영상과의 시각 차이(초), max_covariance: 믿을 위치 오차(분산)."""
         self.radius = radius
         self.max_age = max_age
         self.max_covariance = max_covariance
-        self.poses = {}  # {로봇 이름: 최근 위치들}
-        self.lock = Lock()  # 위치를 받는 일과 물품을 거르는 일이 동시에 일어난다
+        self.buffers = {}  # {로봇 이름: 그 로봇의 TF}. 두 로봇의 좌표 이름이 같아서 따로 모은다
+        self.covariances = {}  # {로봇 이름: 마지막 위치 오차}
 
-    def update(self, message):
-        """상대 로봇의 위치(RobotPose)를 받아 적는다."""
-        stamp = message.header.stamp.sec + message.header.stamp.nanosec / 1e9
-        place = message.map_pose.pose.position
-        # 로봇이 스스로 위치를 안다고 했고, 지도 기준이고, 오차가 작을 때만 믿는다.
-        good = (message.is_localized and message.map_pose.header.frame_id == 'map'
-                and 0 <= message.position_covariance <= self.max_covariance)
-        with self.lock:
-            # 1초에 15번쯤 오므로 50개면 최근 3초쯤이다. 모델이 도는 동안 지난 영상의 시각도 찾을 수 있다.
-            history = self.poses.setdefault(message.robot_id.strip('/'), deque(maxlen=50))
-            history.append((stamp, place.x, place.y, good))
+    def on_tf(self, robot, message):
+        """움직이는 좌표 관계(지도 → 로봇)를 모은다."""
+        for transform in message.transforms:
+            self.buffers.setdefault(robot, Buffer()).set_transform(transform, robot)
 
-    def is_at(self, point, stamp_sec):
+    def on_static_tf(self, robot, message):
+        """변하지 않는 좌표 관계(로봇 몸체 안)를 모은다."""
+        for transform in message.transforms:
+            self.buffers.setdefault(robot, Buffer()).set_transform_static(transform, robot)
+
+    def on_amcl(self, robot, message):
+        """위치 오차를 적는다. 36칸 가운데 0번이 x, 7번이 y의 분산이고 둘 중 큰 쪽을 쓴다."""
+        # 파이썬의 max는 숫자가 아닌 값(nan)을 놓칠 수 있어 np.max를 쓴다.
+        self.covariances[robot] = float(np.max([message.pose.covariance[0], message.pose.covariance[7]]))
+
+    def is_at(self, point, stamp_ns):
         """사진을 찍은 때 그 자리에 상대 로봇이 있었으면 True. 상대 위치를 모르면 False."""
         if point is None:  # 물품의 지도 좌표를 못 구했다
             return False
-        with self.lock:
-            histories = [list(history) for history in self.poses.values()]
-        for history in histories:
-            # 사진을 찍은 시각에 가장 가까운 위치 하나를 고른다.
-            stamp, x, y, good = min(history, key=lambda pose: abs(pose[0] - stamp_sec))
-            if good and abs(stamp - stamp_sec) <= self.max_age and hypot(point[0] - x, point[1] - y) <= self.radius:
+        for robot, buffer in list(self.buffers.items()):  # 도는 중에 새 로봇이 더해져도 되게 복사한다
+            # 오차를 모르거나 크면 믿지 않는다. 비교식은 숫자가 아닌 값(nan)도 걸러 낸다.
+            if not 0 <= self.covariances.get(robot, -1.0) <= self.max_covariance:
+                continue
+            place = self._place(buffer, stamp_ns)
+            if place is not None and hypot(point[0] - place.x, point[1] - place.y) <= self.radius:
                 return True
         return False
+
+    def _place(self, buffer, stamp_ns):
+        """사진을 찍은 때의 로봇 위치. 그때의 값이 없으면 가장 최근 값을 쓰고, 그것도 오래됐으면 None."""
+        for when in (Time(nanoseconds=stamp_ns), Time()):  # 시각이 없는 Time()은 '가장 최근'이라는 뜻
+            try:
+                found = buffer.lookup_transform('map', 'base_link', when)
+            except TransformException:
+                continue
+            gap_sec = abs(Time.from_msg(found.header.stamp).nanoseconds - stamp_ns) / 1e9
+            if gap_sec <= self.max_age:
+                return found.transform.translation
+        return None

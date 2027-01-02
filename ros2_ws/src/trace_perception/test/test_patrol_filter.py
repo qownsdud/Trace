@@ -6,12 +6,12 @@ from math import radians
 from pathlib import Path
 from types import SimpleNamespace as Fake
 
-from geometry_msgs.msg import TransformStamped
+from geometry_msgs.msg import PoseWithCovarianceStamped, TransformStamped
 import numpy as np
 import pytest
 import rclpy
 from rclpy.time import Time
-from trace_interfaces.msg import RobotPose
+from tf2_msgs.msg import TFMessage
 from trace_perception.item.depth_localization.localization import RobotTransforms
 from trace_perception.item.detector import Detector, head_word
 from trace_perception.item.frame_builder import Frame
@@ -59,7 +59,7 @@ def frame(*things, floor=True, unknown=()):
     depth = np.round(depth * 1000).astype(np.uint16)  # 로봇처럼 mm 정수로 바꾼다
     columns, lines = np.meshgrid(np.arange(SIZE, dtype=np.float32), np.arange(SIZE, dtype=np.float32))
     matrix = np.array([[FOCAL, 0, SIZE / 2], [0, FOCAL, SIZE / 2], [0, 0, 1]])
-    return Frame(depth, depth >= 200, matrix, (SIZE, SIZE), (columns, lines), STAMP, STAMP, {'frame': 'camera'})
+    return Frame(depth, depth >= 200, matrix, (SIZE, SIZE), (columns, lines), STAMP, {'frame': 'camera'})
 
 
 def box_at(distance, bottom, height=0.2, width=0.3, side=0.0):
@@ -227,13 +227,11 @@ def test_camera_pitch_is_used_once_like_localization(robot, pitch):
     rclpy.init()
     node = rclpy.create_node('pitch_test', namespace=robot)
     try:
-        real = RobotTransforms(node, robot, Fake(
-            base_frame='base_link', map_frame='map', tf_max_age=5.0, timeout=2.0, tf_topic='/test_tf',
-            tf_static_topic='/test_tf_static', robot1_camera_pitch_deg=config().robot1_camera_pitch_deg))
+        real = RobotTransforms(node, robot, config().robot1_camera_pitch_deg)
         assert real.optical_rotation_rad == pytest.approx(radians(-pitch))
         pose, point = camera_pose(), (0.3, 0.1, 1.5)
         rotation, translation = camera_to_base(pose, real.optical_rotation_rad)
-        expected = real.locate(point, 'camera', STAMP, capture_tf=(pose, None, ''))['base_xyz_m']
+        expected = real.locate(point, (pose, None, ''))[0]
         assert list(rotation @ point + translation) == pytest.approx(expected, abs=1e-6)
     finally:
         node.destroy_node()
@@ -241,15 +239,28 @@ def test_camera_pitch_is_used_once_like_localization(robot, pitch):
 
 
 # ---------------------------------------------------------------- 상대 로봇
-def robots(x=2.0, y=1.0, stamp=5.0, localized=True, covariance=0.005, frame_id='map'):
-    """상대 로봇의 위치를 하나 받은 OtherRobots."""
+def other_robots():
+    """아직 아무 위치도 받지 않은 OtherRobots."""
     c = config()
-    others = OtherRobots(c.robot_radius_m, c.robot_pose_max_age_sec, c.robot_pose_max_covariance)
-    message = RobotPose(robot_id='robot2', is_localized=localized, position_covariance=covariance)
-    message.header.stamp = Time(nanoseconds=int(stamp * 1e9)).to_msg()
-    message.map_pose.header.frame_id = frame_id
-    message.map_pose.pose.position.x, message.map_pose.pose.position.y = x, y
-    others.update(message)
+    return OtherRobots(c.robot_radius_m, c.robot_pose_max_age_sec, c.robot_pose_max_covariance)
+
+
+def place(others, x, y, stamp, parent='map'):
+    """robot2가 그 시각에 (x, y)에 있었다고 TF로 알린다."""
+    t = TransformStamped()
+    t.header.frame_id, t.child_frame_id = parent, 'base_link'
+    t.header.stamp = Time(nanoseconds=int(stamp * 1e9)).to_msg()
+    t.transform.translation.x, t.transform.translation.y, t.transform.rotation.w = x, y, 1.0
+    others.on_tf('robot2', TFMessage(transforms=[t]))
+
+
+def robots(x=2.0, y=1.0, stamp=5.0, covariance=0.1, parent='map'):
+    """상대 로봇의 위치와 오차를 하나씩 받은 OtherRobots."""
+    others = other_robots()
+    place(others, x, y, stamp, parent)
+    amcl = PoseWithCovarianceStamped()
+    amcl.pose.covariance[7] = covariance  # x의 오차는 0. 둘 중 큰 쪽을 봐야 걸린다
+    others.on_amcl('robot2', amcl)
     return others
 
 
@@ -259,32 +270,29 @@ def located(x, y):
 
 
 def test_item_at_other_robot_is_dropped():
-    """상대 로봇 중심에서 22cm 안의 물품은 뺀다."""
+    """상대 로봇 중심에서 22cm 안의 물품은 뺀다. 사진보다 0.1초 늦은 위치여도 쓴다."""
     patrol = PatrolFilter(config())
-    assert patrol.drop_robots([located(2.0, 1.0), located(2.2, 1.0)], robots(), 5.1) == []
+    assert patrol.drop_robots([located(2.0, 1.0), located(2.2, 1.0)], robots(), int(5.1e9)) == []
 
 
 def test_item_stays_when_robot_is_away_or_unknown():
     """22cm보다 멀거나 상대 위치를 모르면 남긴다."""
     patrol, near, far = PatrolFilter(config()), [located(2.0, 1.0)], [located(2.25, 1.0)]
-    assert patrol.drop_robots(far, robots(), 5.0) == far
-    c = config()
-    nothing = OtherRobots(c.robot_radius_m, c.robot_pose_max_age_sec, c.robot_pose_max_covariance)
-    unknown = [nothing, robots(stamp=4.0), robots(localized=False), robots(covariance=0.02),
-               robots(covariance=-1.0), robots(frame_id='odom')]
-    for others in unknown:  # 받은 적 없음, 1초 전 위치, 위치를 잃음, 오차가 큼, 오차를 모름, 지도 기준이 아님
-        assert patrol.drop_robots(near, others, 5.0) == near
+    assert patrol.drop_robots(far, robots(), int(5e9)) == far
+    no_error = other_robots()
+    place(no_error, 2.0, 1.0, 5.0)
+    # 받은 적 없음, 오차를 못 받음, 1초 전 위치, 오차가 큼, 오차가 이상함(음수, nan), 지도 기준이 아님
+    unknown = [other_robots(), no_error, robots(stamp=4.0), robots(covariance=0.3),
+               robots(covariance=float('nan')), robots(parent='odom')]
+    for others in unknown:
+        assert patrol.drop_robots(near, others, int(5e9)) == near
     no_position = [Item('bag', 0.9, (0, 0, 10, 10))]
-    assert patrol.drop_robots(no_position, robots(), 5.0) == no_position
+    assert patrol.drop_robots(no_position, robots(), int(5e9)) == no_position
 
 
 def test_robot_place_at_photo_time_is_used():
     """로봇이 지나간 뒤 그 자리에 보인 물품은 남긴다. 사진을 찍은 때의 위치로 비교한다."""
     others = robots(x=2.0, stamp=5.0)
-    message = RobotPose(robot_id='robot2', is_localized=True, position_covariance=0.005)
-    message.header.stamp = Time(nanoseconds=int(5.4e9)).to_msg()
-    message.map_pose.header.frame_id = 'map'
-    message.map_pose.pose.position.x, message.map_pose.pose.position.y = 3.0, 1.0
-    others.update(message)
-    assert others.is_at((2.0, 1.0, 0.0), 5.0)
-    assert not others.is_at((2.0, 1.0, 0.0), 5.4)
+    place(others, 3.0, 1.0, 5.4)
+    assert others.is_at((2.0, 1.0, 0.0), int(5.0e9))
+    assert not others.is_at((2.0, 1.0, 0.0), int(5.4e9))

@@ -5,10 +5,11 @@
 # 이 줄이 가장 먼저 와야 한다. 불러올 때 로봇용 통신 설정을 지운다.
 from test_node_with_fake_camera import system, wait  # noqa: F401  system은 pytest가 이름으로 찾아 쓴다
 
-from geometry_msgs.msg import Point
+from geometry_msgs.msg import Point, PoseWithCovarianceStamped
 import pytest
-from rclpy.qos import QoSProfile, ReliabilityPolicy
-from trace_interfaces.msg import RobotPose
+from rclpy.qos import DurabilityPolicy, QoSProfile
+from tf2_msgs.msg import TFMessage
+from trace_interfaces.srv import SetPerceptionMode
 from trace_perception.item.mode_logic import Item
 
 CENTER = (302, 302, 402, 402)  # 가짜 물품의 상자. 지도 (3.0, 3.5)에 있다
@@ -70,19 +71,41 @@ def test_guard_does_not_use_patrol_filters(system):  # noqa: F811
 def test_patrol_uses_other_robot_pose(system, place, expected):  # noqa: F811
     """상대 로봇이 물품 자리에 있으면 보내지 않고, 1m 떨어져 있으면 보낸다."""
     robot, detector, vision = system
-    qos = QoSProfile(depth=5, reliability=ReliabilityPolicy.BEST_EFFORT)
-    publisher = robot.create_publisher(RobotPose, '/robot2/robot_pose', qos)
-
-    def send_pose():
-        """robot2의 위치를 로봇처럼 계속 보낸다."""
-        message = RobotPose(robot_id='robot2', is_localized=True, position_covariance=0.005)
-        message.header.stamp = robot.get_clock().now().to_msg()
-        message.map_pose.header.frame_id = 'map'
-        message.map_pose.pose.position.x, message.map_pose.pose.position.y = place
-        publisher.publish(message)
-    robot.create_timer(0.07, send_pose)
-    assert wait(lambda: vision.other_robots.poses, 5)
+    latched = QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL)
+    amcl = robot.create_publisher(PoseWithCovarianceStamped, '/robot2/amcl_pose', latched)
+    amcl.publish(PoseWithCovarianceStamped())  # 오차 0. 멈춘 로봇처럼 한 번만 보낸다
+    tf = robot.create_publisher(TFMessage, '/robot2/tf', 50)
+    robot.create_timer(0.05, lambda: tf.publish(TFMessage(transforms=[
+        robot.transform('map', 'base_link', (*place, 0.0), (0.0, 0.0, 0.0, 1.0))])))
+    assert wait(lambda: vision.other_robots.buffers and vision.other_robots.covariances, 5)
     scene(detector, ('backpack', CENTER))
     assert robot.set_mode(1).success
     assert wait(lambda: detector.calls >= 7, 6)
     assert sent_names(robot) == expected
+
+
+def test_guest_modes_are_refused_without_follow_node(system):  # noqa: F811
+    """이용객 확인 노드가 꺼져 있으면 등록(6)과 추적(7)을 거부하고, 하던 일은 그대로 한다."""
+    robot, _, vision = system
+    assert robot.set_mode(1).success
+    for mode in (6, 7):
+        answer = robot.set_mode(mode)
+        assert not answer.success and 'follow_node' in answer.message
+    assert vision.request.mode == 1
+
+
+def test_modes_are_passed_to_follow_node(system):  # noqa: F811
+    """이용객 확인 노드가 켜져 있으면 모드를 그대로 넘겨주고, 물품은 찾지 않는다."""
+    robot, detector, vision = system
+    passed = []
+
+    def on_mode(request, response):
+        """넘겨받은 명령을 적는다."""
+        passed.append((request.mode, request.mission_id))
+        return response
+    robot.create_service(SetPerceptionMode, 'follow/set_mode', on_mode)
+    assert wait(vision.follow_client.service_is_ready, 5)
+    for mode in (6, 7, 0):
+        assert robot.set_mode(mode).success
+    assert wait(lambda: len(passed) == 3, 3)
+    assert passed == [(6, 'm1'), (7, 'm1'), (0, 'm1')] and detector.calls == 0

@@ -6,6 +6,10 @@ from types import SimpleNamespace
 import rclpy
 from rclpy.executors import ExternalShutdownException, MultiThreadedExecutor
 
+# 관제가 set_perception_mode로 보내는 이용객 모드. SetPerceptionMode.srv에는 0~5만 이름이 있어 여기에 적는다.
+# 관제의 perception_mode_register, perception_mode_track 설정과 같아야 한다.
+MODE_REGISTER, MODE_TRACK = 6, 7
+
 # 파이썬의 자료형을 ROS 설정의 자료형으로 바꾸는 표
 ROS_TYPES = {
     str: rclpy.Parameter.Type.STRING,

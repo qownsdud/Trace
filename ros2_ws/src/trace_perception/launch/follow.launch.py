@@ -15,7 +15,7 @@ from launch_ros.actions import Node
 def start_node(context):
     """명령에 적은 값을 읽어 노드를 만든다."""
     value = {name: LaunchConfiguration(name).perform(context)
-             for name in ('robot', 'config', 'device', 'log', 'reid', 'keep', 'guide')}
+             for name in ('robot', 'config', 'device', 'log', 'reid', 'keep')}
     changes = {}  # 켤 때 적은 것만 설정 파일의 값을 바꾼다
     if value['device']:
         changes['camera_device'] = int(value['device'])
@@ -25,8 +25,6 @@ def start_node(context):
         changes['use_reid'] = value['reid'].lower() == 'true'
     if value['keep']:
         changes['keep_guest'] = value['keep'].lower() == 'true'
-    if value['guide']:
-        changes['guide_report'] = value['guide'].lower() == 'true'
     return [Node(package='trace_perception', executable='follow_node', name='trace_follow_node',
                  namespace=value['robot'], parameters=[value['config'], changes], output='screen')]
 
@@ -41,6 +39,5 @@ def generate_launch_description():
         DeclareLaunchArgument('log', default_value='', description='기록 파일 이름(CSV)'),
         DeclareLaunchArgument('reid', default_value='', description='true: 같은 사람 구분, false: 아무나'),
         DeclareLaunchArgument('keep', default_value='', description='true: 계속 보이면 옷이 바뀌어도 이어 보기'),
-        DeclareLaunchArgument('guide', default_value='', description='true: 관제에 추적 상태(GuideTrackingStatus) 보내기'),
         OpaqueFunction(function=start_node),
     ])

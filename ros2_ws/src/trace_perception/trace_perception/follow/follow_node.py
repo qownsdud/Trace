@@ -1,12 +1,11 @@
 """이용객 확인 노드. 로봇 뒤쪽 웹캠으로 안내 중인 이용객이 따라오는지 보고 관제에 상태를 알린다.
 
-순서: 관제가 follow/register를 부름 → 이용객 등록 → follow/state로 GO, STOP, ALERT를 보냄 → follow/clear로 끝
-관제와 연결할 때는 guide:=true로 켠다. 그러면 guide_reporter.py가 관제의 형식으로 상태를 보낸다.
+관제와 연결할 때: 관제의 등록(6)·추적(7) 명령을 guide_reporter.py가 받고, 관제의 형식으로 상태를 보낸다.
+혼자 시험할 때: follow/register를 부름 → 이용객 등록 → follow/state로 GO, STOP, ALERT를 봄 → follow/clear로 끝
 로봇을 직접 멈추지 않는다. 명령하는 곳이 둘이면 서로 부딪치므로 멈춤과 재출발은 관제만 내린다.
 """
 from threading import Event, Lock, Thread
 import time
-from uuid import uuid4
 
 import cv2
 import numpy as np
@@ -19,6 +18,7 @@ from std_msgs.msg import String
 from std_srvs.srv import Trigger
 
 from .follow_logic import estimate_distance, FollowWatcher, GuestKeeper, GuestMemory, Registration
+from .guide_reporter import GuideReporter
 from .person_finder import PersonFinder
 from ..common import number, open_csv, read_config, run_node
 
@@ -36,7 +36,6 @@ PARAMETERS = {
     'lost_sec': float, 'back_sec': float, 'alert_sec': float, 'blink_sec': float,
     'far_m': float, 'near_m': float, 'far_sec': float,
     'distance_by': str, 'distance_slope': float, 'distance_offset': float, 'log_csv': str,
-    'guide_report': bool,
 }
 LOG_HEAD = ['시각(초)', '사람 수', '이용객 점수', '닮은 정도', '어림 거리(m)', '안 보인 시간(초)', '상태', '처리 시간(ms)',
             '더 배운 장수']
@@ -65,21 +64,18 @@ class FollowNode(Node):
         self.registered = Event()  # 등록이 끝났다고 on_register에 알리는 신호
         self.register_result = None  # 등록 결과 (성공 여부, 설명)
         self.state = IDLE
-        self.token = ''  # 등록한 이용객의 표시. 등록할 때마다 새로 만든다
-        self.visible = False  # 마지막으로 처리한 영상에 이용객이 있었는지
-        self.received_ns = self.taken_ns = 0  # 마지막으로 받은 영상과 지금 처리하는 영상을 받은 때(ROS 시각)
-        self.captured_ns = self.inferred_ns = 0  # 처리를 마친 영상을 받은 때와 처리를 마친 때
+        # 마지막으로 처리한 영상의 결과. 관제에 보낼 때 쓴다.
+        self.people_count = 0  # 보인 사람 수
+        self.visible = False  # 이용객이 있었는지
+        self.distance = None  # 이용객까지의 거리(m). 모르면 None
         # 검증 기록은 켤 때 log:=이름을 준 경우에만 남긴다.
         self.log_file = None
         if c.log_csv:
             self.log_file, self.log = open_csv(c.log_csv, LOG_HEAD)
         self._open_ros()
-        if c.guide_report:
-            # 이 메시지가 없는 trace_interfaces로도 노드를 켤 수 있게, 쓸 때만 불러온다.
-            from .guide_reporter import GuideReporter
-            robot = self.get_namespace().strip('/')
-            self.reporter = GuideReporter(self, robot, self._facts, self._start_registration, self._forget,
-                                          MutuallyExclusiveCallbackGroup())
+        # 관제가 등록(6)이나 추적(7)을 보낼 때만 일한다. 그 전에는 아무것도 보내지 않는다.
+        self.reporter = GuideReporter(self, self._facts, self._start_registration, self._forget,
+                                      MutuallyExclusiveCallbackGroup())
         if c.distance_slope == 0.0:
             self.get_logger().warning('거리 환산값을 아직 안 쟀습니다. 멀어짐은 판단하지 않습니다(follow_calibrate 참고)')
         self.get_logger().info('이용객 확인 노드 준비됨. 등록을 기다립니다')
@@ -106,7 +102,6 @@ class FollowNode(Node):
         """영상이 올 때마다 가장 새것만 남긴다. 압축은 처리할 때 풀어서 쉬는 동안 컴퓨터를 쓰지 않는다."""
         with self.lock:
             self.latest, self.last_image_time = image, time.monotonic()
-            self.received_ns = self.get_clock().now().nanoseconds
 
     def _read_camera(self):
         """이 노트북에 꽂은 웹캠을 계속 읽는다. 끊기면 1초마다 다시 열어 본다."""
@@ -125,9 +120,6 @@ class FollowNode(Node):
         """가장 새 영상을 꺼내고 자리를 비운다. 새것이 없으면 None."""
         with self.lock:
             image, self.latest = self.latest, None
-            if image is not None:
-                # 로봇과 노트북의 시계가 어긋나도 되게, 찍은 시각 대신 노트북이 받은 시각을 쓴다.
-                self.taken_ns = self.received_ns
         if isinstance(image, CompressedImage):  # 로봇이 보낸 영상은 압축을 푼다. USB 웹캠 영상은 이미 풀려 있다
             image = cv2.imdecode(np.frombuffer(image.data, np.uint8), cv2.IMREAD_COLOR)
         return image
@@ -170,7 +162,8 @@ class FollowNode(Node):
         """이용객의 특징과 상태를 모두 지운다."""
         with self.lock:
             self.guest = self.keeper = self.watcher = self.registration = None
-            self.token, self.visible = '', False
+            self.register_result = None
+            self.people_count, self.visible, self.distance = 0, False, None
 
     def on_clear(self, request, response):
         """안내가 끝나면 불린다. 이용객의 특징을 지우고 쉰다."""
@@ -196,6 +189,7 @@ class FollowNode(Node):
             return
         try:
             people = self.finder.find(image)
+            self.people_count = len(people)
             if registration is not None:  # 등록 중이면 특징만 모으고 끝낸다
                 self._register(registration, people, image, now)
                 return
@@ -213,8 +207,7 @@ class FollowNode(Node):
             if self.watcher is not watcher:  # 모델이 도는 사이 등록이 바뀌었으면 이 결과는 버린다
                 return
             state = watcher.update(person is not None, distance, now)
-            self.visible = person is not None
-            self._mark_done()
+            self.visible, self.distance = person is not None, distance
         missing = watcher.missing_sec(now)
         self._change_state(state, distance, missing)
         self._write_log(now, people, person, distance, missing, len(keeper.learned) if keeper else 0)
@@ -233,14 +226,9 @@ class FollowNode(Node):
                 return
             self.registration = None
             self.register_result = registration.result
-            if not registration.result[0] and c.guide_report and self.reporter.authorized:
-                # 관제와 연결했을 때는 다시 등록해 달라고 할 사람이 없으므로 될 때까지 스스로 다시 한다.
-                self.registration = Registration(c.register_frames, now + c.register_timeout_sec)
-                self.get_logger().warning(f'등록을 다시 합니다: {registration.result[1]}', throttle_duration_sec=3.0)
             if registration.result[0]:  # 성공했으면 이용객을 기억하고 지켜보기 시작한다
                 self.guest = GuestMemory(registration.features)
-                self.token, self.visible = uuid4().hex, True
-                self._mark_done()
+                self.visible = True
                 if c.use_reid and c.keep_guest:
                     self.keeper = GuestKeeper(self.guest, c.same_person_limit, c.blink_sec, c.keep_overlap,
                                               c.keep_sure_count, c.learn_after_sec, c.learn_every_sec, c.learn_max)
@@ -273,22 +261,28 @@ class FollowNode(Node):
         self.state = state
         self.publish_state()
 
-    def _mark_done(self):
-        """영상 한 장의 처리를 마쳤다고 적는다. lock을 잡은 채로 부른다."""
-        self.captured_ns, self.inferred_ns = self.taken_ns, self.get_clock().now().nanoseconds
-
     def _facts(self):
-        """관제에 보낼 사실을 모은다. 이름은 GuideTrackingStatus의 칸 이름과 같다."""
-        from .guide_reporter import to_stamp
+        """관제에 보낼 사실을 모은다. 이름은 관제의 parse_person_track_status가 읽는 이름과 같다."""
         lost = self._camera_is_lost(time.monotonic())
+        broken = self.state == ERROR
         with self.lock:
-            selected, visible = self.guest is not None, self.visible and not lost
-            return {'stream_ok': not lost, 'inference_ok': self.state != ERROR,
-                    'subject_selected': selected, 'subject_token': self.token,
-                    'subject_visible': visible, 'same_subject': visible,
-                    'capture_stamp': to_stamp(self.captured_ns),
-                    'inference_stamp': to_stamp(self.inferred_ns),
-                    'fault_reason': CAMERA_LOST if lost else ERROR if self.state == ERROR else ''}
+            failed = self.register_result is not None and not self.register_result[0]
+            if lost:  # 영상이 없는 것을 '사람이 없음'으로 착각하지 않게 먼저 본다
+                reason = '웹캠 영상이 오지 않습니다'
+            elif broken:
+                reason = '영상을 처리하지 못했습니다'
+            elif failed:
+                reason = self.register_result[1]  # 예: 화면에 두 명 이상 있습니다
+            else:
+                reason = ''
+            return {'registering': self.registration is not None,  # 아직 등록하는 중인지
+                    'target_locked': self.guest is not None,  # 등록한 이용객이 있는지
+                    'person_count': self.people_count,
+                    'detected': self.people_count > 0 and not lost,  # 누구든 사람이 보이는지
+                    'same_person': self.visible and not lost,  # 등록한 이용객이 보이는지
+                    'distance_m': self.distance,  # None이면 관제는 거리로 멈추지 않는다
+                    'camera_ok': not lost and not broken,
+                    'fault_reason': reason}
 
     def publish_state(self):
         """지금 상태를 보낸다."""
