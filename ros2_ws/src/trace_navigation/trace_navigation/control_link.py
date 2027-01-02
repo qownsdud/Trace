@@ -47,6 +47,7 @@ class ControlLinkMonitor:
         self._node = None  # 구독 전용 노드
         self._executor = None
         self._thread = None
+        self._failure = ''  # 감시 스레드가 멈춘 이유. 한 번 멈추면 노드를 다시 켜야 함
         if node is not None:
             qos = QoSProfile(  # VOLATILE 구독은 기존 TRANSIENT_LOCAL 발행과 호환되고 과거 저장분을 받지 않음
                 history=HistoryPolicy.KEEP_LAST,
@@ -66,11 +67,17 @@ class ControlLinkMonitor:
             self._thread.start()
 
     def _spin(self) -> None:
-        """구독 콜백을 처리한다. 예외로 멈추면 신호가 끊긴 것으로 판단되어 로봇은 정지한다."""
+        """구독 콜백을 처리한다. 예외로 멈추면 이유를 남겨 모든 경로를 정지시킨다."""
         try:
             self._executor.spin()
         except ExternalShutdownException:  # 바깥에서 통신을 닫음
             pass
+        except Exception as exc:  # 감시할 수 없으면 관제가 살아 있다고 볼 수 없음
+            self._failure = f'관제 감시 스레드가 오류로 멈췄습니다: {exc!r}'
+
+    def failure(self) -> str:
+        """감시 스레드가 오류로 멈췄으면 이유를, 아니면 빈 문자열을 반환한다."""
+        return self._failure
 
     def close(self) -> None:
         """구독 스레드와 노드를 정리한다. 통신을 닫기 전에 부르며 여러 번 불러도 된다."""
@@ -93,7 +100,12 @@ class ControlLinkMonitor:
             self._required = mission_id.startswith(COORDINATOR_MISSION_PREFIX)
 
     def lost_reason(self) -> str:
-        """현재 경로에서 관제 연결이 끊겼으면 이유를, 아니면 빈 문자열을 반환한다."""
+        """현재 경로에서 관제 연결이 끊겼으면 이유를, 아니면 빈 문자열을 반환한다.
+
+        주의: 감시 스레드가 죽으면 관제가 나타나도 알 수 없으므로 감시 대상이 아니던 경로도 단절로 본다.
+        """
+        if self._failure:
+            return self._failure
         with self._lock:
             now, last = self._clock(), self._last_signal
             start, required = self._route_start, self._required

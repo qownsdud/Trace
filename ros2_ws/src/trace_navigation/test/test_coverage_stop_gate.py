@@ -218,3 +218,49 @@ def test_stop_rejected_then_confirmed_while_paused(robot):
     robot.reply(True)
     robot.tick(0.5)
     assert robot.track.state == 'IDLE' and len(robot.goals) == 1
+
+
+def test_slow_stop_reply_after_resend_converges(robot):
+    """주행 노드가 최대 13.5초 뒤에 답해도 10초에 다시 보낸 STOP의 응답으로 이어 가고, 그 전에는 출발하지 않는다."""
+    robot.preempt()
+    robot.finish(Result.STATUS_CANCELED)
+    robot.tick(10.0)
+    assert len(robot.stops) == 2  # 커버리지 제한 10초에 다시 보냄
+    robot.tick(3.5)
+    robot.reply(True, 0)  # 이미 버린 요청의 늦은 응답
+    assert len(robot.goals) == 1
+    robot.reply(True, 1)
+    assert len(robot.goals) == 2
+
+
+def test_central_control_takes_over(robot):
+    """관제가 나타나면 자기 경로만 멈추고 새 경로를 보내지 않는다. 관제가 사라져도 저절로 출발하지 않는다."""
+    central = {'count': 1}
+    robot.node.count_publishers = lambda _topic: central['count']
+    robot.tick(0.5)
+    assert len(robot.stops) == 1  # 자기 경로 정지
+    robot.reply(False)
+    robot.finish(Result.STATUS_CANCELED)
+    for _ in range(40):
+        robot.tick(0.5)
+    assert len(robot.stops) == 1  # 끝난 자기 경로 때문에 관제 경로를 멈추지 않음
+    robot.node._on_command(SimpleNamespace(data='{"cmd": "resume"}'))
+    robot.tick(0.5)
+    assert len(robot.goals) == 1  # 관제가 있으면 재개 명령도 거부
+    central['count'] = 0
+    robot.tick(0.5)
+    assert len(robot.goals) == 1  # 관제 단절만으로 출발하지 않음
+    robot.node._on_command(SimpleNamespace(data='{"cmd": "resume"}'))
+    robot.tick(0.5)
+    robot.reply(True)
+    robot.tick(0.5)
+    assert len(robot.goals) == 2  # 운영자 재개와 정지 확인 뒤에만 이어 감
+
+
+def test_central_control_keeps_stopping_own_running_route(robot):
+    """관제가 있어도 아직 끝나지 않은 자기 경로는 정지가 확인될 때까지 STOP을 다시 보낸다."""
+    robot.node.count_publishers = lambda _topic: 1
+    robot.tick(0.5)
+    robot.reply(False)
+    robot.tick(1.5)
+    assert len(robot.stops) == 2 and len(robot.goals) == 1

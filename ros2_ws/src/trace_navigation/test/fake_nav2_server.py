@@ -20,6 +20,7 @@ from nav2_msgs.action import NavigateToPose, Spin
 from nav_msgs.msg import Odometry
 from rclpy.action import ActionServer, CancelResponse, GoalResponse
 from rclpy.callback_groups import ReentrantCallbackGroup
+from rclpy.duration import Duration
 
 
 class FakeNav2Server:
@@ -46,6 +47,7 @@ class FakeNav2Server:
         self.moving_after_cancel: bool = False
         self.odom_enabled: bool = True  # False면 주기 odom을 멈춤
         self.speed: float = 0.0  # 주기 odom에 넣을 선속도(m/s, 합성값)
+        self.odom_age_sec: float = 0.0  # 측정 시각을 이만큼(초) 과거로 적어 늦게 도착한 odom을 만듦
 
         # 관찰 기록(테스트 assertion용)
         self.nav_goal_count: int = 0
@@ -101,6 +103,9 @@ class FakeNav2Server:
     def publish_odom(self, vx: float = 0.0, wz: float = 0.0) -> None:
         """테스트용 `Odometry` 속도 메시지를 1회 발행한다."""
         msg = Odometry()
+        # 실제 로봇처럼 측정 시각을 넣는다. 시각이 있어야 '지금 도착한 오래된 값'을 시험할 수 있다.
+        measured = self._node.get_clock().now() - Duration(seconds=self.odom_age_sec)
+        msg.header.stamp = measured.to_msg()
         msg.twist.twist.linear.x = float(vx)
         msg.twist.twist.angular.z = float(wz)
         self._odom_pub.publish(msg)

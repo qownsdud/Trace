@@ -45,6 +45,7 @@ from std_msgs.msg import Float32, String  # 완료율·명령/상태 메시지
 from trace_interfaces.action import ExecuteRoute  # 경로 주행 액션
 from trace_interfaces.msg import RobotPose  # 로봇 위치 메시지
 from trace_interfaces.srv import NavControl  # 정지 제어 서비스
+from trace_navigation.control_link import CONTROL_LINK_TOPIC  # 관제 상태 토픽
 from trace_navigation.coverage_grid import CoverageGrid, SCORING_GAIN_RATE  # 격자 엔진
 from trace_navigation.navigation_node import resolve_default_zones_file  # 구역 파일 자동 탐색
 import yaml  # zones.yaml 읽기
@@ -84,7 +85,9 @@ _DEFAULT_PARAMS = {
     'route_task_type': 2,  # TASK_SPOT_VERIFY
     'control_period_sec': 0.5,  # 제어 주기
     'publish_period_sec': 1.0,  # 발행 주기
-    'preempt_stop_timeout_sec': 10.0,  # 정지 확인 제한 시간
+    # STOP 응답이 없을 때 다시 보내는 시간이며 정지로 간주하는 시간이 아니다. 주행 노드의 최대 처리 13.5초보다
+    # 짧지만, 주행 노드는 겹친 STOP을 차례로 판정하므로 정지가 확인되는 대로 다시 보낸 STOP에 답이 온다.
+    'preempt_stop_timeout_sec': 10.0,
 }
 
 # `CoverageGrid` 생성자에 그대로 전달하는 파라미터 이름
@@ -126,6 +129,7 @@ class RobotTrackState:
     preempt_future: object = None                     # 비동기 NavControl 호출 Future
     next_stop_sec: float = 0.0                        # STOP을 다시 보낼 단조 시각
     stop_confirmed: bool = False                      # 이번 정지 요청의 성공 응답을 받았는지
+    route_ended: bool = True                          # 마지막으로 보낸 경로의 종료를 확인했는지
     last_goal_sent_sec: float = 0.0                   # 최근 Goal 전송 시각
 
 
@@ -168,6 +172,7 @@ class CoverageCoordinatorNode(Node):
         self._grid: Optional[CoverageGrid] = None  # 첫 지도를 받으면 생성
         self._costmaps: Dict[str, OccupancyGrid] = {}  # 지도보다 먼저 온 costmap 보관
         self._paused = False  # 전체 일시정지 여부
+        self._central_present = False  # 중앙 관제(`/mission/ui_state` 발행 노드)가 있는지
         self._inspect_queue: Deque[SpotInspectTask] = deque()  # 긴급 확인 대기열
         self._failed_inspects: List[dict] = []  # 확인하지 못한 긴급 요청 기록
         self._completed_routes = 0  # 정상 완료한 탐색 경로 수
@@ -357,9 +362,27 @@ class CoverageCoordinatorNode(Node):
                 for track in self._tracks.values():
                     self._interrupt(track)
             elif cmd == 'resume':  # 탐색 재개
+                if self._central_present:  # 관제가 로봇을 맡고 있음
+                    self.get_logger().warning('중앙 관제가 실행 중이라 커버리지 탐색을 재개하지 않습니다.')
+                    return
                 self._paused = False
             else:
                 self.get_logger().warning(f'알 수 없는 명령입니다: {cmd}')
+
+    def _check_central(self) -> None:
+        """중앙 관제가 나타나면 자기 경로를 멈추고 로봇을 관제에 넘긴다(`self._lock`을 잡고 호출).
+
+        주의: 두 노드가 같은 `nav_control`·`execute_route`를 쓰고 요청에 보낸 쪽 구분이 없어, 함께 움직이면
+              서로의 경로를 멈추거나 관제가 정지시킨 로봇을 출발시킬 수 있다. 그래서 `/mission/ui_state`를
+              발행하는 노드가 있으면 커버리지가 물러난다. 관제가 사라져도 운영자의 `resume` 전에는 출발하지 않는다.
+        """
+        present = self.count_publishers(CONTROL_LINK_TOPIC) > 0
+        if present and not self._central_present:
+            self.get_logger().warning('중앙 관제를 발견해 커버리지 탐색을 일시정지하고 자기 경로를 멈춥니다.')
+            self._paused = True
+            for track in self._tracks.values():
+                self._interrupt(track)
+        self._central_present = present
 
     def _interrupt(self, track: RobotTrackState) -> None:
         """진행·대기 중인 긴급 확인을 큐 앞에 되돌리고 주행 중이면 정지시킨다."""
@@ -440,6 +463,8 @@ class CoverageCoordinatorNode(Node):
             self._read_stop_reply(track)
             now = time.monotonic()
             if not track.stop_confirmed:
+                if self._central_present and track.route_ended:
+                    return  # 내 경로는 끝났다. STOP을 더 보내면 관제의 경로를 멈추므로 관제가 떠난 뒤 확인한다.
                 if now >= track.next_stop_sec:  # 재시도 시각 또는 무응답 제한 시간
                     self._send_stop(track)
                 return
@@ -451,6 +476,7 @@ class CoverageCoordinatorNode(Node):
                 self.get_logger().warning(f'{ns} 정지는 확인했지만 경로 결과가 오지 않았습니다.')
                 self._goal_seq[ns] += 1  # 늦게 오는 콜백 무시
                 self._awaiting[ns] = False
+                track.route_ended = True  # 수락을 안 뒤의 STOP 성공으로 종료를 확인함
             self._reset_track(track)
             task, track.pending_inspect = track.pending_inspect, None  # 대기 작업 꺼내기
             if task is not None and (self._paused or track.excluded):
@@ -505,6 +531,7 @@ class CoverageCoordinatorNode(Node):
         track.current_mode = mode
         track.active_goals = list(poses)  # 차단 위치 확인용 사본
         track.goal_handle = None
+        track.route_ended = False  # 결과를 받기 전까지 주행 중일 수 있음
         track.last_goal_sent_sec = time.monotonic()
         future = client.send_goal_async(  # 비동기 전송
             goal, feedback_callback=lambda fb: self._on_feedback(ns, seq, fb))
@@ -548,6 +575,7 @@ class CoverageCoordinatorNode(Node):
                 return
             if goal_handle is None or not goal_handle.accepted:  # 로봇이 거절
                 self.get_logger().warning(f'{track.robot_ns} 경로 요청이 거절됐습니다.')
+                track.route_ended = True  # 거절된 경로는 출발하지 않음
                 self._abandon(track, time.monotonic())
                 self._try_finish_preempt(track)
                 return
@@ -568,6 +596,11 @@ class CoverageCoordinatorNode(Node):
                 return  # 오래된 결과
             self._awaiting[ns] = False
             track.goal_handle = None
+            try:
+                future.result()
+                track.route_ended = True
+            except Exception:  # 결과를 받지 못했으면 끝났는지 모름
+                track.route_ended = False
             if track.state == 'PREEMPTING':  # 선점으로 끝난 주행은 실패로 보지 않음
                 self._try_finish_preempt(track)
                 return
@@ -718,6 +751,7 @@ class CoverageCoordinatorNode(Node):
     def _on_control_tick(self) -> None:
         """활성 로봇 감지, 두절 로봇 예약 해제(방 안 정지 시 잠금 유지), 긴급 확인 선점, 커버리지 배치 배정을 수행한다."""
         with self._lock:
+            self._check_central()  # 관제가 있으면 새 경로를 보내지 않음
             if self._grid is None:
                 return  # 지도 수신 전
             now = time.monotonic()

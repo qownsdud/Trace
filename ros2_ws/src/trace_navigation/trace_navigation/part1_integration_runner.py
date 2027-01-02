@@ -260,7 +260,9 @@ class _EmbeddedFakeNav2:
         transform.transform.rotation.z = math.sin(yaw / 2.0)
         transform.transform.rotation.w = math.cos(yaw / 2.0)
         self._tf_pub.publish(TFMessage(transforms=[transform]))
-        self._odom_pub.publish(Odometry())  # 속도 0 (vx=0, wz=0)
+        odom = Odometry()  # 속도 0 (vx=0, wz=0)
+        odom.header.stamp = stamp  # 정지 확인은 측정 시각이 있는 odom만 근거로 씀
+        self._odom_pub.publish(odom)
         if self._ticks == 0:  # costmap은 TRANSIENT_LOCAL이므로 최초 1회만 발행해 GIL 정체를 막음
             self._costmap.header.stamp = stamp
             self._costmap_pub.publish(self._costmap)

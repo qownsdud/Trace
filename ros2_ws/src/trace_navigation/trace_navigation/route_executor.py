@@ -43,6 +43,10 @@ STATE_STOPPING = 'STOPPING'
 
 # 대기·제어 상태 확인 폴링 간격(초)
 CONTROL_POLL_SEC = 0.05
+# 응답을 기다리며 실행기 스레드를 차지할 수 있는 PAUSE·STOP 수의 상한이다. 경로 실행도 스레드 1개를 쓴다.
+# 넘치면 Nav2 취소 응답과 odom을 받을 스레드가 없어 정지를 확인할 수 없게 된다.
+MAX_WAITING_COMMANDS = 5
+NAV_EXECUTOR_THREADS = MAX_WAITING_COMMANDS + 1 + 2  # 명령 대기 + 경로 실행 1 + 통신 콜백용 2
 
 
 def compute_zone_summary(
@@ -110,6 +114,11 @@ class RouteExecutor:
         self._last_stop_message = ''
 
         self._recovery_reason = ''  # 비어 있지 않으면 CMD_STOP 성공 전까지 새 Goal을 거부하는 이유
+        # 명령이 겹칠 때의 순서 보장. 두 수는 self._lock으로 보호한다.
+        self._stop_calls = 0  # 처리 중인 STOP 수. 0이 될 때까지 새 Goal과 재개를 거부
+        self._pause_calls = 0  # 처리 중인 PAUSE 수. PAUSE 응답 전에 재개되지 않게 함
+        self._stop_order = threading.Lock()  # STOP 판정을 하나씩 처리해 늦은 실패가 나중 성공을 뒤집지 않게 함
+
         self._closing = False  # 노드 종료 중이면 새 Goal과 재개를 받지 않음
 
         # 마지막 실행 중인 구역 요약 정보(외부 진단 참고용)
@@ -132,10 +141,16 @@ class RouteExecutor:
         """
         with self._lock:  # 세 값을 같은 시점 기준으로 읽음
             state, closing, recovery = self._state, self._closing, self._recovery_reason
+            stopping = self._stop_calls > 0
         if closing:  # 종료 중에는 새로 출발하지 않음
             return False, '주행 노드가 종료 중입니다.'
         if state != STATE_IDLE:  # 로봇 1대는 경로 1개만 실행
             return False, '이미 실행 중인 경로가 있습니다.'
+        if stopping:  # 정지를 확인하는 중에는 출발하지 않음
+            return False, '정지를 확인하는 중입니다.'
+        link_failure = '' if self._link_monitor is None else self._link_monitor.failure()
+        if link_failure:  # 관제 단절을 알아챌 수 없음
+            return False, link_failure
         if recovery:  # 안전을 확인하지 못한 채 끝난 경로가 있음
             return False, f'CMD_STOP으로 정지를 확인해야 합니다: {recovery}'
         if not goal.waypoints:  # 빈 경로
@@ -169,7 +184,8 @@ class RouteExecutor:
         if not accepted:  # 실패 시 상태를 건드리지 않음
             return False, message
         with self._lock:  # 상태 확인과 예약을 원자적으로 수행
-            if self._state != STATE_IDLE or self._closing or self._recovery_reason:
+            if (self._state != STATE_IDLE or self._closing
+                    or self._recovery_reason or self._stop_calls):
                 return False, '검사하는 사이에 다른 경로나 정지 처리가 시작됐습니다.'
             self._reset_run_state()  # 이전 실행의 플래그·이벤트 초기화
             self._active_goal_handle = None  # execute() 진입 전
@@ -201,6 +217,10 @@ class RouteExecutor:
           `정지 미확인` 안내 문구를 반환한다.
         - `CMD_RESUME`은 `STATE_PAUSED`일 때만 `True`를 반환한다.
         - 알 수 없는 명령 코드는 `False`를 반환한다.
+        - 우선순위는 STOP > PAUSE > RESUME이다. STOP은 누가 보내도 즉시 반영하고, 처리 중인 STOP이나
+          PAUSE가 있으면 RESUME을 거부한다. STOP이 끝날 때까지 새 Goal도 받지 않는다.
+        - 응답을 기다리는 명령이 `MAX_WAITING_COMMANDS`개면 더 기다리지 않는다. 이때도 STOP의 정지 요청은
+          반영하며, 확인하지 못했으므로 `False`로 답한다.
         """
         self._node.get_logger().info(
             f'NavControl command={command} reason={reason}')
@@ -208,6 +228,8 @@ class RouteExecutor:
             with self._lock:
                 if self._closing:  # 종료 중에는 다시 움직이지 않음
                     return False, '주행 노드가 종료 중이라 재개할 수 없습니다.'
+                if self._stop_calls or self._pause_calls or self._recovery_reason:
+                    return False, '다른 정지 명령을 처리 중이거나 정지를 확인하지 못해 재개할 수 없습니다.'
                 if self._state != STATE_PAUSED:  # 일시정지 상태에서만 재개
                     return False, '일시 정지 상태가 아니어서 재개할 수 없습니다.'
                 self._pause_requested = False
@@ -225,46 +247,94 @@ class RouteExecutor:
                 if not paused:
                     self._pause_requested = True  # 실행 스레드가 확인
                     self._state = STATE_PAUSING
-            if paused:  # 상태 이름만 믿지 않고 지금 멈춰 있는지 다시 확인
-                stopped, issue = self._nav_wrapper.wait_stopped()
-                if not stopped:
-                    return False, f'정지 미확인: {issue}'
-                return True, '이미 일시 정지 상태입니다.'
-            if not self._pause_done.wait(self._stop_wait_timeout_sec):
-                return False, '정지 미확인: 일시 정지 대기 시간이 초과됐습니다.'
-            with self._lock:
-                if not self._last_stop_confirmed:
-                    return False, f'정지 미확인: {self._last_stop_message}'
-                if self._state == STATE_IDLE:  # 대기 중 경로가 끝남
-                    return False, '경로가 이미 종료되어 일시 정지 상태가 아닙니다.'
-            return True, '일시 정지했습니다.'
+                if self._waiting_commands() >= MAX_WAITING_COMMANDS:  # 정지 요청만 남기고 기다리지 않음
+                    return False, '정지 미확인: 처리 중인 명령이 너무 많습니다.'
+                self._pause_calls += 1  # 이 응답을 정할 때까지 재개를 막음
+            try:
+                return self._wait_paused(paused)
+            finally:
+                with self._lock:
+                    self._pause_calls -= 1
 
         if command == NavControl.Request.CMD_STOP:
             return self._stop(self._stop_wait_timeout_sec)
 
         return False, f'알 수 없는 명령 코드입니다: {command}'
 
-    def _stop(self, timeout_sec: float) -> Tuple[bool, str]:
+    def _waiting_commands(self) -> int:
+        """응답을 기다리며 실행기 스레드를 쓰는 명령 수를 반환한다(`self._lock`을 잡고 호출)."""
+        return self._stop_calls + self._pause_calls
+
+    def _wait_paused(self, already_paused: bool) -> Tuple[bool, str]:
+        """일시정지가 끝나고 실제로 멈췄는지 확인한다.
+
+        입력: 명령을 받았을 때 이미 일시정지 상태였는지. 출력: `(정지 확인 여부, 설명)`.
+        주의: 기다리는 사이 STOP이나 경로 종료로 상태가 바뀌었으면 일시정지 성공으로 답하지 않는다.
+        """
+        if already_paused:  # 상태 이름만 믿지 않고 지금 멈춰 있는지 다시 확인
+            stopped, issue = self._nav_wrapper.wait_stopped()
+            if not stopped:
+                return False, f'정지 미확인: {issue}'
+        elif not self._pause_done.wait(self._stop_wait_timeout_sec):
+            return False, '정지 미확인: 일시 정지 대기 시간이 초과됐습니다.'
+        with self._lock:
+            if not already_paused and not self._last_stop_confirmed:
+                return False, f'정지 미확인: {self._last_stop_message}'
+            if self._state == STATE_IDLE:  # 대기 중 경로가 끝남
+                return False, '경로가 이미 종료되어 일시 정지 상태가 아닙니다.'
+            if self._state != STATE_PAUSED:  # 대기 중 STOP이 시작됨
+                return False, '정지 처리가 먼저 시작되어 일시 정지 상태가 아닙니다.'
+        return True, '이미 일시 정지 상태입니다.' if already_paused else '일시 정지했습니다.'
+
+    def _stop(self, timeout_sec: float, limited: bool = True) -> Tuple[bool, str]:
         """실행 중인 경로를 끝내고 실제 정지를 확인한다.
 
-        입력: 경로 종료와 남은 Nav2 목표의 취소를 기다릴 전체 시간(초). 출력: `(정지 확인 여부, 설명)`.
+        입력: 앞선 STOP, 경로 종료와 남은 Nav2 목표의 취소를 기다릴 전체 시간(초), 대기 수 제한 적용 여부.
               그 뒤 odom 정지 확인에 `stop_confirm_timeout_sec`가 더 걸릴 수 있다.
-        주의: 성공한 경우에만 새 Goal 차단을 푼다. 성공에는 남은 Nav2 목표가 없고 새 odom이 정지여야 한다.
+        출력: `(정지 확인 여부, 설명)`.
+        주의: 정지 요청은 순서를 기다리지 않고 바로 반영한다. 판정은 하나씩 하며, 실패하면 이유와 관계없이
+              새 Goal을 막고 성공한 경우에만 푼다. 성공에는 남은 Nav2 목표가 없고 새 odom이 정지여야 한다.
         """
         deadline = time.monotonic() + timeout_sec
         with self._lock:
-            idle = self._state == STATE_IDLE
-            if not idle:
+            if self._state != STATE_IDLE:
                 self._stop_requested = True  # 실행 스레드가 확인
                 self._state = STATE_STOPPING
+            if limited and self._waiting_commands() >= MAX_WAITING_COMMANDS:
+                self._recovery_reason = '처리 중인 명령이 너무 많아 정지를 확인하지 못했습니다.'
+                return False, f'정지 미확인: {self._recovery_reason}'
+            self._stop_calls += 1  # 이때부터 새 Goal과 재개를 거부
+        ordered = False  # 판정 순서를 얻었는지
+        stopped, message = False, '정지 미확인: 정지 처리 중 예외가 났습니다.'
+        try:
+            ordered = self._stop_order.acquire(timeout=max(0.0, timeout_sec))
+            if ordered:
+                stopped, message = self._finish_stop(deadline)
+            else:
+                message = '정지 미확인: 먼저 온 정지 처리가 끝나지 않았습니다.'
+            return stopped, message
+        finally:
+            with self._lock:
+                self._recovery_reason = '' if stopped else message  # 명시적 정지 확인으로만 차단을 해제
+                self._stop_calls -= 1
+            if ordered:
+                self._stop_order.release()
+
+    def _finish_stop(self, deadline: float) -> Tuple[bool, str]:
+        """경로 종료, 남은 Nav2 목표, odom을 차례로 확인한다(`self._stop_order`를 잡고 호출).
+
+        입력: 경로와 목표 종료를 기다릴 마감 단조 시각(초). 출력: `(정지 확인 여부, 설명)`.
+        """
+        with self._lock:
+            idle = self._state == STATE_IDLE
         if not idle:
-            if not self._stop_done.wait(timeout_sec):
+            if not self._stop_done.wait(max(0.0, deadline - time.monotonic())):
                 return False, '정지 미확인: 정지 대기 시간이 초과됐습니다.'
             with self._lock:
                 if not self._last_stop_confirmed:
                     return False, f'정지 미확인: {self._last_stop_message}'
         done, issue = self._nav_wrapper.cancel_leftovers(
-            max(0.1, deadline - time.monotonic()))  # 이전에 끝내지 못한 목표를 다시 취소
+            max(0.0, deadline - time.monotonic()))  # 이전에 끝내지 못한 목표를 다시 취소
         if done:  # 경로가 막 끝난 경우에도 지금의 정지를 확인
             done, issue = self._nav_wrapper.wait_stopped()
         if not done:
@@ -272,7 +342,6 @@ class RouteExecutor:
         with self._lock:
             if self._state != STATE_IDLE:  # 확인하는 사이 새 경로가 수락됨
                 return False, '정지 미확인: 확인하는 사이 새 경로가 시작됐습니다.'
-            self._recovery_reason = ''  # 명시적 정지 확인으로만 차단을 해제
         if idle:
             return True, '실행 중인 경로가 없으며 정지 상태입니다.'
         return True, '주행을 정지했습니다.'
@@ -288,7 +357,7 @@ class RouteExecutor:
         deadline = time.monotonic() + timeout_sec
         while True:
             remaining = deadline - time.monotonic()
-            stopped, message = self._stop(max(0.1, remaining))
+            stopped, message = self._stop(max(0.1, remaining), limited=False)
             if stopped or time.monotonic() >= deadline:
                 return stopped, message
             time.sleep(CONTROL_POLL_SEC)

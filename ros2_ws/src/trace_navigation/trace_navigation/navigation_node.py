@@ -31,7 +31,7 @@ from trace_navigation.control_link import CONTROL_LINK_TIMEOUT_SEC, ControlLinkM
 from trace_navigation.nav_client_wrapper import NavClientWrapper, ODOM_FRESH_SEC
 from trace_navigation.path_validator import PathValidator
 from trace_navigation.pose_bridge import PoseBridge
-from trace_navigation.route_executor import RouteExecutor
+from trace_navigation.route_executor import NAV_EXECUTOR_THREADS, RouteExecutor
 from trace_navigation.safe_shutdown import run_until_shutdown
 
 
@@ -226,7 +226,7 @@ def main(args=None) -> None:
     code, error = 0, None
     try:
         node = TraceNavigationNode()
-        executor = MultiThreadedExecutor(num_threads=4)
+        executor = MultiThreadedExecutor(num_threads=NAV_EXECUTOR_THREADS)  # 명령이 겹쳐도 통신을 처리
         executor.add_node(node)
         code, error = run_until_shutdown(
             executor, node.route_executor.shutdown_stop, node.get_logger())

@@ -4,6 +4,7 @@ import time
 
 from nav_msgs.msg import Odometry
 import pytest
+from rclpy.clock import Clock, ClockType
 
 from test.test_nav_client_wrapper import _cancel_after_start, _make_pose, _wait_for, env  # noqa: F401
 from test.test_route_executor import (  # noqa: F401
@@ -18,8 +19,9 @@ FAILED = ExecuteRoute.Result.STATUS_FAILED
 
 
 def _odom(vx=0.0, wz=0.0) -> Odometry:
-    """지정 속도의 odom 메시지를 만든다."""
+    """지금 측정한 지정 속도의 odom 메시지를 만든다."""
     msg = Odometry()
+    msg.header.stamp = Clock(clock_type=ClockType.ROS_TIME).now().to_msg()  # 실제 측정 시각
     msg.twist.twist.linear.x = float(vx)
     msg.twist.twist.angular.z = float(wz)
     return msg
