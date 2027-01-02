@@ -88,7 +88,7 @@ def load_occupancy_score_map(map_yaml_path: str) -> tuple[np.ndarray, float, flo
     origin_x, origin_y = float(data['origin'][0]), float(data['origin'][1])  # 좌하단 좌표(m)
     if not resolution > 0.0:  # 0·음수·NaN 차단
         raise ValueError(f'지도 resolution이 올바르지 않습니다: {resolution}')  # 거부
-    image_path = os.path.join(os.path.dirname(os.path.abspath(map_yaml_path)), data['image'])
+    image_path = os.path.join(os.path.dirname(os.path.abspath(map_yaml_path)), data['image'])  # PGM 절대 경로
 
     with open(image_path, 'rb') as stream:  # 이진 읽기
         raw = stream.read()  # 전체 바이트
@@ -113,7 +113,7 @@ def load_occupancy_score_map(map_yaml_path: str) -> tuple[np.ndarray, float, flo
     if width <= 0 or height <= 0 or not 0 < max_value <= 255:  # 8비트만 지원
         raise ValueError(f'지원하지 않는 PGM 형식입니다: {image_path!r}')  # 거부
     pixels = np.frombuffer(  # 헤더 뒤 공백 1바이트 다음부터 화소
-        raw, dtype=np.uint8, count=width * height, offset=position + 1
+        raw, dtype=np.uint8, count=width * height, offset=position + 1  # uint8 1채널 배열
     ).reshape(height, width)  # 행 우선 배치
 
     occupied = pixels < 128  # 점유 화소
@@ -123,7 +123,7 @@ def load_occupancy_score_map(map_yaml_path: str) -> tuple[np.ndarray, float, flo
         dilated = np.zeros_like(occupied)  # 팽창 결과
         for row_shift in range(2 * radius + 1):  # 세로 이동
             for col_shift in range(2 * radius + 1):  # 가로 이동
-                dilated |= padded[row_shift:row_shift + height, col_shift:col_shift + width]
+                dilated |= padded[row_shift:row_shift + height, col_shift:col_shift + width]  # 이웃 점유 합집합
         score_map[dilated] = score  # 해당 거리의 점수
     return score_map, resolution, origin_x, origin_y  # 격자와 좌표 정보
 
@@ -142,7 +142,7 @@ def refine_pose_with_scan(
     ranges = np.asarray(ranges, dtype=np.float64)  # 거리 배열
     upper = min(range_max, SCAN_MATCH_MAX_RANGE_M)  # 거리 상한(m)
     valid = np.flatnonzero(  # 유효 빔 번호
-        np.isfinite(ranges) & (ranges > range_min) & (ranges < upper))
+        np.isfinite(ranges) & (ranges > range_min) & (ranges < upper))  # 유한·거리 범위 내 빔만
     if valid.size < 10:  # 정합 근거 부족
         return x0, y0, yaw0, 0.0  # 보정 없음
     if valid.size > 120:  # 계산량 제한
@@ -167,15 +167,15 @@ def refine_pose_with_scan(
         cols, rows = cols[:, None], rows[None]  # (x, y, yaw, 빔)으로 확장
         inside = (cols >= 0) & (cols < width) & (rows >= 0) & (rows < height)  # 지도 안
         hits = np.where(  # 지도 밖은 0점
-            inside, score_map[np.clip(rows, 0, height - 1), np.clip(cols, 0, width - 1)], 0.0)
+            inside, score_map[np.clip(rows, 0, height - 1), np.clip(cols, 0, width - 1)], 0.0)  # 지도 내 점수 조회
         scores = hits.mean(axis=-1)  # 후보별 평균(x, y, yaw)
         ix, iy, iyaw = np.unravel_index(np.argmax(scores), scores.shape)  # 최고 후보 위치
-        return float(xs[ix]), float(ys[iy]), float(yaws[iyaw]), float(scores[ix, iy, iyaw])
+        return float(xs[ix]), float(ys[iy]), float(yaws[iyaw]), float(scores[ix, iy, iyaw])  # 최고 자세·점수
 
     coarse = _search(  # 넓은 범위 탐색
-        (x0, y0, yaw0), np.linspace(-0.15, 0.15, 7), np.deg2rad(np.linspace(-35.0, 35.0, 15)))
+        (x0, y0, yaw0), np.linspace(-0.15, 0.15, 7), np.deg2rad(np.linspace(-35.0, 35.0, 15)))  # ±15cm, ±35°
     best_x, best_y, best_yaw, best_score = _search(  # 최고점 주위 정밀 탐색
-        coarse[:3], np.linspace(-0.04, 0.04, 5), np.deg2rad(np.linspace(-6.0, 6.0, 13)))
+        coarse[:3], np.linspace(-0.04, 0.04, 5), np.deg2rad(np.linspace(-6.0, 6.0, 13)))  # ±4cm, ±6°
     best_yaw = math.atan2(math.sin(best_yaw), math.cos(best_yaw))  # -pi~pi 정규화
     return best_x, best_y, best_yaw, best_score  # 최적 자세와 점수
 
@@ -309,7 +309,7 @@ def _read_scan_and_laser_tf(node: Node, ns: str, stop_event: threading.Event,
     try:  # 자원 해제 보장
         tf_node = rclpy.create_node(  # TF 전용 보조 노드
             'wait_initial_pose_tf', use_global_arguments=False, cli_args=[  # 전역 인자 미사용
-                '--ros-args', '-r', f'/tf:=/{ns}/tf', '-r', f'/tf_static:=/{ns}/tf_static'])
+                '--ros-args', '-r', f'/tf:=/{ns}/tf', '-r', f'/tf_static:=/{ns}/tf_static'])  # 로봇별 TF 리맵
         buffer = Buffer()  # TF 저장소
         _listener = TransformListener(buffer, tf_node)  # 참조 보관으로 구독 유지
         subscription = node.create_subscription(  # scan 구독
@@ -328,7 +328,7 @@ def _read_scan_and_laser_tf(node: Node, ns: str, stop_event: threading.Event,
             transform = buffer.lookup_transform('base_link', frame, Time()).transform  # 장착 자세
             q = transform.rotation  # 쿼터니언
             laser_yaw = math.atan2(  # 평면 회전각
-                2.0 * (q.w * q.z + q.x * q.y), 1.0 - 2.0 * (q.y * q.y + q.z * q.z))
+                2.0 * (q.w * q.z + q.x * q.y), 1.0 - 2.0 * (q.y * q.y + q.z * q.z))  # 쿼터니언 → yaw(rad)
             return (received[-1], transform.translation.x,  # scan과 x
                     transform.translation.y, laser_yaw)  # y와 yaw
         return None  # 시간 초과·중단
@@ -459,9 +459,9 @@ def parse_args(argv=None) -> argparse.Namespace:
     args = parser.parse_args(argv)  # 이름의 `-`는 속성 `_`
     given = [v for v in (args.initial_x, args.initial_y, args.initial_yaw) if v is not None]  # 지정분
     if given and len(given) != 3:  # 부분 지정
-        parser.error('--initial-x/--initial-y/--initial-yaw는 모두 함께 지정해야 합니다.')
+        parser.error('--initial-x/--initial-y/--initial-yaw는 모두 함께 지정해야 합니다.')  # 종료 코드 2
     if not all(math.isfinite(v) for v in given):  # NaN·무한대
-        parser.error('초기 좌표는 유한값이어야 합니다.')
+        parser.error('초기 좌표는 유한값이어야 합니다.')  # 종료 코드 2
     return args  # 검증된 설정
 
 
@@ -531,7 +531,7 @@ def main(argv=None) -> int:
         deadline = time.monotonic() + args.amcl_wait_timeout_sec  # 경고 시각
         warned = False  # 경고 1회 제한
         # 구독자 수(자신 포함) 2 미만이면 AMCL 미준비. 구독자 종류는 구분 불가
-        while node.count_subscribers(node.topic_name) < 2:
+        while node.count_subscribers(node.topic_name) < 2:  # 자신 + AMCL 대기
             if stop_event.is_set():  # 중단 확인
                 return 130  # 128+SIGINT 관례, SIGTERM도 동일
             if not warned and time.monotonic() >= deadline:  # 시간 초과
@@ -554,7 +554,7 @@ def main(argv=None) -> int:
                     return 1  # 실패 코드
             # 발행자가 AMCL과 자체 구독을 모두 발견한 뒤 발행 시작
             while not _spin_until(  # 구독 발견까지 반복
-                    node, lambda: publisher.get_subscription_count() >= 2, 0.1, stop_event):
+                    node, lambda: publisher.get_subscription_count() >= 2, 0.1, stop_event):  # 자신 + AMCL 확인
                 if stop_event.is_set():  # 중단
                     return 130  # Nav2 차단
             if args.map_file and not explicit_pose:  # 직접 지정 좌표는 보정하지 않음

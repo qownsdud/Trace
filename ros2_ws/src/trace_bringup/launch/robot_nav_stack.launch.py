@@ -114,7 +114,7 @@ def _validate_files(
     if not isinstance(image, str) or not image.strip():  # 이미지 항목 확인
         raise RuntimeError(f'지도 파일에 image 항목이 없습니다: {map_file!r}')  # 형식 오류
     # 상대 image 경로는 지도 YAML 폴더 기준, 절대 경로는 그대로
-    image_path = os.path.join(os.path.dirname(os.path.abspath(map_file)), image.strip())
+    image_path = os.path.join(os.path.dirname(os.path.abspath(map_file)), image.strip())  # 지도 이미지 절대 경로
     if not os.path.isfile(image_path):  # 지도 이미지 누락
         raise RuntimeError(f'지도 이미지(.pgm)가 없습니다: {image_path!r}')  # 이미지 경로
     if not os.path.isfile(nav2_file):  # Nav2 설정 누락
@@ -135,9 +135,9 @@ def _build_localization_include(robot_ns: str, map_file: str) -> GroupAction:
     ns_clean = robot_ns.strip().strip('/')  # 이름 정리
     ns_slash = f'/{ns_clean}'  # 절대 네임스페이스
     loc_params = os.path.join(  # TB4 위치 추정 설정 경로
-        get_package_share_directory('turtlebot4_navigation'), 'config', 'localization.yaml')
+        get_package_share_directory('turtlebot4_navigation'), 'config', 'localization.yaml')  # TB4 기본값
     loc_launch = os.path.join(  # Nav2 위치 추정 런치 경로
-        get_package_share_directory('nav2_bringup'), 'launch', 'localization_launch.py')
+        get_package_share_directory('nav2_bringup'), 'launch', 'localization_launch.py')  # 합성 지원 런치
     configured_params = ParameterFile(  # 컨테이너 파라미터
         RewrittenYaml(  # 최상위 키를 `/<ns>` 아래로 이동
             source_file=loc_params,  # 원본 설정

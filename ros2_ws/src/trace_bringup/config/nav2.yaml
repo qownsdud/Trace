@@ -6,51 +6,51 @@
 # 5) planner allow_unknown true.
 # 근거: 2)는 experiments/inflation_compare/ (robot2 실물), 3)~4)는 experiments/rpp_tuning/ (가상 비교, robot1 실물 목표 7회)
 # 저장소가 ~/workspace/Trace가 아니면 Nav2를 켜기 전에 export TRACE_ROOT=<저장소 경로>를 실행한다.
-bt_navigator:
-  ros__parameters:
-    enable_stamped_cmd_vel: true
-    global_frame: map
-    robot_base_frame: base_link
-    odom_topic: odom
-    bt_loop_duration: 10
-    default_server_timeout: 20
-    wait_for_service_timeout: 1000
-    action_server_result_timeout: 900.0
+bt_navigator:                                              # 행동 트리(BT)로 계획·추종·복구를 총괄하는 노드
+  ros__parameters:                                         # ROS 2 파라미터 블록
+    enable_stamped_cmd_vel: true                           # TwistStamped 사용 (Jazzy TB4 규약)
+    global_frame: map                                      # 전역 지도 좌표계 이름
+    robot_base_frame: base_link                            # 로봇 중심 좌표계 이름
+    odom_topic: odom                                       # 속도·주행 거리 참조 토픽(네임스페이스 상대)
+    bt_loop_duration: 10                                   # BT 1회 평가 주기(ms)
+    default_server_timeout: 20                             # 하위 액션/서비스 응답 대기 기본 시간(ms)
+    wait_for_service_timeout: 1000                         # 서비스 준비 대기 한도(ms)
+    action_server_result_timeout: 900.0                    # 액션 결과 보관·만료 한도(s)
     # 경로를 1초에 2번 다시 계산하고 다듬는 행동 트리. 파일을 찾지 못하면 Nav2가 켜지지 않는다
-    default_nav_to_pose_bt_xml: "$(env TRACE_ROOT $(env HOME)/workspace/Trace)/ros2_ws/src/trace_bringup/config/replan_2hz_smooth.xml"
-    navigators: ["navigate_to_pose", "navigate_through_poses"]
-    navigate_to_pose:
-      plugin: "nav2_bt_navigator::NavigateToPoseNavigator"
-    navigate_through_poses:
-      plugin: "nav2_bt_navigator::NavigateThroughPosesNavigator"
-    error_code_names:
-      - compute_path_error_code
-      - follow_path_error_code
+    default_nav_to_pose_bt_xml: "$(env TRACE_ROOT $(env HOME)/workspace/Trace)/ros2_ws/src/trace_bringup/config/replan_2hz_smooth.xml"  # NavigateToPose 기본 BT XML 경로
+    navigators: ["navigate_to_pose", "navigate_through_poses"]  # 활성 내비게이터 플러그인 이름 목록
+    navigate_to_pose:                                      # 단일 목표 이동 내비게이터 설정
+      plugin: "nav2_bt_navigator::NavigateToPoseNavigator" # 단일 목표 처리 플러그인 클래스
+    navigate_through_poses:                                # 다중 경유지 이동 내비게이터 설정
+      plugin: "nav2_bt_navigator::NavigateThroughPosesNavigator" # 경유지 처리 플러그인 클래스
+    error_code_names:                                      # BT 블랙보드에 노출할 오류 코드 키
+      - compute_path_error_code                            # 경로 계획 오류 코드
+      - follow_path_error_code                             # 경로 추종 오류 코드
 
-controller_server:
-  ros__parameters:
-    enable_stamped_cmd_vel: true
-    controller_frequency: 20.0
-    min_x_velocity_threshold: 0.001
-    min_y_velocity_threshold: 0.5
-    min_theta_velocity_threshold: 0.001
-    failure_tolerance: 0.3
-    progress_checker_plugins: ["progress_checker"]
-    goal_checker_plugins: ["general_goal_checker"]
-    controller_plugins: ["FollowPath"]
-    use_realtime_priority: false
-    progress_checker:
-      plugin: "nav2_controller::SimpleProgressChecker"
-      required_movement_radius: 0.5
-      movement_time_allowance: 10.0
-    general_goal_checker:
-      stateful: true
-      plugin: "nav2_controller::SimpleGoalChecker"
-      xy_goal_tolerance: 0.25
-      yaw_goal_tolerance: 0.25
-    FollowPath:
+controller_server:                                         # 계산된 경로를 따라 cmd_vel을 만드는 제어기 노드
+  ros__parameters:                                         # ROS 2 파라미터 블록
+    enable_stamped_cmd_vel: true                           # TwistStamped 발행
+    controller_frequency: 20.0                             # 제어 명령 계산·발행 주기(Hz)
+    min_x_velocity_threshold: 0.001                        # 전진 속도 0으로 볼 임계값(m/s)
+    min_y_velocity_threshold: 0.5                          # 횡방향 속도 임계값(차동 구동 로봇은 0)
+    min_theta_velocity_threshold: 0.001                    # 회전 속도 0으로 볼 임계값(rad/s)
+    failure_tolerance: 0.3                                 # 제어 실패를 즉시 오류로 치기 전 허용 시간(s)
+    progress_checker_plugins: ["progress_checker"]         # 주행 정체(진척 없음) 감시기 목록
+    goal_checker_plugins: ["general_goal_checker"]         # 목표 도착 판정기 목록
+    controller_plugins: ["FollowPath"]                     # 경로 추종 제어기 목록
+    use_realtime_priority: false                           # 일반 스케줄링 사용(실시간 권한 불필요)
+    progress_checker:                                      # 정체 감지 세부 설정
+      plugin: "nav2_controller::SimpleProgressChecker"     # 일정 시간 내 이동 거리 검사 플러그인
+      required_movement_radius: 0.5                        # 최소 이동해야 할 반경(m)
+      movement_time_allowance: 10.0                        # 위 반경 이동 허용 시간(s, 초과 시 ABORTED 유도)
+    general_goal_checker:                                  # 도착 판정 세부 설정
+      stateful: true                                       # 위치 조건 한 번 만족 후 회전만 맞춰도 도착 인정
+      plugin: "nav2_controller::SimpleGoalChecker"         # 거리·각도 오차 기반 도착 판정기
+      xy_goal_tolerance: 0.25                              # 위치 도착 허용 오차(m)
+      yaw_goal_tolerance: 0.25                             # 방향 도착 허용 오차(rad, 약 14.3°)
+    FollowPath:                                            # BT의 FollowPath가 호출하는 제어기
       # 계산된 경로를 따라가는 RPP. 장애물은 경로를 다시 계산해서 돌아간다
-      plugin: "nav2_regulated_pure_pursuit_controller::RegulatedPurePursuitController"
+      plugin: "nav2_regulated_pure_pursuit_controller::RegulatedPurePursuitController"  # RPP 제어기
       desired_linear_vel: 0.26                           # 최고 속도(m/s), 이전 DWB와 같음
       lookahead_dist: 0.4                                # 따라갈 점까지 거리(m)
       use_velocity_scaled_lookahead_dist: false          # 속도에 따라 위 거리를 바꾸지 않음
@@ -69,18 +69,19 @@ controller_server:
       max_angular_accel: 3.2                             # 회전 가속도(rad/s^2)
       allow_reversing: false                             # 후진 주행 안 함
 
-local_costmap:
-  local_costmap:
-    ros__parameters:
-      enable_stamped_cmd_vel: true
+local_costmap:                                             # 로봇 주변 3×3 m 근거리 장애물 비용 지도
+  local_costmap:                                           # Nav2 파라미터 네임스페이스 2단 구조
+    ros__parameters:                                       # ROS 2 파라미터 블록
+      enable_stamped_cmd_vel: true                         # TwistStamped 규약 통일
       update_frequency: 8.0       # 실물 LiDAR가 약 8 Hz라 더 높여도 새 정보가 없다
-      publish_frequency: 2.0
-      global_frame: odom
-      robot_base_frame: base_link
-      rolling_window: true
-      width: 3
-      height: 3
-      resolution: 0.06
+      publish_frequency: 2.0                               # RViz 등 외부 발행 주기(Hz)
+      global_frame: odom                                   # 지역 지도는 연속적인 odom 기준 사용
+      robot_base_frame: base_link                          # 로봇 중심 좌표계
+      rolling_window: true                                 # 로봇을 따라 움직이는 창 형태 지도
+      width: 3                                             # 창 가로 길이(m)
+      height: 3                                            # 창 세로 길이(m)
+      resolution: 0.06                                     # 셀 한 변 크기(m/cell)
+      # 로봇 외곽선(반경 0.189 m 8각형, base_link 기준 [x, y] m)
       footprint: "[[ 0.189,  0.000],
                   [ 0.134, -0.134],
                   [ 0.000, -0.189],
@@ -89,44 +90,45 @@ local_costmap:
                   [-0.134,  0.134],
                   [ 0.000,  0.189],
                   [ 0.134,  0.134]]"
-      plugins: ["static_layer", "voxel_layer", "inflation_layer"]
-      inflation_layer:
-        plugin: "nav2_costmap_2d::InflationLayer"
-        cost_scaling_factor: 4.0
-        inflation_radius: 0.2
-      voxel_layer:
-        plugin: "nav2_costmap_2d::VoxelLayer"
-        enabled: true
-        publish_voxel_map: true
-        origin_z: 0.0
-        z_resolution: 0.05
-        z_voxels: 16
-        max_obstacle_height: 2.0
-        mark_threshold: 0
-        observation_sources: scan
-        scan:
-          topic: scan
-          max_obstacle_height: 2.0
-          clearing: true
-          marking: true
-          data_type: "LaserScan"
-          raytrace_max_range: 3.0
-          raytrace_min_range: 0.0
-          obstacle_max_range: 2.5
-          obstacle_min_range: 0.0
-      static_layer:
-        plugin: "nav2_costmap_2d::StaticLayer"
-        map_subscribe_transient_local: true
-      always_send_full_costmap: true
+      plugins: ["static_layer", "voxel_layer", "inflation_layer"]  # 아래에서 위로 겹칠 레이어 순서
+      inflation_layer:                                     # 벽 주변 비용을 부풀려 충돌 여유 확보
+        plugin: "nav2_costmap_2d::InflationLayer"          # 팽창 레이어 플러그인
+        cost_scaling_factor: 4.0                           # 클수록 벽에서 멀어질 때 비용이 빨리 줄어듦
+        inflation_radius: 0.2                              # 비용을 퍼뜨릴 반경(m, 좁은 문 통과용 축소)
+      voxel_layer:                                         # TB4 기본값 그대로 둔 3D 격자 장애물 레이어
+        plugin: "nav2_costmap_2d::VoxelLayer"              # 복셀 레이어 플러그인(RewrittenYaml 누락 시 후퇴 주의)
+        enabled: true                                      # 레이어 활성
+        publish_voxel_map: true                            # 디버깅용 복셀 지도 발행
+        origin_z: 0.0                                      # 높이 기준 바닥(m)
+        z_resolution: 0.05                                 # 높이 셀 크기(m)
+        z_voxels: 16                                       # 높이 방향 셀 수(0.05×16 = 0.8 m)
+        max_obstacle_height: 2.0                           # 장애물로 인정할 최대 높이(m)
+        mark_threshold: 0                                  # 한 열에 장애물 복셀이 1개 이상이면 표시
+        observation_sources: scan                          # 센서 입력 이름 목록
+        scan:                                              # 2D LiDAR 입력 설정
+          topic: scan                                      # 스캔 토픽(런치가 /{ns}/scan으로 리맵)
+          max_obstacle_height: 2.0                         # 유효 장애물 최대 높이(m)
+          clearing: true                                   # 광선이 지나간 빈 공간을 지워 잔상 제거
+          marking: true                                    # 광선이 닿은 지점을 장애물로 기록
+          data_type: "LaserScan"                           # 입력 메시지 타입
+          raytrace_max_range: 3.0                          # 빈 공간 삭제(raytrace) 최대 거리(m)
+          raytrace_min_range: 0.0                          # 삭제 최소 거리(m)
+          obstacle_max_range: 2.5                          # 장애물 표시 최대 거리(m)
+          obstacle_min_range: 0.0                          # 장애물 표시 최소 거리(m)
+      static_layer:                                        # 정적 SLAM 지도 바닥 레이어
+        plugin: "nav2_costmap_2d::StaticLayer"             # 정적 지도 플러그인
+        map_subscribe_transient_local: true                # /map을 TRANSIENT_LOCAL로 구독
+      always_send_full_costmap: true                       # 변경분 대신 전체 costmap을 매번 발행
 
-global_costmap:
-  global_costmap:
-    ros__parameters:
-      enable_stamped_cmd_vel: true
+global_costmap:                                            # 전역 경로 계획용 전체 지도 비용 지도
+  global_costmap:                                          # Nav2 파라미터 네임스페이스 2단 구조
+    ros__parameters:                                       # ROS 2 파라미터 블록
+      enable_stamped_cmd_vel: true                         # TwistStamped 규약 통일
       update_frequency: 3.0       # 경로 재계산(2 Hz)보다 빨라야 매번 새 장애물을 본다
-      publish_frequency: 1.0
-      global_frame: map
-      robot_base_frame: base_link
+      publish_frequency: 1.0                               # coverage_search_node·RViz 발행 주기(Hz)
+      global_frame: map                                    # 전역 지도는 map 좌표계 기준
+      robot_base_frame: base_link                          # 로봇 중심 좌표계
+      # 로봇 외곽선(반경 0.189 m 8각형, base_link 기준 [x, y] m)
       footprint: "[[ 0.189,  0.000],
                   [ 0.134, -0.134],
                   [ 0.000, -0.189],
@@ -135,172 +137,172 @@ global_costmap:
                   [-0.134,  0.134],
                   [ 0.000,  0.189],
                   [ 0.134,  0.134]]"
-      resolution: 0.06
-      track_unknown_space: true
-      plugins: ["static_layer", "obstacle_layer", "inflation_layer"]
-      obstacle_layer:
-        plugin: "nav2_costmap_2d::ObstacleLayer"
-        enabled: true
-        observation_sources: scan
-        scan:
-          topic: scan
-          max_obstacle_height: 2.0
-          clearing: true
-          marking: true
-          data_type: "LaserScan"
-          raytrace_max_range: 3.0
-          raytrace_min_range: 0.0
-          obstacle_max_range: 2.5
-          obstacle_min_range: 0.0
-      static_layer:
-        plugin: "nav2_costmap_2d::StaticLayer"
-        map_subscribe_transient_local: true
-      inflation_layer:
-        plugin: "nav2_costmap_2d::InflationLayer"
-        cost_scaling_factor: 3.0
-        inflation_radius: 0.45
-      always_send_full_costmap: true
+      resolution: 0.06                                     # 셀 한 변 크기(m/cell)
+      track_unknown_space: true                            # 미탐색 영역(-1)을 자유 공간과 구분해 추적
+      plugins: ["static_layer", "obstacle_layer", "inflation_layer"]  # 레이어 적용 순서
+      obstacle_layer:                                      # 실시간 2D 장애물 반영 레이어
+        plugin: "nav2_costmap_2d::ObstacleLayer"           # 2D 장애물 레이어 플러그인
+        enabled: true                                      # 레이어 활성
+        observation_sources: scan                          # 센서 입력 이름 목록
+        scan:                                              # 2D LiDAR 입력 설정
+          topic: scan                                      # 스캔 토픽(런치가 /{ns}/scan으로 리맵)
+          max_obstacle_height: 2.0                         # 유효 장애물 최대 높이(m)
+          clearing: true                                   # 빈 공간 잔상 제거
+          marking: true                                    # 장애물 표시
+          data_type: "LaserScan"                           # 메시지 타입
+          raytrace_max_range: 3.0                          # 빈 공간 삭제 최대 거리(m)
+          raytrace_min_range: 0.0                          # 삭제 최소 거리(m)
+          obstacle_max_range: 2.5                          # 장애물 표시 최대 거리(m)
+          obstacle_min_range: 0.0                          # 장애물 표시 최소 거리(m)
+      static_layer:                                        # 정적 SLAM 지도 레이어
+        plugin: "nav2_costmap_2d::StaticLayer"             # 정적 지도 플러그인
+        map_subscribe_transient_local: true                # /map을 TRANSIENT_LOCAL로 구독
+      inflation_layer:                                     # 전역 경로가 벽·모서리를 크게 돌게 팽창
+        plugin: "nav2_costmap_2d::InflationLayer"          # 팽창 레이어 플러그인
+        cost_scaling_factor: 3.0                           # 완만한 감쇠(벽에서 멀리 유도)
+        inflation_radius: 0.45                             # 팽창 반경(m)
+      always_send_full_costmap: true                       # 매번 전체 전역 costmap 발행
 
-planner_server:
-  ros__parameters:
-    enable_stamped_cmd_vel: true
-    #expected_planner_frequency: 20.0
-    planner_plugins: ["GridBased"]
-    GridBased:
-      plugin: "nav2_navfn_planner::NavfnPlanner"
-      tolerance: 0.5
-      use_astar: false
-      allow_unknown: true
+planner_server:                                            # 전역 경로를 계산하는 플래너 노드
+  ros__parameters:                                         # ROS 2 파라미터 블록
+    enable_stamped_cmd_vel: true                           # TwistStamped 규약 통일
+    #expected_planner_frequency: 20.0                      # BT RateController(2 Hz)가 호출 주기를 제어하므로 비활성
+    planner_plugins: ["GridBased"]                         # 활성 플래너 이름 목록
+    GridBased:                                             # 기본 격자 플래너 설정
+      plugin: "nav2_navfn_planner::NavfnPlanner"           # Dijkstra/A* 기반 Navfn 플래너
+      tolerance: 0.5                                       # 목표가 막혀 있을 때 주변 허용 오차(m)
+      use_astar: false                                     # Dijkstra 탐색 사용(false)
+      allow_unknown: true                                  # 미지 셀(-1) 통과 계획 허용
 
-smoother_server:
-  ros__parameters:
-    enable_stamped_cmd_vel: true
-    smoother_plugins: ["simple_smoother"]
-    simple_smoother:
-      plugin: "nav2_smoother::SimpleSmoother"
-      tolerance: 1.0e-10
-      max_its: 1000
-      do_refinement: true
+smoother_server:                                           # 경로의 꺾임을 부드럽게 다듬는 노드
+  ros__parameters:                                         # ROS 2 파라미터 블록
+    enable_stamped_cmd_vel: true                           # TwistStamped 규약 통일
+    smoother_plugins: ["simple_smoother"]                  # 활성 스무더 목록
+    simple_smoother:                                       # BT XML의 SmoothPath가 호출하는 스무더
+      plugin: "nav2_smoother::SimpleSmoother"              # 반복 평활화 플러그인
+      tolerance: 1.0e-10                                   # 수렴 판정 허용 오차
+      max_its: 1000                                        # 최대 반복 횟수
+      do_refinement: true                                  # 1차 평활화 후 미세 보정 수행
 
-behavior_server:
-  ros__parameters:
-    enable_stamped_cmd_vel: true
-    local_costmap_topic: local_costmap/costmap_raw
-    global_costmap_topic: global_costmap/costmap_raw
-    local_footprint_topic: local_costmap/published_footprint
-    global_footprint_topic: global_costmap/published_footprint
-    cycle_frequency: 10.0
-    behavior_plugins: ["spin", "backup", "drive_on_heading", "assisted_teleop", "wait"]
-    spin:
-      plugin: "nav2_behaviors::Spin"
-    backup:
-      plugin: "nav2_behaviors::BackUp"
-    drive_on_heading:
-      plugin: "nav2_behaviors::DriveOnHeading"
-    wait:
-      plugin: "nav2_behaviors::Wait"
-    assisted_teleop:
-      plugin: "nav2_behaviors::AssistedTeleop"
-    global_frame: map
-    local_frame: odom
-    robot_base_frame: base_link
+behavior_server:                                           # 막힘 시 회전·후진·대기 등 복구 동작 수행 노드
+  ros__parameters:                                         # ROS 2 파라미터 블록
+    enable_stamped_cmd_vel: true                           # TwistStamped 발행
+    local_costmap_topic: local_costmap/costmap_raw         # 충돌 확인용 지역 지도 토픽
+    global_costmap_topic: global_costmap/costmap_raw       # 충돌 확인용 전역 지도 토픽
+    local_footprint_topic: local_costmap/published_footprint   # 지역 로봇 외곽선 토픽
+    global_footprint_topic: global_costmap/published_footprint # 전역 로봇 외곽선 토픽
+    cycle_frequency: 10.0                                  # 복구 동작 실행 주기(Hz)
+    behavior_plugins: ["spin", "backup", "drive_on_heading", "assisted_teleop", "wait"]  # 활성 복구 플러그인
+    spin:                                                  # 제자리 회전 복구
+      plugin: "nav2_behaviors::Spin"                       # Spin 플러그인
+    backup:                                                # 후진 탈출 복구
+      plugin: "nav2_behaviors::BackUp"                     # BackUp 플러그인
+    drive_on_heading:                                      # 직진 이동 동작
+      plugin: "nav2_behaviors::DriveOnHeading"             # DriveOnHeading 플러그인
+    wait:                                                  # 제자리 대기 복구
+      plugin: "nav2_behaviors::Wait"                       # Wait 플러그인
+    assisted_teleop:                                       # 안전 보조 수동 조종 동작
+      plugin: "nav2_behaviors::AssistedTeleop"             # AssistedTeleop 플러그인
+    global_frame: map                                      # 전역 기준 좌표계
+    local_frame: odom                                      # 지역 기준 좌표계
+    robot_base_frame: base_link                            # 로봇 중심 좌표계
     transform_tolerance: 0.5  # 공유기 순간 지연 시 Spin 스캔·복구 실패 방지(s)
-    simulate_ahead_time: 2.0
-    max_rotational_vel: 1.0
-    min_rotational_vel: 0.4
-    rotational_acc_lim: 3.2
+    simulate_ahead_time: 2.0                               # 복구 동작 충돌 예측 시간(s)
+    max_rotational_vel: 1.0                                # 회전 복구 최대 각속도(rad/s)
+    min_rotational_vel: 0.4                                # 회전 복구 최소 각속도(rad/s)
+    rotational_acc_lim: 3.2                                # 회전 가속도 상한(rad/s^2)
 
-waypoint_follower:
-  ros__parameters:
-    enable_stamped_cmd_vel: true
-    loop_rate: 20
-    stop_on_failure: false
-    action_server_result_timeout: 900.0
-    waypoint_task_executor_plugin: "wait_at_waypoint"
-    wait_at_waypoint:
-      plugin: "nav2_waypoint_follower::WaitAtWaypoint"
-      enabled: true
-      waypoint_pause_duration: 200
+waypoint_follower:                                         # 여러 경유지를 순서대로 돌며 작업 실행하는 노드
+  ros__parameters:                                         # ROS 2 파라미터 블록
+    enable_stamped_cmd_vel: true                           # TwistStamped 규약 통일
+    loop_rate: 20                                          # 경유지 상태 확인 주기(Hz)
+    stop_on_failure: false                                 # 한 경유지 실패 시 다음 경유지로 계속 진행
+    action_server_result_timeout: 900.0                    # 액션 결과 만료 시간(s)
+    waypoint_task_executor_plugin: "wait_at_waypoint"      # 경유지 도착 시 실행할 플러그인
+    wait_at_waypoint:                                      # 도착 후 잠시 멈추는 동작 설정
+      plugin: "nav2_waypoint_follower::WaitAtWaypoint"     # 대기 플러그인
+      enabled: true                                        # 대기 동작 활성
+      waypoint_pause_duration: 200                         # 경유지 대기 시간(ms)
 
-velocity_smoother:
-  ros__parameters:
-    enable_stamped_cmd_vel: true
-    smoothing_frequency: 20.0
+velocity_smoother:                                         # 제어기 속도 명령의 급가속을 완화하는 필터 노드
+  ros__parameters:                                         # ROS 2 파라미터 블록
+    enable_stamped_cmd_vel: true                           # TwistStamped 입출력
+    smoothing_frequency: 20.0                              # 평활화 실행 주기(Hz, 제어기와 일치)
     scale_velocities: true        # 전진을 늦출 때 회전도 같은 비율로 늦춰 휘는 정도를 유지
-    feedback: "OPEN_LOOP"
-    max_velocity: [0.26, 0.0, 1.0]
-    min_velocity: [-0.26, 0.0, -1.0]
+    feedback: "OPEN_LOOP"                                  # odom 대신 직전 출력 명령 기준으로 제한
+    max_velocity: [0.26, 0.0, 1.0]                         # 최대 속도 [선속도 x, y, 각속도 z]
+    min_velocity: [-0.26, 0.0, -1.0]                       # 최소 속도 [선속도 x, y, 각속도 z]
     max_accel: [0.5, 0.0, 3.2]    # 급출발 완화. 감속(max_decel)은 제동을 위해 그대로 둔다
-    max_decel: [-2.5, 0.0, -3.2]
-    odom_topic: "odom"
-    odom_duration: 0.1
-    deadband_velocity: [0.0, 0.0, 0.0]
-    velocity_timeout: 1.0
+    max_decel: [-2.5, 0.0, -3.2]                           # 최대 감속도(제동 성능 유지)
+    odom_topic: "odom"                                     # CLOSED_LOOP 시 참조할 주행 거리계 토픽
+    odom_duration: 0.1                                     # odom 속도 추정 창 길이(s)
+    deadband_velocity: [0.0, 0.0, 0.0]                     # 무시할 최소 데드밴드 속도
+    velocity_timeout: 1.0                                  # 새 입력이 이 시간(s) 없으면 0으로 정지
 
-collision_monitor:
-  ros__parameters:
-    enable_stamped_cmd_vel: true
-    base_frame_id: "base_link"
-    odom_frame_id: "odom"
-    cmd_vel_in_topic: "cmd_vel_smoothed"
-    cmd_vel_out_topic: "cmd_vel"
-    state_topic: "collision_monitor_state"
-    transform_tolerance: 0.2
-    source_timeout: 1.0
-    base_shift_correction: True
-    stop_pub_timeout: 2.0
+collision_monitor:                                         # 최종 cmd_vel 직전에 LiDAR로 충돌을 막는 안전 노드
+  ros__parameters:                                         # ROS 2 파라미터 블록
+    enable_stamped_cmd_vel: true                           # TwistStamped 입출력
+    base_frame_id: "base_link"                             # 로봇 중심 좌표계
+    odom_frame_id: "odom"                                  # 지역 이동 기준 좌표계
+    cmd_vel_in_topic: "cmd_vel_smoothed"                   # 평활화된 속도 입력 토픽
+    cmd_vel_out_topic: "cmd_vel"                           # 최종 로봇 구동 명령 출력 토픽
+    state_topic: "collision_monitor_state"                 # 감시 상태 발행 토픽
+    transform_tolerance: 0.2                               # TF 허용 시간차(s)
+    source_timeout: 1.0                                    # 센서 미수신 시 경고·정지 기준(s)
+    base_shift_correction: True                            # 센서 시각과 현재 시각 간 이동 보정
+    stop_pub_timeout: 2.0                                  # 정지 명령 유지 시간(s)
     # Polygons represent zone around the robot for "stop", "slowdown" and "limit" action types,
     # and robot footprint for "approach" action type.
-    polygons: ["FootprintApproach"]
-    FootprintApproach:
-      type: "polygon"
-      action_type: "approach"
-      footprint_topic: "local_costmap/published_footprint"
-      time_before_collision: 1.2
-      simulation_time_step: 0.1
-      min_points: 6
-      visualize: False
-      enabled: True
-    observation_sources: ["scan"]
-    scan:
-      type: "scan"
-      topic: "scan"
-      min_height: 0.15
-      max_height: 2.0
-      enabled: True
+    polygons: ["FootprintApproach"]                        # 활성 충돌 감시 영역 이름 목록
+    FootprintApproach:                                     # 현재 속도로 전진 시 충돌 시간 검사 영역
+      type: "polygon"                                      # 다각형 타입
+      action_type: "approach"                              # 예측 경로와 닿으면 감속·정지
+      footprint_topic: "local_costmap/published_footprint" # 사용할 로봇 외곽선 토픽
+      time_before_collision: 1.2                           # 충돌 예측 앞당김 시간(s)
+      simulation_time_step: 0.1                            # 예측 시뮬레이션 간격(s)
+      min_points: 6                                        # 노이즈 무시용 최소 장애물 점 수
+      visualize: False                                     # 감시 다각형 시각화 비활성
+      enabled: True                                        # 감시 영역 활성
+    observation_sources: ["scan"]                          # 장애물 감지 센서 목록
+    scan:                                                  # 2D LiDAR 입력 설정
+      type: "scan"                                         # LaserScan 타입
+      topic: "scan"                                        # 상대 스캔 토픽(/{ns}/scan)
+      min_height: 0.15                                     # 최소 유효 높이(m)
+      max_height: 2.0                                      # 최대 유효 높이(m)
+      enabled: True                                        # 입력 활성
 
-docking_server:
-  ros__parameters:
-    enable_stamped_cmd_vel: true
-    controller_frequency: 50.0
-    initial_perception_timeout: 5.0
-    wait_charge_timeout: 5.0
-    dock_approach_timeout: 30.0
-    undock_linear_tolerance: 0.05
-    undock_angular_tolerance: 0.1
-    max_retries: 3
-    base_frame: "base_link"
-    fixed_frame: "odom"
-    dock_backwards: false
-    dock_prestaging_tolerance: 0.5
+docking_server:                                            # Nav2 도킹 서버(실물 TB4는 Create 3 /undock 액션 병용)
+  ros__parameters:                                         # ROS 2 파라미터 블록
+    enable_stamped_cmd_vel: true                           # TwistStamped 규약 통일
+    controller_frequency: 50.0                             # 도킹 제어 주기(Hz)
+    initial_perception_timeout: 5.0                        # 도크 초기 인식 대기(s)
+    wait_charge_timeout: 5.0                               # 충전 접점 확인 대기(s)
+    dock_approach_timeout: 30.0                            # 도크 접근 완료 한도(s)
+    undock_linear_tolerance: 0.05                          # 언독 거리 오차(m)
+    undock_angular_tolerance: 0.1                          # 언독 각도 오차(rad)
+    max_retries: 3                                         # 도킹 실패 시 최대 재시도
+    base_frame: "base_link"                                # 로봇 중심 좌표계
+    fixed_frame: "odom"                                    # 도킹 고정 기준 좌표계
+    dock_backwards: false                                  # 전진 진입 여부(TB4 도크 규약)
+    dock_prestaging_tolerance: 0.5                         # 사전 정렬 위치 허용 오차(m)
 
     # Types of docks
-    dock_plugins: ['simple_charging_dock']
-    simple_charging_dock:
-      plugin: 'opennav_docking::SimpleChargingDock'
-      docking_threshold: 0.05
-      staging_x_offset: -0.7
-      use_external_detection_pose: true
-      use_battery_status: false # true
-      use_stall_detection: false # true
+    dock_plugins: ['simple_charging_dock']                 # 활성 도크 플러그인 목록
+    simple_charging_dock:                                  # 기본 충전 도크 설정
+      plugin: 'opennav_docking::SimpleChargingDock'        # 플러그인 클래스
+      docking_threshold: 0.05                              # 도킹 완료 판정 거리(m)
+      staging_x_offset: -0.7                               # 도크 앞 사전 대기 오프셋(m)
+      use_external_detection_pose: true                    # 외부 도크 위치 추정 사용
+      use_battery_status: false # true                     # 배터리 상태로 충전 판정 안 함
+      use_stall_detection: false # true                    # 모터 정지 감지 미사용
 
-      external_detection_timeout: 1.0
-      external_detection_translation_x: -0.18
-      external_detection_translation_y: 0.0
-      external_detection_rotation_roll: -1.57
-      external_detection_rotation_pitch: -1.57
-      external_detection_rotation_yaw: 0.0
-      filter_coef: 0.1
+      external_detection_timeout: 1.0                      # 외부 도크 인식 만료(s)
+      external_detection_translation_x: -0.18              # 도크 인식 오프셋 x(m)
+      external_detection_translation_y: 0.0                # 도크 인식 오프셋 y(m)
+      external_detection_rotation_roll: -1.57              # 도크 인식 회전 roll(rad)
+      external_detection_rotation_pitch: -1.57             # 도크 인식 회전 pitch(rad)
+      external_detection_rotation_yaw: 0.0                 # 도크 인식 회전 yaw(rad)
+      filter_coef: 0.1                                     # 인식 좌표 저역통과 필터 계수
 
     # Dock instances
     # The following example illustrates configuring dock instances.
@@ -310,12 +312,12 @@ docking_server:
     #   frame: map
     #   pose: [0.0, 0.0, 0.0]
 
-    controller:
-      k_phi: 3.0
-      k_delta: 2.0
-      v_linear_min: 0.15
-      v_linear_max: 0.15
+    controller:                                            # 도크 접근 제어기 이득
+      k_phi: 3.0                                           # 각도 오차 보정 이득
+      k_delta: 2.0                                         # 측면 오차 보정 이득
+      v_linear_min: 0.15                                   # 최소 접근 속도(m/s)
+      v_linear_max: 0.15                                   # 최대 접근 속도(m/s)
 
-lifecycle_manager_navigation:
-  ros__parameters:
+lifecycle_manager_navigation:                              # Nav2 10개 컴포넌트 수명주기(configure/activate) 관리자
+  ros__parameters:                                         # ROS 2 파라미터 블록
     bond_timeout: 20.0  # 공유기 순간 튐으로 bt_navigator·behavior_server가 inactive로 내려가는 현상 완화(s)
