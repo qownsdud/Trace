@@ -26,7 +26,7 @@ trace_coordinator_node:
     require_ready_before_submit: true # 신고 직전 두 로봇 위치·비전 및 서버 준비 검사
     use_health_monitor: false         # 선택 기능 Monitor(/system/health_status) 연동 여부
     ui_state_publish_hz: 4.0          # /mission/ui_state 주기 발행 Hz
-    stop_response_timeout_sec: 15.0   # 두 로봇 STOP 응답 제한(초, 주행 최대 12초 + 여유 3초)
+    stop_response_timeout_sec: 15.0   # 두 로봇 STOP 응답 제한(초, 주행 최대 12+1.5초 + 여유 1.5초)
     recovery_stable_sec: 3.0          # TBD (장애 복구 후 재개 전 신호 안정화 시간, 실측 전 임시값)
     health_timeout_sec: 6.0           # Monitor 활성화 시 /system/health_status 수신 타임아웃(초, 1Hz 발행 대비 6회 여유)
     return_timeout_sec: 90.0          # TBD (로봇 1대 도크 앞 순차 복귀 제한 시간, 실물 T7 약 15~41초의 2배 여유)

@@ -102,6 +102,10 @@ from trace_coordinator.zone_loader import (  # zones.yaml 로딩과 순서 분�
 ROBOTS: tuple[str, str] = ('robot1', 'robot2')
 # 준비(READY) 판정 시 최근 로봇 위치·비전 상태 신호를 유효로 보는 제한 시간(초)이다.
 READY_FRESH_SEC = 3.0
+# 주행 노드가 STOP 하나를 처리하는 최대 시간(초)이다. navigation_node 기본값
+# stop_wait_timeout_sec 12.0(경로·Nav2 목표 종료) + stop_confirm_timeout_sec 1.5(odom 정지 확인)의 합이다.
+# 관제가 이보다 짧게 기다리면 정상 응답을 시간 초과로 잘못 판단한다.
+NAV_STOP_MAX_SEC = 13.5
 # 장애 감시 대상인, 로봇이 움직이거나 다시 움직일 수 있는 미션 상태다.
 MONITORED_STATES = ('SEARCHING', 'WAITING_USER_CONFIRM', 'ROLE_SWITCHING', 'GUIDING_AND_GUARDING')
 # 기본 PatrolStore DB 파일 상대 경로다(UI의 TRACE_PATROL_DB와 동일 규칙).
@@ -188,12 +192,12 @@ class TraceCoordinatorNode(Node):
         self.declare_parameter('require_ready_before_submit', True)
         # UI 관리자 화면에서 로봇 실시간 위치를 갱신할 발행 주기(Hz)다.
         self.declare_parameter('ui_state_publish_hz', 4.0)
-        # 주행 노드의 최대 정지 대기 12초에 응답 전달 여유 3초를 둔다.
+        # 주행 노드의 최대 STOP 처리 13.5초(NAV_STOP_MAX_SEC)에 응답 전달 여유 1.5초를 둔 값이다.
         self.stop_response_timeout_sec = self.declare_parameter(
             'stop_response_timeout_sec', 15.0,
         ).value
-        if not math.isfinite(self.stop_response_timeout_sec) or self.stop_response_timeout_sec <= 12.0:
-            raise ValueError('stop_response_timeout_sec는 12초보다 큰 유한한 값이어야 합니다.')
+        if not math.isfinite(self.stop_response_timeout_sec) or self.stop_response_timeout_sec <= NAV_STOP_MAX_SEC:
+            raise ValueError(f'stop_response_timeout_sec는 {NAV_STOP_MAX_SEC:g}초보다 큰 유한한 값이어야 합니다.')
         # 장애 뒤 재개를 허용하기 전에 모든 신호가 정상이어야 하는 시간(초)이다.
         # 1Hz 비전 상태를 3번 이상 받는 값이며 실측으로 정한 값은 아니다.
         self.recovery_stable_sec = self.declare_parameter('recovery_stable_sec', 3.0).value
@@ -345,6 +349,10 @@ class TraceCoordinatorNode(Node):
         self.last_health_time: float | None = None  # 마지막 유효 SystemHealth 수신 단조 시각이다.
         self.health_faults: dict[str, str] = {}  # 모니터가 CRITICAL로 알린 대상과 오류 코드다.
         self._health_stamps: dict[str, tuple[int, bool]] = {}  # 대상별로 적용한 (발행 시각 ns, CRITICAL 여부)다.
+        # 발행 시각이 없는 CRITICAL을 받은 관제 시각(ns)이다. 이보다 나중에 발행된 정상만 장애를 푼다.
+        self._health_unstamped: dict[str, int] = {}
+        # 시각 없는 CRITICAL 뒤에 시각 없는 정상만 받은 대상이다. 순서를 알 수 없어 운영자의 재개 요청으로만 푼다.
+        self._health_reconfirm: set[str] = set()
 
         # --- 3) Publisher: /mission/ui_state (RELIABLE + TRANSIENT_LOCAL) ---
         ui_qos = QoSProfile(
@@ -792,8 +800,14 @@ class TraceCoordinatorNode(Node):
 
     # 기능: 현재 신호의 장애 사유를 구하고 안정화 시작 시각을 갱신한다.
     # 입력: 없음(잠금 안에서 호출). 출력: 사유 목록.
+    # 주의: 일시 중단 중에는 '재확인 필요' 장애를 사유에서 빼고 안정화 시간을 센다. 이 상태는 운영자의 재개
+    #       요청으로만 벗어나므로 그 요청을 명시적 재확인으로 쓴다. 다른 상태에서는 장애로 본다.
     def _runtime_issues_locked(self) -> list[str]:
         now = time.monotonic()
+        faults = self.health_faults if self.use_health_monitor else {}
+        if self.state == 'PAUSED_FAULT':
+            waiting = self.__dict__.get('_health_reconfirm', ())
+            faults = {robot: code for robot, code in faults.items() if robot not in waiting}
         issues = runtime_issues(
             now,
             READY_FRESH_SEC,
@@ -804,7 +818,7 @@ class TraceCoordinatorNode(Node):
                 )
                 for robot in ROBOTS
             },
-            self.health_faults if self.use_health_monitor else {},
+            faults,
         )
         if self._monitor_stale_locked(now):
             issues.append('시스템: 모니터 응답 시간 초과')
@@ -955,6 +969,8 @@ class TraceCoordinatorNode(Node):
         else:
             stop_text = '정지 확인 실패. 이동을 금지합니다.'
         cause = ' / '.join(recovery.reasons) if recovery.reasons else '신호가 안정됐습니다'
+        if not recovery.reasons and self.__dict__.get('_health_reconfirm'):
+            cause = '시각 없는 정상 신호만 받았습니다. 장애가 해소됐는지 직접 확인해 주세요'
         self.status_message = (
             f'장애로 일시 중단했습니다({cause}). {stop_text} 조치 후 재개 또는 중단해 주세요.'
         )
@@ -1179,6 +1195,11 @@ class TraceCoordinatorNode(Node):
         if not recovery.stable_logged:  # 감시 주기보다 재개 요청이 먼저 와도 안정화 기록을 남긴다.
             recovery.stable_logged = True
             self._record_fault_event_locked('STABLE')
+        for robot in self.__dict__.get('_health_reconfirm', set()).copy():  # 운영자가 장애 해소를 확인했다.
+            self._health_reconfirm.discard(robot)
+            self._health_unstamped.pop(robot, None)
+            self.health_faults.pop(robot, None)
+            self._record_fault_event_locked('RECONFIRMED', f'target={robot or "시스템"}')
         self.state = recovery.prev_state
         self.fc_stage = recovery.prev_fc_stage
         self.status_message = recovery.prev_status
@@ -2306,9 +2327,34 @@ class TraceCoordinatorNode(Node):
     # 기능: 같은 대상의 SystemHealth가 발행 순서대로 왔는지 확인하고 적용한 시각을 기록한다.
     # 입력: SystemHealth 메시지와 그 발행 시각(ns, 없으면 0). 출력: 적용해도 되면 True.
     # 주의: 잠금 안에서 호출한다. 순서를 알 수 없으면 CRITICAL만 받아 안전한 쪽으로 판단한다.
+    #       시각 없는 CRITICAL은 받은 시각을 따로 기억한다. 그 뒤에 발행된 OK·WARN만 이 기록을 지우며,
+    #       먼저 발행된 메시지와 시각 없는 메시지는 몇 번이 와도 장애를 풀지 못한다.
+    #       시각을 전혀 쓰지 않는 발행자의 정상은 장애를 남긴 채 '재확인 필요'로만 표시한다.
     def _accept_health_order_locked(self, msg: SystemHealth, stamp_ns: int) -> bool:
         critical = msg.severity == SystemHealth.SEVERITY_CRITICAL
+        normal = msg.severity in (SystemHealth.SEVERITY_OK, SystemHealth.SEVERITY_WARN)
         stamps = self.__dict__.setdefault('_health_stamps', {})  # __init__을 거치지 않는 시험 객체도 쓴다.
+        unstamped = self.__dict__.setdefault('_health_unstamped', {})
+        reconfirm = self.__dict__.setdefault('_health_reconfirm', set())
+        if critical:
+            reconfirm.discard(msg.robot_id)  # 새 장애이므로 앞선 정상은 근거가 아니다.
+        if stamp_ns <= 0 and critical:
+            # 발행 시각을 모르므로 받은 시각까지의 정상은 모두 믿지 않는다.
+            unstamped[msg.robot_id] = self.get_clock().now().nanoseconds if hasattr(self, 'get_clock') else 0
+            return True
+        received_ns = unstamped.get(msg.robot_id)
+        if received_ns is not None and stamp_ns <= 0:
+            if msg.robot_id not in stamps:  # 시각을 쓰지 않는 발행자다.
+                self.last_health_time = time.monotonic()  # 장애는 못 풀지만 모니터가 살아 있다는 근거는 된다.
+                if normal:
+                    reconfirm.add(msg.robot_id)
+            return False  # 순서를 알 수 없다.
+        if received_ns is not None and not critical:
+            now_ns = self.get_clock().now().nanoseconds
+            if now_ns < received_ns:  # 시계가 뒤로 바뀌었으면 지금부터 다시 세어 영원히 막히지 않게 한다.
+                unstamped[msg.robot_id] = received_ns = now_ns
+            if stamp_ns <= received_ns:
+                return False  # 장애보다 먼저 발행됐다.
         last_ns, last_critical = stamps.get(msg.robot_id, (0, False))
         if stamp_ns <= 0:  # 시각이 없는 메시지는 순서를 비교할 수 없다.
             return critical or last_ns == 0
@@ -2319,6 +2365,9 @@ class TraceCoordinatorNode(Node):
         if stamp_ns < last_ns or (stamp_ns == last_ns and last_critical and not critical):
             return False  # 늦게 온 과거 메시지이거나, 같은 시각이면 CRITICAL을 우선한다.
         stamps[msg.robot_id] = (stamp_ns, critical)
+        if normal:  # 장애 이후의 새 정상 관측이다. UNKNOWN은 정상이 아니다.
+            unstamped.pop(msg.robot_id, None)
+            reconfirm.discard(msg.robot_id)
         return True
 
     # 기능: 탐색 중 후보(DetectionEvent)를 수신하면 DB에 관측을 저장하고 두 로봇을 일시 정지시킨다.

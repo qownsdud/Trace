@@ -73,6 +73,46 @@ def test_unstamped_message_cannot_clear_fault(monitored):
     assert 'robot1' in monitored.health_faults
 
 
+# 기능: 시각 없는 장애 뒤에 도착한 정상이 장애보다 먼저 발행된 것이면 몇 번이 와도 장애를 풀지 못한다.
+@pytest.mark.parametrize('late', [99.0, 99.5, 100.0, None])
+@pytest.mark.parametrize('severity', [OK, WARN])
+def test_unstamped_critical_survives_late_ok(monitored, late, severity):
+    health(monitored, 99.0, OK)
+    health(monitored, None, CRITICAL)  # 현재 시각 100초에 받음
+    for _ in range(2):
+        health(monitored, late, severity)
+    assert 'robot1' in monitored.health_faults
+
+
+# 기능: 시각 없는 장애를 받은 뒤 새로 발행된 정상 관측은 장애를 풀고, 다른 대상에는 영향을 주지 않는다.
+def test_unstamped_critical_cleared_by_new_observation(monitored):
+    health(monitored, None, CRITICAL)
+    health(monitored, None, CRITICAL, robot='robot2')
+    monitored.seconds = 101.0
+    health(monitored, 100.5, SystemHealth.SEVERITY_UNKNOWN)  # 판단할 수 없다는 관측은 정상이 아니다.
+    assert 'robot1' in monitored.health_faults
+    health(monitored, 100.8, OK)
+    assert list(monitored.health_faults) == ['robot2']
+
+
+# 기능: 첫 메시지가 시각 없는 장애여도 시각 없는 정상은 순서를 알 수 없어 장애를 풀지 못한다.
+def test_unstamped_ok_cannot_clear_first_unstamped_critical(monitored):
+    health(monitored, None, CRITICAL)
+    health(monitored, None, OK)
+    assert 'robot1' in monitored.health_faults
+
+
+# 기능: 시계가 뒤로 바뀐 뒤에는 그때 이후의 새 관측으로만 시각 없는 장애를 풀고, 영원히 막히지는 않는다.
+def test_unstamped_critical_after_clock_moved_back(monitored):
+    health(monitored, None, CRITICAL)
+    monitored.seconds = 50.0
+    health(monitored, 50.0, OK)
+    assert 'robot1' in monitored.health_faults
+    monitored.seconds = 51.0
+    health(monitored, 51.0, OK)
+    assert 'robot1' not in monitored.health_faults
+
+
 # 기능: 시계가 뒤로 바뀌면 먼 미래 시각에 묶여 이후 상태를 영원히 무시하지 않는다.
 def test_clock_moved_back_restarts_order(monitored):
     health(monitored, 99.0, CRITICAL)
