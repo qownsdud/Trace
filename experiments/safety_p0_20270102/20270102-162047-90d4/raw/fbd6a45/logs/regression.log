@@ -1,0 +1,57 @@
+NOTE the FAKE nodes differ from orch-final, check in review: ['ros2_ws/src/trace_fakes/README.md', 'ros2_ws/src/trace_fakes/trace_fakes/common.py', 'ros2_ws/src/trace_fakes/trace_fakes/fake_navigation_node.py']
+build of fbd6a4583612 reused
+RUN regression: bash ~/trace-final-202701/trace-tests/results/20270102-162953-fbd6a4583612-regression-467932/run_regression.sh ~/trace-final-202701/trace-tests/results/20270102-162953-fbd6a4583612-regression-467932 ~/ai-orchestrator/runs/trace-tests/venv/bin/python trace_coord
+trace_coordinator: 280 passed, 0 failed, 0 skipped
+trace_fakes: 34 passed, 0 failed, 0 skipped
+trace_monitor: 9 passed, 0 failed, 0 skipped
+trace_storage: 14 passed, 0 failed, 0 skipped
+trace_ui: 178 passed, 0 failed, 0 skipped
+trace_navigation: 129 passed, 2 failed, 0 skipped
+e object at 0x708ae5223020>>)
+E        +    where <bound method Future.done of <rclpy.task.Future object at 0x708ae5223020>> = <rclpy.task.Future object at 0x708ae5223020>.done
+
+ros2_ws/src/trace_navigation/test/test_navigation_process.py:81: AssertionError
+----------------------------- Captured stderr call -----------------------------
+/opt/ros/jazzy/lib/python3.12/site-packages/rclpy/action/server.py:337: RuntimeWarning: failed to send response (timeout): client will not receive response, at ./src/rmw_response.cpp:153, at ./src/rcl/service.c:400
+  self._handle.send_goal_response(request_header, response_msg)
+_____________________ test_control_loss_stops_route[True] ______________________
+
+bench = <test.test_navigation_process.Bench object at 0x708ae53b8230>
+paused = True
+
+    @pytest.mark.parametrize('paused', [False, True])
+    def test_control_loss_stops_route(bench, paused):
+        """관제 신호가 끊기면 정지하고, 돌아와도 STOP 전에는 출발하지 않는다."""
+>       future = bench.drive()
+
+ros2_ws/src/trace_navigation/test/test_navigation_process.py:175: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+ros2_ws/src/trace_navigation/test/test_navigation_process.py:87: in drive
+    handle = self.send(_goal(list(zones)))
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <test.test_navigation_process.Bench object at 0x708ae53b8230>
+goal = trace_interfaces.action.ExecuteRoute_Goal(mission_id='', task_type=0, waypoints=[geometry_msgs.msg.PoseStamped(header=...int(x=2.0, y=0.0, z=0.0), orientation=geometry_msgs.msg.Quaternion(x=0.0, y=0.0, z=0.0, w=1.0)))], zone_ids=['a', 'b'])
+
+    def send(self, goal):
+        """경로를 보내고 goal_handle을 받는다."""
+        future = self.routes.send_goal_async(goal)
+>       assert _wait_for(future.done)
+E       assert False
+E        +  where False = _wait_for(<bound method Future.done of <rclpy.task.Future object at 0x708ae51a38f0>>)
+E        +    where <bound method Future.done of <rclpy.task.Future object at 0x708ae51a38f0>> = <rclpy.task.Future object at 0x708ae51a38f0>.done
+
+ros2_ws/src/trace_navigation/test/test_navigation_process.py:81: AssertionError
+----------------------------- Captured stderr call -----------------------------
+/opt/ros/jazzy/lib/python3.12/site-packages/rclpy/action/server.py:337: RuntimeWarning: failed to send response (timeout): client will not receive response, at ./src/rmw_response.cpp:153, at ./src/rcl/service.c:400
+  self._handle.send_goal_response(request_header, response_msg)
+- generated xml file: ~/trace-final-202701/trace-tests/results/20270102-162953-fbd6a4583612-regression-467932/trace_navigation.xml -
+=========================== short test summary info ============================
+FAILED ros2_ws/src/trace_navigation/test/test_navigation_process.py::test_signal_right_after_goal_accept
+FAILED ros2_ws/src/trace_navigation/test/test_navigation_process.py::test_control_loss_stops_route[True]
+2 failed, 129 passed in 245.96s (0:04:05)
+
+trace_perception: 15 passed, 0 failed, 0 skipped
+FAIL regression commit fbd6a4583612a92e8893f2ed9f8c48115330d295 in 698.0 s
+results: ~/trace-final-202701/trace-tests/results/20270102-162953-fbd6a4583612-regression-467932
+reason: trace_navigation: failed ['test.test_navigation_process::test_signal_right_after_goal_accept', 'test.test_navigation_process::test_control_loss_stops_route[True]'], skipped [], 131 tests (at least 73 expected)

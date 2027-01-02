@@ -1,0 +1,48 @@
+{
+ "test": "endurance",
+ "passed": true,
+ "error": null,
+ "sha": "5a9300b35bd8d5e2bf491be923b08e96f168d3af",
+ "tree": "ff2b01bd7a92fcf5a16f615ce97ad1e5c480ce08",
+ "pin": "6e03a2d4ebd80b771a56b9d2226029a4479f6b42",
+ "mode": "FAKE, no robot",
+ "wrapper_sha256": "30dc97ab4acdc3774831406bf2d52274758c9c2332d8bc9fc3e8e7f5f6c734e9",
+ "seconds": 366.9,
+ "limit": 1800,
+ "ai_orch_job": null,
+ "notes": [
+  "the FAKE nodes differ from orch-final, check in review: ['ros2_ws/src/trace_fakes/README.md', 'ros2_ws/src/trace_fakes/trace_fakes/common.py', 'ros2_ws/src/trace_fakes/trace_fakes/fake_navigation_node.py']"
+ ],
+ "endurance": {
+  "total": 30,
+  "ok": 30,
+  "wall_sec": 357.8,
+  "violations": [],
+  "shutdown": {
+   "fake_nav_robot1": {
+    "forced": false,
+    "returncode": 0
+   },
+   "fake_perc_robot1": {
+    "forced": false,
+    "returncode": 0
+   },
+   "fake_nav_robot2": {
+    "forced": false,
+    "returncode": 0
+   },
+   "fake_perc_robot2": {
+    "forced": false,
+    "returncode": 0
+   },
+   "coordinator": {
+    "forced": false,
+    "returncode": 0
+   },
+   "monitor": {
+    "forced": false,
+    "returncode": 0
+   }
+  }
+ }
+}

@@ -1,0 +1,144 @@
+FFFFF                                                                    [100%]
+=================================== FAILURES ===================================
+_________________ test_unconfirmed_stop_is_not_successful_exit _________________
+
+bench = <test.test_navigation_process.Bench object at 0x7a1fe6ea1040>
+
+    def test_unconfirmed_stop_is_not_successful_exit(bench):
+        """정지를 확인하지 못하면 제한 시간 안에 끝나되 종료 코드가 0이 아니다."""
+        bench.drive()
+        bench.fake.odom_enabled = False
+        code, took = bench.quit(signal.SIGINT)
+>       assert code == 3, (code, took)
+E       AssertionError: (0, 0.21395328599828645)
+E       assert 0 == 3
+
+test/test_navigation_process.py:160: AssertionError
+----------------------------- Captured stderr call -----------------------------
+[ERROR] [1798873370.617210173] [tca300644.trace_navigation_node]: NavigateToPose 통신 예외: cannot use Destroyable because destruction was requested
+Failed to publish log message to rosout: publisher's context is invalid, at ./src/rcl/publisher.c:423
+[ERROR] [1798873370.618208223] [tca300644.trace_navigation_node]: 경로 실행 예외: Failed get goal status array: feedback publisher is invalid, at ./src/rcl_action/action_server.c:1004
+Failed to publish log message to rosout: publisher's context is invalid, at ./src/rcl/publisher.c:423
+[ERROR] [1798873370.618776158] [tca300644.trace_navigation_node.action_server]: Error raised in execute callback: Failed to update goal state: goal_handle attempted invalid transition from state ABORTED with event ABORT, at ./src/rcl_action/goal_handle.c:100
+Failed to publish log message to rosout: publisher's context is invalid, at ./src/rcl/publisher.c:423
+Traceback (most recent call last):
+  File "<SCRATCH>/base/ros2_ws/src/trace_navigation/trace_navigation/route_executor.py", line 327, in execute
+    return _finish(
+           ^^^^^^^^
+  File "<SCRATCH>/base/ros2_ws/src/trace_navigation/trace_navigation/route_executor.py", line 295, in _finish
+    goal_handle.abort()  # CMD_STOP·차단·실패
+    ^^^^^^^^^^^^^^^^^^^
+  File "/opt/ros/jazzy/lib/python3.12/site-packages/rclpy/action/server.py", line 168, in abort
+    self._update_state(_rclpy.GoalEvent.ABORT)
+  File "/opt/ros/jazzy/lib/python3.12/site-packages/rclpy/action/server.py", line 117, in _update_state
+    self._action_server._handle.publish_status()
+rclpy._rclpy_pybind11.RCLError: Failed get goal status array: feedback publisher is invalid, at ./src/rcl_action/action_server.c:1004
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/opt/ros/jazzy/lib/python3.12/site-packages/rclpy/action/server.py", line 360, in _execute_goal
+    execute_result = await await_or_execute(execute_callback, goal_handle)
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/ros/jazzy/lib/python3.12/site-packages/rclpy/executors.py", line 116, in await_or_execute
+    return callback(*args)
+           ^^^^^^^^^^^^^^^
+  File "<SCRATCH>/base/ros2_ws/src/trace_navigation/trace_navigation/navigation_node.py", line 195, in _on_execute
+    return self.route_executor.execute(goal_handle)  # 실행기에 위임
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<SCRATCH>/base/ros2_ws/src/trace_navigation/trace_navigation/route_executor.py", line 356, in execute
+    return _finish(
+           ^^^^^^^^
+  File "<SCRATCH>/base/ros2_ws/src/trace_navigation/trace_navigation/route_executor.py", line 295, in _finish
+    goal_handle.abort()  # CMD_STOP·차단·실패
+    ^^^^^^^^^^^^^^^^^^^
+  File "/opt/ros/jazzy/lib/python3.12/site-packages/rclpy/action/server.py", line 168, in abort
+    self._update_state(_rclpy.GoalEvent.ABORT)
+  File "/opt/ros/jazzy/lib/python3.12/site-packages/rclpy/action/server.py", line 114, in _update_state
+    self._goal_handle.update_goal_state(event)
+rclpy._rclpy_pybind11.RCLError: Failed to update goal state: goal_handle attempted invalid transition from state ABORTED with event ABORT, at ./src/rcl_action/goal_handle.c:100
+_____________________ test_control_loss_stops_route[False] _____________________
+
+bench = <test.test_navigation_process.Bench object at 0x7a1fe7992030>
+paused = False
+
+    @pytest.mark.parametrize('paused', [False, True])
+    def test_control_loss_stops_route(bench, paused):
+        """관제 신호가 끊기면 정지하고, 돌아와도 STOP 전에는 출발하지 않는다."""
+        future = bench.drive()
+        if paused:
+            assert bench.call(PAUSE).success
+        bench.control_on = False
+        began = time.monotonic()
+>       assert _wait_for(future.done, 8.0)
+E       assert False
+E        +  where False = _wait_for(<bound method Future.done of <rclpy.task.Future object at 0x7a1fe42fac00>>, 8.0)
+E        +    where <bound method Future.done of <rclpy.task.Future object at 0x7a1fe42fac00>> = <rclpy.task.Future object at 0x7a1fe42fac00>.done
+
+test/test_navigation_process.py:172: AssertionError
+_____________________ test_control_loss_stops_route[True] ______________________
+
+bench = <test.test_navigation_process.Bench object at 0x7a1fef1b9610>
+paused = True
+
+    @pytest.mark.parametrize('paused', [False, True])
+    def test_control_loss_stops_route(bench, paused):
+        """관제 신호가 끊기면 정지하고, 돌아와도 STOP 전에는 출발하지 않는다."""
+        future = bench.drive()
+        if paused:
+            assert bench.call(PAUSE).success
+        bench.control_on = False
+        began = time.monotonic()
+>       assert _wait_for(future.done, 8.0)
+E       assert False
+E        +  where False = _wait_for(<bound method Future.done of <rclpy.task.Future object at 0x7a1fe6c64f50>>, 8.0)
+E        +    where <bound method Future.done of <rclpy.task.Future object at 0x7a1fe6c64f50>> = <rclpy.task.Future object at 0x7a1fe6c64f50>.done
+
+test/test_navigation_process.py:172: AssertionError
+----------------------------- Captured stderr call -----------------------------
+[INFO] [1798873393.872741936] [t1414c143.trace_navigation_node]: NavControl command=0 reason=test
+_________________ test_odom_loss_is_not_reported_as_stopped[0] _________________
+
+bench = <test.test_navigation_process.Bench object at 0x7a1fe6d1a990>
+command = 0
+
+    @pytest.mark.parametrize('command', [PAUSE, STOP])
+    def test_odom_loss_is_not_reported_as_stopped(bench, command):
+        """주행 중 odom이 끊기면 성공으로 답하지 않고 새 Goal도 받지 않는다."""
+        future = bench.drive()
+        bench.fake.odom_enabled = False
+>       assert not bench.call(command).success
+E       AssertionError: assert not True
+E        +  where True = trace_interfaces.srv.NavControl_Response(success=True, message='일시 정지했습니다.').success
+E        +    where trace_interfaces.srv.NavControl_Response(success=True, message='일시 정지했습니다.') = <bound method Bench.call of <test.test_navigation_process.Bench object at 0x7a1fe6d1a990>>(0)
+E        +      where <bound method Bench.call of <test.test_navigation_process.Bench object at 0x7a1fe6d1a990>> = <test.test_navigation_process.Bench object at 0x7a1fe6d1a990>.call
+
+test/test_navigation_process.py:192: AssertionError
+----------------------------- Captured stderr call -----------------------------
+[INFO] [1798873409.591066628] [t05575151.trace_navigation_node]: NavControl command=0 reason=test
+_________________ test_odom_loss_is_not_reported_as_stopped[2] _________________
+
+bench = <test.test_navigation_process.Bench object at 0x7a1fe6c11310>
+command = 2
+
+    @pytest.mark.parametrize('command', [PAUSE, STOP])
+    def test_odom_loss_is_not_reported_as_stopped(bench, command):
+        """주행 중 odom이 끊기면 성공으로 답하지 않고 새 Goal도 받지 않는다."""
+        future = bench.drive()
+        bench.fake.odom_enabled = False
+>       assert not bench.call(command).success
+E       AssertionError: assert not True
+E        +  where True = trace_interfaces.srv.NavControl_Response(success=True, message='주행을 정지했습니다.').success
+E        +    where trace_interfaces.srv.NavControl_Response(success=True, message='주행을 정지했습니다.') = <bound method Bench.call of <test.test_navigation_process.Bench object at 0x7a1fe6c11310>>(2)
+E        +      where <bound method Bench.call of <test.test_navigation_process.Bench object at 0x7a1fe6c11310>> = <test.test_navigation_process.Bench object at 0x7a1fe6c11310>.call
+
+test/test_navigation_process.py:192: AssertionError
+----------------------------- Captured stderr call -----------------------------
+[INFO] [1798873417.297229484] [t22ec81f4.trace_navigation_node]: NavControl command=2 reason=test
+=========================== short test summary info ============================
+FAILED test/test_navigation_process.py::test_unconfirmed_stop_is_not_successful_exit
+FAILED test/test_navigation_process.py::test_control_loss_stops_route[False]
+FAILED test/test_navigation_process.py::test_control_loss_stops_route[True]
+FAILED test/test_navigation_process.py::test_odom_loss_is_not_reported_as_stopped[0]
+FAILED test/test_navigation_process.py::test_odom_loss_is_not_reported_as_stopped[2]
+5 failed, 8 deselected in 52.13s

@@ -1,0 +1,72 @@
+{
+ "scenario": "s01_s02_order",
+ "started": 1798880950.012315,
+ "violations": [],
+ "shutdown": {
+  "fake_nav_robot1": {
+   "forced": false,
+   "returncode": 0
+  },
+  "fake_perc_robot1": {
+   "forced": false,
+   "returncode": 0
+  },
+  "fake_nav_robot2": {
+   "forced": false,
+   "returncode": 0
+  },
+  "fake_perc_robot2": {
+   "forced": false,
+   "returncode": 0
+  },
+  "coordinator": {
+   "forced": false,
+   "returncode": 0
+  }
+ },
+ "checks": [
+  {
+   "id": "S01-1",
+   "condition": "15초 안에 IDLE(FC-01 READY). 가짜 노드의 6초 중복 검사 포함",
+   "pass": true,
+   "evidence": {
+    "sec": 7.52
+   }
+  },
+  {
+   "id": "S01-2",
+   "condition": "로봇별 주행 액션 서버 1개",
+   "pass": true,
+   "evidence": {
+    "counts": {
+     "robot1": 1,
+     "robot2": 1
+    }
+   }
+  },
+  {
+   "id": "S02-1",
+   "condition": "두 로봇 STOP 확인 뒤에만 픽업 Goal",
+   "pass": true,
+   "evidence": {
+    "stop_to_pickup_sec": 0.019
+   }
+  },
+  {
+   "id": "S02-2",
+   "condition": "인계 종료 뒤 DB 관측 삭제",
+   "pass": true,
+   "evidence": {
+    "rows_before": 1,
+    "rows_after": 0
+   }
+  },
+  {
+   "id": "S02-3",
+   "condition": "종료 뒤 mission_id 빈 값",
+   "pass": true,
+   "evidence": {}
+  }
+ ],
+ "duration_sec": 14.2
+}

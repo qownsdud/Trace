@@ -1,0 +1,34 @@
+{
+ "scenario": "link_freeze_paused",
+ "started": 1798874632.2342153,
+ "mode": "FAKE",
+ "ros_domain_id": 92,
+ "error": "Traceback (most recent call last):\n  File \"<SCRATCH>/base/experiments/safety_p0_20270102/20270102-162047-90d4/scripts/p0_scenarios.py\", line 246, in run\n    SCENARIOS[name](s, checks)\n  File \"<SCRATCH>/base/experiments/safety_p0_20270102/20270102-162047-90d4/scripts/p0_scenarios.py\", line 122, in link_freeze_paused\n    done = ends(s, t)\n           ^^^^^^^^^^\n  File \"<SCRATCH>/base/experiments/safety_p0_20270102/20270102-162047-90d4/scripts/p0_scenarios.py\", line 50, in ends\n    return [s.wait_event('route_end', t, timeout, lambda e, r=r: e['robot'] == r) for r in ROBOTS]\n            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"<SCRATCH>/base/experiments/additional_validation/scripts/stack.py\", line 217, in wait_event\n    raise TimeoutError(f'{kind} 사건 대기 초과')\nTimeoutError: route_end 사건 대기 초과\n",
+ "expected_violations": [],
+ "violations": [],
+ "shutdown": {
+  "fake_nav_robot1": {
+   "forced": false,
+   "returncode": 0
+  },
+  "fake_perc_robot1": {
+   "forced": false,
+   "returncode": 0
+  },
+  "fake_nav_robot2": {
+   "forced": false,
+   "returncode": 0
+  },
+  "fake_perc_robot2": {
+   "forced": false,
+   "returncode": 0
+  },
+  "coordinator": {
+   "forced": false,
+   "returncode": 0
+  }
+ },
+ "checks": [],
+ "duration_sec": 17.3,
+ "passed": false
+}

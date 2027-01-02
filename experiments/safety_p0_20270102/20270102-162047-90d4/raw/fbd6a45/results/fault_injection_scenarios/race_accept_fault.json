@@ -1,0 +1,79 @@
+{
+ "scenario": "race_accept_fault",
+ "started": 1798877369.6241882,
+ "violations": [],
+ "shutdown": {
+  "fake_nav_robot1": {
+   "forced": false,
+   "returncode": 0
+  },
+  "fake_perc_robot1": {
+   "forced": false,
+   "returncode": 0
+  },
+  "fake_nav_robot2": {
+   "forced": false,
+   "returncode": 0
+  },
+  "fake_perc_robot2": {
+   "forced": false,
+   "returncode": 0
+  },
+  "coordinator": {
+   "forced": false,
+   "returncode": 0
+  }
+ },
+ "checks": [
+  {
+   "id": "R3",
+   "condition": "후보 수락과 장애 동시: 장애 중 새 Goal 0, 재개 뒤 완료, 픽업 Goal 중복 없음",
+   "pass": true,
+   "evidence": {
+    "trials": [
+     {
+      "offset": -0.3,
+      "accept_ok": true,
+      "goals_after_fault": 0,
+      "resume_ok": true,
+      "completed": true,
+      "pickup_goals": 2
+     },
+     {
+      "offset": -0.05,
+      "accept_ok": true,
+      "goals_after_fault": 0,
+      "resume_ok": true,
+      "completed": true,
+      "pickup_goals": 2
+     },
+     {
+      "offset": 0.0,
+      "accept_ok": true,
+      "goals_after_fault": 0,
+      "resume_ok": true,
+      "completed": true,
+      "pickup_goals": 2
+     },
+     {
+      "offset": 0.05,
+      "accept_ok": true,
+      "goals_after_fault": 0,
+      "resume_ok": true,
+      "completed": true,
+      "pickup_goals": 2
+     },
+     {
+      "offset": 0.3,
+      "accept_ok": true,
+      "goals_after_fault": 0,
+      "resume_ok": true,
+      "completed": true,
+      "pickup_goals": 2
+     }
+    ]
+   }
+  }
+ ],
+ "duration_sec": 74.1
+}

@@ -1,0 +1,95 @@
+{
+ "scenario": "race_detection_abort",
+ "started": 1798884746.0902226,
+ "violations": [],
+ "shutdown": {
+  "fake_nav_robot1": {
+   "forced": false,
+   "returncode": 0
+  },
+  "fake_perc_robot1": {
+   "forced": false,
+   "returncode": 0
+  },
+  "fake_nav_robot2": {
+   "forced": false,
+   "returncode": 0
+  },
+  "fake_perc_robot2": {
+   "forced": false,
+   "returncode": 0
+  },
+  "coordinator": {
+   "forced": false,
+   "returncode": 0
+  }
+ },
+ "checks": [
+  {
+   "id": "R2",
+   "condition": "후보 발견과 중단 동시: 중단 성공, 팝업 잔류 0, 새 주행·RESUME 0",
+   "pass": true,
+   "evidence": {
+    "trials": [
+     {
+      "offset": -0.05,
+      "abort_ok": true,
+      "popup_left": false,
+      "motion_goals": 0,
+      "resume": 0,
+      "detection_first": true
+     },
+     {
+      "offset": -0.01,
+      "abort_ok": true,
+      "popup_left": false,
+      "motion_goals": 0,
+      "resume": 0,
+      "detection_first": false
+     },
+     {
+      "offset": -0.002,
+      "abort_ok": true,
+      "popup_left": false,
+      "motion_goals": 0,
+      "resume": 0,
+      "detection_first": false
+     },
+     {
+      "offset": 0.0,
+      "abort_ok": true,
+      "popup_left": false,
+      "motion_goals": 0,
+      "resume": 0,
+      "detection_first": false
+     },
+     {
+      "offset": 0.002,
+      "abort_ok": true,
+      "popup_left": false,
+      "motion_goals": 0,
+      "resume": 0,
+      "detection_first": false
+     },
+     {
+      "offset": 0.01,
+      "abort_ok": true,
+      "popup_left": false,
+      "motion_goals": 0,
+      "resume": 0,
+      "detection_first": false
+     },
+     {
+      "offset": 0.05,
+      "abort_ok": true,
+      "popup_left": false,
+      "motion_goals": 0,
+      "resume": 0,
+      "detection_first": false
+     }
+    ]
+   }
+  }
+ ],
+ "duration_sec": 33.9
+}

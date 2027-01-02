@@ -1,0 +1,69 @@
+{
+ "scenario": "s13_s14_patrol",
+ "started": 1798884598.4753196,
+ "violations": [],
+ "shutdown": {
+  "fake_nav_robot1": {
+   "forced": false,
+   "returncode": 0
+  },
+  "fake_perc_robot1": {
+   "forced": false,
+   "returncode": 0
+  },
+  "fake_nav_robot2": {
+   "forced": false,
+   "returncode": 0
+  },
+  "fake_perc_robot2": {
+   "forced": false,
+   "returncode": 0
+  },
+  "coordinator": {
+   "forced": false,
+   "returncode": 0
+  }
+ },
+ "checks": [
+  {
+   "id": "S13-1",
+   "condition": "같은 위치를 두 번 순찰해도 행이 늘지 않음(50cm)",
+   "pass": true,
+   "evidence": {
+    "after_first": 1,
+    "after_second": 1
+   }
+  },
+  {
+   "id": "S13-2",
+   "condition": "순찰 탐지에 후보 팝업 없음",
+   "pass": true,
+   "evidence": {}
+  },
+  {
+   "id": "S14-1",
+   "condition": "순찰 중 신고 접수",
+   "pass": true,
+   "evidence": {
+    "message": "순찰 정지를 확인한 뒤 탐색을 시작합니다."
+   }
+  },
+  {
+   "id": "S14-2",
+   "condition": "순찰 관측 보존",
+   "pass": true,
+   "evidence": {
+    "rows": 1
+   }
+  },
+  {
+   "id": "S14-3",
+   "condition": "이전 순찰 콜백이 새 미션을 끝내지 않음",
+   "pass": true,
+   "evidence": {
+    "fc": "FC-04"
+   }
+  }
+ ],
+ "duration_sec": 56.7
+}

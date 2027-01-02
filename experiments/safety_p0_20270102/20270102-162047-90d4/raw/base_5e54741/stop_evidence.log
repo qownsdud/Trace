@@ -1,0 +1,223 @@
+FF.......FFFFFFFFF.                                                      [100%]
+=================================== FAILURES ===================================
+______________________ test_never_received_is_not_stopped ______________________
+
+quiet = (<trace_navigation.nav_client_wrapper.NavClientWrapper object at 0x742cbda9d4c0>, <test.fake_nav2_server.FakeNav2Server object at 0x742cbdc93740>)
+
+    def test_never_received_is_not_stopped(quiet):
+        """odom을 한 번도 받지 못했으면 정지가 아니다."""
+>       assert not quiet[0].is_odom_stopped()
+E       assert not True
+E        +  where True = <bound method NavClientWrapper.is_odom_stopped of <trace_navigation.nav_client_wrapper.NavClientWrapper object at 0x742cbda9d4c0>>()
+E        +    where <bound method NavClientWrapper.is_odom_stopped of <trace_navigation.nav_client_wrapper.NavClientWrapper object at 0x742cbda9d4c0>> = <trace_navigation.nav_client_wrapper.NavClientWrapper object at 0x742cbda9d4c0>.is_odom_stopped
+
+test/test_stop_evidence.py:42: AssertionError
+________________________ test_stale_zero_is_not_stopped ________________________
+
+quiet = (<trace_navigation.nav_client_wrapper.NavClientWrapper object at 0x742cbd972840>, <test.fake_nav2_server.FakeNav2Server object at 0x742cbd9719a0>)
+
+    def test_stale_zero_is_not_stopped(quiet):
+        """속도 0을 받은 뒤 1초 넘게 끊기면 정지가 아니다."""
+        wrapper, _ = quiet
+        wrapper._on_odom(_odom())
+        assert wrapper.is_odom_stopped()
+        time.sleep(1.1)
+>       assert not wrapper.is_odom_stopped()
+E       assert not True
+E        +  where True = <bound method NavClientWrapper.is_odom_stopped of <trace_navigation.nav_client_wrapper.NavClientWrapper object at 0x742cbd972840>>()
+E        +    where <bound method NavClientWrapper.is_odom_stopped of <trace_navigation.nav_client_wrapper.NavClientWrapper object at 0x742cbd972840>> = <trace_navigation.nav_client_wrapper.NavClientWrapper object at 0x742cbd972840>.is_odom_stopped
+
+test/test_stop_evidence.py:51: AssertionError
+___________________ test_cancel_without_odom_is_unconfirmed ____________________
+
+quiet = (<trace_navigation.nav_client_wrapper.NavClientWrapper object at 0x742cb4242a20>, <test.fake_nav2_server.FakeNav2Server object at 0x742cb4240fb0>)
+
+    def test_cancel_without_odom_is_unconfirmed(quiet):
+        """취소가 수락돼도 odom이 없으면 정지 미확인 실패다."""
+        wrapper, fake = quiet
+        fake.exec_duration_sec = 3.0
+        result = _cancel_after_start(wrapper, fake)
+>       assert (result.outcome, result.stop_confirmed) == (OUTCOME_FAILED, False)
+E       AssertionError: assert ('CANCELED', True) == ('FAILED', False)
+E         At index 0 diff: 'CANCELED' != 'FAILED'
+E         Use -v to get more diff
+
+test/test_stop_evidence.py:70: AssertionError
+__________________ test_sample_before_cancel_is_not_evidence ___________________
+
+quiet = (<trace_navigation.nav_client_wrapper.NavClientWrapper object at 0x742cbd9735f0>, <test.fake_nav2_server.FakeNav2Server object at 0x742cb42428d0>)
+
+    def test_sample_before_cancel_is_not_evidence(quiet):
+        """취소하기 전에 받은 속도 0은 신선해도 취소 뒤 정지의 근거가 아니다."""
+        wrapper, fake = quiet
+        fake.exec_duration_sec = 3.0
+        wrapper._on_odom(_odom())
+        result = _cancel_after_start(wrapper, fake)
+>       assert (result.outcome, result.stop_confirmed) == (OUTCOME_FAILED, False)
+E       AssertionError: assert ('CANCELED', True) == ('FAILED', False)
+E         At index 0 diff: 'CANCELED' != 'FAILED'
+E         Use -v to get more diff
+
+test/test_stop_evidence.py:79: AssertionError
+___________________ test_blocked_without_odom_is_unconfirmed ___________________
+
+quiet = (<trace_navigation.nav_client_wrapper.NavClientWrapper object at 0x742cbda38f20>, <test.fake_nav2_server.FakeNav2Server object at 0x742cbd972ed0>)
+
+    def test_blocked_without_odom_is_unconfirmed(quiet):
+        """길 막힘 결과도 정지 근거가 없으면 정지 미확인이다."""
+        wrapper, fake = quiet
+        fake.default_nav_mode = 'abort'
+        result = wrapper.send_goal(_make_pose())
+>       assert (result.outcome, result.stop_confirmed) == (OUTCOME_BLOCKED, False)
+E       AssertionError: assert ('BLOCKED', True) == ('BLOCKED', False)
+E         At index 1 diff: True != False
+E         Use -v to get more diff
+
+test/test_stop_evidence.py:87: AssertionError
+_____________ test_lost_odom_fails_control_and_blocks_next_goal[0] _____________
+
+make_robot = <function make_robot.<locals>._make at 0x742cb42236a0>, command = 0
+
+    @pytest.mark.parametrize('command', [PAUSE, STOP])
+    def test_lost_odom_fails_control_and_blocks_next_goal(make_robot, command):  # noqa: F811
+        """주행 중 odom이 끊기면 PAUSE·STOP이 실패하고, STOP 확인 전까지 새 Goal을 받지 않는다."""
+        robot = make_robot()
+        robot.fake.exec_duration_sec = 3.0
+        future = robot.send(_goal(['a', 'b']))
+        assert _wait_for(lambda: robot.fake.nav_goal_count == 1)
+        robot.fake.odom_enabled = False
+        success, message = robot.route.handle_nav_control(command)
+>       assert not success and '정지 미확인' in message
+E       assert (not True)
+
+test/test_stop_evidence.py:99: AssertionError
+----------------------------- Captured stderr call -----------------------------
+[INFO] [1798873310.889806823] [t159225da.robot1.route_node]: NavControl command=0 reason=
+--------------------------- Captured stderr teardown ---------------------------
+[INFO] [1798873311.074696444] [t159225da.robot1.route_node]: NavControl command=2 reason=
+_____________ test_lost_odom_fails_control_and_blocks_next_goal[2] _____________
+
+make_robot = <function make_robot.<locals>._make at 0x742cb42223e0>, command = 2
+
+    @pytest.mark.parametrize('command', [PAUSE, STOP])
+    def test_lost_odom_fails_control_and_blocks_next_goal(make_robot, command):  # noqa: F811
+        """주행 중 odom이 끊기면 PAUSE·STOP이 실패하고, STOP 확인 전까지 새 Goal을 받지 않는다."""
+        robot = make_robot()
+        robot.fake.exec_duration_sec = 3.0
+        future = robot.send(_goal(['a', 'b']))
+        assert _wait_for(lambda: robot.fake.nav_goal_count == 1)
+        robot.fake.odom_enabled = False
+        success, message = robot.route.handle_nav_control(command)
+>       assert not success and '정지 미확인' in message
+E       assert (not True)
+
+test/test_stop_evidence.py:99: AssertionError
+----------------------------- Captured stderr call -----------------------------
+[INFO] [1798873311.379435822] [tfa7dc4c6.robot1.route_node]: NavControl command=2 reason=
+--------------------------- Captured stderr teardown ---------------------------
+[INFO] [1798873311.596478177] [tfa7dc4c6.robot1.route_node]: NavControl command=2 reason=
+___________________ test_idle_stop_and_dwell_pause_need_odom ___________________
+
+make_robot = <function make_robot.<locals>._make at 0x742cbd9436a0>
+
+    def test_idle_stop_and_dwell_pause_need_odom(make_robot):  # noqa: F811
+        """경로가 없을 때의 STOP과 관찰 중 PAUSE도 최신 odom이 있어야 성공한다."""
+        robot = make_robot()
+        robot.route._waypoint_dwell_sec = 3.0
+        future = robot.send(_goal(['a']))
+        assert _wait_for(lambda: robot.fake.nav_goal_count == 1)
+        time.sleep(0.6)  # 주행 0.2초가 끝나고 관찰 중
+        robot.fake.odom_enabled = False
+>       assert not robot.route.handle_nav_control(PAUSE)[0]
+E       assert not True
+
+test/test_stop_evidence.py:116: AssertionError
+----------------------------- Captured stderr call -----------------------------
+[INFO] [1798873312.444269430] [tb8d2bfba.robot1.route_node]: NavControl command=0 reason=
+--------------------------- Captured stderr teardown ---------------------------
+[INFO] [1798873312.481014760] [tb8d2bfba.robot1.route_node]: NavControl command=2 reason=
+________________ test_moving_while_paused_fails_repeated_pause _________________
+
+make_robot = <function make_robot.<locals>._make at 0x742cb4222de0>
+
+    def test_moving_while_paused_fails_repeated_pause(make_robot):  # noqa: F811
+        """이미 일시 정지 상태여도 로봇이 움직이면 다시 온 PAUSE에 성공으로 답하지 않는다."""
+        robot = make_robot()
+        robot.fake.exec_duration_sec = 3.0
+        robot.send(_goal(['a']))
+        assert _wait_for(lambda: robot.fake.nav_goal_count == 1)
+        assert robot.route.handle_nav_control(PAUSE)[0]
+        robot.fake.speed = 0.2
+        time.sleep(0.2)
+>       assert not robot.route.handle_nav_control(PAUSE)[0]
+E       assert not True
+
+test/test_stop_evidence.py:130: AssertionError
+----------------------------- Captured stderr call -----------------------------
+[INFO] [1798873312.774700392] [t6abfded1.robot1.route_node]: NavControl command=0 reason=
+[INFO] [1798873313.155732324] [t6abfded1.robot1.route_node]: NavControl command=0 reason=
+--------------------------- Captured stderr teardown ---------------------------
+[INFO] [1798873313.159640060] [t6abfded1.robot1.route_node]: NavControl command=2 reason=
+_________________ test_stop_retry_cancels_unfinished_nav2_goal _________________
+
+make_robot = <function make_robot.<locals>._make at 0x742cb4223740>
+
+    def test_stop_retry_cancels_unfinished_nav2_goal(make_robot):  # noqa: F811
+        """Nav2가 취소를 거부해 남은 목표는 다음 STOP에서 다시 취소하고, 끝나기 전에는 성공하지 않는다."""
+        robot = make_robot()
+        robot.wrapper._response_timeout_sec = 0.5
+        robot.fake.default_nav_mode = 'reject_cancel'
+        robot.fake.exec_duration_sec = 8.0
+        robot.send(_goal(['a']))
+        assert _wait_for(lambda: robot.fake.nav_goal_count == 1)
+        assert not robot.route.handle_nav_control(STOP)[0]
+        robot.fake.speed = 0.0  # 순간적으로 속도가 0이어도 목표는 남아 있음
+        time.sleep(0.2)
+>       assert not robot.route.handle_nav_control(STOP)[0]
+E       assert not True
+
+test/test_stop_evidence.py:144: AssertionError
+----------------------------- Captured stderr call -----------------------------
+[INFO] [1798873313.457202107] [t3bdea7dd.robot1.route_node]: NavControl command=2 reason=
+[INFO] [1798873313.738959392] [t3bdea7dd.robot1.route_node]: NavControl command=2 reason=
+--------------------------- Captured stderr teardown ---------------------------
+[INFO] [1798873313.743830365] [t3bdea7dd.robot1.route_node]: NavControl command=2 reason=
+_________________ test_resume_then_immediate_pause_is_answered _________________
+
+make_robot = <function make_robot.<locals>._make at 0x742cb4221800>
+
+    def test_resume_then_immediate_pause_is_answered(make_robot):  # noqa: F811
+        """R-1: RESUME 직후 온 PAUSE도 시간 초과 없이 정지를 다시 확인해 답한다."""
+        robot = make_robot()
+        robot.route._stop_wait_timeout_sec = 3.0
+        robot.fake.exec_duration_sec = 5.0
+        robot.send(_goal(['a']))
+        assert _wait_for(lambda: robot.fake.nav_goal_count == 1)
+        for _ in range(5):  # 폴링 간격 안의 경합을 되풀이
+            assert robot.route.handle_nav_control(PAUSE)[0]
+            assert robot.route.handle_nav_control(RESUME)[0]
+            success, message = robot.route.handle_nav_control(PAUSE)
+>           assert success, message
+E           AssertionError: 정지 미확인: 일시 정지 대기 시간이 초과됐습니다.
+E           assert False
+
+test/test_stop_evidence.py:162: AssertionError
+----------------------------- Captured stderr call -----------------------------
+[INFO] [1798873321.707271220] [t55f115ad.robot1.route_node]: NavControl command=0 reason=
+[INFO] [1798873321.888340944] [t55f115ad.robot1.route_node]: NavControl command=1 reason=
+[INFO] [1798873321.888662207] [t55f115ad.robot1.route_node]: NavControl command=0 reason=
+--------------------------- Captured stderr teardown ---------------------------
+[INFO] [1798873324.892638443] [t55f115ad.robot1.route_node]: NavControl command=2 reason=
+=========================== short test summary info ============================
+FAILED test/test_stop_evidence.py::test_never_received_is_not_stopped - asser...
+FAILED test/test_stop_evidence.py::test_stale_zero_is_not_stopped - assert no...
+FAILED test/test_stop_evidence.py::test_cancel_without_odom_is_unconfirmed - ...
+FAILED test/test_stop_evidence.py::test_sample_before_cancel_is_not_evidence
+FAILED test/test_stop_evidence.py::test_blocked_without_odom_is_unconfirmed
+FAILED test/test_stop_evidence.py::test_lost_odom_fails_control_and_blocks_next_goal[0]
+FAILED test/test_stop_evidence.py::test_lost_odom_fails_control_and_blocks_next_goal[2]
+FAILED test/test_stop_evidence.py::test_idle_stop_and_dwell_pause_need_odom
+FAILED test/test_stop_evidence.py::test_moving_while_paused_fails_repeated_pause
+FAILED test/test_stop_evidence.py::test_stop_retry_cancels_unfinished_nav2_goal
+FAILED test/test_stop_evidence.py::test_resume_then_immediate_pause_is_answered
+11 failed, 8 passed in 23.32s

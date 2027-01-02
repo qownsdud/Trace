@@ -1,0 +1,7 @@
+NOTE the FAKE nodes differ from orch-final, check in review: ['ros2_ws/src/trace_fakes/README.md', 'ros2_ws/src/trace_fakes/trace_fakes/common.py', 'ros2_ws/src/trace_fakes/trace_fakes/fake_navigation_node.py']
+build of 5c01775e1db7 reused
+RUN endurance: python3 ~/trace-final-202701/trace-tests/builds/5c01775e1db7a9ca6c6622970e1d7e2fcb7fb574/experiments/additional_validation/scripts/endurance.py ~/trace-final-202701/trace-tests/results/20270102-182154-5c01775e1db7-endurance-522621/endurance 30
+NOTE 6 processes of this test were still running and were ended
+FAIL endurance commit 5c01775e1db7a9ca6c6622970e1d7e2fcb7fb574 in 29.8 s
+results: ~/trace-final-202701/trace-tests/results/20270102-182154-5c01775e1db7-endurance-522621
+reason: stopped by signal 15

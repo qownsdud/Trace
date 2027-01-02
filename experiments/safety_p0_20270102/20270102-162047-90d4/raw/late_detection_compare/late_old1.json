@@ -1,0 +1,58 @@
+{
+ "scenario": "late_detection",
+ "started": 1798875467.4025507,
+ "mode": "FAKE",
+ "ros_domain_id": 53,
+ "expected_violations": [],
+ "violations": [],
+ "shutdown": {
+  "fake_nav_robot1": {
+   "forced": false,
+   "returncode": 0
+  },
+  "fake_perc_robot1": {
+   "forced": false,
+   "returncode": 0
+  },
+  "fake_nav_robot2": {
+   "forced": false,
+   "returncode": 0
+  },
+  "fake_perc_robot2": {
+   "forced": false,
+   "returncode": 0
+  },
+  "coordinator": {
+   "forced": false,
+   "returncode": 0
+  }
+ },
+ "checks": [
+  {
+   "id": "DET-1",
+   "condition": "재개 확인 중에는 후보를 띄우지 않음",
+   "pass": true,
+   "evidence": {}
+  },
+  {
+   "id": "DET-2",
+   "condition": "재개 뒤 늦은 후보를 띄움",
+   "pass": false,
+   "evidence": {
+    "status": "후보를 제외하고 남은 구역 탐색을 재개합니다."
+   }
+  },
+  {
+   "id": "DET-3",
+   "condition": "재개한 robot1을 다시 일시 정지함",
+   "pass": false,
+   "evidence": {
+    "commands": [
+     1
+    ]
+   }
+  }
+ ],
+ "duration_sec": 25.4,
+ "passed": false
+}

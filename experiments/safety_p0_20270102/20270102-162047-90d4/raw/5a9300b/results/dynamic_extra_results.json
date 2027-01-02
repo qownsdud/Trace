@@ -1,0 +1,171 @@
+{
+  "S03": {
+    "status": "PASS",
+    "detail": {
+      "mission_id": "MIS-0B4A1DA0",
+      "after_reject": "FC-04",
+      "realerts": 0
+    },
+    "elapsed_sec": 32.1
+  },
+  "S04": {
+    "status": "FAIL",
+    "error": "param set 실패: /robot1/fake_perception_node item_zone: Node not found\n",
+    "trace": "Traceback (most recent call last):\n  File \"~/trace-final-202701/trace-tests/results/20270102-185954-5a9300b35bd8-fake_integration-538569/scripts/run_dynamic_extra.py\", line 418, in main\n    entry = {'status': 'PASS', 'detail': SCENARIOS[name]()}\n                                         ^^^^^^^^^^^^^^^^^\n  File \"~/trace-final-202701/trace-tests/results/20270102-185954-5a9300b35bd8-fake_integration-538569/scripts/run_dynamic_extra.py\", line 161, in s04\n    s.param(f'/{robot}/fake_perception_node', 'item_zone', 'zone_b')\n  File \"~/trace-final-202701/trace-tests/results/20270102-185954-5a9300b35bd8-fake_integration-538569/scripts/run_dynamic_extra.py\", line 95, in param\n    assert 'successful' in out, f'param set 실패: {node} {name}: {out}'\n           ^^^^^^^^^^^^^^^^^^^\nAssertionError: param set 실패: /robot1/fake_perception_node item_zone: Node not found\n\n",
+    "elapsed_sec": 14.1
+  },
+  "S05": {
+    "status": "PASS",
+    "detail": {
+      "stage": "FC-09",
+      "status": "배정된 구역을 모두 탐색했지만 물품을 찾지 못했습니다. 종료를 눌러 주세요."
+    },
+    "elapsed_sec": 21.1
+  },
+  "S06": {
+    "status": "PASS",
+    "detail": {
+      "blocked_status": "robot1 경로가 막혔습니다 (ERR_PATH_BLOCKED: 가짜 길 막힘입니다.). 종료를 눌러 주세요. 미확인 구역: zone_a, zone_b, zone_c robot1 로봇이 도크 앞으로 복귀 중입니다.",
+      "auto_idle": true
+    },
+    "elapsed_sec": 18.9
+  },
+  "S07": {
+    "status": "PASS",
+    "detail": {
+      "status": "정지 확인 실패. 이동을 금지합니다. 미션을 중단한 뒤 종료해 주세요. robot2: 정지 미확인: 가짜 정지 실패입니다.",
+      "abort": {
+        "success": true,
+        "message": "미션을 중단했습니다. 두 로봇의 정지를 확인하고 있습니다."
+      },
+      "finish": {
+        "success": true,
+        "message": "종료 요청을 접수했습니다. 두 로봇의 정지를 확인하고 있습니다."
+      }
+    },
+    "elapsed_sec": 26.1
+  },
+  "S08": {
+    "status": "PASS",
+    "detail": {
+      "paused": "장애로 일시 중단했습니다(robot1: 비전 오류(ERR_CAMERA_LOST) / 시스템: 모니터 중대 장애(ERR_CAMERA_LOST) / robot1: 모니터 중대 장애(ERR_CAMERA_LOST)). 두 로봇 정지를 확인했습니다. 조치 후 재개 또는 중단해 주세요.",
+      "observed_within_sec": 2.98,
+      "early_resume": "신호가 정상이 아닙니다: robot1: 비전 오류(ERR_CAMERA_LOST), 시스템: 모니터 중대 장애(ERR_CAMERA_LOST), robot1: 모니터 중대 장애(ERR_CAMERA_LOST)",
+      "resumed_stage": "FC-04",
+      "monitor": true
+    },
+    "elapsed_sec": 29.5
+  },
+  "S09": {
+    "status": "PASS",
+    "detail": {
+      "paused": "장애로 일시 중단했습니다(robot1: 위치 신호 시간 초과 / 시스템: 모니터 중대 장애(ERR_COMM_LOST) / robot1: 모니터 중대 장애(ERR_COMM_LOST)). 두 로봇 정지를 확인했습니다. 조치 후 재개 또는 중단해 주세요.",
+      "observed_within_sec": 5.63,
+      "early_resume": "신호가 정상이 아닙니다: robot1: 위치 신호 시간 초과, 시스템: 모니터 중대 장애(ERR_COMM_LOST), robot1: 모니터 중대 장애(ERR_COMM_LOST)",
+      "resumed_stage": "FC-04",
+      "monitor": true
+    },
+    "elapsed_sec": 33.6
+  },
+  "S10": {
+    "status": "PASS",
+    "detail": {
+      "A": {
+        "first_stage": "FC-03",
+        "arrived": true
+      },
+      "B": {
+        "first_stage": "FC-03",
+        "fallback_stage": "FC-04"
+      }
+    },
+    "elapsed_sec": 51.8
+  },
+  "S11": {
+    "status": "PASS",
+    "detail": {
+      "distance_from_dock_before_m": {
+        "robot1": 3.832,
+        "robot2": 4.705
+      },
+      "distance_after_m": {
+        "robot1": 0.0,
+        "robot2": 0.0
+      },
+      "tolerance_m_test_value": 0.1
+    },
+    "elapsed_sec": 29.0
+  },
+  "S12": {
+    "status": "PASS",
+    "detail": {
+      "old": "MIS-EFFDC47E",
+      "new": "MIS-5DCC4036",
+      "distance_during_return_m": {
+        "robot1": 3.852,
+        "robot2": 4.757
+      },
+      "stage": "FC-04"
+    },
+    "elapsed_sec": 31.5
+  },
+  "S13": {
+    "status": "PASS",
+    "detail": {
+      "observations": 1,
+      "popup": false,
+      "interval_sec_test_value": 15.0
+    },
+    "elapsed_sec": 28.2
+  },
+  "S14": {
+    "status": "PASS",
+    "detail": {
+      "mission_id": "MIS-8BBE6A70",
+      "stage": "FC-04"
+    },
+    "elapsed_sec": 25.6
+  },
+  "S15": {
+    "status": "PASS",
+    "detail": {
+      "health_publishers": 0,
+      "preflight_monitor_off": "PASS",
+      "mission": "PASS",
+      "camera_fault": {
+        "paused": "장애로 일시 중단했습니다(robot1: 비전 오류(ERR_CAMERA_LOST)). 두 로봇 정지를 확인했습니다. 조치 후 재개 또는 중단해 주세요.",
+        "observed_within_sec": 5.03,
+        "early_resume": "신호가 정상이 아닙니다: robot1: 비전 오류(ERR_CAMERA_LOST)",
+        "resumed_stage": "FC-04",
+        "monitor": false
+      }
+    },
+    "elapsed_sec": 56.9
+  },
+  "S16": {
+    "status": "PASS",
+    "detail": {
+      "paused": "장애로 일시 중단했습니다(robot2: 위치 추정 미완료(is_localized=false) / 시스템: 모니터 중대 장애(ERR_LOCALIZATION_LOST) / robot2: 모니터 중대 장애(ERR_LOCALIZATION_LOST)). 두 로봇 정지를 확인했습니다. 조치 후 재개 또는 중단해 주세요.",
+      "observed_within_sec": 1.74,
+      "early_resume": "신호가 정상이 아닙니다: robot2: 위치 추정 미완료(is_localized=false), 시스템: 모니터 중대 장애(ERR_LOCALIZATION_LOST), robot2: 모니터 중대 장애(ERR_LOCALIZATION_LOST)",
+      "resumed_stage": "FC-04",
+      "monitor": true
+    },
+    "elapsed_sec": 27.9
+  },
+  "S17": {
+    "status": "PASS",
+    "detail": {
+      "C_abort_finish_resubmit": "MIS-BF3CD7BC",
+      "D_blocked_admin_finish": {
+        "status_before": "robot1 경로가 막혔습니다 (ERR_PATH_BLOCKED: 가짜 길 막힘입니다.). 종료를 눌러 주세요. 미확인 구역: zone_a, zone_b, zone_c 도크 복귀 실패: robot1 복귀 길이 막혔습니다",
+        "finish": {
+          "success": true,
+          "message": "종료 요청을 접수했습니다. 두 로봇의 정지를 확인하고 있습니다."
+        },
+        "idle_stage": "FC-01"
+      }
+    },
+    "elapsed_sec": 46.1
+  }
+}

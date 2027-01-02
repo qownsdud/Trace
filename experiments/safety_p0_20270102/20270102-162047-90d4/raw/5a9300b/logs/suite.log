@@ -1,0 +1,13 @@
+=== fault_injection 18:33:30
+rc=0 fault_injection 18:40:55 | results: ~/trace-final-202701/trace-tests/results/20270102-183330-5a9300b35bd8-fault_injection-529026
+=== regression 18:40:55
+rc=0 regression 18:52:19 | results: ~/trace-final-202701/trace-tests/results/20270102-184056-5a9300b35bd8-regression-531230
+=== guide 18:52:19
+rc=0 guide 18:59:54 | results: ~/trace-final-202701/trace-tests/results/20270102-185219-5a9300b35bd8-guide-536224
+=== fake_integration 18:59:54
+rc=1 fake_integration 19:13:39 | reason: dynamic scenarios failed (exit codes 0, 1)
+=== endurance 19:13:39
+rc=0 endurance 19:19:46 | results: ~/trace-final-202701/trace-tests/results/20270102-191339-5a9300b35bd8-endurance-546222
+=== fault_comparison 19:19:46
+rc=0 fault_comparison 19:39:05 | results: ~/trace-final-202701/trace-tests/results/20270102-191946-5a9300b35bd8-fault_comparison-546830
+rc=0 shutdown 19:44:24

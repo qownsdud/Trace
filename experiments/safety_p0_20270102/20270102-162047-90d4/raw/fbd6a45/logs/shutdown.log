@@ -1,0 +1,36 @@
+{'state': 'idle', 'signal': 'sigint', 'trial': 1, 'hung_10s': False, 'exit_sec': 0.77, 'threads_when_hung': 0, 'sigterm_after_ignored': None, 'returncode': 0}
+{'state': 'idle', 'signal': 'sigint', 'trial': 2, 'hung_10s': False, 'exit_sec': 0.56, 'threads_when_hung': 0, 'sigterm_after_ignored': None, 'returncode': 0}
+{'state': 'idle', 'signal': 'sigint', 'trial': 3, 'hung_10s': False, 'exit_sec': 0.46, 'threads_when_hung': 0, 'sigterm_after_ignored': None, 'returncode': 0}
+{'state': 'idle', 'signal': 'sigint2', 'trial': 1, 'hung_10s': False, 'exit_sec': 0.46, 'threads_when_hung': 0, 'sigterm_after_ignored': None, 'returncode': 0}
+{'state': 'idle', 'signal': 'sigint2', 'trial': 2, 'hung_10s': False, 'exit_sec': 0.46, 'threads_when_hung': 0, 'sigterm_after_ignored': None, 'returncode': 0}
+{'state': 'idle', 'signal': 'sigint2', 'trial': 3, 'hung_10s': False, 'exit_sec': 0.51, 'threads_when_hung': 0, 'sigterm_after_ignored': None, 'returncode': 0}
+{'state': 'idle', 'signal': 'sigterm', 'trial': 1, 'hung_10s': False, 'exit_sec': 0.46, 'threads_when_hung': 0, 'sigterm_after_ignored': None, 'returncode': 0}
+{'state': 'idle', 'signal': 'sigterm', 'trial': 2, 'hung_10s': False, 'exit_sec': 0.51, 'threads_when_hung': 0, 'sigterm_after_ignored': None, 'returncode': 0}
+{'state': 'idle', 'signal': 'sigterm', 'trial': 3, 'hung_10s': False, 'exit_sec': 0.46, 'threads_when_hung': 0, 'sigterm_after_ignored': None, 'returncode': 0}
+{'state': 'driving', 'signal': 'sigint', 'trial': 1, 'hung_10s': False, 'exit_sec': 0.51, 'threads_when_hung': 0, 'sigterm_after_ignored': None, 'returncode': 0}
+{'state': 'driving', 'signal': 'sigint', 'trial': 2, 'hung_10s': False, 'exit_sec': 0.52, 'threads_when_hung': 0, 'sigterm_after_ignored': None, 'returncode': 0}
+{'state': 'driving', 'signal': 'sigint', 'trial': 3, 'hung_10s': False, 'exit_sec': 0.51, 'threads_when_hung': 0, 'sigterm_after_ignored': None, 'returncode': 0}
+{'state': 'driving', 'signal': 'sigint2', 'trial': 1, 'hung_10s': False, 'exit_sec': 0.51, 'threads_when_hung': 0, 'sigterm_after_ignored': None, 'returncode': 0}
+{'state': 'driving', 'signal': 'sigint2', 'trial': 2, 'hung_10s': False, 'exit_sec': 0.52, 'threads_when_hung': 0, 'sigterm_after_ignored': None, 'returncode': 0}
+{'state': 'driving', 'signal': 'sigint2', 'trial': 3, 'hung_10s': False, 'exit_sec': 0.51, 'threads_when_hung': 0, 'sigterm_after_ignored': None, 'returncode': 0}
+{'state': 'driving', 'signal': 'sigterm', 'trial': 1, 'hung_10s': False, 'exit_sec': 0.52, 'threads_when_hung': 0, 'sigterm_after_ignored': None, 'returncode': 0}
+{'state': 'driving', 'signal': 'sigterm', 'trial': 2, 'hung_10s': False, 'exit_sec': 0.52, 'threads_when_hung': 0, 'sigterm_after_ignored': None, 'returncode': 0}
+{'state': 'driving', 'signal': 'sigterm', 'trial': 3, 'hung_10s': False, 'exit_sec': 0.51, 'threads_when_hung': 0, 'sigterm_after_ignored': None, 'returncode': 0}
+{'state': 'paused', 'signal': 'sigint', 'trial': 1, 'hung_10s': False, 'exit_sec': 0.51, 'threads_when_hung': 0, 'sigterm_after_ignored': None, 'returncode': 0}
+{'state': 'paused', 'signal': 'sigint', 'trial': 2, 'hung_10s': False, 'exit_sec': 0.52, 'threads_when_hung': 0, 'sigterm_after_ignored': None, 'returncode': 0}
+{'state': 'paused', 'signal': 'sigint', 'trial': 3, 'hung_10s': False, 'exit_sec': 0.52, 'threads_when_hung': 0, 'sigterm_after_ignored': None, 'returncode': 0}
+{'state': 'paused', 'signal': 'sigint2', 'trial': 1, 'hung_10s': False, 'exit_sec': 0.52, 'threads_when_hung': 0, 'sigterm_after_ignored': None, 'returncode': 0}
+{'state': 'paused', 'signal': 'sigint2', 'trial': 2, 'hung_10s': False, 'exit_sec': 0.51, 'threads_when_hung': 0, 'sigterm_after_ignored': None, 'returncode': 0}
+{'state': 'paused', 'signal': 'sigint2', 'trial': 3, 'hung_10s': False, 'exit_sec': 0.51, 'threads_when_hung': 0, 'sigterm_after_ignored': None, 'returncode': 0}
+{'state': 'paused', 'signal': 'sigterm', 'trial': 1, 'hung_10s': False, 'exit_sec': 0.51, 'threads_when_hung': 0, 'sigterm_after_ignored': None, 'returncode': 0}
+{'state': 'paused', 'signal': 'sigterm', 'trial': 2, 'hung_10s': False, 'exit_sec': 0.51, 'threads_when_hung': 0, 'sigterm_after_ignored': None, 'returncode': 0}
+{'state': 'paused', 'signal': 'sigterm', 'trial': 3, 'hung_10s': False, 'exit_sec': 0.51, 'threads_when_hung': 0, 'sigterm_after_ignored': None, 'returncode': 0}
+{'state': 'idle', 'signal': 'launch-group-sigint', 'trial': 1, 'processes': 6, 'left_after_25s': 0}
+{'state': 'idle', 'signal': 'launch-group-sigint', 'trial': 2, 'processes': 6, 'left_after_25s': 0}
+{'state': 'idle', 'signal': 'launch-group-sigint', 'trial': 3, 'processes': 6, 'left_after_25s': 0}
+{'state': 'paused', 'signal': 'launch-group-sigint', 'trial': 1, 'processes': 6, 'left_after_25s': 0}
+{'state': 'paused', 'signal': 'launch-group-sigint', 'trial': 2, 'processes': 6, 'left_after_25s': 0}
+{'state': 'paused', 'signal': 'launch-group-sigint', 'trial': 3, 'processes': 6, 'left_after_25s': 0}
+rc=0
+
+[exited with code 0]

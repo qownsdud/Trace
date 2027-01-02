@@ -1,0 +1,47 @@
+{
+ "scenario": "fault_with_stopfail",
+ "started": 1798882699.2501981,
+ "violations": [],
+ "shutdown": {
+  "fake_nav_robot1": {
+   "forced": false,
+   "returncode": 0
+  },
+  "fake_perc_robot1": {
+   "forced": false,
+   "returncode": 0
+  },
+  "fake_nav_robot2": {
+   "forced": false,
+   "returncode": 0
+  },
+  "fake_perc_robot2": {
+   "forced": false,
+   "returncode": 0
+  },
+  "coordinator": {
+   "forced": false,
+   "returncode": 0
+  }
+ },
+ "checks": [
+  {
+   "id": "F4-1",
+   "condition": "한 로봇 STOP 실패: 재개 거절, 새 Goal 0",
+   "pass": true,
+   "evidence": {
+    "message": "정지를 확인하지 못해 STOP을 다시 보냅니다. 확인 뒤 다시 요청해 주세요."
+   }
+  },
+  {
+   "id": "F4-2",
+   "condition": "해제 뒤 STOP 재확인 후 재개",
+   "pass": true,
+   "evidence": {
+    "first": "정지를 확인하지 못해 STOP을 다시 보냅니다. 확인 뒤 다시 요청해 주세요.",
+    "second": "장애 직전 단계로 재개합니다."
+   }
+  }
+ ],
+ "duration_sec": 23.6
+}

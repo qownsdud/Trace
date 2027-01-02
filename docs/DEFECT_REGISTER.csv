@@ -4,17 +4,25 @@ F-5,HIGH,관제,후보 확인 중 일시 정지 실패·무응답을 처리하�
 DEF-03,HIGH,UI,도크 복귀까지 실패한 길 막힘 미션을 관리자 화면에서 종료할 수 없음,"AdminView.js renderButtons; test_gateway.py 신규 시험; 실제 브라우저 미검증",FIXED_FAKE,UI,829af344e4744dfd1e1b064318bce82a4f699227
 DEF-04,HIGH,UI·관제,고객이 고른 구역 대신 전 구역을 selected_zones로 보내 확대 탐색 FC-05가 생략됨,"backend/main.py submit의 route[sequence]; 기존 test_gateway.py가 현재 동작을 기대함",BLOCKED_CONTRACT_CHANGE,UI·관제 협의,
 V-1,HIGH,Vision·UI·관제,단어장에 없는 말은 원문 그대로 전달되고 관제가 특징을 붙여 비전이 마지막 낱말을 물품으로 오인할 수 있음,"main.py translate; coordinator_node.py raw_query_ko 조합; detector.py head_word",BLOCKED_CONTRACT_CHANGE,Vision·UI·관제 협의,
-N-1,HIGH,AMR,일시 정지 중인 주행 노드가 SIGINT·SIGTERM으로 끝나지 않음,"route_executor.py _wait_while_paused; 과거 FAKE 9/9 재현",BLOCKED_TEAM,AMR,
-F-3,HIGH,AMR,커버리지 탐색이 정지 실패·무응답·서비스 미준비에도 다음 경로를 보냄,"coverage_coordinator_node.py _try_finish_preempt·_on_stale; 코드 분석이며 재현 시험 없음",BLOCKED_TEAM,AMR,
-F-4,HIGH,AMR,odom을 받지 못했거나 끊겨도 정지로 판정함,"nav_client_wrapper.py is_odom_stopped; 코드 분석이며 재현 시험 없음",BLOCKED_TEAM,AMR,
-LINK,HIGH,AMR·관제,관제가 종료되거나 통신이 끊겨도 로봇이 남은 경로를 계속 주행함,"navigation_node.py에 관제 생존 감시 없음; 코드 분석",BLOCKED_CONTRACT_CHANGE,AMR·관제 협의,
+N-1,HIGH,AMR,일시 정지 중인 주행 노드가 SIGINT·SIGTERM으로 끝나지 않음,"safe_shutdown.py; test_navigation_process.py; 실물 미검증",FIXED_FAKE,AMR,5a9300b35bd8d5e2bf491be923b08e96f168d3af
+F-3,HIGH,AMR,커버리지 탐색이 정지 실패·무응답·서비스 미준비에도 다음 경로를 보냄,"coverage_coordinator_node.py _try_finish_preempt·_on_stale; test_coverage_stop_gate.py(가짜 응답 시험, 프로세스 동적 시험은 정상 경로만); 실물 미검증",FIXED_FAKE,AMR,5a9300b35bd8d5e2bf491be923b08e96f168d3af
+F-4,HIGH,AMR,odom을 받지 못했거나 끊겨도 정지로 판정함,"nav_client_wrapper.py odom_stop_issue·wait_stopped; test_stop_evidence.py; test_navigation_process.py; 실물 미검증",FIXED_FAKE,AMR,5a9300b35bd8d5e2bf491be923b08e96f168d3af
+LINK,HIGH,AMR·관제,관제가 종료되거나 통신이 끊겨도 로봇이 남은 경로를 계속 주행함,"control_link.py(전용 스레드, 기존 /mission/ui_state 사용, 통신 계약 변경 없음); test_control_link.py; experiments/safety_p0_20270102/20270102-162047-90d4; 커버리지 노드와 수락 직후 신호를 한 번도 못 받은 순찰은 감시 제외; 제한 3.0초의 무선망 실측 없음",FIXED_FAKE,AMR·관제 협의,5a9300b35bd8d5e2bf491be923b08e96f168d3af
 COV-I,HIGH,AMR·관제,커버리지 탐색 노드가 관제의 정지·중단과 연동되지 않아 새 경로를 보낼 수 있음,"coverage_coordinator_node.py _on_control_tick; 통합 launch에는 포함되지 않음",BLOCKED_CONTRACT_CHANGE,AMR·관제 협의,
 COV-V,HIGH,AMR·Vision,비전이 꺼져 있어도 커버리지를 확인 완료로 셈,"coverage_coordinator_node.py _on_pose·_on_result; 코드 분석",BLOCKED_TEAM,AMR·Vision,
 F-1,HIGH,Monitor·Vision,Monitor를 켜고 실제 비전이 쉬기 모드에 들어가면 오류로 판정되어 재개가 막힘,"health_evaluator.py _evaluate_raw_robot; 기본값 OFF; FAKE 미재현",OPEN,Monitor·Vision 협의,
 DEF-08,MEDIUM,Vision,지킴이 물품을 다시 봐도 안 보임 경보가 해제되지 않음,"mode_logic.py GuardBranch.handle; 코드 분석",BLOCKED_TEAM,Vision,
 DEF-06,MEDIUM,관제·Vision,탐색·재확인·지킴이에서 비전 모드 변경 실패를 확인하지 않음,"coordinator_node.py _call_set_perception_mode; 코드 분석",OPEN,관제,
-I-1,MEDIUM,관제·공통,6초 이내의 뒤바뀐 상태와 오래된 탐지·지킴이 메시지를 적용함,"FAKE 시나리오 H2·M6·M8 HOLD",OPEN,관제·공통 협의,
+I-1,MEDIUM,관제·공통,6초 이내의 뒤바뀐 상태와 오래된 탐지·지킴이 메시지를 적용함,"SystemHealth 순서(H2)는 수정: test_safety_races.py; 오래된 탐지·지킴이 메시지(M6·M8)는 기준이 없어 남음",OPEN,관제·공통 협의,
 C-1,MEDIUM,관제,거절한 후보 ID가 다른 좌표로 오면 다시 알림,"FAKE 시나리오 M5 HOLD",OPEN,관제·UI 협의,
 F-6,HIGH,관제(GUIDE),GUIDE 추적 중 제어 응답이 영구히 오지 않으면 관제를 재시작할 때까지 이동이 막힘,"coordinator_node.py _guide_tick_locked; 기본값 OFF; 코드 분석",OPEN,관제,
-R-1,LOW,관제·AMR,재개와 일시 정지 요청이 거의 동시에 도착해 처리 순서가 뒤바뀌면 정지 확인이 어긋날 수 있음,"2027-01-02 코드 리뷰의 이론적 경합; 재현 없음",OPEN,관제·AMR,
+R-1,LOW,관제·AMR,재개와 일시 정지 요청이 거의 동시에 도착해 처리 순서가 뒤바뀌면 정지 확인이 어긋날 수 있음,"route_executor.py _wait_while_paused; coordinator_node.py _on_detection; test_stop_evidence.py; test_safety_races.py",FIXED_FAKE,관제·AMR,5a9300b35bd8d5e2bf491be923b08e96f168d3af
 PATROL-UI,HIGH,UI·관제,정기 순찰이 기본 1시간 주기로 켜져 있지만 웹에서 순찰을 멈출 수 없음,"trace_params.yaml patrol_interval_sec; INTERFACE_COMPATIBILITY.md 5-2절",BLOCKED_TEAM,UI·관제 협의,
+H2,MEDIUM,관제,늦게 온 과거 정상 상태가 최신 중대 장애를 해제함,"coordinator_node.py _accept_health_order_locked; test_safety_races.py",FIXED_FAKE,관제,5a9300b35bd8d5e2bf491be923b08e96f168d3af
+HOLD-T,MEDIUM,관제,PAUSE·RESUME 응답이 기한에 닿은 뒤 와도 성공으로 처리함(STOP 규칙과 불일치),"coordinator_node.py _read_hold_reply_locked; test_safety_races.py",FIXED_FAKE,관제,5a9300b35bd8d5e2bf491be923b08e96f168d3af
+DET-LATE,MEDIUM,관제·Vision,다른 로봇의 재개를 확인하는 동안 완료 로봇이 늦게 보낸 후보를 버림,"coordinator_node.py _replay_late_detection; test_safety_races.py; experiments/safety_p0_20270102/20270102-162047-90d4 late_detection",FIXED_FAKE,관제,5a9300b35bd8d5e2bf491be923b08e96f168d3af
+PAUSE-15,MEDIUM,관제·AMR,"PAUSE 무응답이면 STOP까지 15초, 늦은 거부 뒤 재시도까지 무응답이면 29.9초 걸리고 그동안 주행함","experiments/safety_p0_20270102/20270102-162047-90d4 pause_silent(FAKE 약 15.2~15.5초); 29.9초는 가짜 시계 계산; docs/SAFETY_P0_REPORT.md 5.1절",BLOCKED_CONTRACT_CHANGE,관제·AMR 협의,
+LINK-GAP,MEDIUM,관제,관제가 약 1초씩 반복해 멈췄다 깨어나면 밀린 비전 상태를 처리하기 전에 장애로 판정해 불필요하게 정지함,"experiments/safety_p0_20270102/20270102-162047-90d4 link_short_gap, raw/short_gap_trace; 기준 커밋에서도 재현; 3.0초 기준의 의미 합의 필요",BLOCKED_CONTRACT_CHANGE,관제·Vision 협의,
+NAV-LAT,MEDIUM,AMR,LINK 수정이 주행 노드의 실행기를 함께 써 STOP 수신이 최대 0.13초 늦어짐(8688498~5c01775),"control_link.py 전용 스레드; test_control_link.py; experiments/safety_p0_20270102/20270102-162047-90d4/raw/latency.txt",FIXED_FAKE,AMR,5a9300b35bd8d5e2bf491be923b08e96f168d3af
+QA-S04,MEDIUM,시험,FAKE 통합 S04에서 ros2 param set이 가짜 비전 노드를 찾지 못해 실패(Node not found),"5a9300b fake_integration FAIL; 2027-01-01 S13 기록에도 같은 오류; 이번 수정의 영향 여부는 확인하지 않음",OPEN,통합,
+QA-REPLY,LOW,시험,주행 프로세스 시험 시작 직후 Goal 수락 응답이 유실돼 2건 실패,"fbd6a45 regression; 시험 준비를 보강한 뒤 5c01775와 5a9300b에서 통과; 원인 미확정",OPEN,AMR,

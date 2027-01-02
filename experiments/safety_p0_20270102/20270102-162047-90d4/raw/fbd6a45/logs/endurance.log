@@ -1,0 +1,6 @@
+NOTE the FAKE nodes differ from orch-final, check in review: ['ros2_ws/src/trace_fakes/README.md', 'ros2_ws/src/trace_fakes/trace_fakes/common.py', 'ros2_ws/src/trace_fakes/trace_fakes/fake_navigation_node.py']
+build of fbd6a4583612 reused
+RUN endurance: python3 ~/trace-final-202701/trace-tests/builds/fbd6a4583612a92e8893f2ed9f8c48115330d295/experiments/additional_validation/scripts/endurance.py ~/trace-final-202701/trace-tests/results/20270102-171108-fbd6a4583612-endurance-495901/endurance 30
+30/30 missions, violations [], 361.8 s
+PASS endurance commit fbd6a4583612a92e8893f2ed9f8c48115330d295 in 370.8 s
+results: ~/trace-final-202701/trace-tests/results/20270102-171108-fbd6a4583612-endurance-495901

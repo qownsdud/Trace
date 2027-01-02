@@ -1,0 +1,12 @@
+NOTE the FAKE nodes differ from orch-final, check in review: ['ros2_ws/src/trace_fakes/README.md', 'ros2_ws/src/trace_fakes/trace_fakes/common.py', 'ros2_ws/src/trace_fakes/trace_fakes/fake_navigation_node.py']
+RUN preflight-fake-off: python3 tools/integration/preflight.py --mode fake --monitor off --json ~/trace-final-202701/trace-tests/results/20270102-183035-5a9300b35bd8-contract-525461/preflight-off.json
+[SKIP] GRAPH-LIVE       (live_graph) 정적 모드 실행 중 (--check-graph 미지정으로 라이브 ROS 그래프 검사 생략)
+--- Summary: PASS=12 WARN=10 FAIL=0 SKIP=2 ---
+Saved JSON report to ~/trace-final-202701/trace-tests/results/20270102-183035-5a9300b35bd8-contract-525461/preflight-off.json
+RUN preflight-fake-on: python3 tools/integration/preflight.py --mode fake --monitor on --json ~/trace-final-202701/trace-tests/results/20270102-183035-5a9300b35bd8-contract-525461/preflight-on.json
+[SKIP] GRAPH-LIVE       (live_graph) 정적 모드 실행 중 (--check-graph 미지정으로 라이브 ROS 그래프 검사 생략)
+--- Summary: PASS=13 WARN=11 FAIL=0 SKIP=2 ---
+Saved JSON report to ~/trace-final-202701/trace-tests/results/20270102-183035-5a9300b35bd8-contract-525461/preflight-on.json
+RUN scenario-plan: python3 tools/integration/integration_harness.py dry-run --mode fake --monitor on
+PASS contract commit 5a9300b35bd8d5e2bf491be923b08e96f168d3af in 1.1 s
+results: ~/trace-final-202701/trace-tests/results/20270102-183035-5a9300b35bd8-contract-525461

@@ -1,0 +1,83 @@
+{
+ "scenario": "s03_resume",
+ "started": 1798880965.0605114,
+ "violations": [],
+ "shutdown": {
+  "fake_nav_robot1": {
+   "forced": false,
+   "returncode": 0
+  },
+  "fake_perc_robot1": {
+   "forced": false,
+   "returncode": 0
+  },
+  "fake_nav_robot2": {
+   "forced": false,
+   "returncode": 0
+  },
+  "fake_perc_robot2": {
+   "forced": false,
+   "returncode": 0
+  },
+  "coordinator": {
+   "forced": false,
+   "returncode": 0
+  }
+ },
+ "checks": [
+  {
+   "id": "S03-1",
+   "condition": "미완료 로봇만 CMD_RESUME, 재개 수락 뒤 남은 경로 완료",
+   "pass": true,
+   "evidence": {
+    "completed_before_reject": [
+     "robot2"
+    ],
+    "resumed": [
+     "robot1"
+    ],
+    "resume_replies": [
+     [
+      "robot1",
+      true,
+      0.025
+     ]
+    ],
+    "route_status_after_resume": {
+     "robot1": 0
+    }
+   }
+  },
+  {
+   "id": "S03-2",
+   "condition": "거절 좌표를 비전에 전달",
+   "pass": true,
+   "evidence": {
+    "modes": [
+     [
+      "robot1",
+      1
+     ]
+    ]
+   }
+  },
+  {
+   "id": "S03-3",
+   "condition": "완료 로봇 ACTIVE_SEARCH 재개 없음",
+   "pass": true,
+   "evidence": {}
+  },
+  {
+   "id": "S03-4",
+   "condition": "60cm 안 재알림 0건(후보 확인 대기는 거절한 후보의 1회뿐)",
+   "pass": true,
+   "evidence": {
+    "rejected_candidate": "robot1-3859c27e",
+    "mission": "MIS-74614B35",
+    "confirm_waits": 1,
+    "other_candidates": []
+   }
+  }
+ ],
+ "duration_sec": 26.2
+}

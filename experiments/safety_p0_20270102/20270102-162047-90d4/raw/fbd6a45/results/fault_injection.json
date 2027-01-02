@@ -1,0 +1,29 @@
+{
+ "test": "fault_injection",
+ "passed": false,
+ "error": "s06_blocked S06-1: 막힘 직후 양 로봇 STOP(1초 이내, 이 시험의 관측 기준)",
+ "sha": "fbd6a4583612a92e8893f2ed9f8c48115330d295",
+ "tree": "673ab9b61eec9fd9b405d779fb19a7200ce509ab",
+ "pin": "6e03a2d4ebd80b771a56b9d2226029a4479f6b42",
+ "mode": "FAKE, no robot",
+ "wrapper_sha256": "30dc97ab4acdc3774831406bf2d52274758c9c2332d8bc9fc3e8e7f5f6c734e9",
+ "seconds": 445.9,
+ "limit": 1800,
+ "ai_orch_job": null,
+ "notes": [
+  "the FAKE nodes differ from orch-final, check in review: ['ros2_ws/src/trace_fakes/README.md', 'ros2_ws/src/trace_fakes/trace_fakes/common.py', 'ros2_ws/src/trace_fakes/trace_fakes/fake_navigation_node.py']"
+ ],
+ "fault": {
+  "tests": 66,
+  "failed": [],
+  "skipped": [],
+  "at_least": 66
+ },
+ "scenarios": {
+  "run": 13,
+  "problems": [
+   "s06_blocked S06-1: 막힘 직후 양 로봇 STOP(1초 이내, 이 시험의 관측 기준)"
+  ],
+  "not_decided_by_the_original_judge": []
+ }
+}

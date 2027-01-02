@@ -1,0 +1,93 @@
+{
+ "scenario": "s10_spot",
+ "started": 1798881011.512864,
+ "violations": [],
+ "shutdown": {
+  "fake_nav_robot1": {
+   "forced": false,
+   "returncode": 0
+  },
+  "fake_perc_robot1": {
+   "forced": false,
+   "returncode": 0
+  },
+  "fake_nav_robot2": {
+   "forced": false,
+   "returncode": 0
+  },
+  "fake_perc_robot2": {
+   "forced": false,
+   "returncode": 0
+  },
+  "coordinator": {
+   "forced": false,
+   "returncode": 0
+  }
+ },
+ "checks": [
+  {
+   "id": "S10-1",
+   "condition": "FC-03은 1대만 출동",
+   "pass": true,
+   "evidence": {
+    "spot": [
+     [
+      "robot1",
+      [
+       "zone_a",
+       "zone_a"
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "id": "S10-2",
+   "condition": "재확인 실패 시 일반 탐색(경로가 남았으면 STOP 확인 뒤), 재확인 로봇이 그 구역을 받음",
+   "pass": true,
+   "evidence": {
+    "after": [
+     [
+      "robot1",
+      1,
+      [
+       "zone_a"
+      ]
+     ],
+     [
+      "robot2",
+      1,
+      [
+       "zone_b"
+      ]
+     ]
+    ],
+    "spot_route_done": true,
+    "stop_confirms": 0
+   }
+  },
+  {
+   "id": "S10-3",
+   "condition": "원본 관측 유지",
+   "pass": true,
+   "evidence": {
+    "rows": [
+     {
+      "observation_id": "4aa7a8cc00dd4c31ba6ca3bac7ce8e24",
+      "status": "PRESENT"
+     }
+    ]
+   }
+  },
+  {
+   "id": "S10-4",
+   "condition": "인계 뒤 원본·재검출 기록 삭제",
+   "pass": true,
+   "evidence": {
+    "rows_during": 1,
+    "rows_after": 0
+   }
+  }
+ ],
+ "duration_sec": 34.3
+}

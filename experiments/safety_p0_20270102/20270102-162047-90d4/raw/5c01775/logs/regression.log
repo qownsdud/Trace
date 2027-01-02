@@ -1,0 +1,12 @@
+NOTE the FAKE nodes differ from orch-final, check in review: ['ros2_ws/src/trace_fakes/README.md', 'ros2_ws/src/trace_fakes/trace_fakes/common.py', 'ros2_ws/src/trace_fakes/trace_fakes/fake_navigation_node.py']
+build of 5c01775e1db7 reused
+RUN regression: bash ~/trace-final-202701/trace-tests/results/20270102-174058-5c01775e1db7-regression-505206/run_regression.sh ~/trace-final-202701/trace-tests/results/20270102-174058-5c01775e1db7-regression-505206 ~/ai-orchestrator/runs/trace-tests/venv/bin/python trace_coord
+trace_coordinator: 285 passed, 0 failed, 0 skipped
+trace_fakes: 34 passed, 0 failed, 0 skipped
+trace_monitor: 9 passed, 0 failed, 0 skipped
+trace_storage: 14 passed, 0 failed, 0 skipped
+trace_ui: 178 passed, 0 failed, 0 skipped
+trace_navigation: 131 passed, 0 failed, 0 skipped
+trace_perception: 15 passed, 0 failed, 0 skipped
+PASS regression commit 5c01775e1db7a9ca6c6622970e1d7e2fcb7fb574 in 683.8 s
+results: ~/trace-final-202701/trace-tests/results/20270102-174058-5c01775e1db7-regression-505206

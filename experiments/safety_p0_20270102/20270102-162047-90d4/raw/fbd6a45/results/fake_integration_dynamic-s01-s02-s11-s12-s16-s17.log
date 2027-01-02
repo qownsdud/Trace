@@ -1,0 +1,58 @@
+{
+  "checks": {
+    "preflight_negative_no_graph": {
+      "status": "PASS",
+      "returncode": 1,
+      "summary": "노드 미실행 시 --check-graph 비정상 종료 코드 반환 확인"
+    },
+    "run_mode_hybrid_safety_block": {
+      "status": "PASS",
+      "returncode": 1
+    },
+    "S01_bringup_ready_and_gateway_ws": {
+      "status": "PASS",
+      "fc_stage": "FC-01",
+      "health_system": {
+        "header": {
+          "stamp": {
+            "sec": 1798876157,
+            "nanosec": 131759519
+          },
+          "frame_id": "map"
+        },
+        "robot_id": "",
+        "is_ready": true,
+        "severity": 0,
+        "fault_module": "",
+        "error_code": "",
+        "fault_since": {
+          "sec": 0,
+          "nanosec": 0
+        },
+        "last_seen_sec": -1.0,
+        "recoverable": true,
+        "message": "시스템 정상 동작 중"
+      }
+    },
+    "coordinator_use_health_monitor_param_sync": {
+      "status": "PASS",
+      "output": "Boolean value is: True"
+    },
+    "preflight_live_ros_graph_monitor_on": {
+      "status": "PASS",
+      "returncode": 0,
+      "json": "~/trace-ai/qa/preflight_live_graph_on.json"
+    },
+    "S02_gateway_e2e_mission_and_S11_return_trigger": {
+      "status": "PASS",
+      "mission_id": "MIS-7CEBBE8F",
+      "candidate_id": "robot1-1bbe20c4"
+    },
+    "S12_S16_monitor_crash_pause_and_S17B_admin_finish": {
+      "status": "PASS",
+      "mission_id": "MIS-7D17B79D",
+      "paused_status": "장애로 일시 중단했습니다(시스템: 모니터 응답 시간 초과). 두 로봇 정지를 확인했습니다. 조치 후 재개 또는 중단해 주세요.",
+      "final_result_code": 0
+    }
+  }
+}

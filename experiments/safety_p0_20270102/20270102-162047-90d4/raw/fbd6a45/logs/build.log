@@ -1,0 +1,5 @@
+NOTE the FAKE nodes differ from orch-final, check in review: ['ros2_ws/src/trace_fakes/README.md', 'ros2_ws/src/trace_fakes/trace_fakes/common.py', 'ros2_ws/src/trace_fakes/trace_fakes/fake_navigation_node.py']
+RUN build-fbd6a4583612: colcon build --executor sequential
+packages built: ['trace_bringup', 'trace_coordinator', 'trace_fakes', 'trace_interfaces', 'trace_monitor', 'trace_navigation', 'trace_perception', 'trace_storage']
+PASS build commit fbd6a4583612a92e8893f2ed9f8c48115330d295 in 35.3 s
+results: ~/trace-final-202701/trace-tests/results/20270102-162830-fbd6a4583612-build-465162

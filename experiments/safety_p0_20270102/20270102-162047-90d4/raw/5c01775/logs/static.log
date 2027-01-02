@@ -1,0 +1,4 @@
+NOTE the FAKE nodes differ from orch-final, check in review: ['ros2_ws/src/trace_fakes/README.md', 'ros2_ws/src/trace_fakes/trace_fakes/common.py', 'ros2_ws/src/trace_fakes/trace_fakes/fake_navigation_node.py']
+193 files checked
+PASS static commit 5c01775e1db7a9ca6c6622970e1d7e2fcb7fb574 in 0.4 s
+results: ~/trace-final-202701/trace-tests/results/20270102-173921-5c01775e1db7-static-502237

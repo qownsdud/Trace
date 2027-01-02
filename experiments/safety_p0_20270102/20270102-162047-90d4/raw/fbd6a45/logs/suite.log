@@ -1,0 +1,12 @@
+=== regression 16:29:52
+rc=1 regression 16:41:31 | reason: trace_navigation: failed ['test.test_navigation_process::test_signal_right_after_goal_accept', 'test.test_navigation_process::test_control_loss_stops_route[True]'], skipped [], 131 tests (at least 73 expected)
+=== guide 16:41:31
+rc=0 guide 16:49:04 | results: ~/trace-final-202701/trace-tests/results/20270102-164131-fbd6a4583612-guide-481706
+=== fake_integration 16:49:04
+rc=0 fake_integration 17:03:42 | results: ~/trace-final-202701/trace-tests/results/20270102-164904-fbd6a4583612-fake_integration-485459
+=== fault_injection 17:03:42
+rc=1 fault_injection 17:11:07 | reason: s06_blocked S06-1: 막힘 직후 양 로봇 STOP(1초 이내, 이 시험의 관측 기준)
+=== endurance 17:11:07
+rc=0 endurance 17:17:18 | results: ~/trace-final-202701/trace-tests/results/20270102-171108-fbd6a4583612-endurance-495901
+=== fault_comparison 17:17:18
+rc=0 fault_comparison 17:36:35 | results: ~/trace-final-202701/trace-tests/results/20270102-171718-fbd6a4583612-fault_comparison-496443

@@ -1,0 +1,27 @@
+NOTE the FAKE nodes differ from orch-final, check in review: ['ros2_ws/src/trace_fakes/README.md', 'ros2_ws/src/trace_fakes/trace_fakes/common.py', 'ros2_ws/src/trace_fakes/trace_fakes/fake_navigation_node.py']
+build of 5ca72b954e6f reused
+RUN measure-before: python3 ~/trace-final-202701/trace-tests/results/20270102-191946-5a9300b35bd8-fault_comparison-546830/scripts/run_fault_eval_v2.py --label before --trials 3 --output-dir ~/trace-final-202701/trace-tests/results/20270102-191946-5a9300b35bd8-fault_comparison-546830/before
+RUN judge-before: python3 ~/trace-final-202701/trace-tests/results/20270102-191946-5a9300b35bd8-fault_comparison-546830/scripts/judge_v3.py --input-dir ~/trace-final-202701/trace-tests/results/20270102-191946-5a9300b35bd8-fault_comparison-546830/before --output-csv ~/trace-final
+build of 5a9300b35bd8 reused
+RUN measure-after: python3 ~/trace-final-202701/trace-tests/results/20270102-191946-5a9300b35bd8-fault_comparison-546830/scripts/run_fault_eval_v2.py --label after --trials 3 --output-dir ~/trace-final-202701/trace-tests/results/20270102-191946-5a9300b35bd8-fault_comparison-546830/after
+RUN judge-after: python3 ~/trace-final-202701/trace-tests/results/20270102-191946-5a9300b35bd8-fault_comparison-546830/scripts/judge_v3.py --input-dir ~/trace-final-202701/trace-tests/results/20270102-191946-5a9300b35bd8-fault_comparison-546830/after --output-csv ~/trace-final-
+before 5ca72b954e6f0d8e09fe63c361353909d63287a9
+after  5a9300b35bd8d5e2bf491be923b08e96f168d3af
+FAKE simulation, not real-robot data
+
+camera_disconnect    detect_success     before 0/3  after 3/3
+camera_disconnect    recovery_success   before 0/3  after 3/3
+camera_disconnect    stop_success       before 0/3  after 3/3
+localization_loss    detect_success     before 0/3  after 3/3
+localization_loss    recovery_success   before 0/3  after 3/3
+localization_loss    stop_success       before 0/3  after 3/3
+nav_blocked          detect_success     before 0/3  after 3/3
+nav_blocked          recovery_success   before 0/3  after 3/3
+nav_blocked          stop_success       before 0/3  after 3/3
+not_found            detect_success     before 0/3  after 3/3
+not_found            recovery_success   before 0/3  after 3/3
+stop_cmd_fail        detect_success     before 3/3  after 3/3
+stop_cmd_fail        recovery_success   before 0/3  after 3/3
+stop_cmd_fail        stop_success       before 0/3  after 3/3
+PASS fault_comparison commit 5a9300b35bd8d5e2bf491be923b08e96f168d3af in 1158.2 s
+results: ~/trace-final-202701/trace-tests/results/20270102-191946-5a9300b35bd8-fault_comparison-546830

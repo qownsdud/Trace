@@ -1,0 +1,81 @@
+{
+ "scenario": "s08_camera",
+ "started": 1798882476.5735683,
+ "violations": [],
+ "shutdown": {
+  "fake_nav_robot1": {
+   "forced": false,
+   "returncode": 0
+  },
+  "fake_perc_robot1": {
+   "forced": false,
+   "returncode": 0
+  },
+  "fake_nav_robot2": {
+   "forced": false,
+   "returncode": 0
+  },
+  "fake_perc_robot2": {
+   "forced": false,
+   "returncode": 0
+  },
+  "coordinator": {
+   "forced": false,
+   "returncode": 0
+  }
+ },
+ "checks": [
+  {
+   "id": "S08-1",
+   "condition": "3.5초 안에 PAUSED_FAULT와 STOP",
+   "pass": true,
+   "evidence": {
+    "detect_sec": 0.986,
+    "stop_send_sec": 0.988
+   }
+  },
+  {
+   "id": "S08-2",
+   "condition": "안정화 전 재개 거절",
+   "pass": true,
+   "evidence": {
+    "message": "신호가 정상이 아닙니다: robot1: 비전 오류(ERR_CAMERA_LOST)"
+   }
+  },
+  {
+   "id": "S08-3",
+   "condition": "자동 재개 없음",
+   "pass": true,
+   "evidence": {}
+  },
+  {
+   "id": "S08-4",
+   "condition": "재개 뒤 완료 구역(zone_a) 재탐색 없음",
+   "pass": true,
+   "evidence": {
+    "goals": [
+     [
+      "robot1",
+      [
+       "zone_c"
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "id": "S08-5",
+   "condition": "[장애기록] DETECTED·STOPPED·STABLE·RESUMED",
+   "pass": true,
+   "evidence": {
+    "log": [
+     "DETECTED",
+     "STOPPED",
+     "STABLE",
+     "RESUMED"
+    ]
+   }
+  }
+ ],
+ "duration_sec": 28.6
+}

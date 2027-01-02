@@ -1,0 +1,9 @@
+=== regression 17:40:58
+rc=0 regression 17:52:22 | results: ~/trace-final-202701/trace-tests/results/20270102-174058-5c01775e1db7-regression-505206
+=== guide 17:52:22
+rc=0 guide 17:59:57 | results: ~/trace-final-202701/trace-tests/results/20270102-175222-5c01775e1db7-guide-510142
+=== fake_integration 17:59:57
+rc=0 fake_integration 18:14:28 | results: ~/trace-final-202701/trace-tests/results/20270102-175957-5c01775e1db7-fake_integration-512472
+=== fault_injection 18:14:28
+rc=1 fault_injection 18:21:54 | reason: s06_blocked S06-1: 막힘 직후 양 로봇 STOP(1초 이내, 이 시험의 관측 기준)
+=== endurance 18:21:54

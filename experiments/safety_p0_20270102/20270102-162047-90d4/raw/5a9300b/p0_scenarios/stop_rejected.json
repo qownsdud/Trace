@@ -1,0 +1,48 @@
+{
+ "scenario": "stop_rejected",
+ "started": 1798882272.2420695,
+ "mode": "FAKE",
+ "ros_domain_id": 85,
+ "expected_violations": [],
+ "violations": [],
+ "shutdown": {
+  "fake_nav_robot1": {
+   "forced": false,
+   "returncode": 0
+  },
+  "fake_perc_robot1": {
+   "forced": false,
+   "returncode": 0
+  },
+  "fake_nav_robot2": {
+   "forced": false,
+   "returncode": 0
+  },
+  "fake_perc_robot2": {
+   "forced": false,
+   "returncode": 0
+  },
+  "coordinator": {
+   "forced": false,
+   "returncode": 0
+  }
+ },
+ "checks": [
+  {
+   "id": "STOP-reject_stop",
+   "condition": "정지 미확인 동안 새 Goal 0건, 대기 상태로 돌아가지 않음",
+   "pass": true,
+   "evidence": {
+    "status": "정지 확인 실패. 이동을 금지합니다. 종료를 다시 요청해 주세요. robot2: 정지 미확인: 가짜 정지 실패입니다."
+   }
+  },
+  {
+   "id": "STOP-reject_stop-복구",
+   "condition": "정지 확인 뒤 복구, STOP 없는 출발 0건",
+   "pass": true,
+   "evidence": {}
+  }
+ ],
+ "duration_sec": 34.7,
+ "passed": true
+}

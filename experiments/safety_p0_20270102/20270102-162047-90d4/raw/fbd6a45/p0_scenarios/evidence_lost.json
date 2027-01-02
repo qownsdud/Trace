@@ -1,0 +1,49 @@
+{
+ "scenario": "evidence_lost",
+ "started": 1798874977.4715402,
+ "mode": "FAKE",
+ "ros_domain_id": 83,
+ "expected_violations": [],
+ "violations": [],
+ "shutdown": {
+  "fake_nav_robot1": {
+   "forced": false,
+   "returncode": 0
+  },
+  "fake_perc_robot1": {
+   "forced": false,
+   "returncode": 0
+  },
+  "fake_nav_robot2": {
+   "forced": false,
+   "returncode": 0
+  },
+  "fake_perc_robot2": {
+   "forced": false,
+   "returncode": 0
+  },
+  "coordinator": {
+   "forced": false,
+   "returncode": 0
+  }
+ },
+ "checks": [
+  {
+   "id": "ODOM-1",
+   "condition": "정지 근거 없이 성공 응답 0건, 이후 새 Goal 0건",
+   "pass": true,
+   "evidence": {
+    "goals": 2,
+    "status": "robot2 주행에 실패했습니다 (ERR_NAV_FAILED: 정지 미확인: 가짜 odom 끊김입니다.). 종료를 눌러 주세요. 미확인 구역: zone_a, zone_b, zone_c 정지 확인 실패. 이동을 금지합니다. 종료를 다시 요청해 주세요. robot2: 정지 미확인: 가짜 odom 끊김입니다."
+   }
+  },
+  {
+   "id": "ODOM-2",
+   "condition": "근거가 돌아온 뒤 STOP 없는 출발 0건",
+   "pass": true,
+   "evidence": {}
+  }
+ ],
+ "duration_sec": 15.3,
+ "passed": true
+}

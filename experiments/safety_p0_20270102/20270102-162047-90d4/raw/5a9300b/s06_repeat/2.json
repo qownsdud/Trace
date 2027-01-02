@@ -1,0 +1,57 @@
+{
+ "scenario": "s06_blocked",
+ "started": 1798882339.5450063,
+ "violations": [],
+ "shutdown": {
+  "fake_nav_robot1": {
+   "forced": false,
+   "returncode": 0
+  },
+  "fake_perc_robot1": {
+   "forced": false,
+   "returncode": 0
+  },
+  "fake_nav_robot2": {
+   "forced": false,
+   "returncode": 0
+  },
+  "fake_perc_robot2": {
+   "forced": false,
+   "returncode": 0
+  },
+  "coordinator": {
+   "forced": false,
+   "returncode": 0
+  }
+ },
+ "checks": [
+  {
+   "id": "S06-1",
+   "condition": "막힘 직후 양 로봇 STOP(1초 이내, 이 시험의 관측 기준)",
+   "pass": true,
+   "evidence": {
+    "stop_after_blocked_sec": {
+     "robot1": 0.002,
+     "robot2": 0.003
+    }
+   }
+  },
+  {
+   "id": "S06-2",
+   "condition": "미확인 구역 표시",
+   "pass": true,
+   "evidence": {
+    "status": "robot1 경로가 막혔습니다 (ERR_PATH_BLOCKED: 가짜 길 막힘입니다.). 종료를 눌러 주세요. 미확인 구역: zone_a, zone_b, zone_c"
+   }
+  },
+  {
+   "id": "S06-3",
+   "condition": "확대 탐색 없음",
+   "pass": true,
+   "evidence": {
+    "search_goals": 2
+   }
+  }
+ ],
+ "duration_sec": 16.1
+}

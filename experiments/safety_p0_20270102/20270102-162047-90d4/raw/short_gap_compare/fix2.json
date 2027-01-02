@@ -1,0 +1,42 @@
+{
+ "scenario": "link_short_gap",
+ "started": 1798875002.224444,
+ "mode": "FAKE",
+ "ros_domain_id": 67,
+ "expected_violations": [],
+ "violations": [],
+ "shutdown": {
+  "fake_nav_robot1": {
+   "forced": false,
+   "returncode": 0
+  },
+  "fake_perc_robot1": {
+   "forced": false,
+   "returncode": 0
+  },
+  "fake_nav_robot2": {
+   "forced": false,
+   "returncode": 0
+  },
+  "fake_perc_robot2": {
+   "forced": false,
+   "returncode": 0
+  },
+  "coordinator": {
+   "forced": false,
+   "returncode": 0
+  }
+ },
+ "checks": [
+  {
+   "id": "LINK-8",
+   "condition": "1.0초 멈춤 3회에는 경로를 유지",
+   "pass": false,
+   "evidence": {
+    "status": "장애로 일시 중단했습니다(robot2: 비전 상태 시간 초과). 두 로봇 정지를 확인했습니다. 조치 후 재개 또는 중단해 주세요."
+   }
+  }
+ ],
+ "duration_sec": 19.3,
+ "passed": false
+}

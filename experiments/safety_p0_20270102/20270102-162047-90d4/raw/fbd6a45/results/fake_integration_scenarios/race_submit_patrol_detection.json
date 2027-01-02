@@ -1,0 +1,74 @@
+{
+ "scenario": "race_submit_patrol_detection",
+ "started": 1798876884.4003608,
+ "violations": [],
+ "shutdown": {
+  "fake_nav_robot1": {
+   "forced": false,
+   "returncode": 0
+  },
+  "fake_perc_robot1": {
+   "forced": false,
+   "returncode": 0
+  },
+  "fake_nav_robot2": {
+   "forced": false,
+   "returncode": 0
+  },
+  "fake_perc_robot2": {
+   "forced": false,
+   "returncode": 0
+  },
+  "coordinator": {
+   "forced": false,
+   "returncode": 0
+  }
+ },
+ "checks": [
+  {
+   "id": "R1",
+   "condition": "순찰 탐지와 신규 신고 동시: 접수 1건, 팝업 0, 로봇별 탐색 Goal 1개",
+   "pass": true,
+   "evidence": {
+    "trials": [
+     {
+      "offset": -0.05,
+      "accepted": true,
+      "popup": 0,
+      "search_goals": 2,
+      "mission_kept": true
+     },
+     {
+      "offset": -0.01,
+      "accepted": true,
+      "popup": 0,
+      "search_goals": 2,
+      "mission_kept": true
+     },
+     {
+      "offset": 0.0,
+      "accepted": true,
+      "popup": 0,
+      "search_goals": 2,
+      "mission_kept": true
+     },
+     {
+      "offset": 0.01,
+      "accepted": true,
+      "popup": 0,
+      "search_goals": 2,
+      "mission_kept": true
+     },
+     {
+      "offset": 0.05,
+      "accepted": true,
+      "popup": 0,
+      "search_goals": 2,
+      "mission_kept": true
+     }
+    ]
+   }
+  }
+ ],
+ "duration_sec": 62.6
+}

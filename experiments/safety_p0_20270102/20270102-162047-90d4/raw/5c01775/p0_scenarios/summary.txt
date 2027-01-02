@@ -1,0 +1,9 @@
+link_freeze_paused: PASS 20.5s clean_exit=True violations=0 LINK-6=True{'stop_sec': [3.01, 2.99]} LINK-7=True{'status': '장애로 일시 중단했습니다(신호가 안정됐습니다). 두 로봇 정지를 확인했습니다. 조치 후 재개 또는 중단해 주세요.'}
+link_kill_driving: PASS 25.6s clean_exit=True violations=0 LINK-1=True{'stop_sec': [2.99, 3.01]} LINK-2=True{} LINK-3=True{'rejected': 1} LINK-4=True{} LINK-5=True{'status': 0}
+pause_silent: PASS 30.5s clean_exit=True violations=0 PAUSE-1=True{'robot2_moving_sec': 15.31} PAUSE-2=True{}
+stop_silent: PASS 34.5s clean_exit=True violations=0 STOP-hold_command=True{'status': '정지 확인 실패. 이동을 금지합니다. 종료를 다시 요청해 주세요. robot2: 정지 응답 시간 초과 (15초)'} STOP-hold_command-복구=True{}
+stop_rejected: PASS 34.6s clean_exit=True violations=0 STOP-reject_stop=True{'status': '정지 확인 실패. 이동을 금지합니다. 종료를 다시 요청해 주세요. robot2: 정지 미확인: 가짜 정지 실패입니다.'} STOP-reject_stop-복구=True{}
+link_short_gap: PASS 17.2s clean_exit=True violations=0 LINK-8=True{'status': '두 로봇이 구역을 나누어 탐색 중입니다.'}
+pause_rejected: PASS 12.2s clean_exit=True violations=0 PAUSE-3=True{'pauses': 2, 'robot2_moving_sec': 0.89}
+evidence_lost: PASS 15.3s clean_exit=True violations=0 ODOM-1=True{'goals': 2, 'status': 'robot2 주행에 실패했습니다 (ERR_NAV_FAILED: 정지 미확인: 가짜 odom 끊김입니다.). 종료를 눌러 주세요. 미확인 구역: zone_a, zone_b, zone_c 정지 확인 실패. 이동을 금지합니다. 종료를 다시 요청해 주세요. robot2: 정지 미확인: 가짜 odom 끊김입니다.'} ODOM-2=True{}
+late_detection: PASS 16.2s clean_exit=True violations=0 DET-1=True{} DET-2=True{'status': 'robot2가 후보(bag)를 발견했습니다. 사진을 확인해 주세요.'} DET-3=True{'commands': [1, 0]}

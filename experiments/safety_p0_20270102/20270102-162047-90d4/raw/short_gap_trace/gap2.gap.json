@@ -1,0 +1,196 @@
+{
+ "wakes": [
+  1.0,
+  3.001,
+  5.021
+ ],
+ "fault": null,
+ "last_status": {
+  "robot1": 6.022,
+  "robot2": 3.974
+ },
+ "rows": [
+  {
+   "t": -2.271,
+   "pid": 473418,
+   "kind": "watchdog"
+  },
+  {
+   "t": -2.058,
+   "pid": 473418,
+   "kind": "perc_status",
+   "robot": "robot1",
+   "age": 0.0009007092375488135
+  },
+  {
+   "t": -2.025,
+   "pid": 473418,
+   "kind": "perc_status",
+   "robot": "robot2",
+   "age": 0.002256200584960899
+  },
+  {
+   "t": -1.771,
+   "pid": 473418,
+   "kind": "watchdog"
+  },
+  {
+   "t": -1.271,
+   "pid": 473418,
+   "kind": "watchdog"
+  },
+  {
+   "t": -1.058,
+   "pid": 473418,
+   "kind": "perc_status",
+   "robot": "robot1",
+   "age": 0.0006444854497069663
+  },
+  {
+   "t": -1.025,
+   "pid": 473418,
+   "kind": "perc_status",
+   "robot": "robot2",
+   "age": 0.0014160395788573865
+  },
+  {
+   "t": -0.771,
+   "pid": 473418,
+   "kind": "watchdog"
+  },
+  {
+   "t": -0.271,
+   "pid": 473418,
+   "kind": "watchdog"
+  },
+  {
+   "t": -0.054,
+   "pid": 473418,
+   "kind": "perc_status",
+   "robot": "robot1",
+   "age": 0.004670478529418931
+  },
+  {
+   "t": -0.025,
+   "pid": 473418,
+   "kind": "perc_status",
+   "robot": "robot2",
+   "age": 0.0014064413242187435
+  },
+  {
+   "t": 1.001,
+   "pid": 473418,
+   "kind": "watchdog"
+  },
+  {
+   "t": 1.002,
+   "pid": 473418,
+   "kind": "perc_status",
+   "robot": "robot1",
+   "age": 0.06075642904003897
+  },
+  {
+   "t": 1.002,
+   "pid": 473418,
+   "kind": "perc_status",
+   "robot": "robot2",
+   "age": 0.02885242176562497
+  },
+  {
+   "t": 1.229,
+   "pid": 473418,
+   "kind": "watchdog"
+  },
+  {
+   "t": 1.729,
+   "pid": 473418,
+   "kind": "watchdog"
+  },
+  {
+   "t": 1.943,
+   "pid": 473418,
+   "kind": "perc_status",
+   "robot": "robot1",
+   "age": 0.00049126004016109
+  },
+  {
+   "t": 1.974,
+   "pid": 473418,
+   "kind": "perc_status",
+   "robot": "robot2",
+   "age": 0.0006689732961425721
+  },
+  {
+   "t": 3.001,
+   "pid": 473418,
+   "kind": "watchdog"
+  },
+  {
+   "t": 3.002,
+   "pid": 473418,
+   "kind": "perc_status",
+   "robot": "robot1",
+   "age": 0.06107740999511713
+  },
+  {
+   "t": 3.002,
+   "pid": 473418,
+   "kind": "perc_status",
+   "robot": "robot2",
+   "age": 0.029373249946899382
+  },
+  {
+   "t": 3.229,
+   "pid": 473418,
+   "kind": "watchdog"
+  },
+  {
+   "t": 3.73,
+   "pid": 473418,
+   "kind": "watchdog"
+  },
+  {
+   "t": 3.942,
+   "pid": 473418,
+   "kind": "perc_status",
+   "robot": "robot1",
+   "age": 0.0008543517730712491
+  },
+  {
+   "t": 3.974,
+   "pid": 473418,
+   "kind": "perc_status",
+   "robot": "robot2",
+   "age": 0.0006013774493407453
+  },
+  {
+   "t": 5.021,
+   "pid": 473418,
+   "kind": "watchdog"
+  },
+  {
+   "t": 5.229,
+   "pid": 473418,
+   "kind": "watchdog"
+  },
+  {
+   "t": 5.729,
+   "pid": 473418,
+   "kind": "watchdog"
+  },
+  {
+   "t": 6.022,
+   "pid": 473418,
+   "kind": "perc_status",
+   "robot": "robot1",
+   "age": 1.080561217998413
+  },
+  {
+   "t": 6.022,
+   "pid": 473418,
+   "kind": "perc_status",
+   "robot": "robot1",
+   "age": 0.0812566916209716
+  }
+ ]
+}

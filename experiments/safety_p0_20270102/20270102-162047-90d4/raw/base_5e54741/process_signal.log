@@ -1,0 +1,255 @@
+..FFFF..                                                                 [100%]
+=================================== FAILURES ===================================
+________________ test_signal_stops_robot_then_exits[driving-2] _________________
+
+bench = <test.test_navigation_process.Bench object at 0x7d22144d18b0>
+state = 'driving', number = <Signals.SIGINT: 2>
+
+    @pytest.mark.parametrize('number', [signal.SIGINT, signal.SIGTERM])
+    @pytest.mark.parametrize('state', ['idle', 'driving', 'paused'])
+    def test_signal_stops_robot_then_exits(bench, state, number):
+        """어느 상태에서든 신호를 받으면 로봇을 멈춘 뒤 제한 시간 안에 정상 종료한다."""
+        if state != 'idle':
+            future = bench.drive()
+        if state == 'paused':
+            assert bench.call(PAUSE).success
+        code, took = bench.quit(number)
+        assert code == 0, (code, took)
+        assert bench.fake.speed == 0.0
+        if state != 'idle':
+            assert bench.fake.cancel_accepted_count == 1
+>           assert _wait_for(future.done, 3.0)  # 종료 전에 결과를 관제로 보냄
+E           assert False
+E            +  where False = _wait_for(<bound method Future.done of <rclpy.task.Future object at 0x7d22149fb5c0>>, 3.0)
+E            +    where <bound method Future.done of <rclpy.task.Future object at 0x7d22149fb5c0>> = <rclpy.task.Future object at 0x7d22149fb5c0>.done
+
+test/test_navigation_process.py:133: AssertionError
+----------------------------- Captured stderr call -----------------------------
+[ERROR] [1798873388.663697462] [t8551a2ea.trace_navigation_node]: NavigateToPose 통신 예외: cannot use Destroyable because destruction was requested
+Failed to publish log message to rosout: publisher's context is invalid, at ./src/rcl/publisher.c:423
+[ERROR] [1798873388.664683672] [t8551a2ea.trace_navigation_node]: 경로 실행 예외: Failed get goal status array: feedback publisher is invalid, at ./src/rcl_action/action_server.c:1004
+Failed to publish log message to rosout: publisher's context is invalid, at ./src/rcl/publisher.c:423
+[ERROR] [1798873388.665248530] [t8551a2ea.trace_navigation_node.action_server]: Error raised in execute callback: Failed to update goal state: goal_handle attempted invalid transition from state ABORTED with event ABORT, at ./src/rcl_action/goal_handle.c:100
+Failed to publish log message to rosout: publisher's context is invalid, at ./src/rcl/publisher.c:423
+Traceback (most recent call last):
+  File "<SCRATCH>/base/ros2_ws/src/trace_navigation/trace_navigation/route_executor.py", line 327, in execute
+    return _finish(
+           ^^^^^^^^
+  File "<SCRATCH>/base/ros2_ws/src/trace_navigation/trace_navigation/route_executor.py", line 295, in _finish
+    goal_handle.abort()  # CMD_STOP·차단·실패
+    ^^^^^^^^^^^^^^^^^^^
+  File "/opt/ros/jazzy/lib/python3.12/site-packages/rclpy/action/server.py", line 168, in abort
+    self._update_state(_rclpy.GoalEvent.ABORT)
+  File "/opt/ros/jazzy/lib/python3.12/site-packages/rclpy/action/server.py", line 117, in _update_state
+    self._action_server._handle.publish_status()
+rclpy._rclpy_pybind11.RCLError: Failed get goal status array: feedback publisher is invalid, at ./src/rcl_action/action_server.c:1004
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/opt/ros/jazzy/lib/python3.12/site-packages/rclpy/action/server.py", line 360, in _execute_goal
+    execute_result = await await_or_execute(execute_callback, goal_handle)
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/ros/jazzy/lib/python3.12/site-packages/rclpy/executors.py", line 116, in await_or_execute
+    return callback(*args)
+           ^^^^^^^^^^^^^^^
+  File "<SCRATCH>/base/ros2_ws/src/trace_navigation/trace_navigation/navigation_node.py", line 195, in _on_execute
+    return self.route_executor.execute(goal_handle)  # 실행기에 위임
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<SCRATCH>/base/ros2_ws/src/trace_navigation/trace_navigation/route_executor.py", line 356, in execute
+    return _finish(
+           ^^^^^^^^
+  File "<SCRATCH>/base/ros2_ws/src/trace_navigation/trace_navigation/route_executor.py", line 295, in _finish
+    goal_handle.abort()  # CMD_STOP·차단·실패
+    ^^^^^^^^^^^^^^^^^^^
+  File "/opt/ros/jazzy/lib/python3.12/site-packages/rclpy/action/server.py", line 168, in abort
+    self._update_state(_rclpy.GoalEvent.ABORT)
+  File "/opt/ros/jazzy/lib/python3.12/site-packages/rclpy/action/server.py", line 114, in _update_state
+    self._goal_handle.update_goal_state(event)
+rclpy._rclpy_pybind11.RCLError: Failed to update goal state: goal_handle attempted invalid transition from state ABORTED with event ABORT, at ./src/rcl_action/goal_handle.c:100
+________________ test_signal_stops_robot_then_exits[driving-15] ________________
+
+bench = <test.test_navigation_process.Bench object at 0x7d2214268e00>
+state = 'driving', number = <Signals.SIGTERM: 15>
+
+    @pytest.mark.parametrize('number', [signal.SIGINT, signal.SIGTERM])
+    @pytest.mark.parametrize('state', ['idle', 'driving', 'paused'])
+    def test_signal_stops_robot_then_exits(bench, state, number):
+        """어느 상태에서든 신호를 받으면 로봇을 멈춘 뒤 제한 시간 안에 정상 종료한다."""
+        if state != 'idle':
+            future = bench.drive()
+        if state == 'paused':
+            assert bench.call(PAUSE).success
+        code, took = bench.quit(number)
+        assert code == 0, (code, took)
+        assert bench.fake.speed == 0.0
+        if state != 'idle':
+            assert bench.fake.cancel_accepted_count == 1
+>           assert _wait_for(future.done, 3.0)  # 종료 전에 결과를 관제로 보냄
+E           assert False
+E            +  where False = _wait_for(<bound method Future.done of <rclpy.task.Future object at 0x7d220c1db140>>, 3.0)
+E            +    where <bound method Future.done of <rclpy.task.Future object at 0x7d220c1db140>> = <rclpy.task.Future object at 0x7d220c1db140>.done
+
+test/test_navigation_process.py:133: AssertionError
+----------------------------- Captured stderr call -----------------------------
+[ERROR] [1798873399.424470170] [tbd43b232.trace_navigation_node]: NavigateToPose 통신 예외: cannot use Destroyable because destruction was requested
+Failed to publish log message to rosout: publisher's context is invalid, at ./src/rcl/publisher.c:423
+[ERROR] [1798873399.425481828] [tbd43b232.trace_navigation_node]: 경로 실행 예외: Failed get goal status array: feedback publisher is invalid, at ./src/rcl_action/action_server.c:1004
+Failed to publish log message to rosout: publisher's context is invalid, at ./src/rcl/publisher.c:423
+[ERROR] [1798873399.426056435] [tbd43b232.trace_navigation_node.action_server]: Error raised in execute callback: Failed to update goal state: goal_handle attempted invalid transition from state ABORTED with event ABORT, at ./src/rcl_action/goal_handle.c:100
+Failed to publish log message to rosout: publisher's context is invalid, at ./src/rcl/publisher.c:423
+Traceback (most recent call last):
+  File "<SCRATCH>/base/ros2_ws/src/trace_navigation/trace_navigation/route_executor.py", line 327, in execute
+    return _finish(
+           ^^^^^^^^
+  File "<SCRATCH>/base/ros2_ws/src/trace_navigation/trace_navigation/route_executor.py", line 295, in _finish
+    goal_handle.abort()  # CMD_STOP·차단·실패
+    ^^^^^^^^^^^^^^^^^^^
+  File "/opt/ros/jazzy/lib/python3.12/site-packages/rclpy/action/server.py", line 168, in abort
+    self._update_state(_rclpy.GoalEvent.ABORT)
+  File "/opt/ros/jazzy/lib/python3.12/site-packages/rclpy/action/server.py", line 117, in _update_state
+    self._action_server._handle.publish_status()
+rclpy._rclpy_pybind11.RCLError: Failed get goal status array: feedback publisher is invalid, at ./src/rcl_action/action_server.c:1004
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/opt/ros/jazzy/lib/python3.12/site-packages/rclpy/action/server.py", line 360, in _execute_goal
+    execute_result = await await_or_execute(execute_callback, goal_handle)
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/ros/jazzy/lib/python3.12/site-packages/rclpy/executors.py", line 116, in await_or_execute
+    return callback(*args)
+           ^^^^^^^^^^^^^^^
+  File "<SCRATCH>/base/ros2_ws/src/trace_navigation/trace_navigation/navigation_node.py", line 195, in _on_execute
+    return self.route_executor.execute(goal_handle)  # 실행기에 위임
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<SCRATCH>/base/ros2_ws/src/trace_navigation/trace_navigation/route_executor.py", line 356, in execute
+    return _finish(
+           ^^^^^^^^
+  File "<SCRATCH>/base/ros2_ws/src/trace_navigation/trace_navigation/route_executor.py", line 295, in _finish
+    goal_handle.abort()  # CMD_STOP·차단·실패
+    ^^^^^^^^^^^^^^^^^^^
+  File "/opt/ros/jazzy/lib/python3.12/site-packages/rclpy/action/server.py", line 168, in abort
+    self._update_state(_rclpy.GoalEvent.ABORT)
+  File "/opt/ros/jazzy/lib/python3.12/site-packages/rclpy/action/server.py", line 114, in _update_state
+    self._goal_handle.update_goal_state(event)
+rclpy._rclpy_pybind11.RCLError: Failed to update goal state: goal_handle attempted invalid transition from state ABORTED with event ABORT, at ./src/rcl_action/goal_handle.c:100
+The following exception was never retrieved: Failed to take result: feedback publisher is invalid, at ./src/rcl_action/action_server.c:1004
+_________________ test_signal_stops_robot_then_exits[paused-2] _________________
+
+bench = <test.test_navigation_process.Bench object at 0x7d220c19a6f0>
+state = 'paused', number = <Signals.SIGINT: 2>
+
+    @pytest.mark.parametrize('number', [signal.SIGINT, signal.SIGTERM])
+    @pytest.mark.parametrize('state', ['idle', 'driving', 'paused'])
+    def test_signal_stops_robot_then_exits(bench, state, number):
+        """어느 상태에서든 신호를 받으면 로봇을 멈춘 뒤 제한 시간 안에 정상 종료한다."""
+        if state != 'idle':
+            future = bench.drive()
+        if state == 'paused':
+            assert bench.call(PAUSE).success
+>       code, took = bench.quit(number)
+
+test/test_navigation_process.py:128: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+test/test_navigation_process.py:96: in quit
+    return self.proc.wait(EXIT_LIMIT_SEC), time.monotonic() - began
+/usr/lib/python3.12/subprocess.py:1264: in wait
+    return self._wait(timeout=timeout)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <Popen: returncode: None args: ['/usr/bin/python3', '-c', 'from trace_naviga...>
+timeout = 10.0
+
+    def _wait(self, timeout):
+        """Internal implementation of wait() on POSIX."""
+        if self.returncode is not None:
+            return self.returncode
+    
+        if timeout is not None:
+            endtime = _time() + timeout
+            # Enter a busy loop if we have a timeout.  This busy loop was
+            # cribbed from Lib/threading.py in Thread.wait() at r71065.
+            delay = 0.0005 # 500 us -> initial delay of 1 ms
+            while True:
+                if self._waitpid_lock.acquire(False):
+                    try:
+                        if self.returncode is not None:
+                            break  # Another thread waited.
+                        (pid, sts) = self._try_wait(os.WNOHANG)
+                        assert pid == self.pid or pid == 0
+                        if pid == self.pid:
+                            self._handle_exitstatus(sts)
+                            break
+                    finally:
+                        self._waitpid_lock.release()
+                remaining = self._remaining_time(endtime)
+                if remaining <= 0:
+>                   raise TimeoutExpired(self.args, timeout)
+E                   subprocess.TimeoutExpired: Command '['/usr/bin/python3', '-c', 'from trace_navigation.navigation_node import main; main()', '--ros-args', '-r', '__ns:=/t64d8575b', '-r', '/mission/ui_state:=/t64d8575b/ui_state', '-p', 'waypoint_dwell_sec:=0.1', '-p', 'enable_waypoint_scan:=false']' timed out after 10.0 seconds
+
+/usr/lib/python3.12/subprocess.py:2045: TimeoutExpired
+----------------------------- Captured stderr call -----------------------------
+[INFO] [1798873410.122402835] [t64d8575b.trace_navigation_node]: NavControl command=0 reason=test
+________________ test_signal_stops_robot_then_exits[paused-15] _________________
+
+bench = <test.test_navigation_process.Bench object at 0x7d221489ec60>
+state = 'paused', number = <Signals.SIGTERM: 15>
+
+    @pytest.mark.parametrize('number', [signal.SIGINT, signal.SIGTERM])
+    @pytest.mark.parametrize('state', ['idle', 'driving', 'paused'])
+    def test_signal_stops_robot_then_exits(bench, state, number):
+        """어느 상태에서든 신호를 받으면 로봇을 멈춘 뒤 제한 시간 안에 정상 종료한다."""
+        if state != 'idle':
+            future = bench.drive()
+        if state == 'paused':
+            assert bench.call(PAUSE).success
+>       code, took = bench.quit(number)
+
+test/test_navigation_process.py:128: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+test/test_navigation_process.py:96: in quit
+    return self.proc.wait(EXIT_LIMIT_SEC), time.monotonic() - began
+/usr/lib/python3.12/subprocess.py:1264: in wait
+    return self._wait(timeout=timeout)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <Popen: returncode: None args: ['/usr/bin/python3', '-c', 'from trace_naviga...>
+timeout = 10.0
+
+    def _wait(self, timeout):
+        """Internal implementation of wait() on POSIX."""
+        if self.returncode is not None:
+            return self.returncode
+    
+        if timeout is not None:
+            endtime = _time() + timeout
+            # Enter a busy loop if we have a timeout.  This busy loop was
+            # cribbed from Lib/threading.py in Thread.wait() at r71065.
+            delay = 0.0005 # 500 us -> initial delay of 1 ms
+            while True:
+                if self._waitpid_lock.acquire(False):
+                    try:
+                        if self.returncode is not None:
+                            break  # Another thread waited.
+                        (pid, sts) = self._try_wait(os.WNOHANG)
+                        assert pid == self.pid or pid == 0
+                        if pid == self.pid:
+                            self._handle_exitstatus(sts)
+                            break
+                    finally:
+                        self._waitpid_lock.release()
+                remaining = self._remaining_time(endtime)
+                if remaining <= 0:
+>                   raise TimeoutExpired(self.args, timeout)
+E                   subprocess.TimeoutExpired: Command '['/usr/bin/python3', '-c', 'from trace_navigation.navigation_node import main; main()', '--ros-args', '-r', '__ns:=/t92f80456', '-r', '/mission/ui_state:=/t92f80456/ui_state', '-p', 'waypoint_dwell_sec:=0.1', '-p', 'enable_waypoint_scan:=false']' timed out after 10.0 seconds
+
+/usr/lib/python3.12/subprocess.py:2045: TimeoutExpired
+----------------------------- Captured stderr call -----------------------------
+[INFO] [1798873427.858556567] [t92f80456.trace_navigation_node]: NavControl command=0 reason=test
+=========================== short test summary info ============================
+FAILED test/test_navigation_process.py::test_signal_stops_robot_then_exits[driving-2]
+FAILED test/test_navigation_process.py::test_signal_stops_robot_then_exits[driving-15]
+FAILED test/test_navigation_process.py::test_signal_stops_robot_then_exits[paused-2]
+FAILED test/test_navigation_process.py::test_signal_stops_robot_then_exits[paused-15]
+4 failed, 4 passed, 5 deselected in 88.43s (0:01:28)

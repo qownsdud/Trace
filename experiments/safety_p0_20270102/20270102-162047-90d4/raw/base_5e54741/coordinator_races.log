@@ -1,0 +1,279 @@
+FFF.FF.F.FF..FFFF....                                                    [100%]
+=================================== FAILURES ===================================
+_________________ test_old_ok_does_not_clear_newer_critical[0] _________________
+
+monitored = <test_stop_confirmation.CoordinatorHarness object at 0x738de9a71c70>
+old = 0
+
+    @pytest.mark.parametrize('old', [OK, WARN])
+    def test_old_ok_does_not_clear_newer_critical(monitored, old):
+        health(monitored, 99.0, CRITICAL)
+        monitored.last_health_time = None
+        health(monitored, 98.5, old)
+>       assert 'robot1' in monitored.health_faults
+E       AssertionError: assert 'robot1' in {}
+E        +  where {} = <test_stop_confirmation.CoordinatorHarness object at 0x738de9a71c70>.health_faults
+
+test/test_safety_races.py:43: AssertionError
+_________________ test_old_ok_does_not_clear_newer_critical[1] _________________
+
+monitored = <test_stop_confirmation.CoordinatorHarness object at 0x738dedeebb60>
+old = 1
+
+    @pytest.mark.parametrize('old', [OK, WARN])
+    def test_old_ok_does_not_clear_newer_critical(monitored, old):
+        health(monitored, 99.0, CRITICAL)
+        monitored.last_health_time = None
+        health(monitored, 98.5, old)
+>       assert 'robot1' in monitored.health_faults
+E       AssertionError: assert 'robot1' in {}
+E        +  where {} = <test_stop_confirmation.CoordinatorHarness object at 0x738dedeebb60>.health_faults
+
+test/test_safety_races.py:43: AssertionError
+_________________ test_old_critical_does_not_override_newer_ok _________________
+
+monitored = <test_stop_confirmation.CoordinatorHarness object at 0x738deb4e31d0>
+
+    def test_old_critical_does_not_override_newer_ok(monitored):
+        health(monitored, 99.0, OK)
+        health(monitored, 98.0, CRITICAL)
+>       assert 'robot1' not in monitored.health_faults
+E       AssertionError: assert 'robot1' not in {'robot1': 'ERR_TEST'}
+E        +  where {'robot1': 'ERR_TEST'} = <test_stop_confirmation.CoordinatorHarness object at 0x738deb4e31d0>.health_faults
+
+test/test_safety_races.py:53: AssertionError
+______________ test_same_stamp_prefers_critical_per_robot[order1] ______________
+
+monitored = <test_stop_confirmation.CoordinatorHarness object at 0x738de9acef30>
+order = (2, 0)
+
+    @pytest.mark.parametrize('order', [(OK, CRITICAL), (CRITICAL, OK)])
+    def test_same_stamp_prefers_critical_per_robot(monitored, order):
+        for severity in order:
+            health(monitored, 99.0, severity)
+        health(monitored, 98.0, OK, robot='robot2')
+>       assert list(monitored.health_faults) == ['robot1']
+E       AssertionError: assert [] == ['robot1']
+E         Right contains one more item: 'robot1'
+E         Use -v to get more diff
+
+test/test_safety_races.py:62: AssertionError
+__________________ test_unstamped_message_cannot_clear_fault ___________________
+
+monitored = <test_stop_confirmation.CoordinatorHarness object at 0x738de9acf9b0>
+
+    def test_unstamped_message_cannot_clear_fault(monitored):
+        health(monitored, 99.0, CRITICAL)
+        health(monitored, None, OK)
+>       assert 'robot1' in monitored.health_faults
+E       AssertionError: assert 'robot1' in {}
+E        +  where {} = <test_stop_confirmation.CoordinatorHarness object at 0x738de9acf9b0>.health_faults
+
+test/test_safety_races.py:69: AssertionError
+_________________ test_new_candidate_waits_for_inflight_resume _________________
+
+ctx = <test_resume_retry.HeldMission object at 0x738de9acea20>
+
+    def test_new_candidate_waits_for_inflight_resume(ctx):  # noqa: F811
+        ctx.detect(paused=True)
+        assert ctx.mission.confirm(False).processed
+        ctx.reply('robot1')  # robot1만 재개 완료. robot2의 RESUME은 응답 전이다.
+        ctx.node._call_set_perception_mode.reset_mock()
+        ctx.mission.detect('robot1')
+        assert ctx.commands('robot1') == [PAUSE, RESUME, PAUSE]
+>       assert ctx.commands('robot2') == [PAUSE, RESUME]  # 두 명령을 동시에 띄우지 않는다.
+E       assert [0, 1, 0] == [0, 1]
+E         Left contains one more item: 0
+E         Use -v to get more diff
+
+test/test_safety_races.py:91: AssertionError
+____________ test_inflight_resume_failure_after_new_candidate[True] ____________
+
+ctx = <test_resume_retry.HeldMission object at 0x738de9acf860>, silent = True
+
+    @pytest.mark.parametrize('silent', [False, True])
+    def test_inflight_resume_failure_after_new_candidate(ctx, silent):  # noqa: F811
+        ctx.detect(paused=True)
+        assert ctx.mission.confirm(False).processed
+        ctx.reply('robot1')
+        ctx.now += 10.0
+        ctx.mission.detect('robot1')
+        if silent:
+            ctx.reply('robot1')
+            ctx.now += 5.1  # RESUME을 보낸 지 15.1초다. 새 후보가 기한을 늘리지 않는다.
+            ctx.node._watchdog_tick()
+>           ctx.assert_safe_stop()
+
+test/test_safety_races.py:116: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <test_resume_retry.HeldMission object at 0x738de9acf860>
+
+    def assert_safe_stop(self):
+>       assert self.node.state == 'PAUSED_FAULT'
+E       AssertionError: assert 'WAITING_USER_CONFIRM' == 'PAUSED_FAULT'
+E         - PAUSED_FAULT
+E         + WAITING_USER_CONFIRM
+
+test/test_resume_retry.py:70: AssertionError
+___________________ test_reject_again_while_resume_inflight ____________________
+
+ctx = <test_resume_retry.HeldMission object at 0x738de9b538f0>
+
+    def test_reject_again_while_resume_inflight(ctx):  # noqa: F811
+        ctx.detect(paused=True)
+        assert ctx.mission.confirm(False).processed
+        ctx.reply('robot1')
+        ctx.mission.detect('robot1')
+        assert ctx.mission.confirm(False).processed
+        ctx.reply('robot1')  # PAUSE 성공
+        ctx.reply('robot1')  # RESUME 성공
+        ctx.reply('robot2')
+>       assert ctx.commands('robot2') == [PAUSE, RESUME]
+E       assert [0, 1, 0, 1] == [0, 1]
+E         Left contains 2 more items, first extra item: 0
+E         Use -v to get more diff
+
+test/test_safety_races.py:133: AssertionError
+________________ test_hold_reply_deadline_boundary[0.0-False-0] ________________
+
+ctx = <test_resume_retry.HeldMission object at 0x738de99ab0e0>, command = 0
+offset = 0.0, accepted = False
+
+    @pytest.mark.parametrize('command', [PAUSE, RESUME])
+    @pytest.mark.parametrize('offset, accepted', [(-0.001, True), (0.0, False), (0.1, False)])
+    def test_hold_reply_deadline_boundary(ctx, command, offset, accepted):  # noqa: F811
+        ctx.detect(paused=command == RESUME)
+        if command == RESUME:
+            assert ctx.mission.confirm(False).processed
+        ctx.reply('robot2')  # 한 대는 제때 답해, 늦은 한 대의 응답만 판정에 영향을 준다.
+        ctx.now = ctx.node.recovery.holds['robot1'].deadline + offset
+        ctx.reply('robot1')
+        if accepted:
+            assert STOP not in ctx.commands('robot1') + ctx.commands('robot2')
+            assert ctx.node.state == ('SEARCHING' if command == RESUME else 'WAITING_USER_CONFIRM')
+        else:
+>           ctx.assert_safe_stop()
+
+test/test_safety_races.py:151: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <test_resume_retry.HeldMission object at 0x738de99ab0e0>
+
+    def assert_safe_stop(self):
+>       assert self.node.state == 'PAUSED_FAULT'
+E       AssertionError: assert 'WAITING_USER_CONFIRM' == 'PAUSED_FAULT'
+E         - PAUSED_FAULT
+E         + WAITING_USER_CONFIRM
+
+test/test_resume_retry.py:70: AssertionError
+________________ test_hold_reply_deadline_boundary[0.0-False-1] ________________
+
+ctx = <test_resume_retry.HeldMission object at 0x738de9a255e0>, command = 1
+offset = 0.0, accepted = False
+
+    @pytest.mark.parametrize('command', [PAUSE, RESUME])
+    @pytest.mark.parametrize('offset, accepted', [(-0.001, True), (0.0, False), (0.1, False)])
+    def test_hold_reply_deadline_boundary(ctx, command, offset, accepted):  # noqa: F811
+        ctx.detect(paused=command == RESUME)
+        if command == RESUME:
+            assert ctx.mission.confirm(False).processed
+        ctx.reply('robot2')  # 한 대는 제때 답해, 늦은 한 대의 응답만 판정에 영향을 준다.
+        ctx.now = ctx.node.recovery.holds['robot1'].deadline + offset
+        ctx.reply('robot1')
+        if accepted:
+            assert STOP not in ctx.commands('robot1') + ctx.commands('robot2')
+            assert ctx.node.state == ('SEARCHING' if command == RESUME else 'WAITING_USER_CONFIRM')
+        else:
+>           ctx.assert_safe_stop()
+
+test/test_safety_races.py:151: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <test_resume_retry.HeldMission object at 0x738de9a255e0>
+
+    def assert_safe_stop(self):
+>       assert self.node.state == 'PAUSED_FAULT'
+E       AssertionError: assert 'SEARCHING' == 'PAUSED_FAULT'
+E         - PAUSED_FAULT
+E         + SEARCHING
+
+test/test_resume_retry.py:70: AssertionError
+________________ test_hold_reply_deadline_boundary[0.1-False-0] ________________
+
+ctx = <test_resume_retry.HeldMission object at 0x738de9a27a40>, command = 0
+offset = 0.1, accepted = False
+
+    @pytest.mark.parametrize('command', [PAUSE, RESUME])
+    @pytest.mark.parametrize('offset, accepted', [(-0.001, True), (0.0, False), (0.1, False)])
+    def test_hold_reply_deadline_boundary(ctx, command, offset, accepted):  # noqa: F811
+        ctx.detect(paused=command == RESUME)
+        if command == RESUME:
+            assert ctx.mission.confirm(False).processed
+        ctx.reply('robot2')  # 한 대는 제때 답해, 늦은 한 대의 응답만 판정에 영향을 준다.
+        ctx.now = ctx.node.recovery.holds['robot1'].deadline + offset
+        ctx.reply('robot1')
+        if accepted:
+            assert STOP not in ctx.commands('robot1') + ctx.commands('robot2')
+            assert ctx.node.state == ('SEARCHING' if command == RESUME else 'WAITING_USER_CONFIRM')
+        else:
+>           ctx.assert_safe_stop()
+
+test/test_safety_races.py:151: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <test_resume_retry.HeldMission object at 0x738de9a27a40>
+
+    def assert_safe_stop(self):
+>       assert self.node.state == 'PAUSED_FAULT'
+E       AssertionError: assert 'WAITING_USER_CONFIRM' == 'PAUSED_FAULT'
+E         - PAUSED_FAULT
+E         + WAITING_USER_CONFIRM
+
+test/test_resume_retry.py:70: AssertionError
+________________ test_hold_reply_deadline_boundary[0.1-False-1] ________________
+
+ctx = <test_resume_retry.HeldMission object at 0x738de9a27770>, command = 1
+offset = 0.1, accepted = False
+
+    @pytest.mark.parametrize('command', [PAUSE, RESUME])
+    @pytest.mark.parametrize('offset, accepted', [(-0.001, True), (0.0, False), (0.1, False)])
+    def test_hold_reply_deadline_boundary(ctx, command, offset, accepted):  # noqa: F811
+        ctx.detect(paused=command == RESUME)
+        if command == RESUME:
+            assert ctx.mission.confirm(False).processed
+        ctx.reply('robot2')  # 한 대는 제때 답해, 늦은 한 대의 응답만 판정에 영향을 준다.
+        ctx.now = ctx.node.recovery.holds['robot1'].deadline + offset
+        ctx.reply('robot1')
+        if accepted:
+            assert STOP not in ctx.commands('robot1') + ctx.commands('robot2')
+            assert ctx.node.state == ('SEARCHING' if command == RESUME else 'WAITING_USER_CONFIRM')
+        else:
+>           ctx.assert_safe_stop()
+
+test/test_safety_races.py:151: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <test_resume_retry.HeldMission object at 0x738de9a27770>
+
+    def assert_safe_stop(self):
+>       assert self.node.state == 'PAUSED_FAULT'
+E       AssertionError: assert 'SEARCHING' == 'PAUSED_FAULT'
+E         - PAUSED_FAULT
+E         + SEARCHING
+
+test/test_resume_retry.py:70: AssertionError
+=========================== short test summary info ============================
+FAILED test/test_safety_races.py::test_old_ok_does_not_clear_newer_critical[0]
+FAILED test/test_safety_races.py::test_old_ok_does_not_clear_newer_critical[1]
+FAILED test/test_safety_races.py::test_old_critical_does_not_override_newer_ok
+FAILED test/test_safety_races.py::test_same_stamp_prefers_critical_per_robot[order1]
+FAILED test/test_safety_races.py::test_unstamped_message_cannot_clear_fault
+FAILED test/test_safety_races.py::test_new_candidate_waits_for_inflight_resume
+FAILED test/test_safety_races.py::test_inflight_resume_failure_after_new_candidate[True]
+FAILED test/test_safety_races.py::test_reject_again_while_resume_inflight - a...
+FAILED test/test_safety_races.py::test_hold_reply_deadline_boundary[0.0-False-0]
+FAILED test/test_safety_races.py::test_hold_reply_deadline_boundary[0.0-False-1]
+FAILED test/test_safety_races.py::test_hold_reply_deadline_boundary[0.1-False-0]
+FAILED test/test_safety_races.py::test_hold_reply_deadline_boundary[0.1-False-1]
+12 failed, 9 passed in 0.77s

@@ -1,0 +1,43 @@
+{
+ "scenario": "pause_rejected",
+ "started": 1798874972.2071474,
+ "mode": "FAKE",
+ "ros_domain_id": 81,
+ "expected_violations": [],
+ "violations": [],
+ "shutdown": {
+  "fake_nav_robot1": {
+   "forced": false,
+   "returncode": 0
+  },
+  "fake_perc_robot1": {
+   "forced": false,
+   "returncode": 0
+  },
+  "fake_nav_robot2": {
+   "forced": false,
+   "returncode": 0
+  },
+  "fake_perc_robot2": {
+   "forced": false,
+   "returncode": 0
+  },
+  "coordinator": {
+   "forced": false,
+   "returncode": 0
+  }
+ },
+ "checks": [
+  {
+   "id": "PAUSE-3",
+   "condition": "PAUSE 거부: 재시도 1회 뒤 두 로봇 STOP",
+   "pass": true,
+   "evidence": {
+    "pauses": 2,
+    "robot2_moving_sec": 0.97
+   }
+  }
+ ],
+ "duration_sec": 12.2,
+ "passed": true
+}

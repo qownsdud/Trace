@@ -1,0 +1,52 @@
+{
+ "scenario": "s07_stopfail",
+ "started": 1798881313.7990727,
+ "violations": [],
+ "shutdown": {
+  "fake_nav_robot1": {
+   "forced": false,
+   "returncode": 0
+  },
+  "fake_perc_robot1": {
+   "forced": false,
+   "returncode": 0
+  },
+  "fake_nav_robot2": {
+   "forced": false,
+   "returncode": 0
+  },
+  "fake_perc_robot2": {
+   "forced": false,
+   "returncode": 0
+  },
+  "coordinator": {
+   "forced": false,
+   "returncode": 0
+  }
+ },
+ "checks": [
+  {
+   "id": "S07-1",
+   "condition": "정지 실패 중 새 Goal 0건",
+   "pass": true,
+   "evidence": {
+    "goals": 0
+   }
+  },
+  {
+   "id": "S07-2",
+   "condition": "IDLE로 넘어가지 않음",
+   "pass": true,
+   "evidence": {
+    "fc": "FC-07"
+   }
+  },
+  {
+   "id": "S07-3",
+   "condition": "해제 후 ABORT+FINISH로 IDLE",
+   "pass": true,
+   "evidence": {}
+  }
+ ],
+ "duration_sec": 19.7
+}

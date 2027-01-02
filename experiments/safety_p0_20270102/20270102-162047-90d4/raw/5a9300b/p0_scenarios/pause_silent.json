@@ -1,0 +1,48 @@
+{
+ "scenario": "pause_silent",
+ "started": 1798882272.2394674,
+ "mode": "FAKE",
+ "ros_domain_id": 83,
+ "expected_violations": [],
+ "violations": [],
+ "shutdown": {
+  "fake_nav_robot1": {
+   "forced": false,
+   "returncode": 0
+  },
+  "fake_perc_robot1": {
+   "forced": false,
+   "returncode": 0
+  },
+  "fake_nav_robot2": {
+   "forced": false,
+   "returncode": 0
+  },
+  "fake_perc_robot2": {
+   "forced": false,
+   "returncode": 0
+  },
+  "coordinator": {
+   "forced": false,
+   "returncode": 0
+  }
+ },
+ "checks": [
+  {
+   "id": "PAUSE-1",
+   "condition": "PAUSE 무응답: 기한 뒤 두 로봇 STOP",
+   "pass": true,
+   "evidence": {
+    "robot2_moving_sec": 15.15
+   }
+  },
+  {
+   "id": "PAUSE-2",
+   "condition": "늦은 PAUSE 처리 뒤에도 새 주행 0건",
+   "pass": true,
+   "evidence": {}
+  }
+ ],
+ "duration_sec": 30.4,
+ "passed": true
+}

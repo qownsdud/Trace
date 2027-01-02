@@ -1,0 +1,6 @@
+NOTE the FAKE nodes differ from orch-final, check in review: ['ros2_ws/src/trace_fakes/README.md', 'ros2_ws/src/trace_fakes/trace_fakes/common.py', 'ros2_ws/src/trace_fakes/trace_fakes/fake_navigation_node.py']
+build of 5c01775e1db7 reused
+RUN guide: python3 -m pytest -q -p no:cacheprovider ros2_ws/src/trace_coordinator/test/test_guide_tracking_integration.py ros2_ws/src/trace_coordinator/test/test_guide_tracking.py --basetemp ~/trace-final-202701/trace-tests/results/20270102-175222-5c01775e1db7-guide-510142/pytest-guide --junitxml 
+guide: 22 passed, 0 failed, 0 skipped
+PASS guide commit 5c01775e1db7a9ca6c6622970e1d7e2fcb7fb574 in 454.3 s
+results: ~/trace-final-202701/trace-tests/results/20270102-175222-5c01775e1db7-guide-510142

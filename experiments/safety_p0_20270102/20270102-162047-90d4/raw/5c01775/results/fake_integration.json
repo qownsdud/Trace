@@ -1,0 +1,31 @@
+{
+ "test": "fake_integration",
+ "passed": true,
+ "error": null,
+ "sha": "5c01775e1db7a9ca6c6622970e1d7e2fcb7fb574",
+ "tree": "f6dbb53adad088f9e86cd27a8d0ed3c4a6241341",
+ "pin": "6e03a2d4ebd80b771a56b9d2226029a4479f6b42",
+ "mode": "FAKE, no robot",
+ "wrapper_sha256": "30dc97ab4acdc3774831406bf2d52274758c9c2332d8bc9fc3e8e7f5f6c734e9",
+ "seconds": 871.2,
+ "limit": 2400,
+ "ai_orch_job": null,
+ "notes": [
+  "the FAKE nodes differ from orch-final, check in review: ['ros2_ws/src/trace_fakes/README.md', 'ros2_ws/src/trace_fakes/trace_fakes/common.py', 'ros2_ws/src/trace_fakes/trace_fakes/fake_navigation_node.py']",
+  "the Hybrid check of the original script is left out: real navigation nodes are not allowed here"
+ ],
+ "scenarios": {
+  "run": 10,
+  "problems": [],
+  "not_decided_by_the_original_judge": [
+   "P1-02-H2",
+   "M5",
+   "M6",
+   "M8"
+  ]
+ },
+ "processes_left_by_the_test": [
+  "/usr/bin/python3 -c from ros2cli.daemon.daemonize import main; main() --name ros2-daemon --ros-domain-id 94 --rmw-implementation rmw_fastrtps_cpp ",
+  "/usr/bin/python3 -c from ros2cli.daemon.daemonize import main; main() --name ros2-daemon --ros-domain-id 93 --rmw-implementation rmw_fastrtps_cpp "
+ ]
+}
