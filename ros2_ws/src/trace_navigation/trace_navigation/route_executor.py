@@ -247,9 +247,11 @@ class RouteExecutor:
     def _stop(self, timeout_sec: float) -> Tuple[bool, str]:
         """실행 중인 경로를 끝내고 실제 정지를 확인한다.
 
-        입력: 경로 종료를 기다릴 최대 시간(초). 출력: `(정지 확인 여부, 설명)`.
+        입력: 경로 종료와 남은 Nav2 목표의 취소를 기다릴 전체 시간(초). 출력: `(정지 확인 여부, 설명)`.
+              그 뒤 odom 정지 확인에 `stop_confirm_timeout_sec`가 더 걸릴 수 있다.
         주의: 성공한 경우에만 새 Goal 차단을 푼다. 성공에는 남은 Nav2 목표가 없고 새 odom이 정지여야 한다.
         """
+        deadline = time.monotonic() + timeout_sec
         with self._lock:
             idle = self._state == STATE_IDLE
             if not idle:
@@ -261,7 +263,8 @@ class RouteExecutor:
             with self._lock:
                 if not self._last_stop_confirmed:
                     return False, f'정지 미확인: {self._last_stop_message}'
-        done, issue = self._nav_wrapper.cancel_leftovers()  # 이전에 끝내지 못한 목표를 다시 취소
+        done, issue = self._nav_wrapper.cancel_leftovers(
+            max(0.1, deadline - time.monotonic()))  # 이전에 끝내지 못한 목표를 다시 취소
         if done:  # 경로가 막 끝난 경우에도 지금의 정지를 확인
             done, issue = self._nav_wrapper.wait_stopped()
         if not done:

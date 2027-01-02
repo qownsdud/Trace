@@ -180,8 +180,8 @@ class FakeMover:
         return True, ''
 
     # 기능: 끝내지 못한 Nav2 목표가 있는지 알려 준다.
-    # 입력: 없음. 출력: 항상 (True, ''). 가짜 이동은 send_goal이 끝나면 남지 않는다.
-    def cancel_leftovers(self):
+    # 입력: 대기 시간(초, 쓰지 않음). 출력: 항상 (True, ''). 가짜 이동은 send_goal이 끝나면 남지 않는다.
+    def cancel_leftovers(self, _timeout_sec):
         return True, ''
 
 

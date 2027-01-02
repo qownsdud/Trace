@@ -161,6 +161,14 @@ def test_unconfirmed_stop_is_not_successful_exit(bench):
     assert bench.fake.cancel_accepted_count == 1  # 취소는 시도했음
 
 
+def test_rejected_cancel_exits_in_time_with_error(bench):
+    """Nav2가 취소를 거부해도 강제 종료되기 전에 오류 코드로 끝난다."""
+    bench.fake.default_nav_mode = 'reject_cancel'
+    bench.drive()
+    code, took = bench.quit(signal.SIGINT)
+    assert code == 3, (code, took)
+
+
 @pytest.mark.parametrize('paused', [False, True])
 def test_control_loss_stops_route(bench, paused):
     """관제 신호가 끊기면 정지하고, 돌아와도 STOP 전에는 출발하지 않는다."""

@@ -194,22 +194,25 @@ class NavClientWrapper:
         with self._leftover_lock:
             self._leftovers.append((client, goal_handle, result_future))
 
-    def cancel_leftovers(self) -> Tuple[bool, str]:
+    def cancel_leftovers(self, timeout_sec: float) -> Tuple[bool, str]:
         """끝났는지 모르는 Nav2 목표를 다시 취소하고 종료를 확인한다.
 
-        출력: `(남은 목표가 없는지, 이유)`. 목표별로 `response_timeout_sec`까지 기다린다.
-        주의: Nav2 서버가 사라졌거나 그 목표를 모른다고 답하면 더 취소할 대상이 없으므로 목록에서 뺀다.
-              이때도 실제 정지는 호출자가 odom으로 따로 확인해야 한다.
+        입력: 전체 대기 시간(초). 출력: `(취소할 수 있는 목표가 모두 끝났는지, 이유)`.
+        주의: 그 목표를 모른다고 Nav2가 답하면 목록에서 뺀다. 서버가 안 보이면 지금은 취소할 수 없으므로
+              목록에 남겨 다음 STOP에서 다시 취소한다. 실제 정지는 호출자가 odom으로 따로 확인해야 한다.
         """
         with self._leftover_lock:
             leftovers = list(self._leftovers)
+        deadline = time.monotonic() + timeout_sec
         for entry in leftovers:
             client, goal_handle, result_future = entry
             gone = (  # 서버가 이 목표를 더는 실행하지 않는다는 취소 응답
                 CancelGoal.Response.ERROR_UNKNOWN_GOAL_ID,
                 CancelGoal.Response.ERROR_GOAL_TERMINATED,
             )
-            if not result_future.done() and client.server_is_ready():
+            if not result_future.done():
+                if not client.server_is_ready():
+                    continue
                 cancel_future = goal_handle.cancel_goal_async()  # 취소를 다시 요청
 
                 def finished(result=result_future, cancel=cancel_future, server=client) -> bool:
@@ -220,8 +223,11 @@ class NavClientWrapper:
                         or (cancel.done() and cancel.result().return_code in gone)
                     )
 
-                if not self._wait_until(finished, self._response_timeout_sec):
+                if not self._wait_until(finished, max(0.0, deadline - time.monotonic())):
                     return False, '이전 Nav2 목표가 아직 끝나지 않았습니다.'
+                unknown = cancel_future.done() and cancel_future.result().return_code in gone
+                if not (result_future.done() or unknown):
+                    continue  # 기다리는 사이 서버가 사라짐
             with self._leftover_lock:
                 if entry in self._leftovers:  # 동시에 온 다른 STOP이 먼저 뺐을 수 있음
                     self._leftovers.remove(entry)

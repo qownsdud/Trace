@@ -134,6 +134,7 @@ def test_stop_retry_cancels_unfinished_nav2_goal(make_robot):  # noqa: F811
     """Nav2가 취소를 거부해 남은 목표는 다음 STOP에서 다시 취소하고, 끝나기 전에는 성공하지 않는다."""
     robot = make_robot()
     robot.wrapper._response_timeout_sec = 0.5
+    robot.route._stop_wait_timeout_sec = 1.5
     robot.fake.default_nav_mode = 'reject_cancel'
     robot.fake.exec_duration_sec = 8.0
     robot.send(_goal(['a']))

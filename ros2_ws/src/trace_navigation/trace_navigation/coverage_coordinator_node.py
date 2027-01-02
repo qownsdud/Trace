@@ -538,6 +538,8 @@ class CoverageCoordinatorNode(Node):
                 self.get_logger().error(f'{track.robot_ns} 경로 수락 응답 예외: {exc}')
                 if seq == self._goal_seq[track.robot_ns]:
                     self._awaiting[track.robot_ns] = False  # 더 올 결과가 없음
+                    if track.state == 'PREEMPTING':
+                        self._send_stop(track)  # 이 응답 전에 받은 STOP 성공은 근거가 아님
                     self._interrupt(track)
                 return
             if seq != self._goal_seq[track.robot_ns]:  # 이미 포기한 요청이면 취소

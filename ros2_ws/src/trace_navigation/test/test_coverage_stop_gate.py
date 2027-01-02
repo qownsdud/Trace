@@ -154,6 +154,23 @@ def test_unknown_goal_acceptance_waits(monkeypatch):
         rclpy.try_shutdown()
 
 
+def test_goal_response_error_needs_new_stop(monkeypatch):
+    """정지 중 수락 응답이 예외로 끝나면 그 전에 받은 STOP 성공으로 새 Goal을 보내지 않는다."""
+    rclpy.init()
+    robot = Robot(monkeypatch)
+    try:
+        robot.preempt()
+        robot.reply(True)
+        robot.goals[0].set_exception(RuntimeError('통신 오류'))
+        robot.tick(0.5)
+        assert len(robot.goals) == 1 and len(robot.stops) == 2
+        robot.reply(True)
+        assert len(robot.goals) == 2
+    finally:
+        robot.node.destroy_node()
+        rclpy.try_shutdown()
+
+
 def test_lost_result_after_confirmed_stop_continues(robot):
     """정지는 확인했는데 결과만 유실되면 제한 시간 뒤 이어 간다(영구 정체 방지)."""
     robot.preempt()
