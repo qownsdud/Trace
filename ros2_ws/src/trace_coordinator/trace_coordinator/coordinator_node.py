@@ -619,7 +619,25 @@ class TraceCoordinatorNode(Node):
                 followup = self._patrol_tick_locked()
         if followup is not None:
             followup()  # STOP 전송과 Goal 응답 연결은 잠금 밖에서 한다.
+        self._replay_late_detection()  # 앞선 주기까지 재개를 마쳤을 때만 처리한다.
         self._run_holds(tick=True)  # 후보 확인 중 정지·재개 실패와 무응답을 처리한다.
+
+    # 기능: 재개 확인 중 보관한 완료 로봇의 후보를, 탐색으로 돌아온 뒤 방금 받은 후보처럼 처리한다.
+    # 입력: 없음. 출력: 없음. 감시 주기에서 잠금 밖에서 호출한다.
+    # 주의: 미션·모드·거절 반경 검사와 두 로봇 PAUSE는 _on_detection이 그대로 수행한다.
+    def _replay_late_detection(self) -> None:
+        with self._lock:
+            late = self.recovery.late_detection
+            if late is None or self.state != 'SEARCHING':
+                return
+        self._on_detection(*late)  # 처리하는 사이 미발견으로 끝나지 않도록 아직 지우지 않는다.
+        with self._lock:
+            if self.recovery.late_detection is late:  # 거절 위치의 중복처럼 받지 않은 후보다.
+                self.recovery.late_detection = None
+            # 후보를 받지 않았다면 미뤄 둔 탐색 완료를 판단한다.
+            followup = self._check_search_complete_locked()
+        if followup is not None:
+            followup()
 
     # 기능: 양쪽 STOP 뒤에도 순찰 Goal 수락이 늦었으면 수락 이후 다시 정지한다.
     # 출력: 잠금 밖에서 실행할 STOP 또는 확인을 마친 신고의 후속 함수.
@@ -1331,6 +1349,7 @@ class TraceCoordinatorNode(Node):
                 self.nav_ctrl_cli[robot].remove_pending_request(hold.future)
         self.recovery.holds = {}
         self.recovery.resuming = False
+        self.recovery.late_detection = None  # 장애·중단·새 후보가 오면 보관한 후보도 버린다.
 
     # 기능: 후보 확인 정지의 다음 단계를 더 진행할 일이 없을 때까지 실행한다. 잠금 밖에서 호출한다.
     # 입력: 0.5초 감시 주기에서 호출했는지 여부. 출력: 없음. 응답은 기다리지 않는다.
@@ -1459,8 +1478,8 @@ class TraceCoordinatorNode(Node):
     # 기능: 후보 확인 중에는 기다리고, 배정된 탐색이 모두 정상 완료되면 확대하거나 미발견을 저장한다.
     # 출력: 확대 또는 미발견이면 잠금 밖에서 실행할 함수, 현재 탐색을 계속하면 None.
     def _check_search_complete_locked(self) -> Callable[[], None] | None:
-        if self.state != 'SEARCHING':
-            return None
+        if self.state != 'SEARCHING' or self.recovery.late_detection is not None:
+            return None  # 보관한 후보를 먼저 처리해야 미발견이나 확대로 잘못 넘어가지 않는다.
         assigned = [robot for robot in ROBOTS if self.robot_assigned_zones[robot]]
         # 배정된 경로의 done은 정상 완료에만 기록한다. 실패는 바로 종료한다.
         if not assigned or not all(self.robot_route_done[robot] for robot in assigned):
@@ -2319,6 +2338,15 @@ class TraceCoordinatorNode(Node):
                 and hold is not None and hold.resumed
             )
             if not searching or self.pending_candidate is not None:
+                # 재개 확인 중에는 수락하지 않는다. 경로를 마친 로봇은 다시 보낼 기회가 없어 첫 후보만 보관한다.
+                if (
+                    self.state == 'WAITING_USER_CONFIRM' and self.recovery.resuming
+                    and self.recovery.late_detection is None
+                    and msg.mission_id == self.mission_id
+                    and msg.mode == SetPerceptionMode.Request.MODE_ACTIVE_SEARCH
+                    and self.robot_assigned_zones[robot_id] and self.robot_route_done[robot_id]
+                ):
+                    self.recovery.late_detection = (robot_id, msg)
                 return
             if msg.mission_id != self.mission_id:
                 return

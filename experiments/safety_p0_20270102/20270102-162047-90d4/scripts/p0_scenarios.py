@@ -19,6 +19,8 @@ ROOT = Path(__file__).resolve().parents[4]
 sys.path.insert(0, str(ROOT / 'experiments/additional_validation/scripts'))
 from scenarios import Checks, cleanup, goals  # noqa: E402  기존 판정 도구
 from stack import HERE, ROBOTS, Stack, violations  # noqa: E402  기존 FAKE 스택
+from trace_interfaces.msg import DetectionEvent  # noqa: E402
+from trace_interfaces.srv import SetPerceptionMode  # noqa: E402
 
 PAUSE, RESUME, STOP = 0, 1, 2
 FAILED = 3  # ExecuteRoute.Result.STATUS_FAILED
@@ -233,6 +235,45 @@ def evidence_lost(s, c):
     cleanup(s)
     first = next(e['t'] for e in s.read_events() if e['kind'] == 'route_end' and e['t'] >= t)
     c.add('ODOM-2', '근거가 돌아온 뒤 STOP 없는 출발 0건', not moved_without_stop(s.read_events(), first))
+
+
+# 기능: 경로를 마친 robot2의 후보가 robot1의 재개 확인 중에 오면, 재개를 마친 뒤 띄우고 robot1을 다시 멈추는지 확인한다.
+# 주의: 가짜 비전은 대기 모드에서 후보를 보내지 않으므로 늦게 도착한 메시지를 시험 도구가 직접 발행한다.
+@scenario
+def late_detection(s, c):
+    s.nav('robot1', 'travel_sec', 60.0)
+    s.nav('robot2', 'travel_sec', 1.0)
+    t = time.monotonic()
+    assert s.submit(['zone_a', 'zone_b', 'zone_c']).accepted
+    s.wait_event('route_end', t, 30, lambda e: e['robot'] == 'robot2')
+    s.item('robot1', 'zone_a', 0.5)
+    s.wait(lambda m: m.has_pending_candidate, 30, '첫 후보')
+    s.spin(1.0)
+    s.nav('robot1', 'hold_command', RESUME)  # 재개 응답을 늦춰 확인 구간을 만든다.
+    mission = s.ui.mission_id
+    s.decide(False)
+    s.item('robot1')  # robot1은 더 찾지 않는다.
+    msg = DetectionEvent()
+    msg.header.frame_id, msg.header.stamp = 'map', s.node.get_clock().now().to_msg()
+    msg.mission_id, msg.candidate_id, msg.robot_id = mission, 'robot2-late', 'robot2'
+    msg.mode, msg.label, msg.confidence = SetPerceptionMode.Request.MODE_ACTIVE_SEARCH, 'bag', 0.9
+    msg.zone_id = 'zone_b'
+    msg.object_pose.x, msg.object_pose.y = 50.0, 50.0  # 거절한 물품과 0.6 m 넘게 떨어진 시험용 좌표
+    sent = time.monotonic()
+    s.det_pubs['robot2'].publish(msg)
+    s.spin(1.5)
+    c.add('DET-1', '재개 확인 중에는 후보를 띄우지 않음', not s.ui.has_pending_candidate)
+    s.nav('robot1', 'hold_command', -1)
+    try:
+        s.wait(lambda m: m.has_pending_candidate, 8, '늦은 후보')
+    except TimeoutError:  # 수정 전 코드에서는 후보가 사라진다.
+        pass
+    s.spin(1.0)
+    c.add('DET-2', '재개 뒤 늦은 후보를 띄움', s.ui.has_pending_candidate
+          and s.ui.pending_candidate.candidate_id == 'robot2-late', status=s.ui.status_message)
+    commands = [e['command'] for e in s.since(sent) if e['kind'] == 'nav_done' and e['robot'] == 'robot1' and e['ok']]
+    c.add('DET-3', '재개한 robot1을 다시 일시 정지함', commands == [RESUME, PAUSE], commands=commands)
+    cleanup(s)
 
 
 # 기능: 시나리오 하나를 실행하고 결과를 저장한다. 출력: 통과하면 True.

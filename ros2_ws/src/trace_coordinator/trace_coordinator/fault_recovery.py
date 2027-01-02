@@ -41,6 +41,8 @@ class RecoveryState:
     goal_handles: dict[str, object] = field(default_factory=dict)  # 취소할 수 있는 수락된 Goal이다.
     holds: dict[str, CandidateHold] = field(default_factory=dict)  # 현재 후보의 로봇별 정지 확인이다.
     resuming: bool = False  # 후보를 거절했지만 아직 모든 로봇의 재개를 확인하지 못했는지다.
+    # 재개 확인 중 경로를 마친 로봇이 보낸 (로봇, 후보)다. 재개가 끝난 다음 감시 주기에 처리한다.
+    late_detection: tuple | None = None
 
 
 # 기능: 두 로봇의 신호와 모니터의 중대 장애에서 현재 장애 사유를 모은다.

@@ -4,9 +4,10 @@ from types import SimpleNamespace
 
 import pytest
 
-from test_resume_retry import ctx, PAUSE, RESUME, STOP  # noqa: F401  같은 시험 도구를 쓴다.
+from test_resume_retry import ACTIVE, ctx, PAUSE, RESUME, STOP  # noqa: F401  같은 시험 도구를 쓴다.
 from trace_coordinator.coordinator_node import ROBOTS
-from trace_interfaces.msg import SystemHealth
+from trace_interfaces.msg import DetectionEvent, SystemHealth
+from trace_interfaces.srv import SetPerceptionMode
 
 OK, WARN, CRITICAL = (
     SystemHealth.SEVERITY_OK, SystemHealth.SEVERITY_WARN, SystemHealth.SEVERITY_CRITICAL)
@@ -194,3 +195,86 @@ def test_late_detection_after_search_end_is_ignored(ctx):  # noqa: F811
     ctx.mission.detect('robot2')
     assert ctx.node.state == 'NOT_FOUND' and ctx.node.pending_candidate is None
     assert all(PAUSE not in ctx.commands(robot) for robot in ROBOTS)
+
+
+# 기능: 완료한 robot2의 후보를 만든다. 입력: 시험 객체, x 좌표(m), 비전 모드. 출력: DetectionEvent.
+def late_message(ctx, x=3.0, mode=ACTIVE):
+    msg = DetectionEvent()
+    msg.header.frame_id = ctx.node.map_frame
+    msg.mission_id, msg.candidate_id = ctx.node.mission_id, 'late'
+    msg.robot_id, msg.zone_id, msg.mode = 'robot2', 'zone_b', mode
+    msg.object_pose.x, msg.confidence = x, 0.9
+    return msg
+
+
+# 기능: robot2가 경로를 마친 뒤 robot1의 후보를 거절하고, 재개를 확인하는 동안 robot2의 후보를 전달한다.
+# 입력: 시험 객체, 후보 x 좌표(m), 비전 모드. 출력: 없음. 거절한 후보는 지도 원점에 있다.
+def late_while_resuming(ctx, x=3.0, mode=ACTIVE):
+    ctx.mission.finish(1)
+    ctx.detect(paused=True)
+    ctx.node.pending_candidate.header.frame_id = ctx.node.map_frame
+    assert ctx.mission.confirm(False).processed
+    ctx.node._on_detection('robot2', late_message(ctx, x, mode))
+    assert ctx.node.pending_candidate is None and ctx.node.recovery.resuming
+
+
+# 기능: 재개 확인 중에는 받지 않고, 재개를 마친 다음 감시 주기에 완료 로봇의 후보를 띄우며 두 로봇을 멈춘다.
+def test_finished_robot_late_detection_is_kept_until_resumed(ctx):  # noqa: F811
+    late_while_resuming(ctx)
+    ctx.node._watchdog_tick()
+    assert ctx.node.pending_candidate is None and PAUSE not in ctx.commands('robot1')[1:]
+    ctx.reply('robot1')
+    assert ctx.node.state == 'SEARCHING'
+    ctx.node._watchdog_tick()
+    assert ctx.node.state == 'WAITING_USER_CONFIRM'
+    assert ctx.node.pending_candidate.candidate_id == 'late'
+    assert ctx.commands('robot1') == [PAUSE, RESUME, PAUSE]
+
+
+# 기능: 재개 확인 중 남은 경로까지 끝나도, 보관한 후보를 확인하기 전에는 미발견으로 끝내지 않는다.
+def test_kept_detection_is_checked_before_not_found(ctx):  # noqa: F811
+    late_while_resuming(ctx)
+    ctx.mission.finish(0)
+    ctx.node._watchdog_tick()
+    ctx.node._watchdog_tick()
+    assert ctx.node.pending_candidate.candidate_id == 'late'
+    assert ctx.node.state == 'WAITING_USER_CONFIRM'
+
+
+# 기능: 거절한 위치의 중복 후보는 보관했더라도 띄우지 않고, 미뤄 둔 탐색 완료를 처리한다.
+def test_kept_duplicate_is_dropped_and_search_completes(ctx):  # noqa: F811
+    late_while_resuming(ctx, x=0.3)
+    ctx.mission.finish(0)
+    ctx.node._watchdog_tick()
+    ctx.node._watchdog_tick()
+    assert ctx.node.pending_candidate is None and ctx.node.state == 'NOT_FOUND'
+
+
+# 기능: 순찰 관측은 보관하지 않고, 재개 확인 중 장애가 나면 보관한 후보를 버려 정지 상태를 유지한다.
+def test_kept_detection_is_dropped_on_fault(ctx):  # noqa: F811
+    late_while_resuming(ctx, mode=SetPerceptionMode.Request.MODE_PATROL)
+    assert ctx.node.recovery.late_detection is None
+    ctx.node._on_detection('robot2', late_message(ctx))
+    assert ctx.node.recovery.late_detection is not None
+    ctx.now += ctx.node.stop_response_timeout_sec
+    ctx.node._watchdog_tick()
+    ctx.assert_safe_stop()
+    assert ctx.node.recovery.late_detection is None
+    ctx.node._watchdog_tick()
+    assert ctx.node.pending_candidate is None
+
+
+# 기능: 보관한 후보를 처리하기 직전에 남은 경로가 끝나도 미발견으로 바꾸지 않고 후보를 띄운다.
+def test_route_finishing_during_replay_keeps_detection(ctx):  # noqa: F811
+    late_while_resuming(ctx)
+    ctx.reply('robot1')
+    handle = ctx.node._on_detection
+
+    def finish_first(robot, msg):
+        ctx.mission.finish(0)  # 다른 스레드의 경로 완료가 먼저 처리된 경우다.
+        handle(robot, msg)
+
+    ctx.node._on_detection = finish_first
+    ctx.node._watchdog_tick()
+    assert ctx.node.state == 'WAITING_USER_CONFIRM'
+    assert ctx.node.pending_candidate.candidate_id == 'late'

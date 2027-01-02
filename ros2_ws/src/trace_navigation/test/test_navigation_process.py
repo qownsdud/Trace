@@ -63,6 +63,26 @@ class Bench:
         _wait_for(lambda: self.ui.get_subscription_count() == 1, 3.0)  # 감시가 없는 수정 전 코드도 실행할 수 있게 함
         assert _wait_for(lambda: self.fake._odom_pub.get_subscription_count() >= 1)
         time.sleep(0.5)  # 첫 odom과 관제 신호가 도착할 시간
+        self._open_replies()
+
+    def _open_replies(self):
+        """요청뿐 아니라 응답 통로까지 연결될 때까지 기다린다.
+
+        wait_for_server는 요청 쪽만 확인한다. 시작 직후에는 주행 노드가 수락하고도 응답을 못 전할 수 있어
+        (rmw `client will not receive response`), 움직임이 없는 요청이 거절로 돌아올 때까지 다시 보낸다.
+        """
+        def answered(send, refused):
+            """거절 응답을 받으면 True. 응답이 유실되면 최대 5번 다시 보낸다."""
+            for _ in range(5):
+                future = send()
+                if _wait_for(future.done, 2.0):
+                    return refused(future.result())
+            return False
+
+        assert answered(lambda: self.routes.send_goal_async(ExecuteRoute.Goal()),  # 빈 경로
+                        lambda handle: not handle.accepted)
+        assert answered(lambda: self.control.call_async(NavControl.Request(command=RESUME)),  # 경로가 없음
+                        lambda reply: not reply.success)
 
     def _beat(self):
         """켜져 있는 동안 관제 생존 신호를 보낸다."""
