@@ -1,0 +1,9 @@
+{
+  "run_id": "20270102-135500-robot2-q01-q03",
+  "date": "2027-01-02",
+  "robot": "robot2",
+  "environment": "real",
+  "branch": "feat/part1-direct-nav2-optimized",
+  "commit": "f45736a7dff6b0b646f626d1e71087d3ef16d68b",
+  "note": "robot2 localization_container + nav2_container + RewrittenYaml + 스캔 정합 보정 실물 첫 검증 및 NAV-Q01/Q03 시험."
+}

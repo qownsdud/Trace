@@ -1,0 +1,80 @@
+{
+  "timestamp": "2027-01-02T14:02:00",
+  "elapsed_s": 240.02,
+  "stop_reason": "max_time",
+  "min_separation_m": 0.5128,
+  "min_sep_at_s": 59.0,
+  "n_sep_samples": 26661,
+  "final_status": {
+    "paused": false,
+    "grid_ready": true,
+    "overall_ratio": 0.9705093833780161,
+    "zones": {
+      "zone_a": {
+        "total_cells": 48,
+        "visible_cells": 42,
+        "seen_cells": 35,
+        "ratio": 0.8333333333333334,
+        "allow_multi_robot": false
+      },
+      "zone_b": {
+        "total_cells": 40,
+        "visible_cells": 33,
+        "seen_cells": 33,
+        "ratio": 1.0,
+        "allow_multi_robot": false
+      },
+      "zone_c": {
+        "total_cells": 44,
+        "visible_cells": 33,
+        "seen_cells": 31,
+        "ratio": 0.9393939393939394,
+        "allow_multi_robot": false
+      },
+      "zone_lobby": {
+        "total_cells": 308,
+        "visible_cells": 265,
+        "seen_cells": 263,
+        "ratio": 0.9924528301886792,
+        "allow_multi_robot": true
+      }
+    },
+    "priority_zones": [],
+    "completed_goals": 37,
+    "completed_inspects": 0,
+    "failed_inspects": 0,
+    "pending_inspects": 0,
+    "robots": {
+      "robot1": {
+        "state": "IDLE",
+        "localized": true,
+        "pose": [
+          -1.4191105879834938,
+          1.6218135778310123,
+          1.6214050605839279
+        ],
+        "goal": null,
+        "locked_zone": "",
+        "is_inspect": false
+      },
+      "robot2": {
+        "state": "IDLE",
+        "localized": true,
+        "pose": [
+          -0.954031962444807,
+          -0.3451544598868935,
+          -0.8422614221981856
+        ],
+        "goal": null,
+        "locked_zone": "",
+        "is_inspect": false
+      }
+    },
+    "completed": true,
+    "_t": 239.87
+  },
+  "redock_is_docked": {
+    "robot1": true,
+    "robot2": true
+  }
+}

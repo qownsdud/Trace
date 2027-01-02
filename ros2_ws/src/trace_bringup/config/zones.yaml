@@ -42,3 +42,18 @@ dock_approach_poses:
     pose: { x: -0.714, y: -0.026, yaw: 0.0 }
   - robot_ns: robot2
     pose: { x: -0.605, y: -1.140, yaw: 0.0 }
+# 로봇별 도크 위 정지 좌표(auto_initial_pose:=true, 언독 전 기준).
+# 근거: 2027-01-02 실측. robot1은 도크 위 LiDAR 스캔 정합 99.0%(@8cm) + AMCL 수렴값,
+#       robot2는 언독·재도킹 후 AMCL/TF 수렴값.
+dock_poses:
+  - robot_ns: robot1
+    pose: { x: 0.002, y: 0.038, yaw: 0.067 }
+  - robot_ns: robot2
+    pose: { x: 0.021, y: -1.297, yaw: -0.090 }
+# 로봇별 언독 직후 좌표(auto_undock:=true 후 auto_initial_pose:=true 기준).
+# 근거: 2027-01-02 실측. 두 로봇 모두 언독 후 약 180도 회전해 서쪽을 향함(TF 기준).
+post_undock_poses:
+  - robot_ns: robot1
+    pose: { x: -0.146, y: -0.011, yaw: -2.861 }
+  - robot_ns: robot2
+    pose: { x: -0.097, y: -1.199, yaw: -3.107 }

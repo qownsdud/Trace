@@ -1,0 +1,15 @@
+{
+  "timestamp": "2027-01-02T13:57:29",
+  "test": "NAV-Q03_dual_separation",
+  "robot1_goal": "zone_a_safe",
+  "robot1_status": "SUCCEEDED",
+  "robot1_elapsed_s": 15.97,
+  "robot2_goal": "zone_b_safe",
+  "robot2_status": "SUCCEEDED",
+  "robot2_elapsed_s": 18.3,
+  "min_separation_m": 1.192,
+  "min_sep_at_s": 0.0,
+  "n_samples": 3476,
+  "criterion_m": 0.6,
+  "passed": true
+}

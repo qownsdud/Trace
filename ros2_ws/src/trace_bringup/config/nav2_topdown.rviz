@@ -106,7 +106,7 @@ Visualization Manager:
       Class: rviz_default_plugins/Map
       Color Scheme: costmap
       Draw Behind: false
-      Enabled: false
+      Enabled: true
       Name: Local Costmap
       Topic:
         Depth: 1
@@ -114,7 +114,7 @@ Visualization Manager:
         History Policy: Keep Last
         Reliability Policy: Reliable
         Value: local_costmap/costmap
-      Value: false
+      Value: true
     # 공유 커버리지 격자 실시간 탐색 현황 (coverage_search_node 실행 시 표시)
     - Alpha: 0.45
       Class: rviz_default_plugins/Map
@@ -134,7 +134,7 @@ Visualization Manager:
       Class: rviz_default_plugins/Map
       Color Scheme: costmap
       Draw Behind: false
-      Enabled: false
+      Enabled: true
       Name: Global Costmap
       Topic:
         Depth: 1
@@ -142,7 +142,7 @@ Visualization Manager:
         History Policy: Keep Last
         Reliability Policy: Reliable
         Value: global_costmap/costmap
-      Value: false
+      Value: true
     # TF 좌표축 표시
     - Class: rviz_default_plugins/TF
       Enabled: true

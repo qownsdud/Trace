@@ -1,0 +1,10 @@
+{
+  "timestamp": "2027-01-02T13:51:22",
+  "robot_ns": "robot1",
+  "test": "NAV-Q03_preempt_stop",
+  "speed_at_cancel_mps": 0.15,
+  "stop_response_s": 0.501,
+  "criterion_s": 3.0,
+  "passed": true,
+  "max_speed_after_stop_mps": 0.0027
+}
