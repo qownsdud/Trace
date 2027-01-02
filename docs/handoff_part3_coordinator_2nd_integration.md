@@ -16,7 +16,7 @@
 | `NavControl.srv` (`/{ns}/nav_control`) | `navigate_to_pose` Goal 취소(`cancel_goal_async`) + `/coverage/command` (`pause`/`stop`/`resume`) | `trace_interfaces/srv/NavControl.srv` 삭제 권장 |
 | `RobotPose.msg` (`/{ns}/robot_pose`) | `/{ns}/amcl_pose` (`RELIABLE + TRANSIENT_LOCAL`) + 로봇별 `/{ns}/tf`, `/{ns}/tf_static` | `trace_interfaces/msg/RobotPose.msg` 삭제 권장 |
 | `ValidatePath.srv` (`/navigation/validate_path`) | UI/관제 자체 지도 검사 또는 Nav2 `IsPathValid` | `trace_interfaces/srv/ValidatePath.srv` 삭제 권장 |
-| `robots_bringup.launch.py` / `trace_navigation_node` | 로봇 PC는 `ros2 launch trace_bringup robot_nav_stack.launch.py robot_ns:=robot{1,2}` 1줄만 실행 | PC A/B에 커스텀 파이썬 노드 **0개** |
+| `robots_bringup.launch.py` / `trace_navigation_node` | 로봇 PC는 `ros2 launch trace_bringup robot_nav_stack.launch.py robot_ns:=robot{1,2}` 1줄만 실행 (선택: `auto_undock:=true auto_initial_pose:=true`, 내부는 단일 컨테이너 2개로 기동하며 외부 인터페이스 변경 없음) | PC A/B에 커스텀 파이썬 노드 **0개** |
 | `trace_navigation.{nav_client_wrapper,route_executor,pose_bridge}` | `trace_fakes` 내부에서 더 이상 `import` 불가 | 아래 5절대로 `trace_fakes` 전환 |
 
 ---
@@ -152,7 +152,7 @@ def lookup_pose(now_sec: float, tf_stale_sec: float = 5.0, max_cov: float = 0.5)
 현재 `trace_fakes/trace_fakes/fake_navigation_node.py`는 삭제된 `trace_navigation.{nav_client_wrapper,pose_bridge,route_executor}`를 `import`하고 있습니다. 아래처럼 순정 Nav2 모의 노드로 교체하세요:
 - `trace_navigation` import 및 `package.xml`의 `<exec_depend>trace_navigation</exec_depend>` 제거.
 - 로봇별 `/{ns}/navigate_to_pose` (`nav2_msgs/action/NavigateToPose` `ActionServer`)만 제공(취소 즉시 `canceled()`).
-- 이동 중·정지 중 `/{ns}/tf`(`map->odom`, `odom->base_link`)와 `/{ns}/amcl_pose`(`RELIABLE + TRANSIENT_LOCAL`, 공분산 `0.05`)를 발행.
+- 이동 중·정지 중 `/{ns}/tf`(`map->odom`, `odom->base_link`), `/{ns}/amcl_pose`(`RELIABLE + TRANSIENT_LOCAL`, 공분산 `0.05`), 생존 감지용 `/{ns}/odom`(`BEST_EFFORT`, 정지·도킹 중 상시 발행)을 발행.
 - 참고 구현: `ros2_ws/src/trace_navigation/test/test_coverage_grid.py` 안의 `_MinimalNav2Harness`를 그대로 복사·확장하면 됩니다.
 
 ---
