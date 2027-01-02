@@ -73,8 +73,10 @@ class Detector:
     def _to_items(result, name_of):
         """모델의 결과를 Item 목록으로 바꾼다. name_of는 번호를 이름으로 바꾸는 함수다."""
         height, width = result.orig_shape
+        # YOLOE는 상자와 함께 물품의 모양(마스크)도 준다. 지갑·여권 모델은 상자만 준다.
+        masks = result.masks.data.cpu().numpy() > 0 if result.masks is not None else None
         items = []
-        for box in result.boxes:
+        for index, box in enumerate(result.boxes):
             label = name_of(int(box.cls))
             if label is None:  # 찾으라고 하지 않은 물건
                 continue
@@ -84,5 +86,9 @@ class Detector:
             bbox = (max(0, int(left)), max(0, int(top)),
                     min(width, int(np.ceil(right))), min(height, int(np.ceil(bottom))))
             if bbox[0] < bbox[2] and bbox[1] < bbox[3]:  # 넓이가 없는 상자는 버린다
-                items.append(Item(label, float(box.conf), bbox))
+                mask = None if masks is None else masks[index]
+                # 모델에 넣은 크기와 영상 크기가 다르면 마스크를 버리고 상자로 대신한다.
+                if mask is not None and mask.shape != (height, width):
+                    mask = None
+                items.append(Item(label, float(box.conf), bbox, mask=mask))
         return items

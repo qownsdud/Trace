@@ -5,6 +5,8 @@
     detector.py          : 모델로 물품 찾기
     frame_builder.py     : 컬러와 Depth 맞추기
     depth_localization/  : 지도 좌표 구하기
+    map_area.py          : 지도 안에 있는 물품인지 보기
+    patrol_filter.py     : 순찰에서만 쓰는 거르기(충전 독, 사람이 든 것, 떠 있는 것, 상대 로봇)
     mode_logic.py        : 보낼지 말지 판단
 """
 from threading import Lock
@@ -13,23 +15,27 @@ from types import SimpleNamespace
 import uuid
 
 from message_filters import ApproximateTimeSynchronizer, Subscriber
+from nav_msgs.msg import OccupancyGrid
 from rclpy.callback_groups import MutuallyExclusiveCallbackGroup
 from rclpy.node import Node
-from rclpy.qos import QoSProfile, ReliabilityPolicy
+from rclpy.qos import DurabilityPolicy, QoSProfile, ReliabilityPolicy
 from rclpy.time import Time
 from sensor_msgs.msg import CameraInfo, CompressedImage
-from trace_interfaces.msg import DetectionEvent, GuardAlert, PerceptionStatus
+from trace_interfaces.msg import DetectionEvent, GuardAlert, PerceptionStatus, RobotPose
 from trace_interfaces.srv import SetPerceptionMode
 
 from .depth_localization.batch_localization import localize_batch
 from .depth_localization.localization import RobotTransforms
 from .detector import Detector
 from .frame_builder import crop_jpeg, decode_color, FrameBuilder, stamp_ns
+from .map_area import MapArea
 from .mode_logic import CandidateFilter, GuardBranch, PatrolBranch, RequestBranch
+from .patrol_filter import OtherRobots, PatrolFilter
 from ..common import number, open_csv, read_config, run_node
 
 Mode = SetPerceptionMode.Request  # 모드 번호(MODE_IDLE 등)가 들어 있는 명령 메시지
 RETRY_SEC = 5.0  # 모델을 못 불러왔을 때 다시 해 보는 간격(초)
+ROBOTS = ('robot1', 'robot2')  # 함께 다니는 로봇. 내가 아닌 쪽의 위치를 받는다
 
 # perception.yaml에서 읽을 설정과 자료형. 값과 그 이유는 yaml에만 적는다.
 PARAMETERS = {
@@ -38,8 +44,13 @@ PARAMETERS = {
     'process_hz': float, 'pair_slop_sec': float, 'camera_timeout_sec': float,
     'focal_scale': float, 'robot1_camera_pitch_deg': float, 'depth_min_mm': int, 'depth_max_mm': int,
     'confirm_hits': int, 'confirm_window': int, 'same_item_radius_m': float,
-    'min_distance_m': float, 'max_distance_m': float,
+    'min_distance_m': float, 'max_distance_m': float, 'map_margin_m': float,
     'guard_radius_m': float, 'guard_missing_sec': float, 'crop_margin': float, 'log_csv': str,
+    # 순찰에서만 쓰는 거르기
+    'same_box_overlap': float, 'dock_overlap': float, 'person_margin': float, 'person_overlap': float, 'person_gap_m': float,
+    'floor_height_m': float, 'floor_band_m': float, 'floor_tolerance_m': float, 'floor_max_slope': float,
+    'floor_min_ratio': float, 'height_min_known': float, 'same_depth_m': float, 'patrol_depth_max_m': float,
+    'robot_radius_m': float, 'robot_pose_max_age_sec': float, 'robot_pose_max_covariance': float,
 }
 LOG_HEAD = ['영상 번호', '받은 시각(초)', '지연(ms)', '모드', '이름', '점수', '거리(m)', '깊이 Z(m)',
             '지도 x', '지도 y', '보냄']
@@ -69,6 +80,12 @@ class PerceptionNode(Node):
 
         self.detector = detector or self._load_detector()
         self.builder = FrameBuilder(self.config.focal_scale, self.config.depth_min_mm, self.config.depth_max_mm)
+        self.map_area = MapArea(self.config.map_margin_m)
+        # 순찰에서만 쓰는 거르기. 뺀 이유는 2초에 한 번까지만 화면에 적는다.
+        self.patrol_filter = PatrolFilter(
+            self.config, lambda text: self.get_logger().info(text, throttle_duration_sec=2.0))
+        self.other_robots = OtherRobots(self.config.robot_radius_m, self.config.robot_pose_max_age_sec,
+                                        self.config.robot_pose_max_covariance)
         # 로봇의 위치 정보(TF)를 켤 때부터 계속 모아 둔다. 그래야 사진을 찍은 순간의 위치를 나중에 꺼낼 수 있다.
         self.transforms = RobotTransforms(self, self.robot_id, SimpleNamespace(
             base_frame='base_link', map_frame='map', tf_max_age=5.0, timeout=2.0,
@@ -115,12 +132,25 @@ class PerceptionNode(Node):
                                  lambda message: self.builder.set_info('color_info', message), qos)
         self.create_subscription(CameraInfo, 'oakd/stereo/camera_info',
                                  lambda message: self.builder.set_info('depth_info', message), qos)
+        # 지도는 localization이 켜질 때 한 번만 보낸다. 늦게 켜도 받을 수 있게 TRANSIENT_LOCAL로 받는다.
+        latched = QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL)
+        self.create_subscription(OccupancyGrid, 'map', self.on_map, latched, callback_group=control)
+        # 상대 로봇의 위치. 이름이 '/'로 시작하면 내 로봇 이름이 앞에 붙지 않는다.
+        for robot in ROBOTS:
+            if robot != self.robot_id:
+                self.create_subscription(RobotPose, f'/{robot}/robot_pose', self.other_robots.update, qos,
+                                         callback_group=control)
         # 컬러와 Depth는 따로 온다. 찍은 시각의 차이가 pair_slop_sec 안인 것끼리 짝지어 on_pair에 준다.
         # 숫자 5는 짝을 기다리며 쌓아 두는 영상 수다.
         color = Subscriber(self, CompressedImage, 'oakd/rgb/image_raw/compressed', qos_profile=qos)
         depth = Subscriber(self, CompressedImage, 'oakd/stereo/image_raw/compressedDepth', qos_profile=qos)
         self.sync = ApproximateTimeSynchronizer([color, depth], 5, self.config.pair_slop_sec)
         self.sync.registerCallback(self.on_pair)
+
+    def on_map(self, message):
+        """지도를 받으면 지도 밖의 물품을 거르기 시작한다."""
+        self.map_area.set_map(message)
+        self.get_logger().info('지도를 받았습니다. 지도 밖의 물품은 보내지 않습니다')
 
     # -------------------------------------------------------------- 관제의 명령
     def on_set_mode(self, request, response):
@@ -144,7 +174,7 @@ class PerceptionNode(Node):
         if request.mode == Mode.MODE_IDLE:
             return None
         if request.mode == Mode.MODE_PATROL:  # 순찰은 찾을 이름을 설정 파일에서 가져온다
-            return PatrolBranch(c.patrol_names, c.same_item_radius_m, self._make_filter())
+            return PatrolBranch(list(self.patrol_filter.names), c.same_item_radius_m, self._make_filter())
         if request.mode not in (Mode.MODE_ACTIVE_SEARCH, Mode.MODE_SPOT_VERIFY, Mode.MODE_GUARD):
             raise ValueError(f'쓰지 않는 모드입니다: {request.mode}')
         # 여기부터는 무엇을 찾을지 관제가 알려 줘야 하는 모드다.
@@ -160,10 +190,10 @@ class PerceptionNode(Node):
         return RequestBranch(names, c.same_item_radius_m, self._make_filter(), rejected, target)
 
     def _make_filter(self):
-        """5장 중 3장과 거리 조건으로 거르는 도구를 만든다."""
+        """5장 중 3장, 거리, 지도 안인지로 거르는 도구를 만든다."""
         c = self.config
         return CandidateFilter(c.confirm_hits, c.confirm_window, c.same_item_radius_m,
-                               c.min_distance_m, c.max_distance_m)
+                               c.min_distance_m, c.max_distance_m, self.map_area.contains)
 
     # -------------------------------------------------------------- 영상 처리
     def on_pair(self, color, depth):
@@ -186,7 +216,9 @@ class PerceptionNode(Node):
             image = decode_color(color)
             items = self.find(image, branch.names)
             # Depth를 풀고 맞추는 데 시간이 걸리므로 물품을 찾은 영상에서만 한다.
-            if items:
+            if items and request.mode == Mode.MODE_PATROL:
+                items = self.find_lost_items(image, color, depth, items)
+            elif items:
                 self.locate(self.builder.build(image, color, depth), items)
         except Exception as error:  # 영상 한 장의 문제로 노드가 꺼지지 않게 한다
             self.get_logger().error(f'영상을 처리하지 못했습니다: {error}', throttle_duration_sec=2.0)
@@ -217,6 +249,17 @@ class PerceptionNode(Node):
         self.detector_failed = False
         self.last_infer_stamp = self.get_clock().now().to_msg()
         return items
+
+    def find_lost_items(self, image, color, depth, found):
+        """순찰에서만 부른다. 분실물이 아닌 것을 빼고, 남은 물품의 좌표를 채워 돌려준다."""
+        items, persons, docks = self.patrol_filter.sort(found)
+        items = self.patrol_filter.drop_docks(items, docks)
+        if not items:  # 사람이나 충전 독만 보였다. 시간이 걸리는 Depth는 풀지 않는다
+            return []
+        frame = self.builder.build(image, color, depth)
+        items = self.patrol_filter.drop_unlikely(items, persons, frame, self.transforms)
+        self.locate(frame, items)
+        return self.patrol_filter.drop_robots(items, self.other_robots, stamp_ns(color) / 1e9)
 
     def locate(self, frame, items):
         """찾은 물품마다 거리와 지도 좌표를 채운다. 못 구한 물품은 None으로 남는다."""

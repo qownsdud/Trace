@@ -8,7 +8,25 @@
     image_size: 704                     # 로봇 영상이 704x704라서 줄이지 않고 그대로 넣는다
     confidence: 0.25                    # (제안) YOLOE의 점수 기준. 모델 비교 시험 때 쓴 값
     finetuned_confidence: 0.55          # (제안) 지갑·여권 모델의 점수 기준. 3묶음 비교에서 배경 오탐 10% 이하인 값 중 고름
-    patrol_names: ["backpack", "handbag", "suitcase", "laptop", "wallet", "passport"]  # (제안) 순찰 때 찾을 이름
+    # (제안) 순찰 때 찾을 이름. "찾는 말=보낼 이름"으로 적고, 둘이 같으면 하나만 적는다.
+    # 정우현 님의 V7.3 표에서 옮겼다. 첫 줄의 여섯 개는 전부터 쓰던 이름이라 그대로 둔다.
+    # 지갑·여권은 학습한 모델이 찾으므로 비슷한 말(coin purse, passport booklet)을 넣지 않는다.
+    # __person__과 __dock__은 거르는 데만 쓰고 관제로 보내지 않는다.
+    patrol_names: [
+      "backpack", "handbag", "suitcase", "laptop", "wallet", "passport",
+      "bag", "shoulder bag=bag", "shopping bag=shopping_bag", "tote bag=shopping_bag",
+      "rolling luggage=suitcase", "laptop computer=laptop", "notebook computer=laptop",
+      "set of keys=keys", "key ring=keys", "smartphone=phone", "mobile phone=phone",
+      "tablet computer=tablet", "tablet device=tablet",
+      "headphones", "over-ear headphones=headphones",
+      "wireless earbuds=earbuds", "earbud charging case=earbuds",
+      "power bank=power_bank", "portable charger=power_bank",
+      "power adapter=charger", "phone charger=charger",
+      "eyeglasses=glasses", "sunglasses=glasses",
+      "tumbler", "travel mug=tumbler", "insulated tumbler=tumbler",
+      "water bottle=water_bottle", "reusable bottle=water_bottle",
+      "umbrella", "folded umbrella=umbrella", "jacket", "coat=jacket",
+      "person=__person__", "robot charging dock=__dock__", "robot docking station=__dock__"]
 
     # 영상 -----------------------------------------------------------------
     process_hz: 3.0                     # 1초에 처리할 영상 수. 2초 정지하면 약 6장
@@ -27,7 +45,28 @@
     same_item_radius_m: 0.6             # (제안) 이 거리 안이면 같은 물품으로 본다(보낸 것, 거절한 것, 재확인)
     min_distance_m: 0.7                 # 카메라에서 이보다 가까우면 보내지 않는다(설계 값). 지키기에는 쓰지 않는다
     max_distance_m: 2.5                 # (제안) 이보다 멀면 보내지 않는다. 설계 값은 3.0이지만 지도가 작아 줄였다
+    map_margin_m: 0.15                  # (제안) 바닥에서 이만큼(m) 밖까지는 지도 안으로 본다. 넘으면 벽 너머 물건으로 보고 뺀다. 지키기에는 쓰지 않는다
     guard_radius_m: 0.5                 # 지키기에서 물품이 제자리에 있다고 보는 거리
     guard_missing_sec: 5.0              # 이 시간보다 오래 안 보이면 알린다
     crop_margin: 0.2                    # (제안) 물품 상자 사방에 두는 여백 비율
     log_csv: ""                         # 검증할 때만 파일 이름을 넣는다. 켤 때 log:=이름. {robot}은 로봇 이름으로 바뀐다
+
+    # 순찰(모드 1)에서만 쓰는 거르기 ------------------------------------------
+    # 값은 모두 정우현 님의 순찰 코드 V7.3에서 가져왔다. 거리나 위치를 모르면 빼지 않는다.
+    same_box_overlap: 0.7               # YOLOE의 상자가 지갑·여권 상자와 서로 이만큼 겹치면 같은 물건으로 보고 지갑·여권만 남긴다
+    dock_overlap: 0.8                   # 물품 상자의 이 비율 이상이 충전 독 상자 안이면 뺀다
+    person_margin: 0.05                 # 사람 상자를 사방으로 영상 크기의 이 비율만큼 넓혀서 본다. 손에 든 가방은 조금 밖으로 나온다
+    person_overlap: 0.05                # 물품 상자가 넓힌 사람 상자와 이만큼은 겹쳐야 거리를 비교한다
+    person_gap_m: 0.25                  # 사람과 물품의 거리 차이가 이 이하면 사람이 든 것으로 본다
+    floor_height_m: 0.10                # 물품 아래쪽이 바닥보다 이만큼(m) 넘게 높으면 의자나 책상 위의 물건으로 보고 뺀다
+    height_min_known: 0.5               # 물품 픽셀 가운데 거리를 아는 비율이 이보다 낮으면 높이를 재지 않고 남긴다
+    floor_band_m: 0.12                  # 바닥을 찾을 때, 예상 높이에서 위아래로 이만큼(m) 안의 점만 본다
+    floor_tolerance_m: 0.018            # 평면에서 이만큼(m) 안에 있는 점은 바닥으로 센다. Depth의 떨림을 봐 주는 값이다
+    floor_max_slope: 0.21               # 이보다 가파르면(약 12도) 바닥이 아니라고 본다
+    floor_min_ratio: 0.55               # 후보 점의 이 비율 이상이 한 평면에 있어야 바닥으로 믿는다. 아니면 높이로 거르지 않는다
+    same_depth_m: 0.05                  # 지갑·여권은 상자만 있어, 가운데와 거리 차이가 이 안인 픽셀만 물품으로 본다(V7.3은 2m에서 0.05)
+    patrol_depth_max_m: 4.0             # 거르기에서 믿을 가장 먼 거리. 더 멀면 Depth 오차가 커진다
+    robot_radius_m: 0.22                # 상대 로봇의 중심에서 이 거리 안이면 로봇의 몸으로 본다
+    robot_pose_max_age_sec: 0.5         # 사진과 상대 로봇 위치의 시각 차이가 이보다 크면 위치를 모르는 것으로 한다
+    robot_pose_max_covariance: 0.01     # 상대 로봇의 위치 오차(분산, m²)가 이보다 크면 모르는 것으로 한다.
+                                        # 주의: 12월 31일 robot1 녹화 3개의 오차는 0.027~0.213이라 이 값이면 거의 걸러지지 않는다

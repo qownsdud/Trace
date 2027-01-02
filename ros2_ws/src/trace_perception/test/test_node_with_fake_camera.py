@@ -18,6 +18,7 @@ ROBOT = 'testbot'  # robot1, robot2와 다른 이름
 
 import cv2
 from geometry_msgs.msg import Point, TransformStamped
+from nav_msgs.msg import OccupancyGrid
 import numpy as np
 import pytest
 import rclpy
@@ -60,6 +61,7 @@ class FakeRobot(Node):
         self.tf = self.create_publisher(TFMessage, 'tf', 50)
         latched = QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL)
         self.tf_static = self.create_publisher(TFMessage, 'tf_static', latched)
+        self.map = self.create_publisher(OccupancyGrid, 'map', latched)
         self.got = {'detections': [], 'guard_alert': [], 'status': []}
         for name, kind in (('detections', DetectionEvent), ('guard_alert', GuardAlert), ('status', PerceptionStatus)):
             self.create_subscription(kind, 'perception/' + name, self.got[name].append, 10)
@@ -82,6 +84,13 @@ class FakeRobot(Node):
         r = t.transform.rotation
         r.x, r.y, r.z, r.w = quaternion
         return t
+
+    def send_map(self, width, height):
+        """(0, 0)에서 시작하는 빈 바닥 지도를 보낸다. 한 칸은 0.1m다."""
+        message = OccupancyGrid(data=[0] * (width * height))
+        message.info.width, message.info.height, message.info.resolution = width, height, 0.1
+        message.info.origin.orientation.w = 1.0
+        self.map.publish(message)
 
     def send_tf(self):
         """로봇이 지도 (3, 2)에서 위쪽을 본다고 알린다."""
@@ -196,6 +205,18 @@ def test_rejected_place_is_not_sent_again(system):
     assert robot.set_mode(3, text_prompts=['bag'], rejected_points=[Point(x=3.2, y=3.5)]).success
     assert wait(lambda: detector.calls >= 4, 4)
     assert robot.got['detections'] == []
+
+
+def test_item_outside_map_is_not_sent(system):
+    """지도 밖의 물품은 안 보내고, 지도 안이면 보낸다. 물품은 (3.0, 3.5)에 있다."""
+    robot, detector, vision = system
+    robot.send_map(50, 30)  # 세로 3m까지인 지도라 물품은 50cm 밖이다
+    assert wait(lambda: vision.map_area.inside is not None, 3)
+    assert robot.set_mode(3, text_prompts=['bag']).success
+    assert wait(lambda: detector.calls >= 6, 5)
+    assert robot.got['detections'] == []
+    robot.send_map(50, 50)  # 물품까지 들어가는 지도
+    assert wait(lambda: robot.got['detections'], 5)
 
 
 def test_patrol_keeps_running_but_sends_once(system):

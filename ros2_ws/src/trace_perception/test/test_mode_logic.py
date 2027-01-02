@@ -1,4 +1,7 @@
 """갈래의 판단만 시험한다. 로봇, GPU, ROS가 필요 없다."""
+from types import SimpleNamespace as Fake
+
+from trace_perception.item.map_area import MapArea
 from trace_perception.item.mode_logic import CandidateFilter, GuardBranch, Item, PatrolBranch, RequestBranch
 
 
@@ -113,3 +116,27 @@ def test_guard_tells_when_seen_again_and_alerts_twice():
     told = [(t, 'missing' if d.missing_sec is not None else 'again') for t, frame in enumerate(scene)
             if (d := branch.handle(frame, t)).missing_sec is not None or d.found_again]
     assert told == [(6, 'missing'), (8, 'again'), (16, 'missing')]
+
+
+def small_map():
+    """벽으로 둘러싸인 1m x 1m 방. 방 안쪽은 (0.3, 0.3)부터 (1.3, 1.3)까지이고, 벽 밖은 모르는 곳이다."""
+    size = 16  # 한 칸 0.1m
+    cells = [[-1] * size for _ in range(size)]
+    for row in range(2, 14):
+        for column in range(2, 14):
+            cells[row][column] = 100 if row in (2, 13) or column in (2, 13) else 0
+    cells[0][0] = 0  # 벽 밖에 점처럼 찍힌 바닥
+    origin = Fake(position=Fake(x=0.0, y=0.0))
+    return Fake(info=Fake(height=size, width=size, resolution=0.1, origin=origin), data=sum(cells, []))
+
+
+def test_items_outside_map_are_ignored():
+    """지도 안의 물품은 남기고 벽 너머와 지도 바깥의 물품은 뺀다."""
+    area = MapArea(0.15)
+    candidates = CandidateFilter(1, 1, 0.6, 0.7, 2.5, area.contains)
+    assert candidates.confirm([item(5, 5)])  # 지도를 받기 전에는 거르지 않는다
+    area.set_map(small_map())
+    assert candidates.confirm([item(0.8, 0.8)])  # 방 한가운데
+    assert candidates.confirm([item(1.35, 0.8)])  # 벽에 붙여 둔 물건. 위치가 벽 위로 5cm 틀림
+    for x, y in ((1.55, 0.8), (0.05, 0.05), (5, 5), (-1, 0.8)):
+        assert candidates.confirm([item(x, y)]) == []

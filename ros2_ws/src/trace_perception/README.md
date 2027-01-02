@@ -27,6 +27,8 @@ ros2 launch trace_perception perception.launch.py robots:=robot2   # 두 대면 
 | `common.py` | 두 노드가 함께 쓰는 코드(설정 읽기, 기록 파일, 켜고 끄기) |
 | `item/perception_node.py` | 영상·TF·명령을 받고, 순서대로 실행하고, 관제로 보냄 |
 | `item/mode_logic.py` | 순찰 / 탐색·재확인 / 지키기의 판단 |
+| `item/map_area.py` | 물품이 지도 안에 있는지 보기 |
+| `item/patrol_filter.py` | 순찰에서만 쓰는 거르기. 정우현 님의 순찰 코드 V7.3에서 필요한 부분만 옮김 |
 | `item/detector.py` | YOLOE-26s와 YOLO26s 실행 |
 | `item/frame_builder.py` | 영상 압축 풀기, 컬러와 Depth 맞추기, 사진 자르기 |
 | `item/depth_localization/` | 지도 좌표 계산 (`feat/part2-depth-localization` 32d01a6에서 옮김, import 경로만 바꿈) |
@@ -41,7 +43,21 @@ ros2 launch trace_perception perception.launch.py robots:=robot2   # 두 대면 
 
 설정이나 코드를 고치면 `colcon build`를 다시 한다.
 
-시험: `python3 -m pytest test/test_mode_logic.py test/test_node_with_fake_camera.py` (로봇과 GPU 필요 없음)
+시험: `python3 -m pytest test` (로봇과 GPU 필요 없음)
+
+## 순찰에서만 쓰는 거르기
+
+순찰(모드 1)에서만 아래를 차례로 뺀다. 탐색, 재확인, 지키기에는 쓰지 않는다. 숫자는 `config/perception.yaml`에 있다.
+
+| 순서 | 빼는 것 | 판단할 수 없을 때 |
+|---|---|---|
+| 1 | 지갑·여권과 같은 자리를 YOLOE가 다른 이름으로 부른 것 | 남김 |
+| 2 | 충전 독 상자와 80% 이상 겹치는 물품 | 남김 |
+| 3 | 사람이 든 물품 | 거리를 모르면 남김 |
+| 4 | 바닥보다 10cm 넘게 높이 있는 물품 | 거리나 바닥을 모르면 남김 |
+| 5 | 상대 로봇 중심에서 22cm 안의 물품 | 상대 위치를 모르면 남김 |
+
+그다음은 전과 같이 거리, 지도 안인지, 5장 중 3장, 한 번만 보내기를 본다.
 
 ## 한 번에 켜기
 

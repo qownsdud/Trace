@@ -20,6 +20,8 @@ class Item:
     map_xyz: tuple | None = None  # 지도 좌표(m). 구하지 못했으면 None
     distance_m: float | None = None  # 카메라에서 물품까지 직선거리(m)
     depth_m: float | None = None  # 카메라 정면 방향의 깊이 Z(m). 검증 기록에만 쓴다
+    # 물품이 차지하는 픽셀(True/False 배열). YOLOE만 알려 주고, 순찰의 거르기에만 쓴다
+    mask: object = field(default=None, compare=False, repr=False)
 
 
 @dataclass
@@ -41,24 +43,29 @@ def is_near(item, point, radius):
 class CandidateFilter:
     """잘못 본 물품을 거른다. 순찰과 탐색이 함께 쓴다.
 
-    정한 거리 안에 있고, 최근 영상 여러 장에서 같은 이름으로 같은 자리에 나온 물품만 인정한다.
+    지도 안에 있고, 정한 거리 안에 있고, 최근 영상 여러 장에서 같은 이름으로 같은 자리에 나온 물품만 인정한다.
     잘못 본 것은 한두 장에만 잠깐 나오는 일이 많기 때문이다.
     """
 
-    def __init__(self, hits, window, radius, min_distance, max_distance):
-        """hits: 필요한 장수(3), window: 돌아볼 장수(5), radius: 같은 자리로 볼 거리(m), 나머지: 거리 범위(m)."""
+    def __init__(self, hits, window, radius, min_distance, max_distance, in_map=lambda point: True):
+        """hits: 필요한 장수(3), window: 돌아볼 장수(5), radius: 같은 자리로 볼 거리(m), min/max: 거리 범위(m).
+
+        in_map: 좌표를 넣으면 지도 안인지 답하는 함수. 안 주면 모두 안으로 본다.
+        """
         self.hits = hits
         self.radius = radius
         self.min_distance = min_distance
         self.max_distance = max_distance
+        self.in_map = in_map
         # 최근 영상마다 찾은 물품 목록. 가득 차면 가장 오래된 영상이 저절로 빠진다.
         self.frames = deque(maxlen=window)
 
     def confirm(self, items):
         """이번 영상의 물품 가운데 인정된 것만 돌려준다."""
-        # 지도 좌표를 구했고 거리도 범위 안인 물품만 남긴다.
+        # 지도 좌표를 구했고, 거리가 범위 안이고, 지도 안에 있는 물품만 남긴다.
         usable = [item for item in items
-                  if item.map_xyz is not None and self.min_distance <= item.distance_m <= self.max_distance]
+                  if item.map_xyz is not None and self.min_distance <= item.distance_m <= self.max_distance
+                  and self.in_map(item.map_xyz)]
         # 아무것도 못 찾은 영상도 넣는다. 그래야 '찾은 5장'이 아니라 '최근 5장'에서 세게 된다.
         self.frames.append(usable)
         return [item for item in usable if self._count(item) >= self.hits]
