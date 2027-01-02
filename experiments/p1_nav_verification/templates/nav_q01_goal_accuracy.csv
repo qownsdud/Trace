@@ -1,0 +1,1 @@
+trial,robot_id,point_id,start_point,target_x_m,target_y_m,amcl_x_m,amcl_y_m,amcl_err_m,tape_err_m,travel_sec,arrived,collision,note
