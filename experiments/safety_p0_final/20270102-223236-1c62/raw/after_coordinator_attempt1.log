@@ -1,0 +1,300 @@
+.......................................EEE....................FF........ [ 67%]
+........FFF........................                                      [100%]
+==================================== ERRORS ====================================
+_____ ERROR at setup of test_unstamped_ok_cannot_authorize_operator_resume _____
+
+ctx = (<test_stop_confirmation.CoordinatorHarness object at 0x75054ccd1220>, <test_fault_recovery.Clock object at 0x75054ccd2ae0>)
+
+    @pytest.fixture
+    def paused(ctx):  # noqa: F811
+        node, clock = ctx
+        node.use_health_monitor = True
+        stops = capture_stops(node)
+>       send(node, SystemHealth.SEVERITY_CRITICAL)
+
+test/test_health_reconfirm.py:23:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+test/test_health_reconfirm.py:14: in send
+    node._on_system_health(SystemHealth(robot_id='robot2', severity=severity, error_code='ERR_TEST'))
+trace_coordinator/coordinator_node.py:2295: in _on_system_health
+    if not self._accept_health_order_locked(msg, stamp_ns):
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <test_stop_confirmation.CoordinatorHarness object at 0x75054ccd1220>
+msg = trace_interfaces.msg.SystemHealth(header=std_msgs.msg.Header(stamp=builtin_interfaces.msg.Time(sec=0, nanosec=0), fram...ERR_TEST', fault_since=builtin_interfaces.msg.Time(sec=0, nanosec=0), last_seen_sec=0.0, recoverable=False, message='')
+stamp_ns = 0
+
+    def _accept_health_order_locked(self, msg: SystemHealth, stamp_ns: int) -> bool:
+        critical = msg.severity == SystemHealth.SEVERITY_CRITICAL
+        normal = msg.severity in (SystemHealth.SEVERITY_OK, SystemHealth.SEVERITY_WARN)
+        stamps = self.__dict__.setdefault('_health_stamps', {})  # 일부 시험은 __init__ 없이 만든다.
+        clear_after = self.__dict__.setdefault('_health_clear_after', {})
+        high = self.__dict__.get('_health_clock_high', 0)
+        now_ns = self.get_clock().now().nanoseconds if hasattr(self, 'get_clock') else 0
+>       rollback = now_ns < high
+E       TypeError: '<' not supported between instances of 'Mock' and 'int'
+
+trace_coordinator/coordinator_node.py:2320: TypeError
+____________ ERROR at setup of test_new_critical_cancels_reconfirm _____________
+
+ctx = (<test_stop_confirmation.CoordinatorHarness object at 0x75054ccd2a20>, <test_fault_recovery.Clock object at 0x75054ccd27e0>)
+
+    @pytest.fixture
+    def paused(ctx):  # noqa: F811
+        node, clock = ctx
+        node.use_health_monitor = True
+        stops = capture_stops(node)
+>       send(node, SystemHealth.SEVERITY_CRITICAL)
+
+test/test_health_reconfirm.py:23:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+test/test_health_reconfirm.py:14: in send
+    node._on_system_health(SystemHealth(robot_id='robot2', severity=severity, error_code='ERR_TEST'))
+trace_coordinator/coordinator_node.py:2295: in _on_system_health
+    if not self._accept_health_order_locked(msg, stamp_ns):
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <test_stop_confirmation.CoordinatorHarness object at 0x75054ccd2a20>
+msg = trace_interfaces.msg.SystemHealth(header=std_msgs.msg.Header(stamp=builtin_interfaces.msg.Time(sec=0, nanosec=0), fram...ERR_TEST', fault_since=builtin_interfaces.msg.Time(sec=0, nanosec=0), last_seen_sec=0.0, recoverable=False, message='')
+stamp_ns = 0
+
+    def _accept_health_order_locked(self, msg: SystemHealth, stamp_ns: int) -> bool:
+        critical = msg.severity == SystemHealth.SEVERITY_CRITICAL
+        normal = msg.severity in (SystemHealth.SEVERITY_OK, SystemHealth.SEVERITY_WARN)
+        stamps = self.__dict__.setdefault('_health_stamps', {})  # 일부 시험은 __init__ 없이 만든다.
+        clear_after = self.__dict__.setdefault('_health_clear_after', {})
+        high = self.__dict__.get('_health_clock_high', 0)
+        now_ns = self.get_clock().now().nanoseconds if hasattr(self, 'get_clock') else 0
+>       rollback = now_ns < high
+E       TypeError: '<' not supported between instances of 'Mock' and 'int'
+
+trace_coordinator/coordinator_node.py:2320: TypeError
+______________ ERROR at setup of test_reconfirm_needs_stable_time ______________
+
+ctx = (<test_stop_confirmation.CoordinatorHarness object at 0x75054ccd0a40>, <test_fault_recovery.Clock object at 0x75054ccd0950>)
+
+    @pytest.fixture
+    def paused(ctx):  # noqa: F811
+        node, clock = ctx
+        node.use_health_monitor = True
+        stops = capture_stops(node)
+>       send(node, SystemHealth.SEVERITY_CRITICAL)
+
+test/test_health_reconfirm.py:23:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+test/test_health_reconfirm.py:14: in send
+    node._on_system_health(SystemHealth(robot_id='robot2', severity=severity, error_code='ERR_TEST'))
+trace_coordinator/coordinator_node.py:2295: in _on_system_health
+    if not self._accept_health_order_locked(msg, stamp_ns):
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <test_stop_confirmation.CoordinatorHarness object at 0x75054ccd0a40>
+msg = trace_interfaces.msg.SystemHealth(header=std_msgs.msg.Header(stamp=builtin_interfaces.msg.Time(sec=0, nanosec=0), fram...ERR_TEST', fault_since=builtin_interfaces.msg.Time(sec=0, nanosec=0), last_seen_sec=0.0, recoverable=False, message='')
+stamp_ns = 0
+
+    def _accept_health_order_locked(self, msg: SystemHealth, stamp_ns: int) -> bool:
+        critical = msg.severity == SystemHealth.SEVERITY_CRITICAL
+        normal = msg.severity in (SystemHealth.SEVERITY_OK, SystemHealth.SEVERITY_WARN)
+        stamps = self.__dict__.setdefault('_health_stamps', {})  # 일부 시험은 __init__ 없이 만든다.
+        clear_after = self.__dict__.setdefault('_health_clear_after', {})
+        high = self.__dict__.get('_health_clock_high', 0)
+        now_ns = self.get_clock().now().nanoseconds if hasattr(self, 'get_clock') else 0
+>       rollback = now_ns < high
+E       TypeError: '<' not supported between instances of 'Mock' and 'int'
+
+trace_coordinator/coordinator_node.py:2320: TypeError
+=================================== FAILURES ===================================
+______________________ test_system_health_critical[False] ______________________
+
+ctx = (<test_stop_confirmation.CoordinatorHarness object at 0x750551274200>, <test_fault_recovery.Clock object at 0x75054ce8ffb0>)
+enabled = False
+
+    @pytest.mark.parametrize('enabled', [False, True])
+    def test_system_health_critical(ctx, enabled):
+        node, clock = ctx
+        node.use_health_monitor = enabled
+        stops = capture_stops(node)
+        critical = SystemHealth(
+            robot_id='robot2', severity=SystemHealth.SEVERITY_CRITICAL, error_code='ERR_COMM_LOST',
+        )
+>       node._on_system_health(critical)
+
+test/test_fault_recovery.py:353:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+trace_coordinator/coordinator_node.py:2295: in _on_system_health
+    if not self._accept_health_order_locked(msg, stamp_ns):
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <test_stop_confirmation.CoordinatorHarness object at 0x750551274200>
+msg = trace_interfaces.msg.SystemHealth(header=std_msgs.msg.Header(stamp=builtin_interfaces.msg.Time(sec=0, nanosec=0), fram...OMM_LOST', fault_since=builtin_interfaces.msg.Time(sec=0, nanosec=0), last_seen_sec=0.0, recoverable=False, message='')
+stamp_ns = 0
+
+    def _accept_health_order_locked(self, msg: SystemHealth, stamp_ns: int) -> bool:
+        critical = msg.severity == SystemHealth.SEVERITY_CRITICAL
+        normal = msg.severity in (SystemHealth.SEVERITY_OK, SystemHealth.SEVERITY_WARN)
+        stamps = self.__dict__.setdefault('_health_stamps', {})  # 일부 시험은 __init__ 없이 만든다.
+        clear_after = self.__dict__.setdefault('_health_clear_after', {})
+        high = self.__dict__.get('_health_clock_high', 0)
+        now_ns = self.get_clock().now().nanoseconds if hasattr(self, 'get_clock') else 0
+>       rollback = now_ns < high
+E       TypeError: '<' not supported between instances of 'Mock' and 'int'
+
+trace_coordinator/coordinator_node.py:2320: TypeError
+______________________ test_system_health_critical[True] _______________________
+
+ctx = (<test_stop_confirmation.CoordinatorHarness object at 0x75054cb5a240>, <test_fault_recovery.Clock object at 0x75054cb12ed0>)
+enabled = True
+
+    @pytest.mark.parametrize('enabled', [False, True])
+    def test_system_health_critical(ctx, enabled):
+        node, clock = ctx
+        node.use_health_monitor = enabled
+        stops = capture_stops(node)
+        critical = SystemHealth(
+            robot_id='robot2', severity=SystemHealth.SEVERITY_CRITICAL, error_code='ERR_COMM_LOST',
+        )
+>       node._on_system_health(critical)
+
+test/test_fault_recovery.py:353:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+trace_coordinator/coordinator_node.py:2295: in _on_system_health
+    if not self._accept_health_order_locked(msg, stamp_ns):
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <test_stop_confirmation.CoordinatorHarness object at 0x75054cb5a240>
+msg = trace_interfaces.msg.SystemHealth(header=std_msgs.msg.Header(stamp=builtin_interfaces.msg.Time(sec=0, nanosec=0), fram...OMM_LOST', fault_since=builtin_interfaces.msg.Time(sec=0, nanosec=0), last_seen_sec=0.0, recoverable=False, message='')
+stamp_ns = 0
+
+    def _accept_health_order_locked(self, msg: SystemHealth, stamp_ns: int) -> bool:
+        critical = msg.severity == SystemHealth.SEVERITY_CRITICAL
+        normal = msg.severity in (SystemHealth.SEVERITY_OK, SystemHealth.SEVERITY_WARN)
+        stamps = self.__dict__.setdefault('_health_stamps', {})  # 일부 시험은 __init__ 없이 만든다.
+        clear_after = self.__dict__.setdefault('_health_clear_after', {})
+        high = self.__dict__.get('_health_clock_high', 0)
+        now_ns = self.get_clock().now().nanoseconds if hasattr(self, 'get_clock') else 0
+>       rollback = now_ns < high
+E       TypeError: '<' not supported between instances of 'Mock' and 'int'
+
+trace_coordinator/coordinator_node.py:2320: TypeError
+______________ test_submit_rejected_while_monitor_critical[True] _______________
+
+ctx = (<test_stop_confirmation.CoordinatorHarness object at 0x75054ccd0a70>, <test_fault_recovery.Clock object at 0x75054cf455e0>)
+require_ready = True
+
+    @pytest.mark.parametrize('require_ready', [True, False])
+    def test_submit_rejected_while_monitor_critical(ctx, require_ready):
+        node, clock = ctx
+        node.state = 'IDLE'
+        node.use_health_monitor = True
+        node.monitor_ready = True
+        node.require_ready_before_submit = require_ready
+        node.zones_config['zone_order'] = ['zone_a', 'zone_b', 'zone_c']
+        node.zones_config['user_wait_zones'] = {'wait_desk': {'x': 0.0, 'y': 0.0, 'yaw': 0.0}}
+        feed(node)
+>       node._on_system_health(SystemHealth(
+            robot_id='robot2', severity=SystemHealth.SEVERITY_CRITICAL, error_code='ERR_COMM_LOST',
+        ))
+
+test/test_fault_recovery.py:706:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+trace_coordinator/coordinator_node.py:2295: in _on_system_health
+    if not self._accept_health_order_locked(msg, stamp_ns):
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <test_stop_confirmation.CoordinatorHarness object at 0x75054ccd0a70>
+msg = trace_interfaces.msg.SystemHealth(header=std_msgs.msg.Header(stamp=builtin_interfaces.msg.Time(sec=0, nanosec=0), fram...OMM_LOST', fault_since=builtin_interfaces.msg.Time(sec=0, nanosec=0), last_seen_sec=0.0, recoverable=False, message='')
+stamp_ns = 0
+
+    def _accept_health_order_locked(self, msg: SystemHealth, stamp_ns: int) -> bool:
+        critical = msg.severity == SystemHealth.SEVERITY_CRITICAL
+        normal = msg.severity in (SystemHealth.SEVERITY_OK, SystemHealth.SEVERITY_WARN)
+        stamps = self.__dict__.setdefault('_health_stamps', {})  # 일부 시험은 __init__ 없이 만든다.
+        clear_after = self.__dict__.setdefault('_health_clear_after', {})
+        high = self.__dict__.get('_health_clock_high', 0)
+        now_ns = self.get_clock().now().nanoseconds if hasattr(self, 'get_clock') else 0
+>       rollback = now_ns < high
+E       TypeError: '<' not supported between instances of 'Mock' and 'int'
+
+trace_coordinator/coordinator_node.py:2320: TypeError
+______________ test_submit_rejected_while_monitor_critical[False] ______________
+
+ctx = (<test_stop_confirmation.CoordinatorHarness object at 0x75054ccd3620>, <test_fault_recovery.Clock object at 0x75054ccd1ee0>)
+require_ready = False
+
+    @pytest.mark.parametrize('require_ready', [True, False])
+    def test_submit_rejected_while_monitor_critical(ctx, require_ready):
+        node, clock = ctx
+        node.state = 'IDLE'
+        node.use_health_monitor = True
+        node.monitor_ready = True
+        node.require_ready_before_submit = require_ready
+        node.zones_config['zone_order'] = ['zone_a', 'zone_b', 'zone_c']
+        node.zones_config['user_wait_zones'] = {'wait_desk': {'x': 0.0, 'y': 0.0, 'yaw': 0.0}}
+        feed(node)
+>       node._on_system_health(SystemHealth(
+            robot_id='robot2', severity=SystemHealth.SEVERITY_CRITICAL, error_code='ERR_COMM_LOST',
+        ))
+
+test/test_fault_recovery.py:706:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+trace_coordinator/coordinator_node.py:2295: in _on_system_health
+    if not self._accept_health_order_locked(msg, stamp_ns):
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <test_stop_confirmation.CoordinatorHarness object at 0x75054ccd3620>
+msg = trace_interfaces.msg.SystemHealth(header=std_msgs.msg.Header(stamp=builtin_interfaces.msg.Time(sec=0, nanosec=0), fram...OMM_LOST', fault_since=builtin_interfaces.msg.Time(sec=0, nanosec=0), last_seen_sec=0.0, recoverable=False, message='')
+stamp_ns = 0
+
+    def _accept_health_order_locked(self, msg: SystemHealth, stamp_ns: int) -> bool:
+        critical = msg.severity == SystemHealth.SEVERITY_CRITICAL
+        normal = msg.severity in (SystemHealth.SEVERITY_OK, SystemHealth.SEVERITY_WARN)
+        stamps = self.__dict__.setdefault('_health_stamps', {})  # 일부 시험은 __init__ 없이 만든다.
+        clear_after = self.__dict__.setdefault('_health_clear_after', {})
+        high = self.__dict__.get('_health_clock_high', 0)
+        now_ns = self.get_clock().now().nanoseconds if hasattr(self, 'get_clock') else 0
+>       rollback = now_ns < high
+E       TypeError: '<' not supported between instances of 'Mock' and 'int'
+
+trace_coordinator/coordinator_node.py:2320: TypeError
+___________ test_monitor_heartbeat_timeout_pauses_and_blocks_resume ____________
+
+ctx = (<test_stop_confirmation.CoordinatorHarness object at 0x75054cc274d0>, <test_fault_recovery.Clock object at 0x75054cc27c20>)
+
+    def test_monitor_heartbeat_timeout_pauses_and_blocks_resume(ctx):
+        node, clock = ctx
+        node.use_health_monitor = True
+        node.health_timeout_sec = 6.0
+        stops = capture_stops(node)
+>       node._on_system_health(SystemHealth(robot_id='', is_ready=True, severity=SystemHealth.SEVERITY_OK))
+
+test/test_fault_recovery.py:728:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+trace_coordinator/coordinator_node.py:2295: in _on_system_health
+    if not self._accept_health_order_locked(msg, stamp_ns):
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <test_stop_confirmation.CoordinatorHarness object at 0x75054cc274d0>
+msg = trace_interfaces.msg.SystemHealth(header=std_msgs.msg.Header(stamp=builtin_interfaces.msg.Time(sec=0, nanosec=0), fram...r_code='', fault_since=builtin_interfaces.msg.Time(sec=0, nanosec=0), last_seen_sec=0.0, recoverable=False, message='')
+stamp_ns = 0
+
+    def _accept_health_order_locked(self, msg: SystemHealth, stamp_ns: int) -> bool:
+        critical = msg.severity == SystemHealth.SEVERITY_CRITICAL
+        normal = msg.severity in (SystemHealth.SEVERITY_OK, SystemHealth.SEVERITY_WARN)
+        stamps = self.__dict__.setdefault('_health_stamps', {})  # 일부 시험은 __init__ 없이 만든다.
+        clear_after = self.__dict__.setdefault('_health_clear_after', {})
+        high = self.__dict__.get('_health_clock_high', 0)
+        now_ns = self.get_clock().now().nanoseconds if hasattr(self, 'get_clock') else 0
+>       rollback = now_ns < high
+E       TypeError: '<' not supported between instances of 'Mock' and 'int'
+
+trace_coordinator/coordinator_node.py:2320: TypeError
+=========================== short test summary info ============================
+FAILED test/test_fault_recovery.py::test_system_health_critical[False] - Type...
+FAILED test/test_fault_recovery.py::test_system_health_critical[True] - TypeE...
+FAILED test/test_fault_recovery.py::test_submit_rejected_while_monitor_critical[True]
+FAILED test/test_fault_recovery.py::test_submit_rejected_while_monitor_critical[False]
+FAILED test/test_fault_recovery.py::test_monitor_heartbeat_timeout_pauses_and_blocks_resume
+ERROR test/test_health_reconfirm.py::test_unstamped_ok_cannot_authorize_operator_resume
+ERROR test/test_health_reconfirm.py::test_new_critical_cancels_reconfirm - Ty...
+ERROR test/test_health_reconfirm.py::test_reconfirm_needs_stable_time - TypeE...
+5 failed, 99 passed, 3 errors in 1.82s

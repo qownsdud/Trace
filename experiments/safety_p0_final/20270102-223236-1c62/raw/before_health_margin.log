@@ -1,0 +1,19 @@
+F                                                                        [100%]
+=================================== FAILURES ===================================
+_______________ test_late_ok_inside_clock_margin_keeps_critical ________________
+
+monitored = <test_stop_confirmation.CoordinatorHarness object at 0x7d6c0d0db380>
+
+    def test_late_ok_inside_clock_margin_keeps_critical(monitored):
+        """미래는 아니어도 시계 차이로 장애 뒤처럼 보일 수 있는 정상을 거부한다."""
+        health(monitored, None, CRITICAL)
+        monitored.seconds = 100.20
+        health(monitored, 100.03, OK)
+>       assert 'robot1' in monitored.health_faults
+E       AssertionError: assert 'robot1' in {}
+E        +  where {} = <test_stop_confirmation.CoordinatorHarness object at 0x7d6c0d0db380>.health_faults
+
+test/test_safety_races.py:353: AssertionError
+=========================== short test summary info ============================
+FAILED test/test_safety_races.py::test_late_ok_inside_clock_margin_keeps_critical
+1 failed, 39 deselected in 0.57s

@@ -1,0 +1,30 @@
+{
+  "run_id": "20270102-223236-1c62",
+  "experiment_name": "safety_p0_final",
+  "created_at": "2027-01-02T22:32:36+09:00",
+  "test_id": "SAFETY-P0-FINAL",
+  "criteria": {
+    "version": "v0.1",
+    "file": "experiments/criteria/05_system_integration.md",
+    "git_sha": "f453681c968e9b4f213b6021a98bbd8fcdef3002",
+    "sha256": "0072ac33e1e14f46044d2db20ede0a6a817dc783747929218c5f92c614f6c4c5",
+    "uncommitted": false
+  },
+  "test_type": "UT",
+  "mode": "fake",
+  "part": "integration",
+  "author": "ai-orch",
+  "git": {
+    "branch": "fix/safety-review-followup-20270102",
+    "sha": "ccb61542372e850e35a824ebd0904c3a432d0897",
+    "dirty": false,
+    "changed_files": []
+  },
+  "configs": [
+    {
+      "source": "ros2_ws/src/trace_bringup/config/trace_params.yaml",
+      "copy": "config/trace_params.yaml",
+      "sha256": "9cc07de141cf411e9639b8a426d2d85cc462f1efbb3756efb18a75dcb2afdb47"
+    }
+  ]
+}

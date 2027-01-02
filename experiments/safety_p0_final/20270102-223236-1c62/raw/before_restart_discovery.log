@@ -1,0 +1,31 @@
+F                                                                        [100%]
+=================================== FAILURES ===================================
+_______________ test_restart_keeps_unfinished_goal_and_recovers ________________
+
+bench = <test.test_navigation_process.Bench object at 0x745c8a5fdc10>
+
+    def test_restart_keeps_unfinished_goal_and_recovers(bench):  # noqa: F811
+        """주행 프로세스만 강제 종료하고 같은 가짜 Nav2에서 종결을 다시 확인한다."""
+        bench.fake.exec_duration_sec = 90.0  # DDS가 죽은 서버를 내릴 때까지 가짜 목표를 계속 실행
+        bench.drive(('a',))
+        assert bench.quit(signal.SIGKILL)[0] == -signal.SIGKILL
+        assert _wait_for(lambda: not bench.routes.server_is_ready(), 35.0)  # 이전 서버의 DDS 발견 정보가 사라질 때까지 대기
+        bench.start_navigation()
+        assert bench.fake.speed > 0.0  # 새 주행 노드를 켜도 이전 Nav2 목표는 살아 있다.
+>       assert not bench.send(_goal(['b'])).accepted
+E       AssertionError: assert not True
+E        +  where True = ClientGoalHandle <id=[228 134  37   3  81 235  71 184 140 144 108  61 123 167 240 154], accepted=True, status=2>.accepted
+E        +    where ClientGoalHandle <id=[228 134  37   3  81 235  71 184 140 144 108  61 123 167 240 154], accepted=True, status=2> = <bound method Bench.send of <test.test_navigation_process.Bench object at 0x745c8a5fdc10>>(trace_interfaces.action.ExecuteRoute_Goal(mission_id='', task_type=0, waypoints=[geometry_msgs.msg.PoseStamped(header=...sg.Point(x=1.0, y=0.0, z=0.0), orientation=geometry_msgs.msg.Quaternion(x=0.0, y=0.0, z=0.0, w=1.0)))], zone_ids=['b']))
+E        +      where <bound method Bench.send of <test.test_navigation_process.Bench object at 0x745c8a5fdc10>> = <test.test_navigation_process.Bench object at 0x745c8a5fdc10>.send
+E        +      and   trace_interfaces.action.ExecuteRoute_Goal(mission_id='', task_type=0, waypoints=[geometry_msgs.msg.PoseStamped(header=...sg.Point(x=1.0, y=0.0, z=0.0), orientation=geometry_msgs.msg.Quaternion(x=0.0, y=0.0, z=0.0, w=1.0)))], zone_ids=['b']) = _goal(['b'])
+
+test/test_goal_evidence.py:58: AssertionError
+---------------------------- Captured stderr setup -----------------------------
+[WARN] [1798897335.121371908] [t018e5a21.trace_navigation_node]: ExecuteRoute 거부: 웨이포인트가 비어 있습니다.
+[INFO] [1798897335.123571080] [t018e5a21.trace_navigation_node]: NavControl command=1 reason=
+----------------------------- Captured stderr call -----------------------------
+[WARN] [1798897359.196274928] [t018e5a21.trace_navigation_node]: ExecuteRoute 거부: 웨이포인트가 비어 있습니다.
+[INFO] [1798897359.214717895] [t018e5a21.trace_navigation_node]: NavControl command=1 reason=
+=========================== short test summary info ============================
+FAILED test/test_goal_evidence.py::test_restart_keeps_unfinished_goal_and_recovers
+1 failed, 7 deselected in 29.17s

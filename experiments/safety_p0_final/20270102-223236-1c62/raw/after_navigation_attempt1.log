@@ -1,0 +1,31 @@
+......F.                                                                 [100%]
+=================================== FAILURES ===================================
+_____________________ test_stop_waits_for_unanswered_goal ______________________
+
+make_robot = <function make_robot.<locals>._make at 0x74a03cb93b00>
+
+    def test_stop_waits_for_unanswered_goal(make_robot):  # noqa: F811
+        """수락 응답을 못 받은 목표는 나중에 출발할 수 있으므로 응답이 올 때까지 STOP 성공이 아니다."""
+        robot = make_robot()
+        robot.wrapper._response_timeout_sec = 0.5
+        robot.fake.default_nav_mode = 'late_accept'
+        robot.fake.accept_delay_sec = 3.0
+        future = robot.send(_goal(['a']))
+        assert _result(future).status == Result.STATUS_FAILED  # 0.5초에 수락 대기 포기
+        robot.route._stop_wait_timeout_sec = 0.5
+        assert not robot.route.handle_nav_control(STOP)[0]
+        robot.route._stop_wait_timeout_sec = 6.0
+>       assert robot.route.handle_nav_control(STOP)[0]  # 늦은 수락을 취소하고 종료를 확인한 뒤
+E       assert False
+
+test/test_command_serialization.py:157: AssertionError
+----------------------------- Captured stderr call -----------------------------
+[ERROR] [1798897076.470306426] [t9c5c1436.robot1.route_node]: 새 경로를 막습니다. CMD_STOP으로 정지를 확인하세요: 목표 수락 응답 시간이 초과됐습니다.
+[INFO] [1798897076.480600167] [t9c5c1436.robot1.route_node]: NavControl command=2 reason=
+[INFO] [1798897076.531316798] [t9c5c1436.robot1.route_node]: NavControl command=2 reason=
+--------------------------- Captured stderr teardown ---------------------------
+[INFO] [1798897076.597414753] [t9c5c1436.robot1.route_node]: NavControl command=2 reason=
+=========================== short test summary info ============================
+FAILED test/test_command_serialization.py::test_stop_waits_for_unanswered_goal
+1 failed, 7 passed, 21 deselected in 17.08s
+Warning: coroutine 'ActionServer._execute_goal' was never awaited

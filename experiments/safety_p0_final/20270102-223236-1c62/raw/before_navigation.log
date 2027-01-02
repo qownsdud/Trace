@@ -1,0 +1,234 @@
+FFFFFFF                                                                  [100%]
+=================================== FAILURES ===================================
+_______________ test_unproven_result_keeps_goal_tracked[cancel] ________________
+
+env = (<trace_navigation.nav_client_wrapper.NavClientWrapper object at 0x73f15f896db0>, <test.fake_nav2_server.FakeNav2Server object at 0x73f15f71e780>, <rclpy.node.Node object at 0x73f1640bd970>)
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x73f15f6fc9e0>
+fault = 'cancel'
+
+    @pytest.mark.parametrize('fault', ['cancel', 'get_result', 'future', 'unknown', 'canceling'])
+    def test_unproven_result_keeps_goal_tracked(env, monkeypatch, fault):  # noqa: F811
+        """취소·결과 조회 예외 및 종결 전 결과에서 STOP과 새 주행을 거부한다."""
+        wrapper, fake, _ = env
+        fake.default_nav_mode = 'reject_cancel'  # 시험 중에는 실제로 가짜 목표가 계속 실행된다.
+        fake.exec_duration_sec = 15.0
+
+        def broken(_handle):
+            """호출 예외 또는 끝났다고 볼 수 없는 Future를 재현한다."""
+            if fault in ('cancel', 'get_result'):
+                raise RuntimeError('시험용 서비스 호출 예외')
+            future = Future()
+            if fault == 'future':
+                future.set_exception(RuntimeError('시험용 결과 예외'))
+            else:
+                status = GoalStatus.STATUS_UNKNOWN if fault == 'unknown' else GoalStatus.STATUS_CANCELING
+                future.set_result(SimpleNamespace(status=status))
+            return future
+
+        method = 'cancel_goal_async' if fault == 'cancel' else 'get_result_async'
+        with monkeypatch.context() as inject:
+            inject.setattr(ClientGoalHandle, method, broken)
+            result = (_cancel_after_start(wrapper, fake) if fault == 'cancel'
+                      else wrapper.send_goal(_make_pose()))
+            assert result.outcome == OUTCOME_FAILED and not result.stop_confirmed
+>       assert not wrapper.cancel_leftovers(0.5)[0]
+E       assert not True
+
+test/test_goal_evidence.py:41: AssertionError
+----------------------------- Captured stderr call -----------------------------
+[WARN] [1798896811.300166594] [t054727d2.wrapper_client]: 예외 뒤 취소 실패: 시험용 서비스 호출 예외
+[ERROR] [1798896811.300942129] [t054727d2.wrapper_client]: NavigateToPose 통신 예외: 시험용 서비스 호출 예외
+_____________ test_unproven_result_keeps_goal_tracked[get_result] ______________
+
+env = (<trace_navigation.nav_client_wrapper.NavClientWrapper object at 0x73f15f451130>, <test.fake_nav2_server.FakeNav2Server object at 0x73f15fa36360>, <rclpy.node.Node object at 0x73f16409c1d0>)
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x73f15f451c40>
+fault = 'get_result'
+
+    @pytest.mark.parametrize('fault', ['cancel', 'get_result', 'future', 'unknown', 'canceling'])
+    def test_unproven_result_keeps_goal_tracked(env, monkeypatch, fault):  # noqa: F811
+        """취소·결과 조회 예외 및 종결 전 결과에서 STOP과 새 주행을 거부한다."""
+        wrapper, fake, _ = env
+        fake.default_nav_mode = 'reject_cancel'  # 시험 중에는 실제로 가짜 목표가 계속 실행된다.
+        fake.exec_duration_sec = 15.0
+
+        def broken(_handle):
+            """호출 예외 또는 끝났다고 볼 수 없는 Future를 재현한다."""
+            if fault in ('cancel', 'get_result'):
+                raise RuntimeError('시험용 서비스 호출 예외')
+            future = Future()
+            if fault == 'future':
+                future.set_exception(RuntimeError('시험용 결과 예외'))
+            else:
+                status = GoalStatus.STATUS_UNKNOWN if fault == 'unknown' else GoalStatus.STATUS_CANCELING
+                future.set_result(SimpleNamespace(status=status))
+            return future
+
+        method = 'cancel_goal_async' if fault == 'cancel' else 'get_result_async'
+        with monkeypatch.context() as inject:
+            inject.setattr(ClientGoalHandle, method, broken)
+            result = (_cancel_after_start(wrapper, fake) if fault == 'cancel'
+                      else wrapper.send_goal(_make_pose()))
+            assert result.outcome == OUTCOME_FAILED and not result.stop_confirmed
+>       assert not wrapper.cancel_leftovers(0.5)[0]
+E       assert not True
+
+test/test_goal_evidence.py:41: AssertionError
+----------------------------- Captured stderr call -----------------------------
+[WARN] [1798896811.575525149] [t053d32b6.wrapper_client]: 예외 뒤 취소 실패: 시험용 서비스 호출 예외
+[ERROR] [1798896811.576391378] [t053d32b6.wrapper_client]: NavigateToPose 통신 예외: 시험용 서비스 호출 예외
+_______________ test_unproven_result_keeps_goal_tracked[future] ________________
+
+env = (<trace_navigation.nav_client_wrapper.NavClientWrapper object at 0x73f15f71e960>, <test.fake_nav2_server.FakeNav2Server object at 0x73f15f896db0>, <rclpy.node.Node object at 0x73f15f546150>)
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x73f15f450dd0>
+fault = 'future'
+
+    @pytest.mark.parametrize('fault', ['cancel', 'get_result', 'future', 'unknown', 'canceling'])
+    def test_unproven_result_keeps_goal_tracked(env, monkeypatch, fault):  # noqa: F811
+        """취소·결과 조회 예외 및 종결 전 결과에서 STOP과 새 주행을 거부한다."""
+        wrapper, fake, _ = env
+        fake.default_nav_mode = 'reject_cancel'  # 시험 중에는 실제로 가짜 목표가 계속 실행된다.
+        fake.exec_duration_sec = 15.0
+
+        def broken(_handle):
+            """호출 예외 또는 끝났다고 볼 수 없는 Future를 재현한다."""
+            if fault in ('cancel', 'get_result'):
+                raise RuntimeError('시험용 서비스 호출 예외')
+            future = Future()
+            if fault == 'future':
+                future.set_exception(RuntimeError('시험용 결과 예외'))
+            else:
+                status = GoalStatus.STATUS_UNKNOWN if fault == 'unknown' else GoalStatus.STATUS_CANCELING
+                future.set_result(SimpleNamespace(status=status))
+            return future
+
+        method = 'cancel_goal_async' if fault == 'cancel' else 'get_result_async'
+        with monkeypatch.context() as inject:
+            inject.setattr(ClientGoalHandle, method, broken)
+            result = (_cancel_after_start(wrapper, fake) if fault == 'cancel'
+                      else wrapper.send_goal(_make_pose()))
+            assert result.outcome == OUTCOME_FAILED and not result.stop_confirmed
+>       assert not wrapper.cancel_leftovers(0.5)[0]
+E       assert not True
+
+test/test_goal_evidence.py:41: AssertionError
+----------------------------- Captured stderr call -----------------------------
+[ERROR] [1798896811.871600639] [tb51dedf2.wrapper_client]: NavigateToPose 통신 예외: 시험용 결과 예외
+The following exception was never retrieved: 시험용 결과 예외
+_______________ test_unproven_result_keeps_goal_tracked[unknown] _______________
+
+env = (<trace_navigation.nav_client_wrapper.NavClientWrapper object at 0x73f15f453e60>, <test.fake_nav2_server.FakeNav2Server object at 0x73f15f452ed0>, <rclpy.node.Node object at 0x73f1643d5a00>)
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x73f15f490320>
+fault = 'unknown'
+
+    @pytest.mark.parametrize('fault', ['cancel', 'get_result', 'future', 'unknown', 'canceling'])
+    def test_unproven_result_keeps_goal_tracked(env, monkeypatch, fault):  # noqa: F811
+        """취소·결과 조회 예외 및 종결 전 결과에서 STOP과 새 주행을 거부한다."""
+        wrapper, fake, _ = env
+        fake.default_nav_mode = 'reject_cancel'  # 시험 중에는 실제로 가짜 목표가 계속 실행된다.
+        fake.exec_duration_sec = 15.0
+
+        def broken(_handle):
+            """호출 예외 또는 끝났다고 볼 수 없는 Future를 재현한다."""
+            if fault in ('cancel', 'get_result'):
+                raise RuntimeError('시험용 서비스 호출 예외')
+            future = Future()
+            if fault == 'future':
+                future.set_exception(RuntimeError('시험용 결과 예외'))
+            else:
+                status = GoalStatus.STATUS_UNKNOWN if fault == 'unknown' else GoalStatus.STATUS_CANCELING
+                future.set_result(SimpleNamespace(status=status))
+            return future
+
+        method = 'cancel_goal_async' if fault == 'cancel' else 'get_result_async'
+        with monkeypatch.context() as inject:
+            inject.setattr(ClientGoalHandle, method, broken)
+            result = (_cancel_after_start(wrapper, fake) if fault == 'cancel'
+                      else wrapper.send_goal(_make_pose()))
+            assert result.outcome == OUTCOME_FAILED and not result.stop_confirmed
+>       assert not wrapper.cancel_leftovers(0.5)[0]
+E       assert not True
+
+test/test_goal_evidence.py:41: AssertionError
+______________ test_unproven_result_keeps_goal_tracked[canceling] ______________
+
+env = (<trace_navigation.nav_client_wrapper.NavClientWrapper object at 0x73f15f491d00>, <test.fake_nav2_server.FakeNav2Server object at 0x73f15f490ec0>, <rclpy.node.Node object at 0x73f166fb83b0>)
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x73f15f491b20>
+fault = 'canceling'
+
+    @pytest.mark.parametrize('fault', ['cancel', 'get_result', 'future', 'unknown', 'canceling'])
+    def test_unproven_result_keeps_goal_tracked(env, monkeypatch, fault):  # noqa: F811
+        """취소·결과 조회 예외 및 종결 전 결과에서 STOP과 새 주행을 거부한다."""
+        wrapper, fake, _ = env
+        fake.default_nav_mode = 'reject_cancel'  # 시험 중에는 실제로 가짜 목표가 계속 실행된다.
+        fake.exec_duration_sec = 15.0
+
+        def broken(_handle):
+            """호출 예외 또는 끝났다고 볼 수 없는 Future를 재현한다."""
+            if fault in ('cancel', 'get_result'):
+                raise RuntimeError('시험용 서비스 호출 예외')
+            future = Future()
+            if fault == 'future':
+                future.set_exception(RuntimeError('시험용 결과 예외'))
+            else:
+                status = GoalStatus.STATUS_UNKNOWN if fault == 'unknown' else GoalStatus.STATUS_CANCELING
+                future.set_result(SimpleNamespace(status=status))
+            return future
+
+        method = 'cancel_goal_async' if fault == 'cancel' else 'get_result_async'
+        with monkeypatch.context() as inject:
+            inject.setattr(ClientGoalHandle, method, broken)
+            result = (_cancel_after_start(wrapper, fake) if fault == 'cancel'
+                      else wrapper.send_goal(_make_pose()))
+            assert result.outcome == OUTCOME_FAILED and not result.stop_confirmed
+>       assert not wrapper.cancel_leftovers(0.5)[0]
+E       assert not True
+
+test/test_goal_evidence.py:41: AssertionError
+_______________ test_restart_keeps_unfinished_goal_and_recovers ________________
+
+bench = <test.test_navigation_process.Bench object at 0x73f15f560fe0>
+
+    def test_restart_keeps_unfinished_goal_and_recovers(bench):  # noqa: F811
+        """주행 프로세스만 강제 종료하고 같은 가짜 Nav2에서 종결을 다시 확인한다."""
+        bench.drive(('a',))
+        assert bench.quit(signal.SIGKILL)[0] == -signal.SIGKILL
+        bench.start_navigation()
+>       assert not bench.send(_goal(['b'])).accepted
+E       AssertionError: assert not True
+E        +  where True = ClientGoalHandle <id=[  9  14 192 225 217  20  69 206 134 159 163 131   8 206 234  74], accepted=True, status=2>.accepted
+E        +    where ClientGoalHandle <id=[  9  14 192 225 217  20  69 206 134 159 163 131   8 206 234  74], accepted=True, status=2> = <bound method Bench.send of <test.test_navigation_process.Bench object at 0x73f15f560fe0>>(trace_interfaces.action.ExecuteRoute_Goal(mission_id='', task_type=0, waypoints=[geometry_msgs.msg.PoseStamped(header=...sg.Point(x=1.0, y=0.0, z=0.0), orientation=geometry_msgs.msg.Quaternion(x=0.0, y=0.0, z=0.0, w=1.0)))], zone_ids=['b']))
+E        +      where <bound method Bench.send of <test.test_navigation_process.Bench object at 0x73f15f560fe0>> = <test.test_navigation_process.Bench object at 0x73f15f560fe0>.send
+E        +      and   trace_interfaces.action.ExecuteRoute_Goal(mission_id='', task_type=0, waypoints=[geometry_msgs.msg.PoseStamped(header=...sg.Point(x=1.0, y=0.0, z=0.0), orientation=geometry_msgs.msg.Quaternion(x=0.0, y=0.0, z=0.0, w=1.0)))], zone_ids=['b']) = _goal(['b'])
+
+test/test_goal_evidence.py:53: AssertionError
+---------------------------- Captured stderr setup -----------------------------
+[WARN] [1798896816.961771020] [tbeff674c.trace_navigation_node]: ExecuteRoute 거부: 웨이포인트가 비어 있습니다.
+[INFO] [1798896816.964329621] [tbeff674c.trace_navigation_node]: NavControl command=1 reason=
+----------------------------- Captured stderr call -----------------------------
+[WARN] [1798896822.227080757] [tbeff674c.trace_navigation_node]: ExecuteRoute 거부: 웨이포인트가 비어 있습니다.
+[WARN] [1798896822.227626923] [tbeff674c.trace_navigation_node]: ExecuteRoute 거부: 웨이포인트가 비어 있습니다.
+[INFO] [1798896822.244899209] [tbeff674c.trace_navigation_node]: NavControl command=1 reason=
+____________________ test_small_future_odom_is_not_evidence ____________________
+
+make_robot = <function make_robot.<locals>._make at 0x73f15f463880>
+
+    def test_small_future_odom_is_not_evidence(make_robot):  # noqa: F811
+        """기존 1초 창 안에 있어도 수신 시 미래인 odom을 정지에 쓰지 않는다."""
+        robot = make_robot()
+        robot.fake.odom_age_sec = -0.10
+        time.sleep(0.2)
+>       assert not robot.wrapper.wait_stopped()[0]
+E       assert not True
+
+test/test_command_serialization.py:349: AssertionError
+--------------------------- Captured stderr teardown ---------------------------
+[INFO] [1798896822.779165839] [t509eed33.robot1.route_node]: NavControl command=2 reason=
+=========================== short test summary info ============================
+FAILED test/test_goal_evidence.py::test_unproven_result_keeps_goal_tracked[cancel]
+FAILED test/test_goal_evidence.py::test_unproven_result_keeps_goal_tracked[get_result]
+FAILED test/test_goal_evidence.py::test_unproven_result_keeps_goal_tracked[future]
+FAILED test/test_goal_evidence.py::test_unproven_result_keeps_goal_tracked[unknown]
+FAILED test/test_goal_evidence.py::test_unproven_result_keeps_goal_tracked[canceling]
+FAILED test/test_goal_evidence.py::test_restart_keeps_unfinished_goal_and_recovers
+FAILED test/test_command_serialization.py::test_small_future_odom_is_not_evidence
+7 failed, 22 deselected in 12.54s

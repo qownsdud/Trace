@@ -1,0 +1,46 @@
+...........................................F.                            [100%]
+=================================== FAILURES ===================================
+_______________ test_restart_keeps_unfinished_goal_and_recovers ________________
+
+bench = <test.test_navigation_process.Bench object at 0x77aaf0db84d0>
+
+    def test_restart_keeps_unfinished_goal_and_recovers(bench):  # noqa: F811
+        """주행 프로세스만 강제 종료하고 같은 가짜 Nav2에서 종결을 다시 확인한다."""
+        bench.drive(('a',))
+        assert bench.quit(signal.SIGKILL)[0] == -signal.SIGKILL
+>       bench.start_navigation()
+
+test/test_goal_evidence.py:54:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+test/test_navigation_process.py:70: in start_navigation
+    self._open_replies()
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <test.test_navigation_process.Bench object at 0x77aaf0db84d0>
+
+    def _open_replies(self):
+        """요청뿐 아니라 응답 통로까지 연결될 때까지 기다린다.
+
+        wait_for_server는 요청 쪽만 확인한다. 시작 직후에는 주행 노드가 수락하고도 응답을 못 전할 수 있어
+        (rmw `client will not receive response`), 움직임이 없는 요청이 거절로 돌아올 때까지 다시 보낸다.
+        """
+        def answered(send, refused):
+            """거절 응답을 받으면 True. 응답이 유실되면 최대 5번 다시 보낸다."""
+            for _ in range(5):
+                future = send()
+                if _wait_for(future.done, 2.0):
+                    return refused(future.result())
+            return False
+
+>       assert answered(lambda: self.routes.send_goal_async(ExecuteRoute.Goal()),  # 빈 경로
+                        lambda handle: not handle.accepted)
+E       assert False
+E        +  where False = <function Bench._open_replies.<locals>.answered at 0x77aac842f100>(<function Bench._open_replies.<locals>.<lambda> at 0x77aac842f060>, <function Bench._open_replies.<locals>.<lambda> at 0x77aac842efc0>)
+
+test/test_navigation_process.py:86: AssertionError
+---------------------------- Captured stderr setup -----------------------------
+[WARN] [1798897276.339589289] [te269bf2c.trace_navigation_node]: ExecuteRoute 거부: 웨이포인트가 비어 있습니다.
+[INFO] [1798897276.361506212] [te269bf2c.trace_navigation_node]: NavControl command=1 reason=
+=========================== short test summary info ============================
+FAILED test/test_goal_evidence.py::test_restart_keeps_unfinished_goal_and_recovers
+1 failed, 44 passed in 65.08s (0:01:05)

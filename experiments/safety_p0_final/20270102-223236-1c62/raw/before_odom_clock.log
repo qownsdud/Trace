@@ -1,0 +1,45 @@
+FF.                                                                      [100%]
+=================================== FAILURES ===================================
+________________ test_rollback_rejects_cached_and_replayed_odom ________________
+
+clocked = (<trace_navigation.nav_client_wrapper.NavClientWrapper object at 0x7c92dc978260>, namespace(now=99.95))
+
+    def test_rollback_rejects_cached_and_replayed_odom(clocked):
+        """ROS 시계가 후퇴하면 최근 정지 표본도 거부하고 이전 최고 시각 이후의 표본으로 회복한다."""
+        wrapper, clock = clocked
+        sample(wrapper, 99.99)
+        assert wrapper.is_odom_stopped()
+        clock.now = 99.95
+        sample(wrapper, 99.94)
+>       assert not wrapper.is_odom_stopped()
+E       assert not True
+E        +  where True = <bound method NavClientWrapper.is_odom_stopped of <trace_navigation.nav_client_wrapper.NavClientWrapper object at 0x7c92dc978260>>()
+E        +    where <bound method NavClientWrapper.is_odom_stopped of <trace_navigation.nav_client_wrapper.NavClientWrapper object at 0x7c92dc978260>> = <trace_navigation.nav_client_wrapper.NavClientWrapper object at 0x7c92dc978260>.is_odom_stopped
+
+test/test_stop_clock.py:37: AssertionError
+__________ test_stop_requires_sample_after_skew_margin[100.03-False] ___________
+
+clocked = (<trace_navigation.nav_client_wrapper.NavClientWrapper object at 0x7c92dc979670>, namespace(now=100.12))
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7c92dc9795b0>
+stamp = 100.03, stopped = False
+
+    @pytest.mark.parametrize('stamp,stopped', [(100.03, False), (100.08, True)])
+    def test_stop_requires_sample_after_skew_margin(clocked, monkeypatch, stamp, stopped):
+        """수신 당시 미래가 아니어도 확인 시작과의 차이가 50 ms 이하면 거부한다."""
+        wrapper, clock = clocked
+
+        def supply(condition, _timeout_sec):
+            """정지 확인이 이미 시작된 뒤 표본을 전달한다."""
+            clock.now = 100.12
+            sample(wrapper, stamp)
+            return condition()
+
+        monkeypatch.setattr(wrapper, '_wait_until', supply)
+>       assert wrapper.wait_stopped()[0] is stopped
+E       assert True is False
+
+test/test_stop_clock.py:55: AssertionError
+=========================== short test summary info ============================
+FAILED test/test_stop_clock.py::test_rollback_rejects_cached_and_replayed_odom
+FAILED test/test_stop_clock.py::test_stop_requires_sample_after_skew_margin[100.03-False]
+2 failed, 1 passed in 1.28s

@@ -1,0 +1,94 @@
+{
+  "tested_source_commit": "eb6b7b6a87dcc6610ac6c54087d1864ab12665bb",
+  "tested_git_tree": "e0c8369ef1bdefdae67a3d982d5b2ee8e9730392",
+  "execution_environment": "one PC, Linux 6.8, Python 3.12.3, ROS 2 Jazzy, FAKE, LOCALHOST",
+  "before_source_commit": "ccb61542372e850e35a824ebd0904c3a432d0897",
+  "before_unique_target_failures": 12,
+  "after_exit_code": 0,
+  "packages_built": 5,
+  "coordinator_passed": 108,
+  "navigation_evidence_passed": 45,
+  "navigation_routes_passed": 38,
+  "fake_harness_preflight_passed": 1,
+  "total_passed": 192,
+  "full_regression_706": "not_run",
+  "real_nav2_clock_sync_hardware_wifi": "not_run",
+  "logs": [
+    {
+      "path": "raw/after_coordinator_attempt1.log",
+      "bytes": 17516
+    },
+    {
+      "path": "raw/after_navigation_attempt1.log",
+      "bytes": 2064
+    },
+    {
+      "path": "raw/after_regression_attempt1/build.log",
+      "bytes": 903
+    },
+    {
+      "path": "raw/after_regression_attempt1/coordinator.log",
+      "bytes": 180
+    },
+    {
+      "path": "raw/after_regression_attempt1/navigation_evidence.log",
+      "bytes": 2662
+    },
+    {
+      "path": "raw/after_regression_attempt1/navigation_routes.log",
+      "bytes": 110
+    },
+    {
+      "path": "raw/after_restart_discovery.log",
+      "bytes": 113
+    },
+    {
+      "path": "raw/before_coordinator.log",
+      "bytes": 1850
+    },
+    {
+      "path": "raw/before_health_margin.log",
+      "bytes": 1067
+    },
+    {
+      "path": "raw/before_navigation.log",
+      "bytes": 14825
+    },
+    {
+      "path": "raw/before_odom_clock.log",
+      "bytes": 2547
+    },
+    {
+      "path": "raw/before_restart_discovery.log",
+      "bytes": 3012
+    },
+    {
+      "path": "raw/build.log",
+      "bytes": 124128
+    },
+    {
+      "path": "raw/fake_harness_preflight.log",
+      "bytes": 112
+    },
+    {
+      "path": "raw/final/build.log",
+      "bytes": 903
+    },
+    {
+      "path": "raw/final/coordinator.log",
+      "bytes": 180
+    },
+    {
+      "path": "raw/final/fake_harness_preflight.log",
+      "bytes": 112
+    },
+    {
+      "path": "raw/final/navigation_evidence.log",
+      "bytes": 110
+    },
+    {
+      "path": "raw/final/navigation_routes.log",
+      "bytes": 110
+    }
+  ]
+}
