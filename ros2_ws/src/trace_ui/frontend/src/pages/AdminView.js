@@ -67,8 +67,8 @@ async function loadLogs() {
 function renderButtons() {
   const ended = Boolean(mission?.mission_result);
   const stopped = !ended && mission?.fc_stage === "FC-09";
-  // 길 막힘으로 끝난 미션은 관제가 스스로 대기로 돌아간다.
-  const usable = {RESUME: stopped, ABORT: !ended, FINISH: (ended && mission.outcome !== "BLOCKED") || stopped};
+  // 길 막힘(BLOCKED) 뒤 도크 복귀 실패 등으로 mission_id가 남아 있으면 관리자가 FINISH로 마무리한다.
+  const usable = {RESUME: stopped, ABORT: !ended, FINISH: ended || stopped};
   for (const button of byId("controls").children)
     button.disabled = !connected || busy || !mission?.mission_id || !usable[button.dataset.command];
 }

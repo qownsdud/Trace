@@ -1,0 +1,1169 @@
+diff --git a/docs/04_detailed_design.md b/docs/04_detailed_design.md
+index 7c365b0..e52b9fb 100644
+--- a/docs/04_detailed_design.md
++++ b/docs/04_detailed_design.md
+@@ -195,7 +195,7 @@ Trace/
+ ### Phase 3-A: `REJECT (60cm 블락 + 일반 분실물 기록) → SEARCHING`
+ 1. 이용객 `아니요` 클릭 → `POST /api/candidates/{id}/decision` → `/ui/confirm_candidate` (`ConfirmCandidate.srv`, `accept=false`).
+ 2. `/trace_coordinator_node`가 비전의 Depth 값과 주행의 Odom·AMCL 결합 위치(`RobotPose`)로 산출된 `pending_candidate.object_pose`를 **`MissionSession.rejected_points`에 추가(반경 60cm 재알림 차단)**하고, 동시에 **해당 물품의 좌표·구역·물품명·사진을 TRACE DB `found_items`(일반 분실물, `source=ROBOT`)에 기록 저장**한다 *(저장된 기록은 직원 화면 `유실물 현황`에 즉시 표시되며, 추후 다른 이용객이 동일 물품을 신고할 때 `FC-03` 로컬 DB 우선 조회 대상으로 활용된다)*.
+-3. 최신 `rejected_points` 배열을 실어 `SetPerceptionMode(MODE_ACTIVE_SEARCH)`를 재호출하고, 양쪽 로봇에 `/robot{1,2}/nav_control`(`CMD_RESUME`)을 호출해 일시정지된 `ExecuteRoute`의 현재 웨이포인트 인덱스(`current_waypoint_index`)부터 이어서 탐색을 재개한다.
++3. 경로가 남은 로봇마다 `CMD_PAUSE` 성공 응답을 확인한 뒤 `/robot{1,2}/nav_control`(`CMD_RESUME`)을 호출해 일시정지된 `ExecuteRoute`의 현재 웨이포인트 인덱스(`current_waypoint_index`)부터 이어서 탐색을 재개한다. `CMD_RESUME` 성공 응답을 받은 로봇에만 최신 `rejected_points`를 실어 `SetPerceptionMode(MODE_ACTIVE_SEARCH)`를 재호출하고, 모든 로봇의 재개를 확인한 뒤 `SEARCHING`으로 전이한다. 확인 중에는 `WAITING_USER_CONFIRM`(`FC-06`, 후보 팝업 없음)을 유지한다.
+ 
+ ### Phase 3-B: `ACCEPT → ROLE_SWITCHING → GUIDING_AND_GUARDING → ARRIVED_HANDOFF`
+ 1. 이용객 `맞아요` 클릭 → `/ui/confirm_candidate` (`ConfirmCandidate.srv`, `accept=true`). (`require_staff_approval=true` 실공항 확장 설정 시 직원 승인 게이트 통과 전까지 대기)
+@@ -259,7 +259,7 @@ stateDiagram-v2
+     ABORTED --> IDLE: 두 로봇 도크 복귀 완료(자동) / ControlMission(CMD_FINISH)
+ ```
+ 
+-- **동시 팝업 충돌 방지 정책:** 한 로봇이 후보를 발견해 `WAITING_USER_CONFIRM`에 진입하면 `/robot{1,2}/nav_control`(`CMD_PAUSE`)로 발견 로봇(`R_HOLD_CANDIDATE`)과 타 로봇(`R_STOPPED`)을 모두 정지·대기시켜 팝업 경합을 막는다. `ConfirmCandidate(accept=false)` 수신 시 양쪽 탐색을 재개한다.
++- **동시 팝업 충돌 방지 정책:** 한 로봇이 후보를 발견해 `WAITING_USER_CONFIRM`에 진입하면 `/robot{1,2}/nav_control`(`CMD_PAUSE`)로 발견 로봇(`R_HOLD_CANDIDATE`)과 타 로봇(`R_STOPPED`)을 모두 정지·대기시켜 팝업 경합을 막는다. `ConfirmCandidate(accept=false)` 수신 시 양쪽 탐색을 재개한다. `CMD_PAUSE`나 `CMD_RESUME`이 실패하면 정지를 한 번 다시 확인하고, 또 실패하거나 `stop_response_timeout_sec` 안에 응답이 없으면 양쪽에 `CMD_STOP`을 보내고 `PAUSED_FAULT`로 전이한다.
+ - **실공항 확장 정책:** `require_staff_approval=true` 설정 시 `ConfirmCandidate(accept=true)` 이후 별도 직원 승인 게이트 통과 전까지 `ROLE_SWITCHING` 진입을 보류한다.
+ 
+ ### 5-2. 미션 FSM 상태 전이표
+@@ -270,7 +270,7 @@ stateDiagram-v2
+ | `SEARCHING` | `DetectionEvent` | 양쪽 `NavControl(CMD_PAUSE)`, `SetPerceptionMode(MODE_IDLE)`, `MissionUiState(has_pending_candidate=true)` 발행 | `WAITING_USER_CONFIRM` | `UT-03`, `UT-04` |
+ | `SEARCHING` | `selected_waypoints_done` (1단계 지정 장소 미발견) | `zones.yaml`의 미방문 잔여 전체 구역을 R1·R2에 비중복 분할해 **2단계 전체 탐색(`ExecuteRoute(TASK_SEARCH)`) 자동 전환** | `SEARCHING` *(전체 탐색)* | `UT-01`, `UT-04` |
+ | `SEARCHING` | `all_full_zones_done` (2단계 전체 탐색 완료, 후보 없음) | 양쪽 `SetPerceptionMode(MODE_IDLE)`, `ERR_NOT_FOUND` 기록, UI에 **이용객 전화번호 입력 요청 → `report_contacts` 저장 후 종료** | `NOT_FOUND` | `UT-04` |
+-| `WAITING_USER_CONFIRM` | `ConfirmCandidate(accept=false)` | Depth+RobotPose(Odom+AMCL) 기반 `object_pose`를 `rejected_points`(60cm 블락)에 추가 + **일반 분실물(`found_items`)로 DB 자동 저장**, 최신 목록 포함 `MODE_ACTIVE_SEARCH` 재호출 후 `NavControl(CMD_RESUME)` 재개 | `SEARCHING` | `UT-04` |
++| `WAITING_USER_CONFIRM` | `ConfirmCandidate(accept=false)` | Depth+RobotPose(Odom+AMCL) 기반 `object_pose`를 `rejected_points`(60cm 블락)에 추가 + **일반 분실물(`found_items`)로 DB 자동 저장**, `CMD_PAUSE` 성공 확인 후 `NavControl(CMD_RESUME)` 재개, 재개 확인 후 최신 목록 포함 `MODE_ACTIVE_SEARCH` 재호출 | `SEARCHING` *(모든 로봇의 재개 확인 후)* | `UT-04` |
+ | `WAITING_USER_CONFIRM` | `ConfirmCandidate(accept=true)` (+ 승인 통과) | `RoleSwitcher.assign_roles()`, 발견 로봇 `MODE_GUARD`, 안내 로봇 `ExecuteRoute(TASK_GUIDE_PICKUP)` | `ROLE_SWITCHING` | `UT-05` |
+ | `ROLE_SWITCHING` | `reached_user` & `ConfirmDeparture(confirmed=true)` | 안내 로봇 `ExecuteRoute(TASK_GUIDE_ESCORT)` 전송 | `GUIDING_AND_GUARDING` | `UT-05` |
+ | `GUIDING_AND_GUARDING` | `guide_arrived_safe_pose` | 안내 완료 알림(직원 확인·인계 연계 문구 병기) | `ARRIVED_HANDOFF` | `UT-05` |
+diff --git a/experiments/additional_validation/scripts/scenarios.py b/experiments/additional_validation/scripts/scenarios.py
+index bc8fa55..dbe5c08 100644
+--- a/experiments/additional_validation/scripts/scenarios.py
++++ b/experiments/additional_validation/scripts/scenarios.py
+@@ -132,13 +132,15 @@ def s03_resume(s, c):
+     resumed = sorted(e['robot'] for e in ev if e['kind'] == 'nav_send' and e['command'] == RESUME)
+     # 로봇이 받은 RESUME의 응답이다. 관제의 재시도도 포함한다.
+     replies = [e for e in ev if e['kind'] == 'nav_done' and e['command'] == RESUME]
+-    # 재개를 수락한 뒤 처음 끝난 탐색 경로의 상태다. 0(완료)이면 멈춰 있지 않고 남은 경로를 주행했다.
+-    finished = {}
+-    for reply in replies:
+-        if reply['ok'] and reply['robot'] not in finished:
+-            finished[reply['robot']] = next(
++    # 재개를 수락한 로봇에서 거절 뒤 처음 끝난 탐색 경로의 상태다. 0(완료)이면 남은 경로를 주행했다.
++    # nav_done(서비스 콜백)과 route_end(실행 스레드)의 기록 순서는 실제 순서와 다를 수 있어 비교하지 않는다.
++    # 대신 로봇이 멈춘 상태(PAUSED)에서 RESUME을 받았고, 그 수신 뒤에 경로가 끝났는지 확인한다.
++    finished, accepted = {}, {e['robot'] for e in replies if e['ok']}
++    for recv in (e for e in ev if e['kind'] == 'nav_recv' and e['command'] == RESUME):
++        if recv['state'] == 'PAUSED' and recv['robot'] in accepted and recv['robot'] not in finished:
++            finished[recv['robot']] = next(
+                 (e['status'] for e in ev if e['kind'] == 'route_end' and e['task'] == SEARCH
+-                 and e['robot'] == reply['robot'] and e['t'] >= reply['t']), None)
++                 and e['robot'] == recv['robot'] and e['t'] >= recv['t']), None)
+     modes = [e for e in ev if e['kind'] == 'perc_mode' and e['mode'] == 3]
+     c.add('S03-1', '미완료 로봇만 CMD_RESUME, 재개 수락 뒤 남은 경로 완료',
+           rejected.processed and bool(pending) and resumed == pending
+diff --git a/experiments/final_integration_202701/merge_record.md b/experiments/final_integration_202701/merge_record.md
+index bc719d6..3ec4fb1 100644
+--- a/experiments/final_integration_202701/merge_record.md
++++ b/experiments/final_integration_202701/merge_record.md
+@@ -33,22 +33,23 @@
+ | 추가 | `experiments/p1_nav_verification/test_part1_verification_tools.py` | 있음 (5절) |
+ 
+ - 파일 충돌은 없었습니다. 작업 시작 HEAD의 수정 대상 2개는 merge-base와 같았고, 추가 대상 7개는 없었습니다.
+-- 목록 밖에서는 이 기록 문서, `trace_coordinator`의 파일 4개, `experiments/additional_validation/scripts/scenarios.py`의 `s03_resume()`을 바꿨습니다. 관제와 시나리오 변경은 충돌 해결이 아니라 검토에서 지적된 기존 결함의 수정입니다(5절 4번, 5번). `scenarios.py` 수정은 사용자가 이 함수에 한해 승인했습니다.
++- 목록 밖에서는 이 기록 문서, `trace_coordinator`의 파일 5개(기존 시험 픽스처 1건 포함), 관제 동작을 설명하는 `docs/04_detailed_design.md`, `experiments/additional_validation/scripts/scenarios.py`의 `s03_resume()`을 바꿨습니다. 관제와 시나리오 변경은 충돌 해결이 아니라 검토에서 지적된 기존 결함의 수정입니다(5절 4번, 5번). `scenarios.py`, `test_stop_confirmation.py` 픽스처, `NAV-Q03` 85% 조건 제거는 사용자가 근거와 함께 승인했습니다(7절).
+ - `01_navigation.md`의 수치 기준(`NAV-Q01`~`Q03`)은 orch-main에서 파트 1이 정한 그대로입니다. 문서 상태는 `초안 (통합 담당 검토 대기)`입니다.
+ 
+ ## 3. 보존 확인
+ 
+-- `tools/`와 `ros2_ws/`의 나머지 파일은 orch-final과 같습니다. GUIDE, 커버리지 탐색, Vision, UI, Monitor 코드와 기존 ROS 시험 파일은 바꾸지 않았습니다.
+-- IDL, topic·service·action 이름, QoS, enum, 단위, timeout과 임계값은 바꾸지 않았습니다. 관제의 재개 재시도 기한은 기존 `stop_response_timeout_sec`를 씁니다.
++- `tools/`와 `ros2_ws/`의 나머지 파일은 orch-final과 같습니다. GUIDE, 커버리지 탐색, Vision, UI, Monitor 코드는 바꾸지 않았습니다.
++- 기존 ROS 시험 파일 중 `test_stop_confirmation.py`의 `test_submit_sends_both_search_goals_before_early_candidate` 픽스처 1곳만 사용자 승인 하에 수정했습니다(7절 2번). 검증 문장(assertion)은 그대로이며, 정지 확인 전 `CMD_RESUME` 차단은 `test_resume_retry.py`에서 별도로 회귀 검증합니다.
++- IDL, topic·service·action 이름, QoS, enum, 단위, 기존 timeout과 임계값은 바꾸지 않았습니다. 후보 확인 중 정지·재개의 응답 기한은 기존 `stop_response_timeout_sec`를 쓰고, 재시도 1회는 새로 정한 값입니다(5절 4번).
+ - 이는 변경 내용의 확인이며 동작 시험 결과가 아닙니다.
+ 
+ ## 4. 확인 결과
+ 
+ | 확인 | 결과 |
+ |---|---|
+-| `python3 -m pytest experiments/p1_nav_verification/test_part1_verification_tools.py` | 18/18 통과 (합성 CSV를 쓰는 분석 도구 시험이며 주행 결과가 아님) |
+-| `trace_coordinator`의 새 시험 `test_resume_retry.py`와 기존 시험 | **실행 안 됨.** 이 셸에서는 ROS 공유 라이브러리(`librcl_action.so`)를 불러올 수 없음. 오케스트레이터의 `unit` 등에서 확인 필요 |
+-| 바뀐 `s03_resume` 실행 | **실행 안 됨.** 이 셸에 ROS 환경이 없음. 저장된 이전 기록 3건의 사건 순서를 새 판정식과 눈으로 대조함(5절 5번). 재실행 결과가 아님 |
++| `python3 -m pytest experiments/p1_nav_verification/test_part1_verification_tools.py` | 19/19 통과 (합성 CSV를 쓰는 분석 도구 시험이며 주행 결과가 아님) |
++| `trace_coordinator`의 새 시험 `test_resume_retry.py`와 기존 시험 | **실행 안 됨.** 현재 샌드박스 셸에는 `/opt/ros/jazzy`가 없어 `rclpy`/`action_msgs`를 불러올 수 없음. 데스크탑 호스트의 `/opt/ros/jazzy` 환경에서 실행 필요(이전 커밋 `5665021dd948`의 PASS는 이 커밋의 PASS로 간주하지 않음) |
++| 바뀐 `s03_resume` 실행 | **실행 안 됨.** 데스크탑 호스트의 `/opt/ros/jazzy` 환경에서 실행 필요(7절 1번) |
+ | `sim_coverage_ab_compare.py` 실행 | 미실행. 문서의 `16.8%`, `95.0%`는 orch-main에 적힌 값이며 재현하지 않음 |
+ | `docs/part1_notes/build.py` | 미실행. 허용된 명령이 아님 |
+ | 빌드, ROS 시험, FAKE 통합 시험 | 작성 시점에 미실행. 오케스트레이터가 이후 실행 |
+@@ -75,19 +76,35 @@ git diff 6e03a2d4ebd80b771a56b9d2226029a4479f6b42 -- ros2_ws tools
+    |---|---|
+    | `NAV-Q01` | 계획한 6회와 성공 6/6 필수. 이동 시간과 문서에 없는 실측 P95는 판정하지 않음 |
+    | `NAV-Q02` | 로봇별 계획 회차(A 3회, B 4회, `T7b` 포함) 필수, A 3/3. 노드 재시도 한도는 `main` 3회, 최적화본 2회 |
+-   | `NAV-Q03` | 2차 실물 3회(방·로비 발견 각 1회, 선점 1회)만으로 판정. 정지 응답(3.0초 이하)과 교착(0건) 추가. 개선폭은 같은 `mode`의 1차 행이 있을 때만 판정하고, `sim`과 `real`이 섞이면 실패 |
++   | `NAV-Q03` | 2차 실물 3회(방·로비 발견 각 1회, 선점 1회)만으로 판정. 커버리지는 문서에 있는 전체 85%와 로비 80%만 판정하고, 문서에 없는 방 평균 85% 조건은 삭제(값은 기록). 정지 응답(3.0초 이하)과 교착(0건) 추가. 개선폭은 같은 `mode`의 1차 행이 있을 때만 판정하고, `sim`과 `real`이 섞이면 실패 |
+    | 공통 | 판정에 필요한 칸이 비거나 잘못되면 실패 |
+ 
+    이를 위해 CSV 열을 추가했습니다. Q02는 `nav_version`, `dock_return`, Q03은 `trial_type`, `deadlock_count`, `stop_response_sec`입니다. **이 열이 없는 이전 양식의 CSV는 입력 오류가 됩니다.** 기존 시험 6건은 판정 검사를 그대로 두고, 입력 데이터에 새 열과 계획 회차만 채웠습니다.
+-4. **후보 거절 뒤 로봇이 재개되지 않는 결함(관제).** 로봇이 일시 정지를 마치기 전에 거절하면 `CMD_RESUME`이 거부되고 로봇이 `PAUSED`에 남았습니다. 이제 관제가 `CMD_PAUSE` 응답을 기다린 뒤 재개를 다시 보냅니다. `CMD_PAUSE`가 실패했거나 전송되지 않았으면 로봇이 주행 중인지 멈췄는지 알 수 없으므로, `CMD_PAUSE`부터 다시 보내 정지를 확인하고 재개합니다. 재개 요청 후 `stop_response_timeout_sec`(기본 15초) 안에 성공 응답이 없으면 원인과 관계없이 두 로봇을 정지하고 `PAUSED_FAULT`로 바꿉니다. 재개를 확인하는 동안에는 새 상태값을 만들지 않고 `SEARCHING`으로 표시합니다. 중단, 새 후보, 경로 완료 뒤에는 다시 보내지 않습니다. 수정은 `coordinator_node.py`와 `fault_recovery.py`, 시험은 `test_resume_retry.py`, 설명은 관제 README에 있습니다.
+-   - FAKE 시험 도구의 `nav_send` 사건은 첫 재개만 기록합니다. 재시도는 로봇 쪽 `nav_recv`, `nav_done` 사건과 관제 로그(`탐색 재개 재시도`)로 확인합니다.
++4. **후보 확인 중 로봇의 실제 정지·재개를 확인하지 않던 결함(관제).** 로봇이 일시 정지를 마치기 전에 거절하면 `CMD_RESUME`이 거부되고 로봇이 `PAUSED`에 남았습니다. `CMD_PAUSE`가 실패하면 화면은 확인 대기인데 로봇은 계속 주행할 수 있었습니다. 지금은 이렇게 동작합니다.
++   - **확인 대기 중:** 후보를 띄울 때부터 로봇별 `CMD_PAUSE` 응답을 감시합니다. 거부되거나 보내지 못하면 다음 0.5초 감시 주기에 한 번 다시 보냅니다. 또 실패하거나 `stop_response_timeout_sec`(기본 15초) 안에 응답이 없으면 두 로봇에 `CMD_STOP`을 보내고 `PAUSED_FAULT`로 바꿉니다. 후보는 유지됩니다.
++   - **거절 뒤:** `CMD_PAUSE` 성공을 확인한 로봇에만 `CMD_RESUME`을 보냅니다. 재개 성공 응답을 받은 로봇부터 비전 탐색을 켜고, 모든 로봇이 재개하면 `SEARCHING`을 발행합니다. 그 전에는 새 상태값 없이 후보만 비운 `WAITING_USER_CONFIRM`(`FC-06`)으로 표시하고, 서비스 응답도 재개했다고 알리지 않습니다.
++   - **재시도를 1회로 정한 이유:** 막 경로를 끝낸 로봇도 `CMD_PAUSE`를 거부하므로, 첫 거부에 바로 정지하면 정상 미션이 장애로 바뀝니다. 완료 결과가 도착할 시간을 한 주기 주고, 그 뒤에도 실패하면 정지합니다.
++   - **경합·기한 보강:** 재확인 `CMD_PAUSE` 전송 시에도 응답 기한(`stop_response_timeout_sec`)을 새로 부여해 마감 직전 실패 뒤 즉시 시간 초과가 나지 않게 했고, 중단·수락·새 후보·탐색 재시작 시 대기 중인 `CandidateHold` Future를 `remove_pending_request`로 정리합니다. 재개 확인 중 경로가 이미 끝난 로봇(`hold is None`)의 늦은 탐지도 수락하지 않습니다.
++   - 경로가 끝난 로봇, 중단한 미션, 새 후보가 온 경우에는 이전 재개를 보내지 않습니다. 수정은 `coordinator_node.py`와 `fault_recovery.py`, 시험은 `test_resume_retry.py`, 설명은 관제 README와 `docs/04_detailed_design.md`에 있습니다.
+ 5. **`s03_resume()`의 S03-1과 S03-4 판정.** 파일은 `experiments/additional_validation/scripts/scenarios.py`이며 S03-2, S03-3과 대기 시간은 그대로입니다.
+-   - S03-1: `CMD_RESUME` 전송에 더해, 미완료 로봇이 재개를 수락하고 그 뒤 탐색 경로를 `STATUS_COMPLETED`로 끝내야 통과합니다.
++   - S03-1: `CMD_RESUME` 전송에 더해, 미완료 로봇이 `PAUSED` 상태에서 `CMD_RESUME`을 받아 수락하고, 그 수신 뒤 탐색 경로를 `STATUS_COMPLETED`로 끝내야 통과합니다. 재개 응답(`nav_done`)과 경로 종료(`route_end`)는 서로 다른 스레드가 기록해 순서가 바뀔 수 있으므로 두 시각은 비교하지 않습니다.
+    - S03-4: 거절 시각으로 탐지를 거르지 않습니다. 후보 확인 대기 진입이 미션 전체에서 1회뿐이고, 거절한 후보와 후보 ID나 미션 ID가 다른 탐지가 수락되지 않아야 통과합니다. 같은 후보를 다시 알려도 확인 대기 진입이 2회가 되어 실패합니다.
+-   - 저장된 기록 3건(`scenarios_run1`, `fake_integration`의 `0c8b912`와 `4d31f54` 실행)에 대조하면 S03-4는 모두 통과, S03-1은 모두 실패입니다. 세 기록 모두 관제를 고치기 전이며 재개가 거부된 채 남았습니다.
++   - 저장된 기록 3건(`scenarios_run1`, `fake_integration`의 `0c8b912`와 `4d31f54` 실행)에서는 모두 재개가 거부된 채 남았습니다. 관제를 고치기 전의 기록이며, 재개를 수락한 로봇이 없으므로 새 S03-1 판정으로도 실패에 해당합니다. 다시 실행한 결과는 아닙니다.
+ 
+ ## 6. 남은 문제
+ 
+-1. **관제와 S03 수정본의 ROS 시험 결과가 아직 없습니다.** 오케스트레이터가 승인된 시험 실행기 `trace_tests_merge_main.py`로 이 작업 뒤에 실행합니다. 이전 시험 결과는 현재 수정본의 통과 근거가 아닙니다. 실행기가 허용하는 `scenarios.py`의 Git blob은 `bc8fa5569c4de6b8a35ac14c8756ccfc04c106a6`이며, 이후 이 파일은 바꾸지 않았습니다.
+-2. **후보 확인 대기 중의 `CMD_PAUSE` 실패는 감시하지 않습니다.** 이용객이 후보를 거절하거나 수락할 때까지는 경고만 남으며, 그동안 로봇이 계속 주행할 수 있습니다. 거절하면 위 4번의 정지 재확인을, 수락하면 기존 `CMD_STOP` 확인을 거칩니다. 기존 감사 문서 `docs/INTERFACE_COMPATIBILITY.md`에 기록된 문제이며 이번 수정 범위에는 넣지 않았습니다.
++1. **관제와 S03 수정본의 ROS 2 Jazzy 시험 실행이 아직 남아 있습니다.** 이전 커밋(`5665021dd948`)의 시험 결과는 이 커밋의 통과 근거로 사용하지 않습니다. 데스크탑 호스트의 `/opt/ros/jazzy` 환경에서 `trace_coordinator` 단위 시험(`test_resume_retry.py`, `test_stop_confirmation.py`, `test_expanded_search.py`, `test_fault_recovery.py`, `test_spot_verify.py`, `test_route_terminal.py`)과 `s03_resume` FAKE 통합 시험을 실행해야 합니다.
++2. **감사 문서 `docs/INTERFACE_COMPATIBILITY.md`에는 `CMD_PAUSE` 실패를 감시하지 않는다는 이전 내용이 남아 있습니다.** 위 4번으로 고친 문제이지만, 이 문서는 이번 수정 범위가 아니어서 바꾸지 않았습니다.
+ 3. **`v0.2`에는 최적화본(`feat/part1-direct-nav2-optimized`)의 인터페이스 전환 계획이 들어 있습니다.** 이 코드는 반영 대상이 아니며 통합 후보에 없습니다. 계획대로 전환하면 topic과 action 계약이 바뀌므로 별도 결정이 필요합니다.
++
++## 7. 사용자 승인 기록 (2027-01-02)
++
++1. **`experiments/additional_validation/scripts/scenarios.py` (`s03_resume` S03-1 조건부 승인)**
++   - 변경 전 승인 blob: `bc8fa5569c4de6b8a35ac14c8756ccfc04c106a6` (SHA-256: `2eac5d7d4997a6e1c3c8b1f8167af3139712ed11c095be6b1ab23214c339683e`)
++   - 변경 후 blob: `dbe5c086a184c9068247a4a684b24e5034be4a5c` (SHA-256: `c0af48af5773ee22c636d8d36f85d8ae34b8d34ef8c5b83876ba99f3708dac23`)
++   - 승인 근거: `nav_done`(서비스 콜백)과 `route_end`(실행 스레드) 사이의 기록 순서 경쟁만 제거하고, 로봇이 실제로 `PAUSED` 상태에서 `CMD_RESUME`을 수신(`nav_recv.state == 'PAUSED'`)·수락(`nav_done.ok == True`)한 뒤 탐색 경로를 `STATUS_COMPLETED(0)`로 완주하는지 검증을 유지함. 단순 명령 전송으로 합격 처리하지 않음.
++2. **`ros2_ws/src/trace_coordinator/test/test_stop_confirmation.py` 픽스처 수정 승인**
++   - 대상: `test_submit_sends_both_search_goals_before_early_candidate`의 `nav_ctrl_cli[robot].call_async` 목(mock)만 `CMD_PAUSE`에 `success=True` 응답을 반환하도록 변경.
++   - 승인 근거: 기존 검증 의도 및 assertion(`send_goal_async`, `TASK_SEARCH`, `zone_ids`, `commands == [CMD_PAUSE, CMD_RESUME]`)은 전혀 수정하지 않음. `CMD_PAUSE` 미확인 상태에서 `CMD_RESUME`을 보내지 않는 회귀 검증은 `test_resume_retry.py`에 별도 확보함.
++3. **`experiments/p1_nav_verification/analyze_part1_metrics.py` `NAV-Q03` 방 평균 85% 조건 제거 승인**
++   - 승인 근거: 공식 기준 문서 `experiments/criteria/01_navigation.md` `v0.2` 5절(`NAV-Q03`)은 전체 평균 `≥85.0%`와 로비 `≥80.0%`만 합격 기준으로 정의하며 방 평균 85% 기준은 없음. `rooms_coverage_pct` 값은 계속 기록·출력하고, `test_part1_verification_tools.py` 19/19 통과로 검증함.
+diff --git a/experiments/p1_nav_verification/README.md b/experiments/p1_nav_verification/README.md
+index b333c0a..5dd55f8 100644
+--- a/experiments/p1_nav_verification/README.md
++++ b/experiments/p1_nav_verification/README.md
+@@ -71,4 +71,5 @@ CSV 템플릿 3종은 `templates/` 폴더에 있다(`nav_q01_goal_accuracy.csv`,
+ - `node_retry_count` 한도는 `NAV-F06`에 따라 `main` 3회, `optimized` 2회다.
+ - `item_zone`은 `zone_a`, `zone_b`, `zone_c`(방) 또는 `zone_lobby`(로비)다.
+ - `stop_response_sec`는 `stop` 또는 `pause` 발행부터 속도 `0.02 m/s` 이하까지의 시간이며, 여러 번 쟀으면 가장 긴 값을 적는다.
++- `NAV-Q03`의 커버리지는 전체(`85%` 이상)와 로비(`80%` 이상) 평균만 판정한다. `rooms_coverage_pct`도 반드시 적지만, 값은 합격 기준이 없는 참고 기록이다.
+ - `NAV-Q03`의 1차 방식 행은 선택 사항이다. 같은 `mode`의 1차 행이 있을 때만 개선폭(`40%p` 이상)을 판정한다. `sim`과 `real`을 한 CSV에 섞으면 `FAIL`이다.
+diff --git a/experiments/p1_nav_verification/analyze_part1_metrics.py b/experiments/p1_nav_verification/analyze_part1_metrics.py
+index cedfd7b..9f51b76 100644
+--- a/experiments/p1_nav_verification/analyze_part1_metrics.py
++++ b/experiments/p1_nav_verification/analyze_part1_metrics.py
+@@ -48,7 +48,6 @@ CRITERIA_V02: Dict[str, Dict[str, float]] = {
+     },
+     "NAV-Q03": {
+         "v2_total_cov_min_pct": 85.0,
+-        "v2_rooms_cov_min_pct": 85.0,
+         "v2_lobby_cov_min_pct": 80.0,
+         "cov_gain_min_pp": 40.0,
+         "v2_find_rate_min": 1.0,
+@@ -393,6 +392,7 @@ def evaluate_nav_q03(csv_path: Path) -> dict:
+     출력: overall_pass, v1, v2, improvement_pp, checks, rows 요약 딕셔너리.
+     주의: version이 '1st'/'v1' 포함이면 1차, '2nd'/'v2' 포함이면 2차로 묶는다.
+           발견율과 커버리지는 발견 회차만, 정지 응답은 선점 회차만, 안전 지표는 모두 집계한다.
++          커버리지는 전체와 로비만 판정한다. 방 평균은 문서에 기준이 없어 기록만 남긴다.
+           1차 행이 없으면 개선폭을 판정하지 않고, sim과 real이 섞이면 개선폭 없이 실패한다.
+     """
+     limit = CRITERIA_V02["NAV-Q03"]  # Q03 합격 기준
+@@ -446,8 +446,6 @@ def evaluate_nav_q03(csv_path: Path) -> dict:
+     checks = [
+         _check("v2_total_coverage_pct", v2["total_coverage_pct"],
+                limit["v2_total_cov_min_pct"], at_least=True),
+-        _check("v2_rooms_coverage_pct", v2["rooms_coverage_pct"],
+-               limit["v2_rooms_cov_min_pct"], at_least=True),
+         _check("v2_lobby_coverage_pct", v2["lobby_coverage_pct"],
+                limit["v2_lobby_cov_min_pct"], at_least=True),
+         _check("v2_find_rate", v2["find_rate"], limit["v2_find_rate_min"], at_least=True),
+@@ -599,7 +597,7 @@ def plot_nav_q03(result: dict, out_path: Path) -> Path:
+                  label=label)  # 버전별 커버리지
+     left.set_xticks(index, ["Total", "Rooms", "Lobby"])  # 구역 이름
+     left.axhline(limit["v2_total_cov_min_pct"], linestyle="--", color="red",
+-                 label="Total/Rooms limit 85%")  # 전체·방 기준선
++                 label="Total limit 85%")  # 전체 기준선(방은 기준이 없는 참고값)
+     left.axhline(limit["v2_lobby_cov_min_pct"], linestyle="--", color="orange",
+                  label="Lobby limit 80%")  # 로비 기준선
+     left.set_ylim(0, 110)  # 퍼센트 범위
+diff --git a/experiments/p1_nav_verification/test_part1_verification_tools.py b/experiments/p1_nav_verification/test_part1_verification_tools.py
+index a20e37f..eb649d0 100644
+--- a/experiments/p1_nav_verification/test_part1_verification_tools.py
++++ b/experiments/p1_nav_verification/test_part1_verification_tools.py
+@@ -234,6 +234,21 @@ def test_q03_real_regression_without_first_version(tmp_path: Path) -> None:
+     assert _failed(_evaluate(tmp_path, "NAV-Q03", sim)) == {"planned_trials_missing"}
+ 
+ 
++def test_q03_judges_only_documented_coverage(tmp_path: Path) -> None:
++    """방 커버리지는 낮아도 기록만 하고, 문서에 있는 전체·로비 기준은 그대로 판정한다."""
++    for key, value, failed in (  # 바꿀 커버리지, 값, 실패할 항목
++        ("rooms_coverage_pct", 84.0, set()),
++        ("total_coverage_pct", 84.0, {"v2_total_coverage_pct"}),
++        ("lobby_coverage_pct", 79.0, {"v2_lobby_coverage_pct"}),
++    ):
++        rows = _q03_real_rows()
++        for row in rows[:2]:  # 발견 2회
++            row.update(total_coverage_pct=90.0, lobby_coverage_pct=90.0)
++            row[key] = value
++        result = _evaluate(tmp_path, "NAV-Q03", rows)
++        assert _failed(result) == failed and result["v2"][key] == value
++
++
+ def test_q03_rejects_gain_from_mixed_modes(tmp_path: Path) -> None:
+     """1차는 sim, 2차는 real이면 개선폭을 계산하지 않고 실패한다."""
+     rows = _q03_rows()
+diff --git a/ros2_ws/src/trace_coordinator/README.md b/ros2_ws/src/trace_coordinator/README.md
+index 5456b8a..1e9e07f 100644
+--- a/ros2_ws/src/trace_coordinator/README.md
++++ b/ros2_ws/src/trace_coordinator/README.md
+@@ -35,8 +35,8 @@
+ | 준비 완료 판단 | `COO-F11` | 구현됨 | 두 로봇의 위치와 비전 상태를 관제에서 각각 최근 3초 이내에 받았고, `is_localized=true`와 빈 `PerceptionStatus.error_code`를 확인하면 `BOOT → IDLE`. 로그에 `FC-01 READY 달성` |
+ | 신고 접수와 구역 배정 | `COO-F01` | 구현됨 | 접수 직전에 두 로봇의 위치·비전 수신 시각, `is_localized`, 빈 `error_code`, `nav_control`, `set_perception_mode`, `execute_route` 가용성을 다시 확인. 준비되지 않으면 응답에 로봇과 원인을 적어 거절. 접수한 구역은 신고 순서대로 로봇 1, 로봇 2, 로봇 1에 번갈아 배정. 로봇과 구역의 거리는 보지 않음 |
+ | 탐색 명령 | `IT-06` | 구현됨 | 신고 접수와 같은 잠금 구간에서 배정된 로봇에 `TASK_SEARCH`와 `MODE_ACTIVE_SEARCH`를 요청. 후보 처리는 두 탐색 Goal 요청을 보낸 뒤 가능하며, Goal 수락 콜백은 잠금 밖에서 연결 |
+-| 후보 발견 | `COO-F03` | 구현됨 | 두 로봇 `CMD_PAUSE`, 화면에 사진 표시, 순찰 DB에 판정 구역과 관측 저장 |
+-| 후보 거절 | `COO-F04` | 일부 | 남은 탐색 경로가 있으면 거절 좌표를 비전에 다시 보내고 해당 로봇만 `CMD_RESUME`. 로봇이 일시 정지를 마치기 전이라 재개를 거부하면 `CMD_PAUSE` 응답이 온 뒤 0.5초 감시 주기마다 다시 보냄. `CMD_PAUSE`가 실패했거나 보내지 못했으면 `CMD_PAUSE`부터 다시 보내 정지를 확인한 뒤 재개함. `CMD_RESUME` 요청 후 `stop_response_timeout_sec`(기본 15초) 안에 재개 성공 응답이 없으면 두 로봇을 정지하고 `PAUSED_FAULT`로 전환. 확인하는 동안 화면 상태는 `SEARCHING`임. 모든 배정 경로가 정상 완료됐다면 미발견 처리. 거절한 후보는 관측 기록만 남김 |
++| 후보 발견 | `COO-F03` | 구현됨 | 두 로봇 `CMD_PAUSE`, 화면에 사진 표시, 순찰 DB에 판정 구역과 관측 저장. 주행 중인 로봇의 `CMD_PAUSE`가 거부되거나 전송되지 않으면 0.5초 감시 주기에 한 번 다시 보냄. 또 실패하거나 `stop_response_timeout_sec`(기본 15초) 안에 응답이 없으면 두 로봇을 정지하고 `PAUSED_FAULT`로 전환하며 후보는 유지 |
++| 후보 거절 | `COO-F04` | 일부 | 남은 탐색 경로가 있는 로봇만 `CMD_PAUSE` 성공을 확인한 뒤 `CMD_RESUME`. 재개 성공 응답을 받은 로봇부터 거절 좌표와 함께 비전 탐색을 다시 켜고, 모든 로봇이 재개하면 `SEARCHING`으로 전환. 그 전에는 후보 없는 `WAITING_USER_CONFIRM`(`FC-06`)을 유지. `CMD_RESUME`이 거부되면 `CMD_PAUSE`로 정지부터 다시 확인. 실패 횟수와 응답 기한은 후보 발견과 같으며, 이 장애를 재개하면 탐색 Goal을 다시 보냄. 모든 배정 경로가 정상 완료됐다면 미발견 처리. 거절한 후보는 관측 기록만 남김 |
+ | 후보 수락 | `COO-Q01` | 구현됨 | 발견 로봇 `GUARD`, 다른 로봇 `GUIDE`. 두 로봇의 `CMD_STOP` 성공 응답을 확인한 뒤 안내 로봇이 대기 지점으로 이동 |
+ | 출발 확인과 안내 | `COO-F05` | 구현됨 | 확인 뒤 판정 구역의 `safe_arrival_pose`로 이동, 도착하면 `mission_result=1`. 구역을 판정할 수 없으면 사유를 표시하고 픽업과 안내를 시작하지 않음 |
+ | 현장 가림 알림 | `IT-04` | 구현됨 | 후보 수락 후 정지 응답 대기 중에도 현재 미션의 지킴이 알림을 `guard_missing`과 화면 문구에 반영함. 정지 성공을 확인한 뒤 안내를 시작함 |
+@@ -195,7 +195,7 @@ ROS 통합 시험(`*_integration.py`)은 시작할 때 `ros_domain.py`로 215~23
+ 
+ `test_stop_confirmation.py`는 ROS 실행기와 통신 없이 가짜 Future로 양쪽 정지 확인, 응답 시간 초과, 일부 정지 실패 후 중단 시 두 로봇에 STOP 재전송, 정지 응답 대기 중 가림 알림 유지, 수락 응답 유실 후 종료 재시도, 늦은 액션 콜백, 신고 직후 후보 발견·거절 시 두 탐색 Goal 유지와 재개 요청을 확인합니다.
+ 
+-`test_resume_retry.py`는 ROS 실행기와 통신 없이 일시 정지가 끝나기 전에 후보를 거절했을 때의 재개 재시도, `CMD_PAUSE` 실패·미전송 뒤 정지 재확인, 중단·새 후보·경로 완료 뒤 재시도 취소, 재개 거부·무응답의 기한 초과 시 안전 정지를 확인합니다.
++`test_resume_retry.py`는 ROS 실행기와 통신 없이 정지를 확인하기 전에는 재개하거나 탐색 중으로 표시하지 않는지, 이용객 응답 대기 중 `CMD_PAUSE`의 거부·미전송·무응답이 안전 정지로 이어지는지, `CMD_RESUME` 거부 뒤 정지를 다시 확인하는지, 중단·새 후보·경로 완료와 겹칠 때의 동작을 확인합니다.
+ 
+ `test_detection_zone.py`는 ROS 실행기와 통신 없이 구역 A·B·C의 빈 ID 탐지가 해당 구역의 `safe_arrival_pose`로 이어지고 순찰 DB 저장 요청에 같은 구역이 쓰이는지 확인합니다. 탐색 피드백 대체와 판정 실패 시 안내 차단도 시험합니다.
+ 
+diff --git a/ros2_ws/src/trace_coordinator/test/test_resume_retry.py b/ros2_ws/src/trace_coordinator/test/test_resume_retry.py
+index 760ff69..5bd7ebe 100644
+--- a/ros2_ws/src/trace_coordinator/test/test_resume_retry.py
++++ b/ros2_ws/src/trace_coordinator/test/test_resume_retry.py
+@@ -1,4 +1,4 @@
+-"""일시 정지가 끝나기 전에 후보를 거절해도 탐색이 재개되는지 ROS 실행기 없이 확인한다."""
++"""후보 확인 중 정지와 거절 뒤 재개를 실제 응답으로 확인하는지 ROS 실행기 없이 시험한다."""
+ 
+ from concurrent.futures import Future
+ from types import SimpleNamespace
+@@ -6,16 +6,19 @@ from types import SimpleNamespace
+ import pytest
+ 
+ from test_expanded_search import Mission
+-from trace_coordinator.coordinator_node import ControlMission, NavControl, ROBOTS
++from trace_coordinator.coordinator_node import (
++    ControlMission, NavControl, ROBOTS, SetPerceptionMode,
++)
+ 
+ PAUSE = NavControl.Request.CMD_PAUSE
+ RESUME = NavControl.Request.CMD_RESUME
+ STOP = NavControl.Request.CMD_STOP
++ACTIVE = SetPerceptionMode.Request.MODE_ACTIVE_SEARCH
+ 
+ 
+ # 기능: 두 로봇이 탐색 중이고 주행 제어 응답을 시험이 직접 정하는 상황을 만든다.
+ # 입력: monkeypatch. 출력: calls에 로봇별 (명령, 응답 Future)를 기록하는 객체.
+-class RejectedMission:
++class HeldMission:
+     def __init__(self, monkeypatch):
+         self.now = 100.0  # 실제로 기다리지 않고 기한을 넘긴다.
+         monkeypatch.setattr(
+@@ -39,157 +42,290 @@ class RejectedMission:
+     def commands(self, robot):
+         return [command for command, _ in self.calls[robot]]
+ 
+-    # 기능: 지정한 순번의 명령에 응답한다.
+-    def reply(self, robot, index, success):
+-        self.calls[robot][index][1].set_result(
++    # 기능: 로봇에 마지막으로 보낸 명령에 응답한다.
++    def reply(self, robot, success=True):
++        self.calls[robot][-1][1].set_result(
+             SimpleNamespace(success=success, message='' if success else '거부'))
+ 
+-    # 기능: 후보를 거절하고, 아직 정지 중인 두 로봇이 재개를 거부한 상황까지 진행한다.
+-    def reject_while_pausing(self):
++    # 기능: 후보를 띄우고 비전 호출 기록을 비운다. paused면 두 로봇의 정지까지 확인한다.
++    def detect(self, paused=False):
+         self.mission.detect()
+-        assert self.mission.confirm(False).processed
++        self.node._call_set_perception_mode.reset_mock()
++        for robot in ROBOTS if paused else ():
++            self.reply(robot)
++
++    # 기능: 비전 탐색을 다시 켠 로봇 목록을 반환한다.
++    def searching_robots(self):
++        return [c.args[0] for c in self.node._call_set_perception_mode.call_args_list
++                if c.args[1] == ACTIVE]
++
++    # 기능: 아직 탐색 중으로 표시하거나 비전을 켜지 않았는지 확인한다.
++    def assert_not_searching(self):
++        assert self.node.state == 'WAITING_USER_CONFIRM'
++        assert self.node.fc_stage == 'FC-06'
++        assert self.searching_robots() == []
++
++    # 기능: 두 로봇에 STOP을 보내고 장애 정지로 바뀌었는지 확인한다.
++    def assert_safe_stop(self):
++        assert self.node.state == 'PAUSED_FAULT'
+         for robot in ROBOTS:
+-            assert self.commands(robot) == [PAUSE, RESUME]
+-            self.reply(robot, 1, False)
++            assert self.commands(robot)[-1] == STOP
+ 
+ 
+ @pytest.fixture
+ def ctx(monkeypatch):
+-    return RejectedMission(monkeypatch)
++    return HeldMission(monkeypatch)
+ 
+ 
+-# 기능: PAUSE 응답 전에는 기다리고, 응답 뒤 재개가 성공할 때까지만 다시 보낸다.
+-def test_refused_resume_is_retried_after_pause_reply(ctx):
+-    ctx.reject_while_pausing()
+-    ctx.node._watchdog_tick()
+-    assert ctx.commands('robot1') == [PAUSE, RESUME]  # 아직 일시 정지를 마치지 않았다.
+-    ctx.reply('robot1', 0, True)
+-    ctx.node._watchdog_tick()
++# 기능: 정지를 확인하기 전에 거절하면 재개를 보내지 않고, 모든 로봇이 재개한 뒤에만 탐색으로 표시한다.
++def test_reject_while_pausing_resumes_only_after_confirmed_pause(ctx):
++    ctx.detect()
++    response = ctx.mission.confirm(False)
++    assert response.processed and '재개했습니다' not in response.message
+     ctx.node._watchdog_tick()
+-    assert ctx.commands('robot1') == [PAUSE, RESUME, RESUME]  # 응답 전에는 중복 전송하지 않는다.
+-    assert ctx.commands('robot2') == [PAUSE, RESUME]  # 다른 로봇의 정지는 따로 기다린다.
+-    ctx.reply('robot1', 2, False)
+-    ctx.node._watchdog_tick()
+-    ctx.reply('robot1', 3, True)
+-    ctx.node._watchdog_tick()
+-    assert ctx.commands('robot1') == [PAUSE, RESUME, RESUME, RESUME]
+-    assert 'robot1' not in ctx.node.recovery.resume_retries
+-    assert ctx.node.state == 'SEARCHING'
++    for robot in ROBOTS:
++        assert ctx.commands(robot) == [PAUSE]
++    ctx.assert_not_searching()
+ 
++    ctx.reply('robot1')  # robot1만 정지를 마쳤다.
++    assert ctx.commands('robot1') == [PAUSE, RESUME]
++    assert ctx.commands('robot2') == [PAUSE]
++    ctx.assert_not_searching()  # RESUME을 보냈을 뿐 아직 응답을 받지 않았다.
++    ctx.reply('robot1')
++    assert ctx.searching_robots() == ['robot1']
++    assert ctx.node.state == 'WAITING_USER_CONFIRM'  # robot2는 아직 재개하지 않았다.
+ 
+-# 기능: 첫 재개가 성공하면 추가로 보내지 않는다.
+-def test_accepted_resume_is_not_retried(ctx):
+-    ctx.mission.detect()
+-    for robot in ROBOTS:
+-        ctx.reply(robot, 0, True)
+-    assert ctx.mission.confirm(False).processed
+-    for robot in ROBOTS:
+-        ctx.reply(robot, 1, True)
++    ctx.reply('robot2')
++    ctx.reply('robot2')
++    assert ctx.node.state == 'SEARCHING' and ctx.node.fc_stage == 'FC-04'
++    assert ctx.searching_robots() == ['robot1', 'robot2']
+     ctx.node._watchdog_tick()
+     for robot in ROBOTS:
+         assert ctx.commands(robot) == [PAUSE, RESUME]
+ 
+ 
+-# 기능: 중단한 미션은 늦은 PAUSE 응답 뒤에도 다시 출발시키지 않는다.
+-def test_abort_cancels_retry(ctx):
+-    ctx.reject_while_pausing()
+-    assert ctx.node.control(ControlMission.Request.CMD_ABORT).success
++# 기능: 이미 정지를 확인했으면 거절 즉시 재개를 보내되 응답 전에는 탐색으로 표시하지 않는다.
++def test_reject_after_confirmed_pause(ctx):
++    ctx.detect(paused=True)
++    assert ctx.mission.confirm(False).processed
+     for robot in ROBOTS:
+-        ctx.reply(robot, 0, True)
+-    ctx.node._watchdog_tick()
++        assert ctx.commands(robot) == [PAUSE, RESUME]
++    ctx.assert_not_searching()
+     for robot in ROBOTS:
+-        assert ctx.commands(robot) == [PAUSE, RESUME, STOP]
++        ctx.reply(robot)
++    assert ctx.node.state == 'SEARCHING'
+ 
+ 
+-# 기능: 새 후보를 확인하는 동안에는 이전 거절의 재개를 보내지 않는다.
+-def test_new_candidate_cancels_retry(ctx):
+-    ctx.reject_while_pausing()
+-    ctx.mission.detect()
++# 기능: 이용객 응답을 기다리는 동안 PAUSE가 거부되면 한 번 다시 보내고, 또 실패하면 두 로봇을 정지한다.
++@pytest.mark.parametrize('rejected', [False, True])
++def test_refused_pause_is_retried_once_then_stops(ctx, rejected):
++    ctx.detect()
++    ctx.reply('robot2')
++    if rejected:
++        assert ctx.mission.confirm(False).processed
++    ctx.reply('robot1', False)
++    assert ctx.commands('robot1') == [PAUSE]  # 다시 보내는 것은 감시 주기에서만 한다.
++    ctx.node._watchdog_tick()
++    assert ctx.commands('robot1') == [PAUSE, PAUSE]
+     assert ctx.node.state == 'WAITING_USER_CONFIRM'
+-    for robot in ROBOTS:
+-        ctx.reply(robot, 0, True)
++    ctx.reply('robot1', False)
++    ctx.node._watchdog_tick()
++    ctx.assert_safe_stop()
++    assert '정지 미확인' in ctx.node.status_message
++    # 거절한 후보는 재개 뒤 다시 띄우지 않고, 확인 중이던 후보는 유지한다.
++    assert ctx.node.recovery.prev_state == ('SEARCHING' if rejected else 'WAITING_USER_CONFIRM')
++    assert (ctx.node.pending_candidate is None) == rejected
++
++
++# 기능: 다시 보낸 PAUSE가 성공하면 후보 확인을 계속하고, 거절하면 정상 재개한다.
++def test_pause_retry_success_keeps_candidate(ctx):
++    ctx.detect()
++    ctx.reply('robot2')
++    ctx.reply('robot1', False)
+     ctx.node._watchdog_tick()
++    ctx.reply('robot1')
++    ctx.now += 100.0  # 정지를 확인한 뒤에는 이용객의 응답을 기한 없이 기다린다.
++    ctx.node._watchdog_tick()
++    assert ctx.node.state == 'WAITING_USER_CONFIRM' and ctx.node.pending_candidate is not None
++    assert ctx.mission.confirm(False).processed
+     for robot in ROBOTS:
+-        assert ctx.commands(robot) == [PAUSE, RESUME, PAUSE]
++        ctx.reply(robot)
++    assert ctx.commands('robot1') == [PAUSE, PAUSE, RESUME]
++    assert ctx.node.state == 'SEARCHING'
+ 
+ 
+-# 기능: 재시도 전에 경로가 끝난 로봇에는 재개를 보내지 않는다.
+-def test_finished_route_cancels_retry(ctx):
+-    ctx.reject_while_pausing()
+-    ctx.mission.finish(0)  # robot1의 경로가 끝났다.
+-    ctx.reply('robot1', 0, False)
++# 기능: PAUSE를 보내지 못해도 거부와 같이 다시 보내고, 또 보내지 못하면 정지 절차로 바꾼다.
++def test_unsent_pause_enters_fault_stop(ctx):
++    ctx.node.nav_ctrl_cli['robot1'].service_is_ready.return_value = False
++    ctx.detect()
++    ctx.reply('robot2')
+     ctx.node._watchdog_tick()
+-    assert ctx.commands('robot1') == [PAUSE, RESUME]
++    assert ctx.node.state == 'WAITING_USER_CONFIRM'
++    ctx.node._watchdog_tick()
++    assert ctx.node.state == 'PAUSED_FAULT'
++    assert ctx.commands('robot2')[-1] == STOP
++    assert ctx.commands('robot1') == []
+ 
+ 
+-# 기능: PAUSE가 거부되면 정지가 확인될 때까지 PAUSE를 다시 보낸 뒤에만 재개한다.
+-def test_failed_pause_is_confirmed_before_resume(ctx):
+-    ctx.reject_while_pausing()
+-    ctx.reply('robot1', 0, False)
++# 기능: PAUSE 또는 RESUME의 응답이 오지 않으면 기한에 두 로봇을 정지한다.
++@pytest.mark.parametrize('command', [PAUSE, RESUME])
++def test_unanswered_command_stops_at_deadline(ctx, command):
++    ctx.detect(paused=command == RESUME)
++    if command == RESUME:
++        assert ctx.mission.confirm(False).processed
++    ctx.now += ctx.node.stop_response_timeout_sec - 0.1
+     ctx.node._watchdog_tick()
++    assert ctx.node.state == 'WAITING_USER_CONFIRM'  # 기한 전에는 기다린다.
++    ctx.now += 0.2
+     ctx.node._watchdog_tick()
+-    assert ctx.commands('robot1') == [PAUSE, RESUME, PAUSE]  # 응답 전에는 중복 전송하지 않는다.
+-    ctx.reply('robot1', 2, False)
++    ctx.assert_safe_stop()
++    assert '응답 시간 초과' in ctx.node.status_message
++
++
++# 기능: RESUME이 거부되면 로봇 상태를 모르므로 정지를 다시 확인한 뒤 재개한다.
++def test_refused_resume_reconfirms_pause(ctx):
++    ctx.detect(paused=True)
++    assert ctx.mission.confirm(False).processed
++    ctx.reply('robot2')
++    ctx.reply('robot1', False)
+     ctx.node._watchdog_tick()
+-    assert ctx.commands('robot1')[-1] == PAUSE  # 여전히 정지를 확인하지 못했다.
+-    ctx.reply('robot1', 3, True)
++    assert ctx.commands('robot1') == [PAUSE, RESUME, PAUSE]
++    assert ctx.node.state == 'WAITING_USER_CONFIRM'
++    ctx.reply('robot1')
++    ctx.reply('robot1')
++    assert ctx.commands('robot1') == [PAUSE, RESUME, PAUSE, RESUME]
++    assert ctx.node.state == 'SEARCHING'
++
++
++# 기능: 경로가 막 끝나 PAUSE가 거부된 로봇은 장애로 보지 않고 나머지 로봇만 재개한다.
++def test_finished_route_is_not_a_pause_failure(ctx):
++    ctx.detect()
++    ctx.reply('robot1', False)  # 경로가 끝난 로봇은 PAUSE를 거부한다.
++    ctx.mission.finish(0)  # 완료 결과가 뒤이어 도착했다.
+     ctx.node._watchdog_tick()
+-    assert ctx.commands('robot1') == [PAUSE, RESUME, PAUSE, PAUSE, RESUME]
+-    assert 'robot1' in ctx.node.recovery.resume_retries  # 재개 응답 전에는 감시를 유지한다.
+-    ctx.reply('robot1', 4, True)
+-    assert 'robot1' not in ctx.node.recovery.resume_retries
++    ctx.reply('robot2')
++    assert ctx.mission.confirm(False).processed
++    ctx.reply('robot2')
++    assert ctx.commands('robot1') == [PAUSE]
+     assert ctx.node.state == 'SEARCHING'
++    assert ctx.searching_robots() == ['robot2']
+ 
+ 
+-# 기능: PAUSE를 보내지 못한 로봇도 주행 중이라고 가정하지 않고 정지와 재개를 차례로 확인한다.
+-def test_unsent_pause_is_confirmed_before_resume(ctx):
+-    for robot in ROBOTS:
+-        ctx.node.nav_ctrl_cli[robot].service_is_ready.return_value = False
+-    ctx.mission.detect()
+-    for robot in ROBOTS:
+-        ctx.node.nav_ctrl_cli[robot].service_is_ready.return_value = True
++# 기능: 재개를 확인하는 동안 남은 경로가 모두 끝나면 멈춰 있지 않고 탐색 완료를 처리한다.
++def test_routes_finished_while_resuming_complete_search(ctx):
++    ctx.detect()
+     assert ctx.mission.confirm(False).processed
+-    for robot in ROBOTS:
+-        ctx.reply(robot, 0, False)
++    ctx.mission.finish(0)
++    ctx.mission.finish(1)
+     ctx.node._watchdog_tick()
++    assert ctx.node.state == 'NOT_FOUND'
++
++
++# 기능: 중단한 미션은 늦은 PAUSE 응답 뒤에도 다시 출발시키지 않는다.
++def test_abort_cancels_resume(ctx):
++    ctx.detect()
++    assert ctx.mission.confirm(False).processed
++    assert ctx.node.control(ControlMission.Request.CMD_ABORT).success
+     for robot in ROBOTS:
+-        assert ctx.commands(robot) == [RESUME, PAUSE]
+-        ctx.reply(robot, 1, True)
++        ctx.calls[robot][0][1].set_result(SimpleNamespace(success=True, message=''))
+     ctx.node._watchdog_tick()
+     for robot in ROBOTS:
+-        assert ctx.commands(robot) == [RESUME, PAUSE, RESUME]
+-        ctx.reply(robot, 2, True)
+-    assert not ctx.node.recovery.resume_retries
+-    assert ctx.node.state == 'SEARCHING'
++        assert ctx.commands(robot) == [PAUSE, STOP]
+ 
+ 
+-# 기능: 첫 RESUME을 보내지 못했거나 응답이 오지 않아도 기한이 지나면 안전 정지한다.
+-@pytest.mark.parametrize('sent', [True, False])
+-def test_unanswered_resume_stops_at_deadline(ctx, sent):
+-    ctx.mission.detect()
+-    for robot in ROBOTS:
+-        ctx.reply(robot, 0, True)
+-        ctx.node.nav_ctrl_cli[robot].service_is_ready.return_value = sent
++# 기능: 먼저 재개한 로봇의 새 후보는 받고, 아직 재개하지 않은 로봇의 늦은 후보는 받지 않는다.
++def test_new_candidate_while_other_robot_is_resuming(ctx):
++    ctx.detect()
+     assert ctx.mission.confirm(False).processed
++    ctx.reply('robot1')
++    ctx.reply('robot1')
++    ctx.mission.detect('robot2')
++    assert ctx.node.pending_candidate is None
++    ctx.mission.detect('robot1')
++    assert ctx.node.pending_candidate is not None
++    assert not ctx.node.recovery.resuming
++    ctx.calls['robot2'][0][1].set_result(SimpleNamespace(success=True, message=''))
++    for robot in ROBOTS:  # 이전 거절의 늦은 응답으로 재개하지 않는다.
++        assert ctx.commands(robot)[-1] == PAUSE
++
++
++# 기능: 마감 직전에 실패한 PAUSE·RESUME의 재확인 PAUSE는 새 응답 기한을 받아 즉시 시간 초과되지 않는다.
++@pytest.mark.parametrize('fail_command', [PAUSE, RESUME])
++def test_pause_retry_after_near_deadline_gets_fresh_deadline(ctx, fail_command):
++    ctx.detect(paused=fail_command == RESUME)
++    if fail_command == RESUME:
++        assert ctx.mission.confirm(False).processed
++    ctx.reply('robot2')
+     ctx.now += ctx.node.stop_response_timeout_sec - 0.1
++    ctx.reply('robot1', False)
++    ctx.now += 0.5  # 이전 요청의 마감 시각을 지난 감시 주기에서 PAUSE를 다시 보낸다.
+     ctx.node._watchdog_tick()
+-    assert ctx.node.state == 'SEARCHING'  # 기한 전에는 기다린다.
+-    ctx.now += 0.1
++    assert ctx.commands('robot1')[-1] == PAUSE
++    assert ctx.node.state == 'WAITING_USER_CONFIRM'
++    ctx.node._watchdog_tick()  # 새 기한 안에서는 즉시 시간 초과로 멈추지 않는다.
++    assert ctx.node.state == 'WAITING_USER_CONFIRM'
++    ctx.reply('robot1')
++    if fail_command == RESUME:
++        ctx.reply('robot1')
++        assert ctx.node.state == 'SEARCHING'
++    else:
++        assert ctx.node.state == 'WAITING_USER_CONFIRM'
++
++
++# 기능: RESUME 재시도까지 실패하면 무한 반복하지 않고 두 로봇을 안전 정지한다.
++def test_resume_second_failure_enters_safe_stop(ctx):
++    ctx.detect(paused=True)
++    assert ctx.mission.confirm(False).processed
++    ctx.reply('robot2')
++    ctx.reply('robot1', False)
++    ctx.node._watchdog_tick()  # PAUSE 재확인 전송
++    ctx.reply('robot1')  # PAUSE 성공 -> RESUME 재전송
++    ctx.reply('robot1', False)  # 두 번째 실패
+     ctx.node._watchdog_tick()
+-    assert ctx.node.state == 'PAUSED_FAULT'
++    ctx.assert_safe_stop()
++    assert ctx.commands('robot1') == [PAUSE, RESUME, PAUSE, RESUME, STOP]
++    assert ctx.node.recovery.prev_state == 'SEARCHING'
+ 
+ 
+-# 기능: 기한 안에 재개를 확인하지 못하면 PAUSE의 성공·거부·무응답과 관계없이 두 로봇을 정지한다.
+-@pytest.mark.parametrize('pause_ok', [True, False, None])
+-def test_retry_deadline(ctx, pause_ok):
+-    ctx.reject_while_pausing()
+-    if pause_ok is not None:  # None은 PAUSE 응답이 오지 않는 경우다.
+-        for robot in ROBOTS:
+-            ctx.reply(robot, 0, pause_ok)
+-    ctx.now += ctx.node.stop_response_timeout_sec
++# 기능: 이미 경로가 끝난 로봇의 늦은 후보 탐지는 다른 로봇의 재개 확인 중에 수락하지 않는다.
++def test_finished_robot_late_detection_ignored_while_resuming(ctx):
++    ctx.mission.finish(1)  # robot2 경로 완료
++    ctx.detect()
++    assert ctx.mission.confirm(False).processed
++    ctx.mission.detect('robot2')
++    assert ctx.node.pending_candidate is None
++    assert ctx.node.recovery.resuming
++    ctx.reply('robot1')
++    ctx.reply('robot1')
++    assert ctx.node.state == 'SEARCHING'
++
++
++# 기능: 후보 확인·재개 중 미션을 중단하면 대기 중인 PAUSE/RESUME 요청을 정리하고 재개하지 않는다.
++def test_abort_clears_pending_hold_requests(ctx):
++    ctx.detect()
++    pending_r1 = ctx.calls['robot1'][0][1]
++    assert ctx.mission.confirm(False).processed
++    assert ctx.node.control(ControlMission.Request.CMD_ABORT).success
++    ctx.node.nav_ctrl_cli['robot1'].remove_pending_request.assert_called_with(pending_r1)
++    assert not ctx.node.recovery.holds and not ctx.node.recovery.resuming
++    for robot in ROBOTS:
++        ctx.calls[robot][0][1].set_result(SimpleNamespace(success=True, message=''))
+     ctx.node._watchdog_tick()
+-    assert not ctx.node.recovery.resume_retries
+-    assert ctx.node.state == 'PAUSED_FAULT'
+-    assert '재개 미확인' in ctx.node.status_message
+     for robot in ROBOTS:
+-        assert ctx.commands(robot)[-1] == STOP
++        assert ctx.commands(robot) == [PAUSE, STOP]
++
++
++# 기능: 같은 재개 확인 흐름에서 _run_holds가 중복 호출되어도 RESUME이 중복 전송되지 않는다.
++def test_duplicate_run_holds_does_not_duplicate_resume(ctx):
++    ctx.detect(paused=True)
++    assert ctx.mission.confirm(False).processed
++    ctx.node._run_holds()
++    ctx.node._watchdog_tick()
++    for robot in ROBOTS:
++        assert ctx.commands(robot) == [PAUSE, RESUME]
++    ctx.reply('robot1')
++    ctx.node._run_holds()
++    assert ctx.searching_robots() == ['robot1']
++    ctx.reply('robot2')
++    assert ctx.node.state == 'SEARCHING'
++    assert ctx.searching_robots() == ['robot1', 'robot2']
+diff --git a/ros2_ws/src/trace_coordinator/test/test_stop_confirmation.py b/ros2_ws/src/trace_coordinator/test/test_stop_confirmation.py
+index c9da35b..db2e267 100644
+--- a/ros2_ws/src/trace_coordinator/test/test_stop_confirmation.py
++++ b/ros2_ws/src/trace_coordinator/test/test_stop_confirmation.py
+@@ -405,9 +405,16 @@ def test_submit_sends_both_search_goals_before_early_candidate():
+         },
+     }
+     node.store.record_observation.return_value = ('observation', 'created')
++    # 정지 확인 뒤에만 재개를 보내므로, 이 시험에서는 CMD_PAUSE에 성공 응답을 제공한다.
++    def reply_pause(request):
++        future = Future()
++        if request.command == NavControl.Request.CMD_PAUSE:
++            future.set_result(SimpleNamespace(success=True, message=''))
++        return future
++
+     for robot in ROBOTS:
+         node.route_cli[robot].send_goal_async.return_value = Future()
+-        node.nav_ctrl_cli[robot].call_async.side_effect = lambda request: Future()
++        node.nav_ctrl_cli[robot].call_async.side_effect = reply_pause
+ 
+     # 잠금이 실제로 풀린 직후 후보를 처리하여 스레드나 대기 시간에 의존하지 않는다.
+     lock = node._lock
+diff --git a/ros2_ws/src/trace_coordinator/trace_coordinator/coordinator_node.py b/ros2_ws/src/trace_coordinator/trace_coordinator/coordinator_node.py
+index 38180e0..bf3a842 100644
+--- a/ros2_ws/src/trace_coordinator/trace_coordinator/coordinator_node.py
++++ b/ros2_ws/src/trace_coordinator/trace_coordinator/coordinator_node.py
+@@ -68,10 +68,9 @@ from trace_coordinator.detection_zone import (  # 임시 범위를 읽고 탐지
+     resolve_detection_zone,
+ )
+ from trace_coordinator.fault_recovery import (  # 미션 중 장애 판정과 복구 상태다.
+-    pause_confirmed,
++    CandidateHold,
+     paused_vision_action,
+     RecoveryState,
+-    ResumeRetry,
+     runtime_issues,
+     unverified_zones,
+ )
+@@ -593,7 +592,7 @@ class TraceCoordinatorNode(Node):
+             self._publish_ui_state_locked()
+             self.get_logger().info('[관제] FC-01 READY 달성 -> IDLE 대기 상태 진입')
+ 
+-    # 기능: 준비 상태, STOP 응답 기한, 도크 복귀·재개 재시도·재확인·순찰 조건을 0.5초마다 확인한다.
++    # 기능: 준비 상태, STOP 응답 기한, 도크 복귀·재확인·순찰·후보 확인 정지 조건을 0.5초마다 확인한다.
+     # 입력: 없음. 출력: 없음.
+     def _watchdog_tick(self) -> None:
+         followup = None
+@@ -605,8 +604,6 @@ class TraceCoordinatorNode(Node):
+             followup = self._check_return_locked()  # 복귀 안전 정지가 필요하면 먼저 처리한다.
+             if followup is None:
+                 followup = self._check_patrol_stop_locked()
+-            if followup is None:
+-                followup = self._retry_resume_locked()
+             # 후보 확인 중에는 이용객의 응답을 기다리므로 시간 초과로 넘기지 않는다.
+             if (
+                 followup is None
+@@ -621,6 +618,7 @@ class TraceCoordinatorNode(Node):
+                 followup = self._patrol_tick_locked()
+         if followup is not None:
+             followup()  # STOP 전송과 Goal 응답 연결은 잠금 밖에서 한다.
++        self._run_holds(tick=True)  # 후보 확인 중 정지·재개 실패와 무응답을 처리한다.
+ 
+     # 기능: 양쪽 STOP 뒤에도 순찰 Goal 수락이 늦었으면 수락 이후 다시 정지한다.
+     # 출력: 잠금 밖에서 실행할 STOP 또는 확인을 마친 신고의 후속 함수.
+@@ -856,6 +854,11 @@ class TraceCoordinatorNode(Node):
+         recovery.prev_state = self.state
+         recovery.prev_fc_stage = self.fc_stage
+         recovery.prev_status = self.status_message
++        if recovery.resuming:  # 이미 거절한 후보이므로 확인 대기가 아니라 탐색으로 돌아간다.
++            recovery.prev_state = 'SEARCHING'
++            recovery.prev_fc_stage = 'FC-05' if self.search_expanded else 'FC-04'
++            recovery.prev_status = '후보를 제외하고 남은 구역 탐색을 재개합니다.'
++        self._clear_holds_locked()  # 아래의 STOP이 일시 정지를 대신한다.
+         recovery.reasons = issues
+         recovery.stop_confirmed = False
+         recovery.routes_stopped = True
+@@ -1260,15 +1263,14 @@ class TraceCoordinatorNode(Node):
+             return None
+ 
+     # 기능: 주행 제어를 비동기로 전송하고 STOP 결과를 해당 정지 요청에 반영한다.
+-    # 입력: 로봇, 명령, 사유, STOP 요청 묶음 또는 PAUSE/RESUME의 현재 미션 ID.
++    # 입력: 로봇, 명령, 사유, STOP 요청 묶음 또는 PAUSE/RESUME을 보낼 후보 확인 정지 상태.
+     def _call_nav_control(
+         self, robot_id: str, command: int, reason: str, *,
+-        batch: StopBatch | None = None, mission_id: str = '',
++        batch: StopBatch | None = None, hold: CandidateHold | None = None,
+     ) -> None:
+         cli = self.nav_ctrl_cli[robot_id]
+         error = ''
+         future = None
+-        retry = None  # RESUME이면 재개가 확인될 때까지 감시할 상태다.
+         with self._lock:
+             if batch is not None:
+                 if batch is not self._stop_batch:
+@@ -1276,21 +1278,11 @@ class TraceCoordinatorNode(Node):
+                 if time.monotonic() >= batch.deadline:
+                     self._expire_stop_locked(batch)
+                     return
+-            else:
+-                expected_state = (
+-                    'SEARCHING' if command == NavControl.Request.CMD_RESUME
+-                    else 'WAITING_USER_CONFIRM'
+-                )
+-                if self.state != expected_state or mission_id != self.mission_id:
+-                    return
+-                if command == NavControl.Request.CMD_RESUME:
+-                    # PAUSE가 실패했거나 재개 응답이 오지 않아도 실제 재개를 확인하도록 전송 전에 등록한다.
+-                    # 기한은 주행의 최대 정지 대기 12초보다 긴 기존 정지 응답 제한 시간을 쓴다.
+-                    retry = ResumeRetry(
+-                        self.recovery.pause_requests.get(robot_id), self._route_tokens[robot_id],
+-                        time.monotonic() + self.stop_response_timeout_sec,
+-                    )
+-                    self.recovery.resume_retries[robot_id] = retry
++            elif (  # 그사이 후보·미션이 바뀌었거나 경로가 끝났으면 보내지 않는다.
++                self.state != 'WAITING_USER_CONFIRM'
++                or self.recovery.holds.get(robot_id) is not hold
++            ):
++                return
+             try:
+                 if cli.service_is_ready():
+                     req = NavControl.Request()
+@@ -1299,24 +1291,24 @@ class TraceCoordinatorNode(Node):
+                     future = cli.call_async(req)
+                     if batch is not None:
+                         batch.futures[robot_id] = future
+-                    elif retry is not None:
+-                        retry.future = future
+                     else:
+-                        self.recovery.pause_requests[robot_id] = future
++                        hold.future = future
+                 else:
+                     error = 'nav_control 서비스 미준비'
+             except Exception as exc:  # noqa: BLE001
+                 error = f'nav_control 전송 예외: {exc}'
++            if hold is not None:
++                hold.unsent = error  # 보내지 못한 것도 실패로 세어 다시 보내거나 정지한다.
+ 
+         # 응답 접수 즉시 실행될 수도 있으므로 완료 콜백은 잠금 밖에서 연결한다.
+-        # 기능: 실패를 기록하고 STOP과 RESUME에는 응답 결과를 넘긴다.
++        # 기능: 실패를 기록하고, STOP 결과를 반영하거나 후보 확인 정지의 다음 단계를 진행한다.
+         def report(error: str) -> None:
+             if error:
+                 self.get_logger().warn(f'[관제] {robot_id} nav_control(cmd={command}): {error}')
+-            if retry is not None:
+-                self._on_resume_reply(robot_id, retry, error)
+             if batch is not None:
+                 self._on_stop_reply(batch, robot_id, error)
++            else:
++                self._run_holds()
+ 
+         # 기능: 완료된 Future에서 응답이나 예외를 꺼낸다. 응답을 기다리지 않는다.
+         def after_nav(done_future) -> None:
+@@ -1331,77 +1323,109 @@ class TraceCoordinatorNode(Node):
+         else:
+             future.add_done_callback(after_nav)
+ 
+-    # 기능: 거절한 후보 때문에 멈춘 탐색 경로를 아직 재개해야 하는지 확인한다.
+-    # 입력: 로봇, 재개할 경로 토큰. 출력: 재개 필요 여부. 잠금 안에서 호출한다.
+-    # 주의: 경로 완료·교체, 중단, 장애, 미션 종료 뒤에는 False다. 새 후보가 오면 재시도 자체를 비운다.
+-    def _resume_needed_locked(self, robot_id: str, token) -> bool:
+-        return (
+-            self.state == 'SEARCHING'
+-            and self._stop_batch is None
+-            and self._route_tokens[robot_id] is token
+-            and not self.robot_route_done[robot_id]
+-        )
+-
+-    # 기능: 정지를 확인한 로봇에 RESUME을 다시 보내고, 기한 안에 재개되지 않으면 안전 정지한다.
+-    # 출력: 잠금 밖에서 실행할 응답 연결 또는 장애 정지 함수, 할 일이 없으면 None. 잠금 안에서 호출한다.
+-    # 주의: PAUSE가 실패하면 로봇이 주행 중인지 멈췄는지 알 수 없다. PAUSE를 다시 보내 정지부터 확인한다.
+-    def _retry_resume_locked(self) -> Callable[[], None] | None:
+-        retries = self.recovery.resume_retries
+-        for robot, retry in list(retries.items()):
+-            if not self._resume_needed_locked(robot, retry.token):
+-                del retries[robot]  # 더 재개할 필요가 없는 요청이다.
+-            elif time.monotonic() >= retry.deadline:
+-                for future in (retry.pause, retry.future):  # 응답이 없는 요청을 정리한다.
+-                    if future is not None and not future.done():
+-                        self.nav_ctrl_cli[robot].remove_pending_request(future)
+-                retries.clear()
+-                return self._pause_for_fault_locked([f'{robot}: 후보 거절 뒤 탐색 재개 미확인'])
+-
+-        registrations = []  # 응답 콜백은 즉시 실행될 수 있어 잠금 밖에서 연결한다.
+-        for robot, retry in retries.items():
+-            if retry.future is not None or (retry.pause is not None and not retry.pause.done()):
+-                continue  # 앞선 요청의 응답을 먼저 기다린다.
+-            cli = self.nav_ctrl_cli[robot]
++    # 기능: 후보 확인 정지·재개 상태를 비우고 응답 대기 중인 요청을 정리한다. 잠금 안에서 호출한다.
++    def _clear_holds_locked(self) -> None:
++        for robot, hold in self.recovery.holds.items():
++            if hold.future is not None and not hold.future.done():
++                self.nav_ctrl_cli[robot].remove_pending_request(hold.future)
++        self.recovery.holds = {}
++        self.recovery.resuming = False
++
++    # 기능: 후보 확인 정지의 다음 단계를 더 진행할 일이 없을 때까지 실행한다. 잠금 밖에서 호출한다.
++    # 입력: 0.5초 감시 주기에서 호출했는지 여부. 출력: 없음. 응답은 기다리지 않는다.
++    def _run_holds(self, tick: bool = False) -> None:
++        while True:
++            with self._lock:
++                action = self._advance_holds_locked(tick)
++            if action is None:
++                return
++            action()
++            tick = False  # 한 감시 주기에 같은 실패를 두 번 재시도하지 않는다.
++
++    # 기능: 보낸 PAUSE·RESUME의 결과를 로봇 상태에 반영한다. 잠금 안에서 호출한다.
++    # 입력: 로봇과 정지 상태. 출력: 없음. 응답이 아직 없으면 아무것도 바꾸지 않는다.
++    def _read_hold_reply_locked(self, robot_id: str, hold: CandidateHold) -> None:
++        error = hold.unsent
++        if hold.command is None or (
++            not error and (hold.future is None or not hold.future.done())
++        ):
++            return
++        if not error:
+             try:
+-                if not cli.service_is_ready():
+-                    continue  # 다음 주기에 다시 확인한다.
+-                req = NavControl.Request()
+-                if not pause_confirmed(retry.pause):
+-                    req.command = NavControl.Request.CMD_PAUSE
+-                    req.reason = '탐색 재개 전 정지 재확인'
+-                    retry.pause = cli.call_async(req)  # 결과는 다음 감시 주기에 확인한다.
+-                    self.get_logger().warn(f'[관제] {robot} 정지 미확인 -> 재개 전 PAUSE 재요청')
+-                    continue
+-                req.command = NavControl.Request.CMD_RESUME
+-                req.reason = '후보 거절 후 탐색 재개 재시도'
+-                retry.future = cli.call_async(req)
++                error = stop_error(hold.future.result())
+             except Exception as exc:  # noqa: BLE001
+-                self.get_logger().warn(f'[관제] {robot} 재개 재시도 전송 예외: {exc}')
+-                continue
+-            registrations.append(partial(
+-                retry.future.add_done_callback, partial(self._on_resume_retry_reply, robot, retry),
+-            ))
+-        return partial(self._run_followups, registrations) if registrations else None
+-
+-    # 기능: 재개 재시도의 응답을 읽어 기록하고 재시도 상태에 반영한다.
+-    # 입력: 로봇, 재시도 상태, 완료된 응답 Future. 출력: 없음.
+-    def _on_resume_retry_reply(self, robot_id: str, retry: ResumeRetry, future) -> None:
+-        try:
+-            error = stop_error(future.result())
+-        except Exception as exc:  # noqa: BLE001
+-            error = f'nav_control 응답 예외: {exc}'
+-        self.get_logger().info(f'[관제] {robot_id} 탐색 재개 재시도: {error or "성공"}')
+-        self._on_resume_reply(robot_id, retry, error)
++                error = f'nav_control 응답 예외: {exc}'
++        command, hold.command = hold.command, None
++        if error:  # 로봇이 주행 중인지 멈췄는지 알 수 없으므로 정지부터 다시 확인한다.
++            hold.failures += 1
++            hold.paused = False
++        elif command == NavControl.Request.CMD_PAUSE:
++            hold.paused = True
++        else:
++            hold.resumed = True  # 재개를 확인한 로봇만 비전 탐색을 다시 켠다.
++            self._call_set_perception_mode(
++                robot_id, SetPerceptionMode.Request.MODE_ACTIVE_SEARCH,
++                mission_id=self.mission_id, raw_query_ko=self.raw_query_ko,
++                text_prompts=[self.raw_query_ko or self.request_item_type],
++                active_zones=self.robot_assigned_zones[robot_id],
++                rejected_points=list(self.rejected_points),
++            )
+ 
+-    # 기능: RESUME 결과를 반영한다. 성공하면 감시를 끝내고, 실패하면 다음 감시 주기에 다시 보낸다.
+-    # 입력: 로봇, 재시도 상태, 실패 사유(성공이면 빈 문자열). 출력: 없음.
+-    def _on_resume_reply(self, robot_id: str, retry: ResumeRetry, error: str) -> None:
+-        with self._lock:
+-            if self.recovery.resume_retries.get(robot_id) is not retry:
+-                return  # 이미 끝났거나 새 요청으로 바뀐 재시도다.
+-            retry.future = None
+-            if not error:
+-                del self.recovery.resume_retries[robot_id]
++    # 기능: 후보 확인 중 정지를 확인하고, 거절 뒤에는 정지한 로봇부터 재개해 탐색 상태로 돌아간다.
++    # 입력: 감시 주기 여부. 출력: 잠금 밖에서 실행할 전송·정지 함수, 할 일이 없으면 None.
++    # 주의: 잠금 안에서 호출한다. 실패는 감시 주기에서 한 번만 다시 시도하고, 두 번째 실패나 기한 초과는
++    #       두 로봇을 STOP으로 멈춘다. 한 번 기다리는 이유는 막 끝난 경로도 PAUSE를 거부하기 때문이다.
++    def _advance_holds_locked(self, tick: bool) -> Callable[[], None] | None:
++        recovery = self.recovery
++        if self.state != 'WAITING_USER_CONFIRM' or self._stop_batch is not None:
++            return None
++        now = time.monotonic()
++        issues, sends = [], []
++        for robot, hold in list(recovery.holds.items()):
++            if hold.command is not None and hold.future is None and not hold.unsent:
++                continue  # 다른 스레드가 이 요청을 보내는 중이다.
++            if self._route_tokens[robot] is not hold.token or self.robot_route_done[robot]:
++                del recovery.holds[robot]  # 경로가 끝난 로봇은 정지나 재개를 확인할 필요가 없다.
++                continue
++            failures = hold.failures
++            self._read_hold_reply_locked(robot, hold)
++            step = '재개' if hold.paused else '정지'
++            if hold.command is not None:  # 앞선 요청의 응답을 먼저 기다린다.
++                if now >= hold.deadline:
++                    issues.append(f'{robot}: 후보 확인 중 {step} 응답 시간 초과')
++                    if hold.future is not None:
++                        self.nav_ctrl_cli[robot].remove_pending_request(hold.future)
++                continue
++            if hold.resumed or (hold.paused and not recovery.resuming):
++                continue  # 재개를 마쳤거나 이용객의 응답을 기다린다.
++            if not hold.paused and hold.failures:
++                if not tick or hold.failures != failures:
++                    continue  # 방금 안 실패는 경로 완료 결과가 도착할 수 있게 다음 주기에 처리한다.
++                if hold.failures >= 2:
++                    issues.append(f'{robot}: 후보 확인 중 로봇 정지 미확인')
++                    continue
++            hold.future, hold.unsent = None, ''
++            hold.deadline = now + self.stop_response_timeout_sec
++            if hold.paused:
++                hold.command = NavControl.Request.CMD_RESUME
++                reason = '후보 거절 후 탐색 재개'
++            else:
++                hold.command = NavControl.Request.CMD_PAUSE
++                reason = '후보 확인 정지 재확인'
++            sends.append(partial(self._call_nav_control, robot, hold.command, reason, hold=hold))
++        if issues:
++            return self._pause_for_fault_locked(issues)
++        if recovery.resuming and all(hold.resumed for hold in recovery.holds.values()):
++            recovery.resuming = False
++            recovery.holds = {}
++            self.state = 'SEARCHING'
++            self.fc_stage = 'FC-05' if self.search_expanded else 'FC-04'
++            self.status_message = '후보를 제외하고 남은 구역 탐색을 재개합니다.'
++            followup = self._check_search_complete_locked()  # 그사이 남은 경로가 모두 끝났을 수 있다.
++            if followup is None:
++                self._publish_ui_state_locked()
++            return followup
++        return partial(self._run_followups, sends) if sends else None
+ 
+     # 기능: 경로 실패 또는 탐색 미발견을 확정하고 비전을 대기로 전환한다.
+     # 입력: 종료 상태와 표시 사유. 출력: 잠금 밖에서 두 로봇에 STOP을 보낼 함수.
+@@ -1589,6 +1613,7 @@ class TraceCoordinatorNode(Node):
+     ) -> list[Callable[[], None]]:
+         followups: list[Callable[[], None]] = []
+         # 이전 경로의 복구 정보는 새 경로에 쓰지 않는다. 새 Goal은 다시 보낼 대상도 아니다.
++        self._clear_holds_locked()
+         self.recovery.remaining_zones = {}
+         self.recovery.routes_stopped = False
+         self.robot_assigned_zones = assignments
+@@ -1621,6 +1646,7 @@ class TraceCoordinatorNode(Node):
+     # 기능: 두 로봇에 대한 정지 요청을 시작하고 현재 경로의 콜백을 무효화한다.
+     # 입력: 선택적 픽업 인자. 출력: 외부 전송에 사용할 요청 묶음. 잠금 안에서 호출한다.
+     def _begin_stop_locked(self, pickup=None, *, handover: bool = False) -> StopBatch:
++        self._clear_holds_locked()  # STOP으로 전환하면 이전 후보 정지·재개 대기를 종료한다.
+         self._route_tokens = dict.fromkeys(ROBOTS)  # 뒤늦게 수락된 경로는 취소한다.
+         if self.state != 'PAUSED_FAULT':  # 장애 일시 중단은 재개할 수 있어 재확인을 보관한다.
+             self._spot = None  # 중단·수락·종료 뒤에는 재확인 마감이 동작하지 않는다.
+@@ -2260,7 +2286,13 @@ class TraceCoordinatorNode(Node):
+                     self._record_patrol_detection_locked(robot_id, msg)
+                 return
+             # 활성 탐색 중이고 아직 확인 대기 중인 후보가 없을 때만 현재 미션의 후보를 수락한다.
+-            if self.state != 'SEARCHING' or self.pending_candidate is not None:
++            # 거절 뒤 재개 확인 중에는 이미 재개해 탐색하는 로봇의 후보도 놓치지 않는다.
++            hold = self.recovery.holds.get(robot_id)
++            searching = self.state == 'SEARCHING' or (
++                self.state == 'WAITING_USER_CONFIRM' and self.recovery.resuming
++                and hold is not None and hold.resumed
++            )
++            if not searching or self.pending_candidate is not None:
+                 return
+             if msg.mission_id != self.mission_id:
+                 return
+@@ -2323,8 +2355,16 @@ class TraceCoordinatorNode(Node):
+             self.state = 'WAITING_USER_CONFIRM'
+             self.fc_stage = 'FC-06'
+             self.pending_candidate = msg
+-            self.recovery.pause_requests = {}  # 이전 후보의 정지 응답과 재개 재시도를 버린다.
+-            self.recovery.resume_retries = {}
++            # 이전 후보의 정지·재개 확인을 버리고, 아래에서 보낼 PAUSE의 응답을 기다린다.
++            # 기한은 주행의 최대 정지 대기 12초보다 긴 기존 정지 응답 제한 시간을 쓴다.
++            self._clear_holds_locked()
++            deadline = time.monotonic() + self.stop_response_timeout_sec
++            holds = {
++                robot: CandidateHold(
++                    self._route_tokens[robot], deadline, NavControl.Request.CMD_PAUSE,
++                ) for robot in ROBOTS
++            }
++            self.recovery.holds = dict(holds)
+             self.status_message = f'{robot_id}가 후보({label})를 발견했습니다. 사진을 확인해 주세요.'
+             if not msg.zone_id:
+                 self.status_message += ' 물품 구역을 확인할 수 없어 안내할 수 없습니다.'
+@@ -2335,8 +2375,7 @@ class TraceCoordinatorNode(Node):
+         # 일시 정지는 현재 미션이 계속 후보 확인 대기 중일 때만 보낸다.
+         for robot in ROBOTS:
+             self._call_nav_control(
+-                robot, NavControl.Request.CMD_PAUSE, '후보 확인 대기 일시 정지',
+-                mission_id=msg.mission_id,
++                robot, NavControl.Request.CMD_PAUSE, '후보 확인 대기 일시 정지', hold=holds[robot],
+             )
+         self.get_logger().info(
+             f'[관제] 후보 수신({msg.candidate_id}, {robot_id}) -> 두 로봇 CMD_PAUSE 및 UI 팝업 발행'
+@@ -2675,7 +2714,7 @@ class TraceCoordinatorNode(Node):
+         req: ConfirmCandidate.Request,
+         res: ConfirmCandidate.Response,
+     ) -> ConfirmCandidate.Response:
+-        resume_robots: list[str] = []
++        resuming = False  # 일시 정지한 경로의 재개 확인을 시작했는지 나타낸다.
+         mission_id = ''
+         raw_query_ko = ''
+         text_prompts: list[str] = []
+@@ -2712,7 +2751,6 @@ class TraceCoordinatorNode(Node):
+             if not req.accept:
+                 # 거절: 60cm 거절 좌표 목록에 추가하고, 관측 DB 기록은 남긴 채 연결만 해제한다.
+                 self.rejected_points.append(cand.object_pose)
+-                rejected_copy = list(self.rejected_points)
+                 self.current_observation_id = None
+                 self.spot_source_id = None  # 거절한 후보의 원본 기록은 남긴다.
+                 self.state = 'SEARCHING'
+@@ -2735,15 +2773,18 @@ class TraceCoordinatorNode(Node):
+                     if self.state == 'SEARCHING':
+                         self._publish_ui_state_locked()
+                 elif followup is None:  # 아직 진행 중인 로봇만 탐색을 재개한다.
+-                    for robot in ROBOTS:
+-                        if self.robot_assigned_zones[robot] and not self.robot_route_done[robot]:
+-                            resume_robots.append(robot)
+-                            self._call_set_perception_mode(
+-                                robot, SetPerceptionMode.Request.MODE_ACTIVE_SEARCH,
+-                                mission_id=mission_id, raw_query_ko=raw_query_ko,
+-                                text_prompts=text_prompts, active_zones=self.robot_assigned_zones[robot],
+-                                rejected_points=rejected_copy,
+-                            )
++                    # 재개를 확인할 때까지 탐색 중으로 표시하거나 비전을 켜지 않는다.
++                    resuming = True
++                    self.state, self.fc_stage = 'WAITING_USER_CONFIRM', 'FC-06'
++                    self.status_message = '후보를 제외했습니다. 로봇의 정지와 재개를 확인하고 있습니다.'
++                    self.recovery.resuming = True
++                    deadline = time.monotonic() + self.stop_response_timeout_sec
++                    self.recovery.holds = {  # 정지를 요청한 기록이 없는 로봇은 PAUSE부터 확인한다.
++                        robot: self.recovery.holds.get(robot)
++                        or CandidateHold(self._route_tokens[robot], deadline)
++                        for robot in ROBOTS
++                        if self.robot_assigned_zones[robot] and not self.robot_route_done[robot]
++                    }
+                     self._publish_ui_state_locked()
+             else:
+                 # 수락: 발견 로봇 = GUARD, 반대 로봇 = GUIDE(픽업 이동)로 대칭 역할을 배정한다.
+@@ -2798,14 +2839,14 @@ class TraceCoordinatorNode(Node):
+ 
+         # Lock 밖에서 거절 재개 또는 수락 역할 전환 명령을 보낸다.
+         if accept_action is None:
+-            for robot in resume_robots:
+-                self._call_nav_control(
+-                    robot, NavControl.Request.CMD_RESUME, '후보 거절 후 탐색 재개',
+-                    mission_id=mission_id,
+-                )
+-            self.get_logger().info(f'[관제] 후보 거절({req.candidate_id}) -> 탐색 재개(CMD_RESUME)')
++            if resuming:
++                self._run_holds()  # 이미 정지를 확인한 로봇에는 바로 CMD_RESUME을 보낸다.
++            self.get_logger().info(f'[관제] 후보 거절({req.candidate_id}) -> 탐색 재개 절차 시작')
+             res.processed = True
+-            res.message = '후보를 거절하고 탐색을 재개했습니다.'
++            res.message = (
++                '후보를 거절했습니다. 정지를 확인한 로봇부터 탐색을 재개합니다.' if resuming
++                else '후보를 거절했습니다. 남은 탐색 경로를 다시 보냅니다.'
++            )
+             return res
+ 
+         # 두 로봇 모두 정지를 확인한 뒤에만 픽업 경로를 보낸다.
+diff --git a/ros2_ws/src/trace_coordinator/trace_coordinator/fault_recovery.py b/ros2_ws/src/trace_coordinator/trace_coordinator/fault_recovery.py
+index a7c39d8..6e4bdfd 100644
+--- a/ros2_ws/src/trace_coordinator/trace_coordinator/fault_recovery.py
++++ b/ros2_ws/src/trace_coordinator/trace_coordinator/fault_recovery.py
+@@ -5,27 +5,19 @@ from dataclasses import dataclass, field  # 장애 복구에 필요한 값을 
+ from trace_coordinator.readiness import robot_signal_issues  # 준비 판단과 같은 기준을 쓴다.
+ 
+ 
+-# 기능: 후보 거절 뒤 로봇 한 대의 재개가 확인될 때까지 필요한 상태를 보관한다.
+-# 입력: CMD_PAUSE 응답 Future(보내지 못했으면 None), 재개할 경로 토큰, 단조 시계 기준 마감 시각(초).
+-# 주의: 관제 잠금 안에서만 수정한다.
++# 기능: 후보 확인 때문에 멈춘 로봇 한 대의 정지와 재개 확인 상태를 보관한다.
++# 입력: 멈출 경로 토큰, 단조 시계 기준 응답 마감 시각(초), 응답을 기다리는 명령(없으면 None).
++# 주의: 관제 잠금 안에서만 수정한다. 명령은 한 번에 하나만 보낸다.
+ @dataclass
+-class ResumeRetry:
+-    pause: object | None  # 이 응답이 성공한 뒤에만 재개를 다시 보낸다.
+-    token: object  # 경로가 바뀌면 재시도를 버린다.
+-    deadline: float  # 이 시각까지 재개되지 않으면 두 로봇을 안전 정지한다.
+-    future: object | None = None  # 응답을 기다리는 RESUME이다. 한 번에 하나만 보낸다.
+-
+-
+-# 기능: 일시 정지 성공 응답을 받았는지 확인한다.
+-# 입력: CMD_PAUSE 응답 Future 또는 None.
+-# 출력: 성공 응답이면 True, 보내지 못했거나 무응답·거부·응답 오류이면 False.
+-def pause_confirmed(pause) -> bool:
+-    if pause is None or not pause.done():
+-        return False
+-    try:
+-        return bool(pause.result().success)
+-    except Exception:  # noqa: BLE001  응답 오류도 정지가 확인되지 않은 것으로 본다.
+-        return False
++class CandidateHold:
++    token: object  # 경로가 바뀌면 이 상태를 버린다.
++    deadline: float  # 기다리는 응답이 이 시각까지 오지 않으면 두 로봇을 안전 정지한다.
++    command: int | None = None  # 응답을 기다리는 NavControl 명령이다.
++    future: object | None = None  # command의 응답이다. 아직 전송 전이면 None이다.
++    unsent: str = ''  # command를 보내지 못한 사유다.
++    failures: int = 0  # 전송·응답 실패 횟수다. 2회면 안전 정지한다.
++    paused: bool = False  # CMD_PAUSE 성공 응답을 받았는지다.
++    resumed: bool = False  # CMD_RESUME 성공 응답을 받았는지다.
+ 
+ 
+ # 기능: 장애 감시, 안전 정지, 재개에 필요한 미션별 상태를 보관한다.
+@@ -47,8 +39,8 @@ class RecoveryState:
+     pending_search: dict[str, list[str]] | None = None  # 재개 때 시작할 일반 탐색 배정이다.
+     guard_target: object | None = None  # GUARD 모드를 다시 설정할 물품 좌표다.
+     goal_handles: dict[str, object] = field(default_factory=dict)  # 취소할 수 있는 수락된 Goal이다.
+-    pause_requests: dict[str, object] = field(default_factory=dict)  # 현재 후보의 로봇별 PAUSE 응답이다.
+-    resume_retries: dict[str, ResumeRetry] = field(default_factory=dict)  # 로봇별 재개 재시도다.
++    holds: dict[str, CandidateHold] = field(default_factory=dict)  # 현재 후보의 로봇별 정지 확인이다.
++    resuming: bool = False  # 후보를 거절했지만 아직 모든 로봇의 재개를 확인하지 못했는지다.
+ 
+ 
+ # 기능: 두 로봇의 신호와 모니터의 중대 장애에서 현재 장애 사유를 모은다.

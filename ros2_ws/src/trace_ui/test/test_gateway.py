@@ -904,3 +904,43 @@ def test_map_picture_keeps_coordinates(client):
         assert all(shade(point["x"], point["y"]) > 215 for point in zone["search_waypoints"])
     # 원본 map.pgm에서 A와 B 사이 벽의 가운데(열 39, 행 90)이다.
     assert shade(-3.243 + 39.5 * 0.05, -2.387 + (222 - 90.5) * 0.05) < 110
+
+
+# 길 막힘(BLOCKED) 뒤 mission_id가 남아 있으면 관리자는 FINISH로 대기에 돌아갈 수 있고, 이용객 권한은 넓히지 않는다.
+def test_admin_can_finish_blocked_mission_with_remaining_id(client, monkeypatch):
+    mission_id = "MIS-BLOCKED-1"
+    base = app.state.bridge.fixture.mission()
+    state = {
+        **base,
+        "mission_id": mission_id,
+        "fc_stage": "FC-09",
+        "mission_result": 3,
+        "blocked_retry_count": 0,
+        "has_pending_candidate": False,
+        "status_message": "robot1 경로가 막혔습니다. 도크 복귀 실패.",
+    }
+    app.state.status.on_mission(state)
+    payload = app.state.status.payload("admin")
+    assert payload["mission"]["mission_id"] == mission_id
+    assert payload["mission"]["outcome"] == "BLOCKED"
+    assert payload["result"]["outcome"] == "BLOCKED"
+
+    # 이용객 권한(customer_commands)은 BLOCKED에서 FINISH를 허용하지 않는다.
+    saved_auth = client.headers.pop("Authorization")
+    try:
+        assert client.post(f"/api/missions/{mission_id}/control", json={"command": "FINISH"}).status_code == 401
+    finally:
+        client.headers["Authorization"] = saved_auth
+
+    # 관제가 ROUTE_FAILED(BLOCKED)에서 CMD_FINISH를 수락하고 IDLE(빈 mission_id)을 발행하는 경로를 검증한다.
+    sent = []
+
+    async def fake_control(name, values):
+        sent.append((name, values))
+        app.state.status.on_mission({**base, "mission_id": "", "fc_stage": "FC-01", "mission_result": 0})
+        return {"success": True, "message": "종료 요청을 접수했습니다."}
+
+    monkeypatch.setattr(app.state.bridge, "call", fake_control)
+    assert control(client, mission_id, "FINISH")
+    assert sent == [("control", {"mission_id": mission_id, "command": 2, "reason": ""})]
+    assert app.state.status.payload("admin")["mission"]["mission_id"] == ""

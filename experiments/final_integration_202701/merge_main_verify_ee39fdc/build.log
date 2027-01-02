@@ -1,0 +1,14 @@
+Starting >>> trace_bringup
+Finished <<< trace_bringup [0.49s]
+Starting >>> trace_interfaces
+Finished <<< trace_interfaces [24.5s]
+Starting >>> trace_storage
+Finished <<< trace_storage [1.42s]
+Starting >>> trace_coordinator
+Finished <<< trace_coordinator [1.46s]
+Starting >>> trace_navigation
+Finished <<< trace_navigation [1.48s]
+Starting >>> trace_fakes
+Finished <<< trace_fakes [1.41s]
+
+Summary: 6 packages finished [30.9s]
