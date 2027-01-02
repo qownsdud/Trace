@@ -68,8 +68,10 @@ from trace_coordinator.detection_zone import (  # 임시 범위를 읽고 탐지
     resolve_detection_zone,
 )
 from trace_coordinator.fault_recovery import (  # 미션 중 장애 판정과 복구 상태다.
+    pause_confirmed,
     paused_vision_action,
     RecoveryState,
+    ResumeRetry,
     runtime_issues,
     unverified_zones,
 )
@@ -591,7 +593,7 @@ class TraceCoordinatorNode(Node):
             self._publish_ui_state_locked()
             self.get_logger().info('[관제] FC-01 READY 달성 -> IDLE 대기 상태 진입')
 
-    # 기능: 준비 상태, STOP 응답 기한, 도크 복귀·재확인·순찰 조건을 0.5초마다 확인한다.
+    # 기능: 준비 상태, STOP 응답 기한, 도크 복귀·재개 재시도·재확인·순찰 조건을 0.5초마다 확인한다.
     # 입력: 없음. 출력: 없음.
     def _watchdog_tick(self) -> None:
         followup = None
@@ -603,6 +605,8 @@ class TraceCoordinatorNode(Node):
             followup = self._check_return_locked()  # 복귀 안전 정지가 필요하면 먼저 처리한다.
             if followup is None:
                 followup = self._check_patrol_stop_locked()
+            if followup is None:
+                followup = self._retry_resume_locked()
             # 후보 확인 중에는 이용객의 응답을 기다리므로 시간 초과로 넘기지 않는다.
             if (
                 followup is None
@@ -1264,6 +1268,7 @@ class TraceCoordinatorNode(Node):
         cli = self.nav_ctrl_cli[robot_id]
         error = ''
         future = None
+        retry = None  # RESUME이면 재개가 확인될 때까지 감시할 상태다.
         with self._lock:
             if batch is not None:
                 if batch is not self._stop_batch:
@@ -1278,6 +1283,14 @@ class TraceCoordinatorNode(Node):
                 )
                 if self.state != expected_state or mission_id != self.mission_id:
                     return
+                if command == NavControl.Request.CMD_RESUME:
+                    # PAUSE가 실패했거나 재개 응답이 오지 않아도 실제 재개를 확인하도록 전송 전에 등록한다.
+                    # 기한은 주행의 최대 정지 대기 12초보다 긴 기존 정지 응답 제한 시간을 쓴다.
+                    retry = ResumeRetry(
+                        self.recovery.pause_requests.get(robot_id), self._route_tokens[robot_id],
+                        time.monotonic() + self.stop_response_timeout_sec,
+                    )
+                    self.recovery.resume_retries[robot_id] = retry
             try:
                 if cli.service_is_ready():
                     req = NavControl.Request()
@@ -1286,16 +1299,22 @@ class TraceCoordinatorNode(Node):
                     future = cli.call_async(req)
                     if batch is not None:
                         batch.futures[robot_id] = future
+                    elif retry is not None:
+                        retry.future = future
+                    else:
+                        self.recovery.pause_requests[robot_id] = future
                 else:
                     error = 'nav_control 서비스 미준비'
             except Exception as exc:  # noqa: BLE001
                 error = f'nav_control 전송 예외: {exc}'
 
         # 응답 접수 즉시 실행될 수도 있으므로 완료 콜백은 잠금 밖에서 연결한다.
-        # 기능: 실패를 기록하고 STOP 요청에만 응답 결과를 넘긴다.
+        # 기능: 실패를 기록하고 STOP과 RESUME에는 응답 결과를 넘긴다.
         def report(error: str) -> None:
             if error:
                 self.get_logger().warn(f'[관제] {robot_id} nav_control(cmd={command}): {error}')
+            if retry is not None:
+                self._on_resume_reply(robot_id, retry, error)
             if batch is not None:
                 self._on_stop_reply(batch, robot_id, error)
 
@@ -1311,6 +1330,78 @@ class TraceCoordinatorNode(Node):
             report(error)
         else:
             future.add_done_callback(after_nav)
+
+    # 기능: 거절한 후보 때문에 멈춘 탐색 경로를 아직 재개해야 하는지 확인한다.
+    # 입력: 로봇, 재개할 경로 토큰. 출력: 재개 필요 여부. 잠금 안에서 호출한다.
+    # 주의: 경로 완료·교체, 중단, 장애, 미션 종료 뒤에는 False다. 새 후보가 오면 재시도 자체를 비운다.
+    def _resume_needed_locked(self, robot_id: str, token) -> bool:
+        return (
+            self.state == 'SEARCHING'
+            and self._stop_batch is None
+            and self._route_tokens[robot_id] is token
+            and not self.robot_route_done[robot_id]
+        )
+
+    # 기능: 정지를 확인한 로봇에 RESUME을 다시 보내고, 기한 안에 재개되지 않으면 안전 정지한다.
+    # 출력: 잠금 밖에서 실행할 응답 연결 또는 장애 정지 함수, 할 일이 없으면 None. 잠금 안에서 호출한다.
+    # 주의: PAUSE가 실패하면 로봇이 주행 중인지 멈췄는지 알 수 없다. PAUSE를 다시 보내 정지부터 확인한다.
+    def _retry_resume_locked(self) -> Callable[[], None] | None:
+        retries = self.recovery.resume_retries
+        for robot, retry in list(retries.items()):
+            if not self._resume_needed_locked(robot, retry.token):
+                del retries[robot]  # 더 재개할 필요가 없는 요청이다.
+            elif time.monotonic() >= retry.deadline:
+                for future in (retry.pause, retry.future):  # 응답이 없는 요청을 정리한다.
+                    if future is not None and not future.done():
+                        self.nav_ctrl_cli[robot].remove_pending_request(future)
+                retries.clear()
+                return self._pause_for_fault_locked([f'{robot}: 후보 거절 뒤 탐색 재개 미확인'])
+
+        registrations = []  # 응답 콜백은 즉시 실행될 수 있어 잠금 밖에서 연결한다.
+        for robot, retry in retries.items():
+            if retry.future is not None or (retry.pause is not None and not retry.pause.done()):
+                continue  # 앞선 요청의 응답을 먼저 기다린다.
+            cli = self.nav_ctrl_cli[robot]
+            try:
+                if not cli.service_is_ready():
+                    continue  # 다음 주기에 다시 확인한다.
+                req = NavControl.Request()
+                if not pause_confirmed(retry.pause):
+                    req.command = NavControl.Request.CMD_PAUSE
+                    req.reason = '탐색 재개 전 정지 재확인'
+                    retry.pause = cli.call_async(req)  # 결과는 다음 감시 주기에 확인한다.
+                    self.get_logger().warn(f'[관제] {robot} 정지 미확인 -> 재개 전 PAUSE 재요청')
+                    continue
+                req.command = NavControl.Request.CMD_RESUME
+                req.reason = '후보 거절 후 탐색 재개 재시도'
+                retry.future = cli.call_async(req)
+            except Exception as exc:  # noqa: BLE001
+                self.get_logger().warn(f'[관제] {robot} 재개 재시도 전송 예외: {exc}')
+                continue
+            registrations.append(partial(
+                retry.future.add_done_callback, partial(self._on_resume_retry_reply, robot, retry),
+            ))
+        return partial(self._run_followups, registrations) if registrations else None
+
+    # 기능: 재개 재시도의 응답을 읽어 기록하고 재시도 상태에 반영한다.
+    # 입력: 로봇, 재시도 상태, 완료된 응답 Future. 출력: 없음.
+    def _on_resume_retry_reply(self, robot_id: str, retry: ResumeRetry, future) -> None:
+        try:
+            error = stop_error(future.result())
+        except Exception as exc:  # noqa: BLE001
+            error = f'nav_control 응답 예외: {exc}'
+        self.get_logger().info(f'[관제] {robot_id} 탐색 재개 재시도: {error or "성공"}')
+        self._on_resume_reply(robot_id, retry, error)
+
+    # 기능: RESUME 결과를 반영한다. 성공하면 감시를 끝내고, 실패하면 다음 감시 주기에 다시 보낸다.
+    # 입력: 로봇, 재시도 상태, 실패 사유(성공이면 빈 문자열). 출력: 없음.
+    def _on_resume_reply(self, robot_id: str, retry: ResumeRetry, error: str) -> None:
+        with self._lock:
+            if self.recovery.resume_retries.get(robot_id) is not retry:
+                return  # 이미 끝났거나 새 요청으로 바뀐 재시도다.
+            retry.future = None
+            if not error:
+                del self.recovery.resume_retries[robot_id]
 
     # 기능: 경로 실패 또는 탐색 미발견을 확정하고 비전을 대기로 전환한다.
     # 입력: 종료 상태와 표시 사유. 출력: 잠금 밖에서 두 로봇에 STOP을 보낼 함수.
@@ -2232,6 +2323,8 @@ class TraceCoordinatorNode(Node):
             self.state = 'WAITING_USER_CONFIRM'
             self.fc_stage = 'FC-06'
             self.pending_candidate = msg
+            self.recovery.pause_requests = {}  # 이전 후보의 정지 응답과 재개 재시도를 버린다.
+            self.recovery.resume_retries = {}
             self.status_message = f'{robot_id}가 후보({label})를 발견했습니다. 사진을 확인해 주세요.'
             if not msg.zone_id:
                 self.status_message += ' 물품 구역을 확인할 수 없어 안내할 수 없습니다.'

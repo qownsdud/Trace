@@ -34,36 +34,54 @@ def _from_dicts(path: Path, template: str, rows: list[dict]) -> Path:
 
 
 def _q01_rows() -> list[dict]:
-    """로봇 2대 × 10지점 × 3회의 정상 도착 행을 만든다."""
+    """로봇 2대 × 10지점 × 3회의 정상 도착 행을 만든다(p1~p3 자리는 v0.2의 계획 지점)."""
+    points = {  # 계획한 세 지점과 추가 지점
+        robot: ["p0", f"{zone}_wp1", f"{zone}_safe", f"dock_{robot}"]
+        + [f"p{number}" for number in range(4, 10)]
+        for robot, zone in (("robot1", "zone_a"), ("robot2", "zone_b"))}
     return [
-        {"robot_id": robot, "point_id": f"p{point}", "amcl_err_m": 0.10,
+        {"robot_id": robot, "point_id": point, "amcl_err_m": 0.10,
          "tape_err_m": 0.10 + 0.01 * rep, "travel_sec": 20.0,
          "arrived": "TRUE", "collision": "false"}
-        for robot in ("robot1", "robot2") for point in range(10) for rep in range(3)]
+        for robot in ("robot1", "robot2") for point in points[robot] for rep in range(3)]
 
 
 def _q02_rows() -> list[dict]:
-    """정상 A 10회 + B 10회 행을 만든다."""
-    rows_a = [{"case_type": "a", "outcome": "avoided", "collision": "0"} for _ in range(10)]
+    """main 래퍼의 정상 A 10회 + B 10회 행을 만든다(B 첫 회차는 도크 복귀 T7b)."""
+    rows_a = [{"robot_id": f"robot{i % 2 + 1}", "nav_version": "main", "case_type": "a",
+               "outcome": "avoided", "collision": "0"} for i in range(10)]
     rows_b = [
-        {"case_type": "B", "outcome": "STATUS_BLOCKED", "collision": "0",
+        {"robot_id": f"robot{i % 2 + 1}", "nav_version": "main", "case_type": "B",
+         "dock_return": "true" if i == 0 else "false",
+         "outcome": "STATUS_BLOCKED", "collision": "0",
          "blocked_report_sec": 60.0, "nav2_recovery_count": 6, "node_retry_count": 3}
-        for _ in range(10)]
+        for i in range(10)]
     return rows_a + rows_b
 
 
-def _q03_rows() -> list[dict]:
-    """정상 1차 5회 + 2차 5회 행을 만든다."""
-    def _row(version: str, total: float, found: str) -> dict:
-        """버전별 한 회차 행을 만든다."""
-        return {"mode": "real", "version": version, "found": found,
-                "total_coverage_pct": total, "rooms_coverage_pct": 90.0,
-                "lobby_coverage_pct": 85.0, "makespan_sec": 200.0,
-                "min_robot_sep_m": 0.8, "room_dual_entry_count": 0,
-                "infinite_loop_count": 0, "collision": "false"}
+def _q03_row(version: str, total: float, found: str, zone: str = "zone_a") -> dict:
+    """Q03의 정상 발견 회차 한 행을 만든다."""
+    return {"mode": "real", "version": version, "trial_type": "find", "item_zone": zone,
+            "found": found, "total_coverage_pct": total, "rooms_coverage_pct": 90.0,
+            "lobby_coverage_pct": 85.0, "makespan_sec": 200.0,
+            "min_robot_sep_m": 0.8, "room_dual_entry_count": 0,
+            "infinite_loop_count": 0, "deadlock_count": 0, "collision": "false"}
 
-    return ([_row("1st", 40.0, "false") for _ in range(5)]
-            + [_row("2nd", 90.0, "true") for _ in range(5)])
+
+def _q03_real_rows() -> list[dict]:
+    """v0.2 실물 계획(방 발견 1회, 로비 발견 1회, 선점 1회)의 정상 행을 만든다."""
+    preempt = {"mode": "real", "version": "2nd", "trial_type": "preempt",
+               "makespan_sec": 60.0, "min_robot_sep_m": 0.8, "room_dual_entry_count": 0,
+               "infinite_loop_count": 0, "deadlock_count": 0, "stop_response_sec": 1.5,
+               "collision": "false"}  # 물건을 찾지 않으므로 발견·커버리지는 비운다
+    return [_q03_row("2nd", 90.0, "true"), _q03_row("2nd", 90.0, "true", "zone_lobby"), preempt]
+
+
+def _q03_rows() -> list[dict]:
+    """정상 1차 5회 + 2차 발견 5회 + 선점 1회 행을 만든다."""
+    return ([_q03_row("1st", 40.0, "false") for _ in range(5)]
+            + [_q03_row("2nd", 90.0, "true") for _ in range(3)]
+            + _q03_real_rows())
 
 
 def _failed(result: dict) -> set[str]:
@@ -142,6 +160,139 @@ def test_evaluate_nav_q03_comparison_and_safety(tmp_path: Path) -> None:
     assert {"coverage_gain_pp", "v2_room_dual_entry", "v2_infinite_loop",
             "v2_min_robot_sep_m"} <= _failed(bad)
     assert any("sim" in w for w in bad["warnings"])  # 혼재 경고
+
+
+def _evaluate(tmp_path: Path, test_id: str, rows: list[dict]) -> dict:
+    """행 목록을 템플릿 CSV로 저장하고 해당 시험의 평가 결과를 반환한다."""
+    template, evaluate = {
+        "NAV-Q01": ("nav_q01_goal_accuracy.csv", mod.evaluate_nav_q01),
+        "NAV-Q02": ("nav_q02_path_blocked.csv", mod.evaluate_nav_q02),
+        "NAV-Q03": ("nav_q03_coverage_compare.csv", mod.evaluate_nav_q03),
+    }[test_id]
+    return evaluate(_from_dicts(tmp_path / template, template, rows))
+
+
+def _q01_plan_rows() -> list[dict]:
+    """v0.2 계획의 6회(계획 지점마다 1회)만 남긴다."""
+    return [r for r in _q01_rows()[::3] if not r["point_id"].startswith("p")]
+
+
+def _q02_plan_rows() -> list[dict]:
+    """v0.2 계획의 A 3회(robot1 2회)와 B 4회(로봇별 2회)만 남긴다."""
+    return _q02_rows()[:3] + _q02_rows()[10:14]
+
+
+def test_q01_follows_v02_plan(tmp_path: Path) -> None:
+    """계획 6회면 통과하고, 이동 시간은 판정하지 않으며, 회차가 빠지면 실패한다."""
+    rows = _q01_plan_rows()
+    rows[0]["travel_sec"] = 61.0  # 참고 기록
+    good = _evaluate(tmp_path, "NAV-Q01", rows)
+    assert len(rows) == 6 and good["overall_pass"] and not good["warnings"]
+    for short in (rows[:1], rows[:5], rows[:5] + rows[:1]):  # 부족하거나 같은 지점만 반복
+        assert _failed(_evaluate(tmp_path, "NAV-Q01", short)) == {"planned_trials_missing"}
+    rows[1]["arrived"] = "false"  # 5/6회
+    assert "success_rate_total" in _failed(_evaluate(tmp_path, "NAV-Q01", rows))
+
+
+def test_q02_follows_v02_plan(tmp_path: Path) -> None:
+    """계획 7회면 통과하고, 회차·도크 복귀가 빠지거나 버전별 재시도 한도를 넘으면 실패한다."""
+    rows = _q02_plan_rows()
+    good = _evaluate(tmp_path, "NAV-Q02", rows)
+    assert len(rows) == 7 and good["overall_pass"] and not good["warnings"]
+    assert _failed(_evaluate(tmp_path, "NAV-Q02", [rows[0], rows[3]])) == {
+        "planned_trials_missing"}
+    rows[3]["dock_return"] = "false"  # T7b 없음
+    assert _failed(_evaluate(tmp_path, "NAV-Q02", rows)) == {"planned_trials_missing"}
+    rows = _q02_plan_rows()
+    for row in rows:
+        row["nav_version"] = "optimized"  # 재시도 3회는 최적화본 한도(2회) 초과
+    assert _failed(_evaluate(tmp_path, "NAV-Q02", rows)) == {"node_retry_max_optimized"}
+    for row in rows[3:]:
+        row["node_retry_count"] = 2
+    assert _evaluate(tmp_path, "NAV-Q02", rows)["overall_pass"]
+    rows[1].update(outcome="FAILED")  # 부분 차단 2/3회
+    assert _failed(_evaluate(tmp_path, "NAV-Q02", rows)) == {"case_a_avoid_rate"}
+
+
+def test_q03_real_regression_without_first_version(tmp_path: Path) -> None:
+    """2차 실물 3회만으로 판정하고 정지 응답·교착·누락 회차를 실패로 처리한다."""
+    good = _evaluate(tmp_path, "NAV-Q03", _q03_real_rows())
+    assert good["overall_pass"] and not good["warnings"]
+    assert good["improvement_pp"] is None and good["v2"]["find_rate"] == 1.0
+    for index, key, value, name in (  # 바꿀 행, 열, 값, 실패할 항목
+        (2, "stop_response_sec", 3.1, "v2_stop_response_max_sec"),
+        (2, "deadlock_count", 1, "v2_deadlock"),
+        (1, "found", "false", "v2_find_rate"),
+        (1, "item_zone", "zone_b", "planned_trials_missing"),
+    ):
+        rows = _q03_real_rows()
+        rows[index][key] = value
+        assert _failed(_evaluate(tmp_path, "NAV-Q03", rows)) == {name}
+    assert "planned_trials_missing" in _failed(
+        _evaluate(tmp_path, "NAV-Q03", _q03_real_rows()[:2]))  # 선점 회차 없음
+    sim = [{**row, "mode": "sim"} for row in _q03_real_rows()]  # 시뮬은 실물 회차가 아니다
+    assert _failed(_evaluate(tmp_path, "NAV-Q03", sim)) == {"planned_trials_missing"}
+
+
+def test_q03_rejects_gain_from_mixed_modes(tmp_path: Path) -> None:
+    """1차는 sim, 2차는 real이면 개선폭을 계산하지 않고 실패한다."""
+    rows = _q03_rows()
+    for row in rows[:5]:
+        row["mode"] = "sim"
+    mixed = _evaluate(tmp_path, "NAV-Q03", rows)
+    assert mixed["improvement_pp"] is None
+    assert _failed(mixed) == {"mixed_modes", "coverage_gain_pp"}
+
+
+@pytest.mark.parametrize("test_id, rows, index, keys", [
+    ("NAV-Q01", _q01_plan_rows(), 0, ("arrived", "collision", "tape_err_m", "amcl_err_m")),
+    ("NAV-Q02", _q02_plan_rows(), 4, (
+        "collision", "outcome", "blocked_report_sec", "nav2_recovery_count",
+        "node_retry_count", "nav_version", "dock_return", "case_type")),
+    ("NAV-Q03", _q03_real_rows(), 0, (
+        "mode", "version", "trial_type", "item_zone", "found", "total_coverage_pct",
+        "rooms_coverage_pct", "lobby_coverage_pct", "makespan_sec", "min_robot_sep_m",
+        "room_dual_entry_count", "infinite_loop_count", "deadlock_count", "collision")),
+    ("NAV-Q03", _q03_real_rows(), 2, ("stop_response_sec", "collision", "deadlock_count")),
+])
+def test_missing_measurement_never_passes(
+    tmp_path: Path, test_id: str, rows: list[dict], index: int, keys: tuple,
+) -> None:
+    """판정에 필요한 칸을 하나라도 비우면 미측정으로 실패하고 경고에 열 이름이 남는다."""
+    for key in keys:
+        broken = [dict(row) for row in rows]
+        broken[index][key] = ""
+        result = _evaluate(tmp_path, test_id, broken)
+        assert not result["overall_pass"]
+        assert "missing_measurements" in _failed(result), key
+        assert any(key in warning for warning in result["warnings"])
+
+
+@pytest.mark.parametrize("value", ["nan", "inf", "-1"])
+def test_invalid_number_is_missing(tmp_path: Path, value: str) -> None:
+    """nan, 무한대, 음수는 측정값으로 인정하지 않는다."""
+    rows = _q02_plan_rows()
+    rows[4]["blocked_report_sec"] = value
+    assert "missing_measurements" in _failed(_evaluate(tmp_path, "NAV-Q02", rows))
+
+
+def test_readme_analysis_command_is_runnable(tmp_path: Path) -> None:
+    """README의 분석 명령을 실제 경로로 바꿔 main()에 넘기면 세 시험이 모두 실행된다."""
+    readme = (Path(mod.__file__).parent / "README.md").read_text(encoding="utf-8")
+    joined = readme.replace("\\\n", " ")  # 줄바꿈으로 나눈 명령을 합친다
+    lines = [line for line in joined.splitlines() if "analyze_part1_metrics.py --" in
+             " ".join(line.split())]  # 분석 명령만 고른다
+    assert len(lines) == 3
+    rows = {"NAV-Q01": _q01_plan_rows(), "NAV-Q02": _q02_plan_rows(), "NAV-Q03": _q03_real_rows()}
+    for line in lines:
+        args = line.split()[2:]  # python3와 스크립트 경로를 뺀다
+        test_id = args[args.index("--test-id") + 1]
+        template = args[args.index("--csv") + 1].strip("<>")  # README의 CSV 이름
+        source = _from_dicts(tmp_path / template, template, rows.pop(test_id))
+        args[args.index("--csv") + 1] = str(source)
+        args[args.index("--out-dir") + 1] = str(tmp_path / "analysis")
+        assert mod.main(args) == 0
+    assert not rows  # 세 시험을 모두 안내한다
 
 
 def test_plots_and_markdown_summary(tmp_path: Path) -> None:

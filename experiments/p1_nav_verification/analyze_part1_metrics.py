@@ -6,12 +6,14 @@
 - matplotlib은 헤드리스 안전을 위해 Agg 백엔드를 강제한다.
 - 시스템 한글 TTF 미설치 환경에서도 글자가 깨지지 않도록 차트 텍스트는 영문 라벨을 사용한다.
 - Markdown 요약표는 한글로 생성한다.
+- 판정에 필요한 칸이 비었거나 계획한 회차가 빠지면 합격으로 처리하지 않는다.
 """
 
 from __future__ import annotations
 
 import argparse
 import csv
+from collections import Counter
 import math
 from pathlib import Path
 from typing import Dict, List, Optional, Sequence
@@ -27,23 +29,22 @@ import numpy as np  # noqa: E402
 CRITERIA_V02: Dict[str, Dict[str, float]] = {
     "NAV-Q01": {
         "tape_mean_max_m": 0.25,
-        "tape_p95_max_m": 0.30,
         "tape_max_m": 0.35,
         "amcl_mean_max_m": 0.25,
         "amcl_max_m": 0.28,
-        "success_rate_per_robot_min": 28 / 30,
-        "success_rate_total_min": 57 / 60,
-        "travel_sec_max": 60.0,
+        "success_rate_per_robot_min": 1.0,  # 6/6회
+        "success_rate_total_min": 1.0,  # 6/6회
         "collisions_max": 0.0,
     },
     "NAV-Q02": {
         "collisions_max": 0.0,
-        "case_a_avoid_rate_min": 9 / 10,
-        "case_b_blocked_report_rate_min": 1.0,
+        "case_a_avoid_rate_min": 1.0,  # 3/3회
+        "case_b_blocked_report_rate_min": 1.0,  # 4/4회
         "case_b_report_p95_max_sec": 90.0,
         "case_b_report_max_sec": 120.0,
         "nav2_recovery_max": 6.0,
-        "node_retry_max": 3.0,
+        "node_retry_max": 3.0,  # main 래퍼 한도(NAV-F06)
+        "node_retry_max_optimized": 2.0,  # 최적화본 한도(NAV-F06)
     },
     "NAV-Q03": {
         "v2_total_cov_min_pct": 85.0,
@@ -56,11 +57,34 @@ CRITERIA_V02: Dict[str, Dict[str, float]] = {
         "makespan_max_sec": 300.0,
         "infinite_loop_max": 0.0,
         "collisions_max": 0.0,
+        "deadlock_max": 0.0,
+        "stop_response_max_sec": 3.0,
     },
 }
 
+# v0.2 문서에서 정한 시험별 최소 회차. 키는 회차 구분, 값은 필요한 횟수다.
+PLAN_Q01 = {
+    (robot, point): 1
+    for robot, points in (
+        ("robot1", ("zone_a_wp1", "zone_a_safe", "dock_robot1")),
+        ("robot2", ("zone_b_wp1", "zone_b_safe", "dock_robot2")),
+    )
+    for point in points
+}
+PLAN_Q02 = {
+    ("A", "robot1"): 2, ("A", "robot2"): 1,
+    ("B", "robot1"): 2, ("B", "robot2"): 2,
+    "T7b": 1,  # 완전 차단 4회 가운데 도크 복귀 1회
+}
+PLAN_Q03 = {"find_room": 1, "find_lobby": 1, "preempt": 1}
+# 물건을 둔 구역의 구분(zones.yaml의 방과 coverage_grid.LOBBY_ZONE_ID).
+_ITEM_ZONES = {"zone_a": "find_room", "zone_b": "find_room", "zone_c": "find_room",
+               "zone_lobby": "find_lobby"}
+
 # 참으로 해석하는 문자열 목록(소문자 비교).
 _TRUE_WORDS = {"true", "1", "yes", "y", "pass"}
+# 거짓으로 해석하는 문자열 목록. 두 목록에 없는 값과 빈 칸은 미측정이다.
+_FALSE_WORDS = {"false", "0", "no", "n", "fail"}
 # 부동소수 합산 오차를 허용하는 비교 여유값.
 _EPS = 1e-9
 
@@ -83,9 +107,52 @@ def _flag(text: str) -> bool:
     return text.strip().lower() in _TRUE_WORDS  # 대소문자 무시
 
 
+def _number(text: str) -> Optional[float]:
+    """측정값을 수치로 바꾼다. 빈 칸, 음수, nan, inf는 미측정(None)이며 숫자가 아니면 ValueError."""
+    if text == "":  # 빈 칸
+        return None
+    value = float(text)  # 형식 오류는 호출자에게 알린다
+    return value if math.isfinite(value) and value >= 0 else None
+
+
 def _numbers(rows: Sequence[dict], key: str) -> List[float]:
-    """지정한 열의 빈 칸을 건너뛰고 수치 목록을 만든다."""
-    return [float(row[key]) for row in rows if row.get(key, "") != ""]
+    """지정한 열에서 측정한 수치만 모은다(빠진 칸은 _missing_check가 실패로 판정한다)."""
+    values = [_number(row.get(key, "")) for row in rows]  # 행별 수치
+    return [value for value in values if value is not None]
+
+
+def _missing(rows: Sequence[dict], flags: Sequence[str] = (), numbers: Sequence[str] = (),
+             choices: Optional[Dict[str, Sequence[str]]] = None) -> List[str]:
+    """판정에 필요한데 기록되지 않았거나 해석할 수 없는 칸을 찾는다.
+
+    입력: 행 목록, 참/거짓 열, 수치 열, 정해진 값만 허용하는 열과 그 값(소문자).
+    출력: '회차 N: 열 이름' 목록.
+    """
+    found = []  # 빠진 칸
+    for row in rows:
+        bad = [k for k in flags if row[k].lower() not in _TRUE_WORDS | _FALSE_WORDS]
+        bad += [k for k in numbers if _number(row[k]) is None]
+        bad += [k for k, allowed in (choices or {}).items() if row[k].lower() not in allowed]
+        found += [f"회차 {row['trial'] or '?'}: {key}" for key in bad]
+    return found
+
+
+def _missing_check(missing: Sequence[str], warnings: List[str]) -> dict:
+    """빠진 측정값이 하나라도 있으면 실패하는 판정 항목을 만들고 위치를 경고에 적는다."""
+    unique = list(dict.fromkeys(missing))  # 같은 칸의 중복 제거
+    if unique:
+        warnings.append("판정에 필요한 값이 없거나 잘못됐습니다: " + ", ".join(unique))
+    return _check("missing_measurements", float(len(unique)), 0.0)
+
+
+def _plan_check(plan: dict, observed: Counter, warnings: List[str]) -> dict:
+    """v0.2의 최소 회차를 모두 채웠는지 판정하고 부족한 회차를 경고에 적는다."""
+    short = {key: need - observed[key] for key, need in plan.items() if observed[key] < need}
+    if short:
+        names = [f"{'/'.join(key) if isinstance(key, tuple) else key} {count}회"
+                 for key, count in short.items()]  # 부족한 회차 이름
+        warnings.append("표본이 v0.2 기준 반복 횟수보다 적습니다: " + ", ".join(names))
+    return _check("planned_trials_missing", float(sum(short.values())), 0.0)
 
 
 def _mean(values: Sequence[float]) -> Optional[float]:
@@ -168,11 +235,12 @@ def evaluate_nav_q01(csv_path: Path) -> dict:
 
     입력: nav_q01_goal_accuracy.csv 경로.
     출력: overall_pass, counts, per_robot, per_point_std, metrics, checks, rows 요약 딕셔너리.
-    주의: 도착 실패·충돌 시도도 분모에 포함하고, 유효하지 않은 빈 수치 칸은 안전하게 건너뛴다.
+    주의: 도착 실패·충돌 시도도 분모에 포함한다. 도착한 회차의 오차나 충돌 여부가 비면 실패하며,
+          이동 시간은 참고 기록이라 판정하지 않는다.
     """
     limit = CRITERIA_V02["NAV-Q01"]  # Q01 합격 기준
     rows = _read_rows(csv_path, (  # 판정에 쓰는 필수 열
-        "robot_id", "point_id", "amcl_err_m", "tape_err_m", "travel_sec", "arrived", "collision"))
+        "trial", "robot_id", "point_id", "amcl_err_m", "tape_err_m", "travel_sec", "arrived", "collision"))
     collisions = sum(_flag(r["collision"]) for r in rows)  # 충돌 횟수
 
     def _success(row: dict) -> bool:
@@ -210,11 +278,9 @@ def evaluate_nav_q01(csv_path: Path) -> dict:
     successes = sum(_success(r) for r in rows)  # 합계 성공 횟수
     checks = [
         _check("tape_mean_m", metrics["tape_mean_m"], limit["tape_mean_max_m"]),
-        _check("tape_p95_m", metrics["tape_p95_m"], limit["tape_p95_max_m"]),
         _check("tape_max_m", metrics["tape_max_m"], limit["tape_max_m"]),
         _check("amcl_mean_m", metrics["amcl_mean_m"], limit["amcl_mean_max_m"]),
         _check("amcl_max_m", metrics["amcl_max_m"], limit["amcl_max_m"]),
-        _check("travel_max_sec", metrics["travel_max_sec"], limit["travel_sec_max"]),
         _check("collisions", float(collisions), limit["collisions_max"]),
         _check("success_rate_total", successes / len(rows) if rows else None,
                limit["success_rate_total_min"], at_least=True),
@@ -224,9 +290,14 @@ def evaluate_nav_q01(csv_path: Path) -> dict:
                limit["success_rate_per_robot_min"], at_least=True)
         for robot, stat in per_robot.items()
     ]
-    warnings: List[str] = []  # 참고 경고(판정에는 미반영)
-    if rows and (len(per_robot) < 2 or any(s["trials"] < 30 for s in per_robot.values())):
-        warnings.append("표본이 기준 반복 횟수(로봇 2대 × 30회)보다 적습니다.")
+    warnings: List[str] = []  # 실패한 판정의 설명
+    missing = _missing(rows, flags=("arrived", "collision"))  # 모든 회차에 필요
+    missing += _missing(  # 도착한 회차는 두 오차를 모두 재야 한다
+        [r for r in rows if _flag(r["arrived"])], numbers=("tape_err_m", "amcl_err_m"))
+    checks += [
+        _missing_check(missing, warnings),
+        _plan_check(PLAN_Q01, Counter((r["robot_id"], r["point_id"]) for r in rows), warnings),
+    ]
     return _finish({
         "counts": {"trials": len(rows), "successes": successes, "collisions": collisions},
         "per_robot": per_robot,
@@ -244,11 +315,12 @@ def evaluate_nav_q02(csv_path: Path) -> dict:
     입력: nav_q02_path_blocked.csv 경로.
     출력: overall_pass, counts, case_a, case_b, checks, rows 요약 딕셔너리.
     주의: case_type은 대소문자 구분 없이 A/B로 정규화하고 충돌 1건 이상이면 즉시 FAIL 처리한다.
+          노드 재시도 한도는 nav_version(main 3회, optimized 2회)에 따라 따로 판정한다.
     """
     limit = CRITERIA_V02["NAV-Q02"]  # Q02 합격 기준
     rows = _read_rows(csv_path, (  # 판정에 쓰는 필수 열
-        "case_type", "collision", "outcome", "blocked_report_sec",
-        "nav2_recovery_count", "node_retry_count"))
+        "trial", "robot_id", "nav_version", "case_type", "dock_return", "collision", "outcome",
+        "blocked_report_sec", "nav2_recovery_count", "node_retry_count"))
     rows_a = [r for r in rows if r["case_type"].upper() == "A"]  # 부분 차단
     rows_b = [r for r in rows if r["case_type"].upper() == "B"]  # 완전 차단
     collisions = sum(_flag(r["collision"]) for r in rows)  # 전체 충돌 횟수
@@ -284,13 +356,26 @@ def evaluate_nav_q02(csv_path: Path) -> dict:
         _check("case_b_report_max_sec", case_b["report_max_sec"],
                limit["case_b_report_max_sec"]),
         _check("nav2_recovery_max", case_b["nav2_recovery_max"], limit["nav2_recovery_max"]),
-        _check("node_retry_max", case_b["node_retry_max"], limit["node_retry_max"]),
     ]
-    warnings: List[str] = []  # 참고 경고
+    for version, name in (("main", "node_retry_max"), ("optimized", "node_retry_max_optimized")):
+        group = [r for r in rows_b if r["nav_version"].lower() == version]  # 같은 한도의 회차
+        if group:  # 시험하지 않은 버전은 판정하지 않는다
+            checks.append(_check(name, _max(_numbers(group, "node_retry_count")), limit[name]))
+    warnings: List[str] = []  # 실패한 판정의 설명
     if len(rows_a) + len(rows_b) != len(rows):  # A/B가 아닌 행 존재
         warnings.append("case_type이 A/B가 아닌 행은 성공률 집계에서 제외했습니다.")
-    if rows and (len(rows_a) < 10 or len(rows_b) < 10):  # 반복 횟수 부족
-        warnings.append("표본이 기준 반복 횟수(케이스 A 10회, B 10회)보다 적습니다.")
+    missing = _missing(rows, flags=("collision",), choices={"case_type": ("a", "b")})
+    missing += [f"회차 {r['trial'] or '?'}: outcome" for r in rows if not r["outcome"]]
+    missing += _missing(  # 완전 차단 회차는 보고 시간과 재시도 횟수가 모두 필요하다
+        rows_b, flags=("dock_return",),
+        numbers=("blocked_report_sec", "nav2_recovery_count", "node_retry_count"),
+        choices={"nav_version": ("main", "optimized")})
+    observed = Counter((r["case_type"].upper(), r["robot_id"]) for r in rows)  # 로봇별 회차
+    observed["T7b"] = sum(_flag(r["dock_return"]) for r in rows_b)  # 도크 복귀 차단
+    checks += [
+        _missing_check(missing, warnings),
+        _plan_check(PLAN_Q02, observed, warnings),
+    ]
     return _finish({
         "counts": {"trials": len(rows), "collisions": collisions},
         "case_a": case_a,
@@ -302,46 +387,61 @@ def evaluate_nav_q02(csv_path: Path) -> dict:
 
 
 def evaluate_nav_q03(csv_path: Path) -> dict:
-    """NAV-Q03 탐색 알고리즘 1차 vs 2차 비교 CSV를 집계하고 CRITERIA_V02로 판정한다.
+    """NAV-Q03 실물 회귀 시험(2차 방식)과 선택적인 1차 비교 CSV를 CRITERIA_V02로 판정한다.
 
-    입력: nav_q03_coverage_compare.csv 경로.
+    입력: nav_q03_coverage_compare.csv 경로. 2차 행은 trial_type(find 발견, preempt 선점)을 적는다.
     출력: overall_pass, v1, v2, improvement_pp, checks, rows 요약 딕셔너리.
-    주의: version이 '1st'/'v1' 포함이면 1차, '2nd'/'v2' 포함이면 2차로 묶으며 sim과 real 혼재를 경고한다.
+    주의: version이 '1st'/'v1' 포함이면 1차, '2nd'/'v2' 포함이면 2차로 묶는다.
+          발견율과 커버리지는 발견 회차만, 정지 응답은 선점 회차만, 안전 지표는 모두 집계한다.
+          1차 행이 없으면 개선폭을 판정하지 않고, sim과 real이 섞이면 개선폭 없이 실패한다.
     """
     limit = CRITERIA_V02["NAV-Q03"]  # Q03 합격 기준
     rows = _read_rows(csv_path, (  # 판정에 쓰는 필수 열
-        "mode", "version", "found", "total_coverage_pct", "rooms_coverage_pct",
-        "lobby_coverage_pct", "makespan_sec", "min_robot_sep_m",
-        "room_dual_entry_count", "infinite_loop_count", "collision"))
+        "trial", "mode", "version", "trial_type", "item_zone", "found", "total_coverage_pct",
+        "rooms_coverage_pct", "lobby_coverage_pct", "makespan_sec", "min_robot_sep_m",
+        "room_dual_entry_count", "infinite_loop_count", "deadlock_count", "stop_response_sec",
+        "collision"))
 
     def _group(words: Sequence[str]) -> List[dict]:
         """version 문자열에 지정 단어가 포함된 행을 모은다."""
         return [r for r in rows if any(w in r["version"].lower() for w in words)]
 
+    def _kind(row: dict) -> str:
+        """회차 종류(find 또는 preempt)를 소문자로 반환한다."""
+        return row["trial_type"].lower()
+
     def _summary(group: List[dict]) -> dict:
         """한 버전의 커버리지·발견·안전·시간 지표를 집계한다."""
-        found = sum(_flag(r["found"]) for r in group)  # 발견 성공 횟수
+        finds = [r for r in group if _kind(r) != "preempt"]  # 선점 회차는 물건을 찾지 않는다
+        found = sum(_flag(r["found"]) for r in finds)  # 발견 성공 횟수
         separations = _numbers(group, "min_robot_sep_m")  # 로봇 간 이격
         dual = _numbers(group, "room_dual_entry_count")  # 방 동시 진입
         loops = _numbers(group, "infinite_loop_count")  # 무한 루프
+        deadlocks = _numbers(group, "deadlock_count")  # 교착
         return {
             "trials": len(group),  # 시도 횟수
+            "find_trials": len(finds),  # 발견 회차 수
             "found": found,  # 발견 횟수
-            "find_rate": found / len(group) if group else None,  # 발견율
-            "total_coverage_pct": _mean(_numbers(group, "total_coverage_pct")),  # 전체 평균
-            "rooms_coverage_pct": _mean(_numbers(group, "rooms_coverage_pct")),  # 방 평균
-            "lobby_coverage_pct": _mean(_numbers(group, "lobby_coverage_pct")),  # 로비 평균
+            "find_rate": found / len(finds) if finds else None,  # 발견율
+            "total_coverage_pct": _mean(_numbers(finds, "total_coverage_pct")),  # 전체 평균
+            "rooms_coverage_pct": _mean(_numbers(finds, "rooms_coverage_pct")),  # 방 평균
+            "lobby_coverage_pct": _mean(_numbers(finds, "lobby_coverage_pct")),  # 로비 평균
             "min_robot_sep_m": min(separations) if separations else None,  # 최소 이격
             "room_dual_entry_count": sum(dual) if dual else None,  # 동시 진입 합
             "infinite_loop_count": sum(loops) if loops else None,  # 루프 합
+            "deadlock_count": sum(deadlocks) if deadlocks else None,  # 교착 합
+            "stop_response_max_sec": _max(_numbers(  # 선점 정지 응답 최대
+                [r for r in group if _kind(r) == "preempt"], "stop_response_sec")),
             "collisions": float(sum(_flag(r["collision"]) for r in group)) if group else None,
             "makespan_max_sec": _max(_numbers(group, "makespan_sec")),  # 최대 완료 시간
         }
 
     rows_v1, rows_v2 = _group(("1st", "v1")), _group(("2nd", "v2"))  # 버전 분리
     v1, v2 = _summary(rows_v1), _summary(rows_v2)  # 버전별 집계
-    gain = None  # 한쪽이 없으면 개선폭 미산출
-    if v1["total_coverage_pct"] is not None and v2["total_coverage_pct"] is not None:
+    modes = {r["mode"].lower() for r in rows}  # 시뮬레이션과 실물 구분
+    gain = None  # 한쪽이 없거나 sim과 real이 섞이면 개선폭 미산출
+    if (len(modes) == 1 and v1["total_coverage_pct"] is not None
+            and v2["total_coverage_pct"] is not None):
         gain = v2["total_coverage_pct"] - v1["total_coverage_pct"]  # 퍼센트포인트 차이
     checks = [
         _check("v2_total_coverage_pct", v2["total_coverage_pct"],
@@ -350,22 +450,45 @@ def evaluate_nav_q03(csv_path: Path) -> dict:
                limit["v2_rooms_cov_min_pct"], at_least=True),
         _check("v2_lobby_coverage_pct", v2["lobby_coverage_pct"],
                limit["v2_lobby_cov_min_pct"], at_least=True),
-        _check("coverage_gain_pp", gain, limit["cov_gain_min_pp"], at_least=True),
         _check("v2_find_rate", v2["find_rate"], limit["v2_find_rate_min"], at_least=True),
         _check("v2_min_robot_sep_m", v2["min_robot_sep_m"],
                limit["min_robot_sep_m"], at_least=True),
         _check("v2_room_dual_entry", v2["room_dual_entry_count"], limit["room_dual_entry_max"]),
         _check("v2_infinite_loop", v2["infinite_loop_count"], limit["infinite_loop_max"]),
         _check("v2_collisions", v2["collisions"], limit["collisions_max"]),
+        _check("v2_deadlock", v2["deadlock_count"], limit["deadlock_max"]),
         _check("v2_makespan_max_sec", v2["makespan_max_sec"], limit["makespan_max_sec"]),
+        _check("v2_stop_response_max_sec", v2["stop_response_max_sec"],
+               limit["stop_response_max_sec"]),
+        _check("mixed_modes", float(max(0, len(modes) - 1)), 0.0),  # sim과 real 분리
     ]
-    warnings: List[str] = []  # 참고 경고
-    if {"sim", "real"} <= {r["mode"].lower() for r in rows}:  # 시뮬·실물 혼재
+    if rows_v1:  # 1차 실물은 계획에 없으므로 비교 행이 있을 때만 판정한다
+        checks.append(
+            _check("coverage_gain_pp", gain, limit["cov_gain_min_pp"], at_least=True))
+    warnings: List[str] = []  # 실패한 판정의 설명
+    if {"sim", "real"} <= modes:  # 시뮬·실물 혼재
         warnings.append("sim과 real 데이터가 섞여 있습니다. 분리해서 다시 집계하세요.")
-    if len(rows_v1) + len(rows_v2) != len(rows):  # 버전 식별 실패
-        warnings.append("version을 1차/2차로 구분할 수 없는 행이 있습니다.")
-    if rows and (len(rows_v1) < 5 or len(rows_v2) < 5):  # 반복 횟수 부족
-        warnings.append("표본이 기준 반복 횟수(1차 5회, 2차 5회)보다 적습니다.")
+    missing = _missing(rows, choices={"mode": ("sim", "real")})
+    missing += [f"회차 {r['trial'] or '?'}: version" for r in rows
+                if (r in rows_v1) == (r in rows_v2)]  # 1차/2차로 구분할 수 없는 행
+    missing += _missing(rows_v1, numbers=("total_coverage_pct",))  # 개선폭 계산용
+    missing += _missing(  # 2차 회차의 공통 안전·시간 지표
+        rows_v2, flags=("collision",), choices={"trial_type": ("find", "preempt")},
+        numbers=("makespan_sec", "min_robot_sep_m", "room_dual_entry_count",
+                 "infinite_loop_count", "deadlock_count"))
+    missing += _missing(  # 발견 회차의 결과
+        [r for r in rows_v2 if _kind(r) == "find"], flags=("found",),
+        numbers=("total_coverage_pct", "rooms_coverage_pct", "lobby_coverage_pct"),
+        choices={"item_zone": tuple(_ITEM_ZONES)})
+    missing += _missing(  # 선점 회차의 결과
+        [r for r in rows_v2 if _kind(r) == "preempt"], numbers=("stop_response_sec",))
+    observed = Counter(  # 실물 2차 회차만 계획 횟수에 넣는다
+        "preempt" if _kind(r) == "preempt" else _ITEM_ZONES.get(r["item_zone"].lower())
+        for r in rows_v2 if r["mode"].lower() == "real" and _kind(r) in ("find", "preempt"))
+    checks += [
+        _missing_check(missing, warnings),
+        _plan_check(PLAN_Q03, observed, warnings),
+    ]
     return _finish({
         "v1": v1,
         "v2": v2,
@@ -400,7 +523,6 @@ def plot_nav_q01(result: dict, out_path: Path) -> Path:
     right.set_title("Arrival error distribution")  # 오른쪽 제목
     lines = (  # 기준선 키, 범례 이름, 색
         ("tape_mean_max_m", "Mean limit", "green"),
-        ("tape_p95_max_m", "P95 limit", "orange"),
         ("tape_max_m", "Max limit", "red"),
     )
     for axis in (left, right):  # 두 패널에 기준선 표시

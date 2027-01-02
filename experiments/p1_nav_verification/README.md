@@ -41,11 +41,15 @@ source ros2_ws/install/setup.bash
 python3 experiments/p1_nav_verification/sim_coverage_ab_compare.py \
   --out-dir experiments/p1_nav_verification/results/<run_id>/sim_baseline
 
-# 2) 실물 CSV 집계 및 그래프·요약 Markdown 생성
+# 2) 실물 CSV 집계 및 그래프·요약 Markdown 생성 (시험마다 한 번씩 실행)
 python3 experiments/p1_nav_verification/analyze_part1_metrics.py \
-  --q01 <nav_q01_goal_accuracy.csv> \
-  --q02 <nav_q02_path_blocked.csv> \
-  --q03 <nav_q03_coverage_compare.csv> \
+  --test-id NAV-Q01 --csv <nav_q01_goal_accuracy.csv> \
+  --out-dir experiments/p1_nav_verification/results/<run_id>/analysis
+python3 experiments/p1_nav_verification/analyze_part1_metrics.py \
+  --test-id NAV-Q02 --csv <nav_q02_path_blocked.csv> \
+  --out-dir experiments/p1_nav_verification/results/<run_id>/analysis
+python3 experiments/p1_nav_verification/analyze_part1_metrics.py \
+  --test-id NAV-Q03 --csv <nav_q03_coverage_compare.csv> \
   --out-dir experiments/p1_nav_verification/results/<run_id>/analysis
 
 # 3) 도구 단위 테스트
@@ -53,3 +57,18 @@ pytest experiments/p1_nav_verification/test_part1_verification_tools.py
 ```
 
 CSV 템플릿 3종은 `templates/` 폴더에 있다(`nav_q01_goal_accuracy.csv`, `nav_q02_path_blocked.csv`, `nav_q03_coverage_compare.csv`).
+
+### CSV 작성과 판정
+
+전체 판정은 명령의 종료 코드가 아니라 요약표의 `PASS`/`FAIL`로 확인한다. 아래 계획 회차가 부족하거나 판정에 필요한 칸이 비면 `FAIL`이며, 경고에 회차와 열 이름이 나온다. 측정하지 못한 값을 `0`이나 `false`로 채우지 않는다.
+
+| 시험 | 필요한 회차 | 꼭 적을 열 |
+| :--- | :--- | :--- |
+| `NAV-Q01` | 로봇별 계획 지점 3곳 각 1회 | `arrived`, `collision`. 도착한 회차는 `tape_err_m`, `amcl_err_m`. `travel_sec`는 참고 기록이라 판정하지 않는다 |
+| `NAV-Q02` | A: `robot1` 2회, `robot2` 1회. B: 로봇별 2회, 이 중 도크 복귀(`T7b`) 1회 | `case_type`, `collision`, `outcome`. B는 `nav_version`(`main` 또는 `optimized`), `dock_return`(`T7b`면 `true`), `blocked_report_sec`, `nav2_recovery_count`, `node_retry_count` |
+| `NAV-Q03` | 2차 방식(`version: 2nd`) 실물: 방 발견 1회, 로비 발견 1회, 선점 1회 | `mode`, `trial_type`(`find` 또는 `preempt`), `collision`, `makespan_sec`, `min_robot_sep_m`, `room_dual_entry_count`, `infinite_loop_count`, `deadlock_count`. 발견 회차는 `item_zone`, `found`, 커버리지 3종. 선점 회차는 `stop_response_sec` |
+
+- `node_retry_count` 한도는 `NAV-F06`에 따라 `main` 3회, `optimized` 2회다.
+- `item_zone`은 `zone_a`, `zone_b`, `zone_c`(방) 또는 `zone_lobby`(로비)다.
+- `stop_response_sec`는 `stop` 또는 `pause` 발행부터 속도 `0.02 m/s` 이하까지의 시간이며, 여러 번 쟀으면 가장 긴 값을 적는다.
+- `NAV-Q03`의 1차 방식 행은 선택 사항이다. 같은 `mode`의 1차 행이 있을 때만 개선폭(`40%p` 이상)을 판정한다. `sim`과 `real`을 한 CSV에 섞으면 `FAIL`이다.

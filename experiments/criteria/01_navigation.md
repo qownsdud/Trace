@@ -24,13 +24,15 @@
 
 `main`에서 이미 통과한 항목은 유지하고, 최적화본의 Direct-Nav2 경로는 토요일 `NAV-Q03`와 2차 통합 연동(`IT-06`/`IT-07`)에서 다시 확인한다.
 
+`NAV-F01`~`NAV-F05`의 통과 조건에는 `v0.1`에서 정한 확인 항목(`RobotPose` 수신, `current_waypoint_index`, 방문 구역 대조, 실패 사유 등)을 그대로 유지한다. 상태 열의 `통과`는 `v0.2` 작성 당시 기록이며, 유지한 항목별로 다시 판정한 결과가 아니다.
+
 | ID | 확인할 동작 | 관련 요구사항 | 통과 조건 | 상태 |
 | :--- | :--- | :--- | :--- | :--- |
-| `NAV-F01` | 로봇별 위치 발행 | `SR-02`, `IT-07` | 정지·주행 중 두 로봇 위치가 `map` 프레임(최적화본: `/{ns}/amcl_pose` + `/{ns}/tf`)으로 끊기지 않고 수신된다 | `main` `real` 통과 / 최적화본 `NAV-Q03`·`IT-07` 확인 |
-| `NAV-F02` | 웨이포인트 순차 방문 | `SR-03`, `IT-06` | 지정 순서대로 방문하고 완료 상태를 반환한다 | `main` `real` 통과 / 최적화본 `NAV-Q03` 확인 |
-| `NAV-F03` | 주행 결과 보고 | `SR-03`, `IT-06` | 완료·취소·차단·실패 상태가 혼동 없이 분리 반환된다 | `main` `real` 통과 / 최적화본 `IT-06` 확인 |
-| `NAV-F04` | 일시 정지·재개·정지 | `SR-03`, `IT-06` | `pause`에 멈추고 `resume`에 재개하며 `stop` 뒤 다시 움직이지 않는다 | `main` `real` 통과(`0.087 s`) / 최적화본 `NAV-Q03` 확인 |
-| `NAV-F05` | 경로 유효성 검사 | `SR-03`, `IT-06` | 갈 수 있는 좌표만 `valid=true`, 지도 밖·벽 안쪽 좌표는 `valid=false` | `main` `real` `T2` 통과 / 최적화본은 `coverage_grid` 내장 |
+| `NAV-F01` | 로봇별 위치 발행 | `SR-02`, `IT-07` | 정지 중과 주행 중 모두 두 로봇의 `RobotPose`가 끊기지 않고 계속 수신되고 `frame_id`가 `map`이다(최적화본은 `/{ns}/amcl_pose` + `/{ns}/tf`로 같은 조건을 확인) | `main` `real` 통과 / 최적화본 `NAV-Q03`·`IT-07` 확인 |
+| `NAV-F02` | 웨이포인트 순차 방문 | `SR-03`, `IT-06` | `ExecuteRoute` 목표에 넣은 순서대로 방문하고, 피드백의 `current_waypoint_index`가 그 순서로 바뀌며, 완료 상태를 반환한다 | `main` `real` 통과 / 최적화본 `NAV-Q03` 확인 |
+| `NAV-F03` | 주행 결과 보고 | `SR-03`, `IT-06` | 완료, 취소, 차단, 실패가 혼동 없이 각각 `STATUS_COMPLETED`, `STATUS_CANCELED`, `STATUS_BLOCKED`, `STATUS_FAILED`로 반환되고 `verified_zones`, `unverified_zones`가 실제 방문과 같다 | `main` `real` 통과 / 최적화본 `IT-06` 확인 |
+| `NAV-F04` | 일시 정지·재개·정지 | `SR-03`, `IT-06` | `NavControl`의 `CMD_PAUSE`에 멈추고, `CMD_RESUME`에 남은 웨이포인트로 출발하며, `CMD_STOP` 뒤에는 다시 움직이지 않는다 | `main` `real` 통과(`0.087 s`) / 최적화본 `NAV-Q03` 확인 |
+| `NAV-F05` | 경로 유효성 검사 | `SR-03`, `IT-06` | `ValidatePath`가 갈 수 있는 좌표에만 `valid=true`를, 지도 밖·벽 안쪽을 포함해 갈 수 없는 좌표에는 `valid=false`와 사유를 반환한다 | `main` `real` `T2` 통과 / 최적화본은 `coverage_grid` 내장 |
 | `NAV-F06` | 재시도 후 실패 보고 | `UT-08`, `SR-NFR-04` | `main` 래퍼 `3회`(대기 `2.0 s`), 최적화본 Nav2 BT 복구 `6회` + 차단 쿨다운 재시도 `2회`까지만 시도 후 차단·실패를 반환한다 | `NAV-Q02` 실물 필수 |
 | `NAV-F07` | 안내 지점 이동 | `SR-07`, `IT-06` | 마중·안내 목표 지점에서 완료된다(`wait_desk`는 현장 실측 후 확정) | `real` `T5a` 4회 통과 |
 | `NAV-F08` | 도크 앞 복귀 | `SR-09`, `SR-NFR-04`, `IT-06` | `dock_approach_poses`까지 이동해 완료하고, 복귀 길 차단 시 정지·차단 보고한다 | `T7a` 8회 통과 / `T7b` 실물 전 |

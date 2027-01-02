@@ -5,6 +5,29 @@ from dataclasses import dataclass, field  # 장애 복구에 필요한 값을 �
 from trace_coordinator.readiness import robot_signal_issues  # 준비 판단과 같은 기준을 쓴다.
 
 
+# 기능: 후보 거절 뒤 로봇 한 대의 재개가 확인될 때까지 필요한 상태를 보관한다.
+# 입력: CMD_PAUSE 응답 Future(보내지 못했으면 None), 재개할 경로 토큰, 단조 시계 기준 마감 시각(초).
+# 주의: 관제 잠금 안에서만 수정한다.
+@dataclass
+class ResumeRetry:
+    pause: object | None  # 이 응답이 성공한 뒤에만 재개를 다시 보낸다.
+    token: object  # 경로가 바뀌면 재시도를 버린다.
+    deadline: float  # 이 시각까지 재개되지 않으면 두 로봇을 안전 정지한다.
+    future: object | None = None  # 응답을 기다리는 RESUME이다. 한 번에 하나만 보낸다.
+
+
+# 기능: 일시 정지 성공 응답을 받았는지 확인한다.
+# 입력: CMD_PAUSE 응답 Future 또는 None.
+# 출력: 성공 응답이면 True, 보내지 못했거나 무응답·거부·응답 오류이면 False.
+def pause_confirmed(pause) -> bool:
+    if pause is None or not pause.done():
+        return False
+    try:
+        return bool(pause.result().success)
+    except Exception:  # noqa: BLE001  응답 오류도 정지가 확인되지 않은 것으로 본다.
+        return False
+
+
 # 기능: 장애 감시, 안전 정지, 재개에 필요한 미션별 상태를 보관한다.
 # 주의: 관제 잠금 안에서만 수정하고, 미션이 끝나면 새 객체로 바꾼다.
 @dataclass
@@ -24,6 +47,8 @@ class RecoveryState:
     pending_search: dict[str, list[str]] | None = None  # 재개 때 시작할 일반 탐색 배정이다.
     guard_target: object | None = None  # GUARD 모드를 다시 설정할 물품 좌표다.
     goal_handles: dict[str, object] = field(default_factory=dict)  # 취소할 수 있는 수락된 Goal이다.
+    pause_requests: dict[str, object] = field(default_factory=dict)  # 현재 후보의 로봇별 PAUSE 응답이다.
+    resume_retries: dict[str, ResumeRetry] = field(default_factory=dict)  # 로봇별 재개 재시도다.
 
 
 # 기능: 두 로봇의 신호와 모니터의 중대 장애에서 현재 장애 사유를 모은다.

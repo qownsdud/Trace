@@ -1,1 +1,1 @@
-trial,robot_id,case_type,obstacle_desc,obstacle_dist_m,gap_width_m,collision,outcome,blocked_report_sec,nav2_recovery_count,node_retry_count,note
+trial,robot_id,nav_version,case_type,dock_return,obstacle_desc,obstacle_dist_m,gap_width_m,collision,outcome,blocked_report_sec,nav2_recovery_count,node_retry_count,note

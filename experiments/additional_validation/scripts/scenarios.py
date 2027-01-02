@@ -111,7 +111,9 @@ def s01_s02_order(s, c):
     c.add('S02-3', '종료 뒤 mission_id 빈 값', s.ui.mission_id == '')
 
 
-# 기능: S03: 거절 뒤 남은 경로만 재개하는지 확인한다.
+# 기능: S03: 거절 뒤 남은 경로만 실제로 재개하고, 후보를 다시 알리지 않는지 확인한다.
+# 입력: 실행 중인 FAKE 스택, 판정 목록. 출력: 없음(S03-1~S03-4를 판정 목록에 추가).
+# 주의: 관제는 일시 정지가 끝나기 전의 재개 거부를 다시 시도하므로 첫 응답만으로 판정하지 않는다.
 @scenario
 def s03_resume(s, c):
     s.ready()
@@ -119,20 +121,46 @@ def s03_resume(s, c):
     s.item('robot1', 'zone_c', 6.5)
     t0 = time.monotonic()
     s.submit(['zone_a', 'zone_b', 'zone_c'])
-    s.wait(lambda m: m.has_pending_candidate, 30, '후보')
+    ui = s.wait(lambda m: m.has_pending_candidate, 30, '후보')
+    mission, candidate = ui.mission_id, ui.pending_candidate.candidate_id  # 거절할 후보를 고정한다.
     done = {e['robot'] for e in s.since(t0, 'route_end') if e['task'] == SEARCH and e['status'] == 0}
     t1 = time.monotonic()
-    s.decide(False)
+    rejected = s.decide(False, mission, candidate)
     s.spin(9)
     ev = s.since(t1)
+    pending = sorted(set(ROBOTS) - done)  # 재개해야 하는 로봇이다.
     resumed = sorted(e['robot'] for e in ev if e['kind'] == 'nav_send' and e['command'] == RESUME)
+    # 로봇이 받은 RESUME의 응답이다. 관제의 재시도도 포함한다.
+    replies = [e for e in ev if e['kind'] == 'nav_done' and e['command'] == RESUME]
+    # 재개를 수락한 뒤 처음 끝난 탐색 경로의 상태다. 0(완료)이면 멈춰 있지 않고 남은 경로를 주행했다.
+    finished = {}
+    for reply in replies:
+        if reply['ok'] and reply['robot'] not in finished:
+            finished[reply['robot']] = next(
+                (e['status'] for e in ev if e['kind'] == 'route_end' and e['task'] == SEARCH
+                 and e['robot'] == reply['robot'] and e['t'] >= reply['t']), None)
     modes = [e for e in ev if e['kind'] == 'perc_mode' and e['mode'] == 3]
-    c.add('S03-1', '미완료 로봇만 CMD_RESUME', resumed == sorted(set(ROBOTS) - done),
-          completed_before_reject=sorted(done), resumed=resumed)
+    c.add('S03-1', '미완료 로봇만 CMD_RESUME, 재개 수락 뒤 남은 경로 완료',
+          rejected.processed and bool(pending) and resumed == pending
+          and sorted({e['robot'] for e in replies}) == pending
+          and finished == dict.fromkeys(pending, 0),
+          completed_before_reject=sorted(done), resumed=resumed,
+          resume_replies=[(e['robot'], e['ok'], round(e['t'] - t1, 3)) for e in replies],
+          route_status_after_resume=finished)
     c.add('S03-2', '거절 좌표를 비전에 전달', bool(modes) and all(m['rejected'] == 1 for m in modes),
           modes=[(m['robot'], m['rejected']) for m in modes])
     c.add('S03-3', '완료 로봇 ACTIVE_SEARCH 재개 없음', not {m['robot'] for m in modes} & done)
-    c.add('S03-4', '60cm 안 재알림 0건', not any(e['kind'] == 'detection' and e['accepted'] for e in ev))
+    # detection 기록은 콜백이 끝난 뒤 남아 거절보다 늦을 수 있으므로 시각으로 거르지 않는다.
+    # 거절한 후보와 후보 ID 또는 미션 ID가 다른데 수락된 탐지는 잘못된 새 후보다.
+    others = [(e['candidate'], e['mission']) for e in s.since(t0, 'detection')
+              if e['accepted'] and (e['candidate'], e['mission']) != (candidate, mission)]
+    # ui 기록은 관제 잠금 안에서 순서대로 남는다. 같은 후보를 다시 알려도 확인 대기 진입이 2회가 된다.
+    states = [e['state'] for e in s.since(t0, 'ui') if e['mission'] == mission]
+    alerts = sum(state == 'WAITING_USER_CONFIRM' and before != state
+                 for before, state in zip([None, *states], states))
+    c.add('S03-4', '60cm 안 재알림 0건(후보 확인 대기는 거절한 후보의 1회뿐)',
+          alerts == 1 and not others, rejected_candidate=candidate, mission=mission,
+          confirm_waits=alerts, other_candidates=others)
     cleanup(s)
 
 
