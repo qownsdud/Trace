@@ -258,7 +258,7 @@ class FakeNavigationNode(Node):
         # 가짜 이동 기능을 만든다.
         self._mover = FakeMover(self, start_pose)
         # 도착 후 관찰 시간 없이 다음 지점으로 가게 한다.
-        self._link = ControlLinkMonitor(self, link_timeout, callback_group=ReentrantCallbackGroup())
+        self._link = ControlLinkMonitor(self, link_timeout)
         # 관제가 끊기면 실제 노드와 같은 규칙으로 경로를 끝낸다.
         self._route = FakeRouteExecutor(self, self._mover, waypoint_dwell_sec=0.0, link_monitor=self._link)
         # run_node가 종료 전에 부를 정지 함수다.
@@ -307,6 +307,9 @@ class FakeNavigationNode(Node):
     # 기능: 액션을 없앤 뒤 노드를 정리한다.
     # 입력: 없음. 출력: 없음.
     def destroy_node(self):
+        # 관제 감시 스레드를 먼저 끝낸다. 만들기 전에 실패했으면 건너뛴다.
+        if hasattr(self, '_link'):
+            self._link.close()
         # 서버를 열기 전에 실패했으면 없앨 액션이 없다.
         if hasattr(self, '_route_server'):
             self._route_server.destroy()

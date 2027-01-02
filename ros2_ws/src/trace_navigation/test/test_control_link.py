@@ -1,12 +1,16 @@
 """LINK: 관제 신호가 끊기면 정지하고, 신호가 돌아와도 STOP 확인 전에는 출발하지 않는지 시험한다."""
+import time
+
 import pytest
+import rclpy
 
 from test.test_nav_client_wrapper import _wait_for
 from test.test_route_executor import (  # noqa: F401
     _goal, _result, make_robot, PAUSE, RESUME, STOP,
 )
 from trace_interfaces.action import ExecuteRoute
-from trace_navigation.control_link import ControlLinkMonitor
+from trace_interfaces.msg import MissionUiState
+from trace_navigation.control_link import CONTROL_LINK_TOPIC, ControlLinkMonitor
 
 LIMIT = 3.0  # 시험에 쓰는 단절 제한 시간(초). 제품 기본값과 같다.
 
@@ -114,3 +118,28 @@ def test_short_loss_during_route_does_not_resume(make_robot):  # noqa: F811
     monitor.on_signal()
     assert _result(future).status == ExecuteRoute.Result.STATUS_FAILED
     assert robot.fake.nav_goal_count == 1
+
+
+def test_subscription_does_not_share_navigation_executor():
+    """감시 구독은 주행 노드의 실행기를 쓰지 않는다. 함께 쓰면 상태 발행 직후의 STOP 처리가 늦어진다."""
+    rclpy.init()
+    try:
+        node = rclpy.create_node('link_owner', namespace='/t_link')
+        sender = rclpy.create_node('link_sender', namespace='/t_link')
+        monitor = ControlLinkMonitor(node, LIMIT)
+        try:
+            assert CONTROL_LINK_TOPIC not in [item.topic_name for item in node.subscriptions]
+            publisher = sender.create_publisher(MissionUiState, CONTROL_LINK_TOPIC, 10)
+            deadline = time.monotonic() + 8.0
+            while monitor._last_signal is None and time.monotonic() < deadline:
+                publisher.publish(MissionUiState())  # 주행 노드는 돌리지 않아도 신호를 받아야 함
+                time.sleep(0.05)
+            assert monitor._last_signal is not None
+        finally:
+            monitor.close()
+            monitor.close()  # 두 번 불러도 안전함
+            assert not monitor._thread.is_alive()
+            node.destroy_node()
+            sender.destroy_node()
+    finally:
+        rclpy.try_shutdown()

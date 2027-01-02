@@ -10,6 +10,8 @@ import threading
 import time
 from typing import Callable, Optional
 
+import rclpy
+from rclpy.executors import ExternalShutdownException, SingleThreadedExecutor
 from rclpy.qos import DurabilityPolicy, HistoryPolicy, QoSProfile, ReliabilityPolicy
 from trace_interfaces.msg import MissionUiState
 
@@ -26,10 +28,13 @@ class ControlLinkMonitor:
     """
 
     def __init__(self, node, timeout_sec: float = CONTROL_LINK_TIMEOUT_SEC,
-                 callback_group=None, clock: Callable[[], float] = time.monotonic):
-        """관제 상태 토픽을 구독한다.
+                 clock: Callable[[], float] = time.monotonic):
+        """관제 상태 토픽을 전용 노드와 스레드에서 구독한다.
 
-        입력: ROS 2 노드(None이면 구독하지 않음), 단절 제한 시간(초, 양의 유한값), 콜백 그룹, 단조 시계.
+        입력: 주행 노드(None이면 구독하지 않음), 단절 제한 시간(초, 양의 유한값), 단조 시계.
+        주의: 주행 노드의 실행기에서 함께 구독하면 안 된다. 관제는 상태를 발행한 직후 STOP을 보내는데,
+              한 실행기에 두 메시지가 겹치면 NavControl 처리가 최대 0.1초쯤 늦어졌다(FAKE 측정).
+              끝낼 때는 `close()`를 불러 스레드를 정리한다.
         """
         self._timeout_sec = float(timeout_sec)
         if not math.isfinite(self._timeout_sec) or self._timeout_sec <= 0.0:
@@ -39,7 +44,9 @@ class ControlLinkMonitor:
         self._last_signal: Optional[float] = None  # 마지막 관제 신호의 단조 시각(초)
         self._route_start = 0.0  # 현재 경로를 수락한 단조 시각(초)
         self._required = False  # 현재 경로가 관제 형식의 미션인지
-        self._subscription = None
+        self._node = None  # 구독 전용 노드
+        self._executor = None
+        self._thread = None
         if node is not None:
             qos = QoSProfile(  # VOLATILE 구독은 기존 TRANSIENT_LOCAL 발행과 호환되고 과거 저장분을 받지 않음
                 history=HistoryPolicy.KEEP_LAST,
@@ -47,9 +54,32 @@ class ControlLinkMonitor:
                 reliability=ReliabilityPolicy.RELIABLE,
                 durability=DurabilityPolicy.VOLATILE,
             )
-            self._subscription = node.create_subscription(
-                MissionUiState, CONTROL_LINK_TOPIC, self.on_signal, qos,
-                callback_group=callback_group, raw=True)  # 내용을 쓰지 않아 역직렬화하지 않음
+            self._node = rclpy.create_node(  # 전역 이름 변경이 노드 이름에 적용되지 않게 함
+                f'{node.get_name()}_control_link', namespace=node.get_namespace(), context=node.context,
+                use_global_arguments=False, enable_rosout=False, start_parameter_services=False)
+            self._node.create_subscription(  # 토픽 이름 변경은 주행 노드 기준으로 적용
+                MissionUiState, node.resolve_topic_name(CONTROL_LINK_TOPIC), self.on_signal, qos,
+                raw=True)  # 내용을 쓰지 않아 역직렬화하지 않음
+            self._executor = SingleThreadedExecutor(context=node.context)
+            self._executor.add_node(self._node)
+            self._thread = threading.Thread(target=self._spin, name='control_link', daemon=True)
+            self._thread.start()
+
+    def _spin(self) -> None:
+        """구독 콜백을 처리한다. 예외로 멈추면 신호가 끊긴 것으로 판단되어 로봇은 정지한다."""
+        try:
+            self._executor.spin()
+        except ExternalShutdownException:  # 바깥에서 통신을 닫음
+            pass
+
+    def close(self) -> None:
+        """구독 스레드와 노드를 정리한다. 통신을 닫기 전에 부르며 여러 번 불러도 된다."""
+        if self._node is None:
+            return
+        self._executor.shutdown(timeout_sec=1.0)
+        self._thread.join(timeout=1.0)
+        self._node.destroy_node()
+        self._node = None
 
     def on_signal(self, _message=None) -> None:
         """관제 신호를 받은 시각을 기록한다."""

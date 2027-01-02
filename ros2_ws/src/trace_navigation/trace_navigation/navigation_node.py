@@ -136,8 +136,7 @@ class TraceNavigationNode(Node):
             odom_fresh_sec=_param('odom_fresh_sec'),
         )
         # 관제 생존 감시(기존 /mission/ui_state 구독)
-        self.control_link = ControlLinkMonitor(
-            self, _param('control_link_timeout_sec'), callback_group=self._cb_group)
+        self.control_link = ControlLinkMonitor(self, _param('control_link_timeout_sec'))
         # 경로 실행기
         self.route_executor = RouteExecutor(
             self,
@@ -235,6 +234,7 @@ def main(args=None) -> None:
         pass
     finally:
         if node is not None:
+            node.control_link.close()  # 구독 스레드를 먼저 끝내야 통신을 안전하게 닫을 수 있음
             node.destroy_node()
         rclpy.try_shutdown()
     if error is not None:  # 콜백 예외는 숨기지 않음
