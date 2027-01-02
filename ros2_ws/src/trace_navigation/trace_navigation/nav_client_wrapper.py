@@ -23,10 +23,13 @@ from nav2_msgs.action import NavigateToPose, Spin
 from nav_msgs.msg import Odometry
 from rclpy.action import ActionClient
 from rclpy.callback_groups import ReentrantCallbackGroup
+from rclpy.clock import JumpThreshold, ROSClock
+from rclpy.duration import Duration as ClockDuration
 from rclpy.qos import qos_profile_sensor_data
 from unique_identifier_msgs.msg import UUID
 
 from trace_navigation.goal_journal import GoalJournal, TERMINAL_GOAL_STATES
+from trace_storage.safety_clock import RECEIPT_ORDER_MARGIN_NS, SafetyClock
 
 # 상위 RouteExecutor와 공유하는 정규화 결과 코드
 OUTCOME_SUCCEEDED = 'SUCCEEDED'  # 정상 도착 또는 회전 완료
@@ -48,8 +51,8 @@ STOP_ANGULAR_EPS = 0.05
 # 정지 근거로 인정하는 odom의 최대 나이(초). 관제의 길안내 정지 판정(guide_freshness_sec=1.0)과 같은 값이다.
 # 실물 odom 수신 간격을 재서 정한 값이 아니므로, 무선 환경에서 바꿀 때는 수신 간격을 측정하고 기록한다.
 ODOM_FRESH_SEC = 1.0
-# 발행자와 수신자 사이에 허용하는 최대 시계 차이(초). 실물 동기화 시험이 필요한 운용 조건이다.
-ODOM_CLOCK_SKEW_SEC = 0.05
+# 발행자 오차와 두 비교 시점의 로컬 시계 오차를 합친 순서 여유(초)다.
+ODOM_CLOCK_MARGIN_SEC = RECEIPT_ORDER_MARGIN_NS / 1e9
 
 
 @dataclass
@@ -119,9 +122,16 @@ class NavClientWrapper:
         # 최신 odom 속도 스냅샷(스레드 안전 접근용 락)
         self._odom_lock = threading.Lock()
         self._odom_at: Optional[float] = None  # 마지막 odom을 받은 단조 시각(초). None이면 미수신
-        self._odom_clock_high = 0.0  # 수신 프로세스가 본 가장 높은 ROS 시각
-        self._odom_clock_generation = 0  # 역행을 만나면 진행 중 정지 확인도 무효화
-        self._odom_clock_behind = False
+        # 실제 주행에서 역행 차단과 처음 잡은 시간 기준은 프로세스를 다시 켜도 남긴다.
+        clock_path = None if goal_journal_path == ':memory:' else f'{goal_journal_path}.clock'
+        self._odom_clock = SafetyClock(clock_path)
+        clock = node.get_clock()
+        if isinstance(clock, ROSClock):  # ROS 실행 중인 노드는 읽기 사이의 역행도 통지받는다.
+            self._odom_clock_jump = clock.create_jump_callback(
+                JumpThreshold(min_forward=None, min_backward=ClockDuration(nanoseconds=-1)),
+                pre_callback=self._odom_clock.invalidate,
+            )
+        self._odom_clock.observe(clock.now().nanoseconds)  # 구독 시작 전 시간 기준을 저장한다.
         self._odom_stamp = 0.0  # 마지막 odom의 측정 시각(header.stamp, ROS 시각 초). 0이면 시각 없음
         self._last_vx = 0.0
         self._last_wz = 0.0
@@ -166,26 +176,21 @@ class NavClientWrapper:
             callback_group=self._cb_group,
         )
 
-    def _odom_ros_now_locked(self) -> float:
-        """ROS 시각을 읽고 역행 시 기존 속도 근거를 버린다. odom 잠금 안에서 호출한다."""
-        now = self._node.get_clock().now().nanoseconds * 1e-9
-        if now < self._odom_clock_high:
-            if not self._odom_clock_behind:
-                self._odom_clock_generation += 1
-            self._odom_clock_behind = True
-            self._odom_at = None  # 이전 시계 구간에서 받은 표본은 더 이상 쓰지 않는다.
-        else:
-            self._odom_clock_high = now
-            self._odom_clock_behind = False
-        return now
+    def _odom_ros_now_locked(self) -> Optional[float]:
+        """연속성이 확인된 ROS 시각(초)을 반환한다. 불신 상태에서는 기존 odom도 무효다."""
+        now_ns = self._node.get_clock().now().nanoseconds
+        if not self._odom_clock.observe(now_ns):
+            self._odom_at = None
+            return None
+        return now_ns / 1e9
 
     def _on_odom(self, msg: Odometry) -> None:
         """측정 시각이 유효하고 순서가 앞으로 가는 표본만 저장한다."""
         stamp = msg.header.stamp.sec + msg.header.stamp.nanosec * 1e-9
         with self._odom_lock:
             ros_now = self._odom_ros_now_locked()
-            if (self._odom_clock_behind or stamp <= 0.0 or stamp > ros_now
-                    or ros_now - stamp + ODOM_CLOCK_SKEW_SEC > self._odom_fresh_sec):
+            if (ros_now is None or stamp <= 0.0 or stamp > ros_now
+                    or ros_now - stamp + ODOM_CLOCK_MARGIN_SEC > self._odom_fresh_sec):
                 self._odom_at = None  # 미래·오래된·무시각 표본은 정지 근거를 갱신하지 못한다.
                 return
             if stamp <= self._odom_stamp:
@@ -195,20 +200,20 @@ class NavClientWrapper:
             self._last_vx = float(msg.twist.twist.linear.x)
             self._last_wz = float(msg.twist.twist.angular.z)
 
-    def odom_stop_issue(self, since: Optional[Tuple[float, float, int]] = None) -> str:
-        """정지 미확인 이유를 반환한다. since는 확인 시작의 단조·ROS 시각과 시계 세대다."""
+    def odom_stop_issue(self, since: Optional[Tuple[float, float]] = None) -> str:
+        """정지 미확인 이유를 반환한다. since는 확인 시작의 단조 및 ROS 시각이다."""
         with self._odom_lock:
             ros_now = self._odom_ros_now_locked()
-            if self._odom_clock_behind or (since is not None and since[2] != self._odom_clock_generation):
-                return 'ROS 시계가 역행해 정지 근거를 확인할 수 없습니다.'
+            if ros_now is None:
+                return 'ROS 시계의 연속성을 확인할 수 없어 정지를 확인하지 못했습니다.'
             received_at, stamp = self._odom_at, self._odom_stamp
             vx, wz = self._last_vx, self._last_wz
         if received_at is None:
             return '유효한 시각의 odom을 받지 못했습니다.'
         if (time.monotonic() - received_at > self._odom_fresh_sec
-                or ros_now - stamp + ODOM_CLOCK_SKEW_SEC > self._odom_fresh_sec):
+                or ros_now - stamp + ODOM_CLOCK_MARGIN_SEC > self._odom_fresh_sec):
             return 'odom이 오래됐습니다.'
-        if since is not None and (received_at < since[0] or stamp <= since[1] + ODOM_CLOCK_SKEW_SEC):
+        if since is not None and (received_at < since[0] or stamp <= since[1] + ODOM_CLOCK_MARGIN_SEC):
             return '시계 오차를 포함하면 정지 확인 시작 뒤의 odom인지 알 수 없습니다.'
         if not (math.isfinite(vx) and math.isfinite(wz)):
             return 'odom 속도 값이 올바르지 않습니다.'
@@ -228,13 +233,13 @@ class NavClientWrapper:
         issue = self.goal_tracking_issue()
         if issue:
             return False, issue
-        if not self._verify_odom_stop:  # 명시적으로 끈 시험 설정
-            return True, ''
         with self._odom_lock:
             started_ros = self._odom_ros_now_locked()
-            if self._odom_clock_behind:
-                return False, 'ROS 시계가 역행해 정지 근거를 확인할 수 없습니다.'
-            since = (time.monotonic(), started_ros, self._odom_clock_generation)
+            if started_ros is None:
+                return False, 'ROS 시계의 연속성을 확인할 수 없어 정지를 확인하지 못했습니다.'
+            since = (time.monotonic(), started_ros)
+        if not self._verify_odom_stop:  # 명시적으로 끈 시험 설정
+            return True, ''
         if self._wait_until(
                 lambda: not self.odom_stop_issue(since), self._stop_confirm_timeout_sec):
             return True, ''

@@ -102,7 +102,7 @@ def test_unstamped_ok_cannot_clear_first_unstamped_critical(monitored):
     assert 'robot1' in monitored.health_faults
 
 
-# 기능: 역행 구간의 정상은 거부하고 이전 시각 경계를 넘은 새 정상만 받는다.
+# 기능: 시각이 다시 앞서도 이전 구간과 새 구간을 구별할 수 없어 장애를 유지한다.
 def test_unstamped_critical_after_clock_moved_back(monitored):
     health(monitored, None, CRITICAL)
     monitored.seconds = 50.0
@@ -113,7 +113,7 @@ def test_unstamped_critical_after_clock_moved_back(monitored):
     assert 'robot1' in monitored.health_faults
     monitored.seconds = 101.0
     health(monitored, 100.6, OK)
-    assert 'robot1' not in monitored.health_faults
+    assert 'robot1' in monitored.health_faults
 
 
 # 기능: 시계가 역행해도 시각이 있는 중대 장애의 시각 경계까지 삭제하지 않는다.
@@ -125,8 +125,8 @@ def test_clock_moved_back_keeps_stamped_critical(monitored):
     monitored.seconds = 101.0
     health(monitored, 100.01, OK)  # 역행 전 마지막 수신 경계와 허용 오차 안
     assert 'robot1' in monitored.health_faults
-    health(monitored, 100.06, OK)
-    assert 'robot1' not in monitored.health_faults
+    health(monitored, 100.30, OK)
+    assert 'robot1' in monitored.health_faults
 
 
 # 기능: R-1. RESUME 응답 전에 다른 로봇의 새 후보가 오면 응답을 받은 뒤 PAUSE를 보낸다.
@@ -351,5 +351,43 @@ def test_late_ok_inside_clock_margin_keeps_critical(monitored):
     monitored.seconds = 100.20
     health(monitored, 100.03, OK)
     assert 'robot1' in monitored.health_faults
-    health(monitored, 100.10, OK)
+    health(monitored, 100.20, OK)
     assert 'robot1' not in monitored.health_faults
+
+
+def test_pre_rewind_ok_never_clears_later_fault(monitored):
+    """이전 시계 구간에서 만든 OK를 역행 뒤 지연·중복 전달한다."""
+    health(monitored, 99.9, OK)  # 수신자가 마지막으로 확인한 ROS 시각은 100.0초
+    monitored.seconds = 99.90
+    health(monitored, None, CRITICAL)  # 100.20초에 발행된 OK는 아직 도착하지 않음
+    monitored.seconds = 100.25
+    for _ in range(2):
+        health(monitored, 100.20, OK)
+        assert 'robot1' in monitored.health_faults
+
+
+def test_coordinator_restart_keeps_clock_block_without_fault_cache(monitored, tmp_path):
+    """시계 구간이 불명인 상태로 재시작하면 기존 장애 메모리 없이도 재개·신고를 차단한다."""
+    from trace_storage.safety_clock import SafetyClock
+
+    path = tmp_path / 'health-clock.sqlite3'
+    monitored._health_clock = SafetyClock(path, steady_ns=lambda: int(monitored.seconds * 1e9))
+    health(monitored, 99.9, OK)
+    monitored.seconds = 99.90
+    health(monitored, None, CRITICAL)
+    monitored.seconds = 100.25
+    monitored._health_clock = SafetyClock(path, steady_ns=lambda: int(monitored.seconds * 1e9))
+    monitored._health_clear_after = {}  # 새 프로세스처럼 휘발성 장애 경계를 비운다.
+    monitored._health_stamps = {}
+    monitored.health_faults = {}
+    monitored.last_health_time = None
+    for _ in range(2):
+        health(monitored, 100.20, OK)
+        assert monitored.last_health_time is None
+    # 위치·비전은 정상이라고 가정해 두 게이트가 시각 불신만으로 닫히는지 확인한다.
+    monitored.last_pose_time = dict.fromkeys(monitored.robot_roles, 100.0)
+    monitored.last_perc_time = dict.fromkeys(monitored.robot_roles, 100.0)
+    monitored.robot_localized = dict.fromkeys(monitored.robot_roles, True)
+    monitored.perception_error_code = dict.fromkeys(monitored.robot_roles, '')
+    assert monitored._runtime_issues_locked() == ['시스템: 모니터 시계 연속성 미확인']
+    assert monitored._health_fault_issues_locked() == ['시스템: 모니터 시계 연속성 미확인']

@@ -9,6 +9,8 @@ from builtin_interfaces.msg import Time
 from geometry_msgs.msg import Point, PoseStamped
 import pytest
 
+from trace_storage.safety_clock import SafetyClock
+
 from trace_coordinator.detection_zone import load_detection_areas
 from trace_coordinator.fault_recovery import RecoveryState
 from trace_coordinator.coordinator_node import (
@@ -38,6 +40,9 @@ class CoordinatorHarness:
         self._call_set_perception_mode = Mock()
         self.get_clock = Mock()
         self.get_clock.return_value.now.return_value.to_msg.return_value = Time()
+        self.get_clock.return_value.now.return_value.nanoseconds = 100_000_000_000
+        # 이 하네스의 가짜 ROS 시각과 단조 시각은 기본적으로 같은 속도로 진행한다.
+        self._health_clock = SafetyClock(steady_ns=lambda: self.get_clock().now().nanoseconds)
         self.map_frame = 'map'
         self._detection_areas = load_detection_areas()  # 실제 관제와 같은 임시 범위를 쓴다.
         self._search_zones = dict.fromkeys(ROBOTS, '')  # 기본적으로 피드백을 받기 전이다.

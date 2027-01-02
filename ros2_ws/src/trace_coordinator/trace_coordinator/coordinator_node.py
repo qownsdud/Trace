@@ -21,6 +21,7 @@ from datetime import datetime, timezone  # 장애 기록 시각과 과거 기록
 from functools import partial  # 잠금 밖에서 실행할 후속 동작을 만든다.
 import math  # 정지 응답 제한 시간이 유한한지 검사한다.
 import os  # 환경변수(TRACE_PATROL_DB) 기본값을 읽는다.
+from pathlib import Path  # 시계 차단을 보존하는 상태 경로를 구성한다.
 import sys  # 프로세스 종료 코드를 돌려준다.
 import threading  # 다중 스레드 콜백 간 SSOT 상태를 안전하게 보호한다.
 import time  # 로봇 위치·비전 상태 수신 시각(단조 시계)을 기록한다.
@@ -32,7 +33,8 @@ from geometry_msgs.msg import Point, PoseStamped  # 거절 좌표와 로봇·목
 import rclpy  # ROS 2 Python 클라이언트 라이브러리다.
 from rclpy.action import ActionClient  # 주행 경로 실행 액션 클라이언트다.
 from rclpy.callback_groups import ReentrantCallbackGroup  # 서비스·타이머·구독 콜백을 병렬 처리한다.
-from rclpy.clock import Clock, ClockType  # 시뮬레이션이 멈춰도 정지 응답 기한을 검사한다.
+from rclpy.clock import Clock, ClockType, JumpThreshold  # 단조 기한과 ROS 시계 역행 통지를 쓴다.
+from rclpy.duration import Duration as ClockDuration  # 시계 역행 통지 임계값을 구성한다.
 from rclpy.executors import ExternalShutdownException, MultiThreadedExecutor  # 다중 스레드 실행기다.
 from rclpy.node import Node  # ROS 2 기본 노드 클래스다.
 from rclpy.task import Future  # 비전 모드 서비스의 응답을 기다릴 때 쓴다.
@@ -62,6 +64,9 @@ from trace_interfaces.srv import (  # 관제가 제공·호출하는 공통 서�
     SubmitLostItem,
 )
 from trace_storage import PatrolStore  # 팀 공용 순찰 관측·미해결 SQLite 저장소다.
+from trace_storage.safety_clock import (
+    RECEIPT_ORDER_MARGIN_NS, STAMP_ORDER_MARGIN_NS, SafetyClock,
+)
 
 from trace_coordinator.detection_zone import (  # 임시 범위를 읽고 탐지 구역을 판정한다.
     load_detection_areas,
@@ -102,8 +107,6 @@ from trace_coordinator.zone_loader import (  # zones.yaml 로딩과 순서 분�
 ROBOTS: tuple[str, str] = ('robot1', 'robot2')
 # 준비(READY) 판정 시 최근 로봇 위치·비전 상태 신호를 유효로 보는 제한 시간(초)이다.
 READY_FRESH_SEC = 3.0
-# 안전 판정에 사용할 Monitor와 관제의 최대 시계 차이(50 ms). 실물에서 확인할 운용 조건이다.
-HEALTH_CLOCK_SKEW_NS = 50_000_000
 # 주행 노드가 STOP 하나를 처리하는 최대 시간(초)이다. navigation_node 기본값
 # stop_wait_timeout_sec 12.0(경로·Nav2 목표 종료) + stop_confirm_timeout_sec 1.5(odom 정지 확인)의 합이다.
 # 관제가 이보다 짧게 기다리면 정상 응답을 시간 초과로 잘못 판단한다.
@@ -254,6 +257,17 @@ class TraceCoordinatorNode(Node):
         self.require_staff_approval = bool(self.get_parameter('require_staff_approval').value)
         self.require_departure_confirm = bool(self.get_parameter('require_departure_confirm').value)
         self.use_health_monitor = bool(self.get_parameter('use_health_monitor').value)
+        state_root = Path(os.environ.get('XDG_STATE_HOME') or Path.home() / '.local' / 'state')
+        namespace = self.get_namespace().strip('/') or '_root'
+        clock_path = state_root / 'trace' / 'coordinator' / namespace / 'health-clock.sqlite3'
+        self._health_clock = SafetyClock(clock_path if self.use_health_monitor else None)
+        if self.use_health_monitor:  # 복구 기회를 만드는 입력이 오기 전부터 시각 연속성을 감시한다.
+            clock = self.get_clock()
+            self._health_clock_jump = clock.create_jump_callback(
+                JumpThreshold(min_forward=None, min_backward=ClockDuration(nanoseconds=-1)),
+                pre_callback=self._health_clock.invalidate,
+            )
+            self._health_clock.observe(clock.now().nanoseconds)
         self.require_ready_before_submit = bool(self.get_parameter('require_ready_before_submit').value)
         ui_hz = max(0.5, float(self.get_parameter('ui_state_publish_hz').value))
 
@@ -353,7 +367,6 @@ class TraceCoordinatorNode(Node):
         self._health_stamps: dict[str, tuple[int, bool]] = {}  # 대상별로 적용한 (발행 시각 ns, CRITICAL 여부)다.
         # 중대 장애를 해제할 정상 관측의 최소 발행 시각(ns). 시계가 역행해도 낮추지 않는다.
         self._health_clear_after: dict[str, int] = {}
-        self._health_clock_high = 0  # 관제가 관측한 ROS 시각의 상한 기록
 
         # --- 3) Publisher: /mission/ui_state (RELIABLE + TRANSIENT_LOCAL) ---
         ui_qos = QoSProfile(
@@ -574,8 +587,16 @@ class TraceCoordinatorNode(Node):
         if not self.use_health_monitor:
             return []
         now = time.monotonic()
-        extra = ['시스템 모니터 응답 시간 초과'] if self._monitor_stale_locked(now) else []
-        return extra + runtime_issues(now, READY_FRESH_SEC, {}, self.health_faults)
+        return self._monitor_issues_locked(now) + runtime_issues(now, READY_FRESH_SEC, {}, self.health_faults)
+
+    # 기능: 모니터에 의존하는 진입·운행·재개가 시간 불신 상태에서 모두 차단되게 한다.
+    # 입력: 현재 단조 시각(초). 출력: 차단 사유 목록. 관제 잠금 안에서 호출한다.
+    def _monitor_issues_locked(self, now: float) -> list[str]:
+        if not self.use_health_monitor:
+            return []
+        if not self._health_clock.observe(self.get_clock().now().nanoseconds):
+            return ['시스템: 모니터 시계 연속성 미확인']
+        return ['시스템: 모니터 응답 시간 초과'] if self._monitor_stale_locked(now) else []
 
     # 기능: 두 로봇의 주행·비전 서버 가용성을 현재 ROS 그래프에서 확인한다.
     # 입력: 없음. 출력: 준비되지 않은 서비스·액션 이름 목록. 요청을 보내거나 응답을 기다리지 않는다.
@@ -816,8 +837,7 @@ class TraceCoordinatorNode(Node):
             },
             faults,
         )
-        if self._monitor_stale_locked(now):
-            issues.append('시스템: 모니터 응답 시간 초과')
+        issues.extend(self._monitor_issues_locked(now))
         if issues:
             self.recovery.stable_since = None
             self.recovery.stable_logged = False
@@ -2315,26 +2335,21 @@ class TraceCoordinatorNode(Node):
         normal = msg.severity in (SystemHealth.SEVERITY_OK, SystemHealth.SEVERITY_WARN)
         stamps = self.__dict__.setdefault('_health_stamps', {})  # 일부 시험은 __init__ 없이 만든다.
         clear_after = self.__dict__.setdefault('_health_clear_after', {})
-        high = self.__dict__.get('_health_clock_high', 0)
-        now_ns = self.get_clock().now().nanoseconds if hasattr(self, 'get_clock') else 0
-        rollback = now_ns < high
-        if rollback:
-            # 이전 시계 구간의 지연 관측이 장애를 해제하지 못하게 최저 기준을 올린다.
-            for robot in clear_after:
-                clear_after[robot] = max(clear_after[robot], high + HEALTH_CLOCK_SKEW_NS)
-        self._health_clock_high = max(high, now_ns)
+        now_ns = self.get_clock().now().nanoseconds
+        if not self._health_clock.observe(now_ns):
+            return critical  # 차단 뒤에는 어떤 시각의 OK·WARN도 근거로 쓰지 않는다.
         timeout_ns = int(float(getattr(self, 'health_timeout_sec', 6.0)) * 1_000_000_000)
-        if stamp_ns > 0 and now_ns - stamp_ns + HEALTH_CLOCK_SKEW_NS > timeout_ns:
+        if stamp_ns > 0 and now_ns - stamp_ns + RECEIPT_ORDER_MARGIN_NS > timeout_ns:
             return False  # 유효 기간을 넘긴 TRANSIENT_LOCAL 캐시 메시지
         last_ns, last_critical = stamps.get(msg.robot_id, (0, False))
-        if stamp_ns <= 0 or now_ns <= 0 or stamp_ns > now_ns or rollback:
+        if stamp_ns <= 0 or stamp_ns > now_ns:
             if critical:
-                # 시각을 신뢰할 수 없는 중대 신호는 정지에만 사용하고 현재까지의 정상은 배제한다.
+                # 시각을 신뢰할 수 없는 중대 신호는 정지에만 사용한다.
                 clear_after[msg.robot_id] = max(
-                    clear_after.get(msg.robot_id, 0), max(high, now_ns) + HEALTH_CLOCK_SKEW_NS)
+                    clear_after.get(msg.robot_id, 0), now_ns + RECEIPT_ORDER_MARGIN_NS)
                 return True
-            # 무시각 상태는 장애 해제 및 시계 역행 복구에 쓰지 않는다.
-            return stamp_ns == 0 and not rollback and last_ns == 0 and msg.robot_id not in clear_after
+            # 무시각 상태는 이미 걸린 장애를 해제하지 못한다.
+            return stamp_ns == 0 and last_ns == 0 and msg.robot_id not in clear_after
         if stamp_ns < last_ns or (stamp_ns == last_ns and last_critical and not critical):
             return False  # 같은 발행 시각이면 CRITICAL 우선
         if normal and stamp_ns <= clear_after.get(msg.robot_id, 0):
@@ -2343,7 +2358,7 @@ class TraceCoordinatorNode(Node):
         if critical:
             # 서로 다른 시계 오차의 최악 차이를 두 표본 사이에 반영한다.
             clear_after[msg.robot_id] = max(
-                clear_after.get(msg.robot_id, 0), stamp_ns + 2 * HEALTH_CLOCK_SKEW_NS)
+                clear_after.get(msg.robot_id, 0), stamp_ns + STAMP_ORDER_MARGIN_NS)
         elif normal:
             clear_after.pop(msg.robot_id, None)
         return True
