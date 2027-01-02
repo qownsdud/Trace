@@ -58,7 +58,7 @@
 | `trace_gateway_node` | `/` | `/` | **`PASS`** | `ros_bridge.py:100` (`Node("trace_gateway_node")`) |
 | `trace_perception_node` | `/robot1`, `/robot2` (로봇별 2인스턴스) | 설계 문서 `docs/03`은 단일 `/trace_perception_node`, 실제 구현은 로봇별 분리 | **`PASS`** *(문서 갱신 필요)* | `perception_node.py:51-53`은 `/` 네임스페이스 즉시 `SystemExit`. `central_system.launch.py:309-319`와 `perception.launch.py:15-19`가 로봇별 분리 기동으로 정합 확보 |
 | `trace_navigation_node` | `/robot1`, `/robot2` | `/robot1`, `/robot2` | **`PASS`** | `robots_bringup.launch.py:168-180` (`remappings=[('/tf','tf'),('/tf_static','tf_static')]`), `robot1`만 전역 `/navigation/validate_path` 활성(`auto`) |
-| `fake_navigation_node` / `fake_perception_node` | `/robot1`, `/robot2` | `/robot1`, `/robot2` | **`PARTIAL`** | 토픽·서비스·액션 경로는 실제 노드와 완전 일치. 단 노드명이 `fake_*`여서 `central_system.launch.py:177-186, 336-338`가 `trace_params.yaml`을 넘겨도 `trace_navigation_node:`/`trace_perception_node:` 섹션이 적용되지 않음(파라미터 딕셔너리 인자로만 전달) |
+| `fake_navigation_node` / `fake_perception_node` | `/robot1`, `/robot2` | `/robot1`, `/robot2` | **`PARTIAL`** | 토픽·서비스·액션 경로는 실제 노드와 완전 일치. 단 노드명이 `fake_*`여서 `central_system.launch.py:176-191, 336-338`가 `trace_params.yaml`을 넘겨도 `trace_navigation_node:`/`trace_perception_node:` 섹션이 적용되지 않음(파라미터 딕셔너리 인자로만 전달) |
 | `fake_guide_tracking_node` | `/` (단일 노드가 양 로봇 토픽 발행) | 로봇별 `/robot{1,2}/guide_tracking/status` | **`PARTIAL`** | 발행 토픽 경로는 계약 일치(`fake_guide_tracking_node.py:23-26`). 단 노드 자체 네임스페이스 분리는 미적용 |
 | `trace_params.yaml` 네임스페이스 매칭 | 노드명 키만 존재(`/**` 없음) | 전 노드 주입 | **`PARTIAL`** | `robots_bringup.launch.py:135-146`이 네임스페이스 불일치를 피하기 위해 YAML을 직접 파싱해 dict로 주입하는 우회 코드 유지 |
 
