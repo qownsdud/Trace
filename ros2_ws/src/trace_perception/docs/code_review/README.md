@@ -30,10 +30,10 @@
 | `perception/detections` | 비전 → 관제 | 물품 이름, 점수, 지도 좌표, 잘라 낸 사진 | [보내기](../../trace_perception/item/perception_node.py#L307-L324) |
 | `perception/guard_alert` | 비전 → 관제 | 안 보임 / 다시 보임, 안 보인 시간 | [보내기](../../trace_perception/item/perception_node.py#L326-L339) |
 | `perception/status` | 비전 → 관제 | 지금 모드, 마지막 영상 시각, 오류 코드 (1초마다) | [보내기](../../trace_perception/item/perception_node.py#L341-L356) |
-| `perception/person_track_status` | 비전 → 관제 | 등록했는지, 사람 수, 같은 사람인지, 거리, 카메라 상태 (1초에 5번) | [내용 모으기](../../trace_perception/follow/follow_node.py#L264-L285) · [보내기](../../trace_perception/follow/guide_reporter.py#L60-L75) |
+| `perception/person_track_status` | 비전 → 관제 | 등록했는지, 사람 수, 같은 사람인지, 거리, 카메라 상태 (1초에 5번) | [내용 모으기](../../trace_perception/follow/follow_node.py#L292-L313) · [보내기](../../trace_perception/follow/guide_reporter.py#L60-L75) |
 | `follow/set_mode` | 물품 노드 → 이용객 노드 | 등록(6), 추적(7), 끝(0) | [넘기기](../../trace_perception/item/perception_node.py#L165-L180) · [받기](../../trace_perception/follow/guide_reporter.py#L42-L52) |
 | 카메라 영상, TF, 지도 | 로봇 → 비전 | 컬러, Depth, 로봇 위치, 벽과 바닥 | [받기](../../trace_perception/item/perception_node.py#L118-L146) |
-| 웹캠 영상 | 로봇 → 비전 | 로봇 뒤쪽 영상 | [보내기(로봇)](../../trace_perception/follow/webcam_pub.py) · [받기](../../trace_perception/follow/follow_node.py#L83-L98) |
+| 웹캠 영상 | 로봇 → 비전 | 로봇 뒤쪽 영상 (**안내 중에만** 보냄) | [보내기(로봇)](../../trace_perception/follow/webcam_pub.py#L32-L87) · [받기 시작](../../trace_perception/follow/follow_node.py#L102-L111) · [그만 받기](../../trace_perception/follow/follow_node.py#L113-L120) |
 
 ### 1-2. 명령을 받으면 어떤 순서로 일하나
 
@@ -48,6 +48,8 @@
 | 6 등록 · 7 추적 | 이용객 한 명을 등록하고 따라오는지 알림 | [GuideReporter](../../trace_perception/follow/guide_reporter.py#L21-L75) |
 
 영상 한 장이 지나가는 전체 순서: [process_latest](../../trace_perception/item/perception_node.py#L221-L255)
+
+**코드 구조를 자세히 볼 때:** [파일 구조도](map_files.png) · [perception_node 구조도](map_perception_node.png) · [follow_node 구조도](map_follow_node.png) · [물품 찾기 상세 흐름](map_item_detail.png)
 
 ### 1-3. 순찰은 어떻게 하나
 
@@ -82,7 +84,7 @@
 | 4 | 최근 5장 중 3장에서 같은 이름, 같은 자리여야 인정한다 | 잘못 본 것은 한두 장에만 나옴 | [confirm](../../trace_perception/item/mode_logic.py#L63-L71) · [_count](../../trace_perception/item/mode_logic.py#L73-L77) |
 | 5 | 순찰에서는 분실물이 아닌 것을 뺀다 | 사람이 든 가방이나 충전 독을 분실물로 보내지 않으려고 | [충전 독](../../trace_perception/item/patrol_filter.py#L172-L175) · [사람이 든 것](../../trace_perception/item/patrol_filter.py#L194-L210) · [바닥에서 뜬 것](../../trace_perception/item/patrol_filter.py#L212-L226) · [상대 로봇](../../trace_perception/item/patrol_filter.py#L273-L284) |
 | 6 | 지키던 물품이 5초 넘게 안 보이면 한 번 알린다 | 영상이 끊긴 시간은 '사라짐'이 아니므로 세지 않음 | [handle](../../trace_perception/item/mode_logic.py#L146-L166) |
-| 7 | 등록한 이용객과 옷차림을 비교한다 | 다른 사람을 따라가지 않으려고 | [닮은 정도](../../trace_perception/follow/follow_logic.py#L127-L132) · [이용객 고르기](../../trace_perception/follow/follow_node.py#L239-L252) |
+| 7 | 등록한 이용객과 옷차림을 비교한다 | 다른 사람을 따라가지 않으려고 | [닮은 정도](../../trace_perception/follow/follow_logic.py#L130-L135) · [이용객 고르기](../../trace_perception/follow/follow_node.py#L267-L280) |
 | 8 | 비전은 본 사실만 보내고, 멈춤은 관제가 정한다 | 명령하는 곳이 둘이면 서로 부딪침 | [send](../../trace_perception/follow/guide_reporter.py#L60-L75) |
 
 모든 숫자와 그 이유: [perception.yaml](../../config/perception.yaml) · [follow.yaml](../../config/follow.yaml)
@@ -95,7 +97,7 @@
 
 ### 3-1. 테스트 코드 (Test Code)
 
-자동 시험 **83개 모두 통과** (2027-01-02, 로봇과 GPU 없이 실행). 대표 시험만 적습니다.
+자동 시험 **86개 모두 통과** (2027-01-03, 로봇과 GPU 없이 실행). 대표 시험만 적습니다.
 
 | 설계 | 일부러 만든 상황 | 시험 코드 |
 |---|---|---|
@@ -110,7 +112,8 @@
 | 상대 로봇을 물품으로 보내지 않는다 | 물품 자리에 상대 로봇을 둠 | [`test_patrol_uses_other_robot_pose`](../../test/test_patrol_node.py#L70-L84) |
 | 등록 실패는 한 번만, 다시 시도 가능 | 두 명, 0명 | [`test_registration_failure_is_sent_once_and_can_retry`](../../test/test_guide_reporter.py#L63-L75) |
 | 카메라 끊김과 사람 없음을 구분한다 | 웹캠 영상을 멈춤 | [`test_camera_loss_is_not_an_empty_scene`](../../test/test_guide_reporter.py#L78-L87) |
-| 안내가 끝나면 이용객 정보를 지운다 | 끝 명령, 관제 끊김 | [`test_guest_is_forgotten_at_end_or_silence`](../../test/test_guide_reporter.py#L90-L103) |
+| 웹캠 영상은 안내 중에만 받는다 | 등록 전, 안내 중, 안내 뒤를 비교 | [`test_camera_is_used_only_while_guiding`](../../test/test_follow_node.py#L165-L180) |
+| 안내가 끝나면 이용객 정보를 지운다 | 끝 명령, 관제 끊김 | [`test_guest_is_forgotten_at_end_or_silence`](../../test/test_guide_reporter.py#L101-L114) |
 
 **시험이 잡은 문제:** 상대 로봇의 위치 오차가 숫자가 아닐 때(nan)도 그 위치를 믿었습니다.
 [고친 코드](../../trace_perception/item/patrol_filter.py#L268-L271) · [잡은 시험](../../test/test_patrol_filter.py#L278-L290)

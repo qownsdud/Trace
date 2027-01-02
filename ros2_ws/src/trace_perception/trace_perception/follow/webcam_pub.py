@@ -1,5 +1,6 @@
 """로봇에 꽂은 웹캠 영상을 ROS 토픽으로 보낸다. 비전 노트북이 아니라 로봇(라즈베리파이)에서 켠다.
 
+받는 곳이 있을 때만 보낸다. 비전은 이용객을 안내하는 동안에만 받으므로, 그 밖에는 압축도 전송도 하지 않는다.
 로봇에는 이 패키지가 없으므로 이 파일만 옮겨 바로 실행한다. 그래서 다른 파일을 불러오지 않는다.
     scp webcam_pub.py ubuntu@로봇IP:~
     python3 webcam_pub.py robot2 --device 0
@@ -42,9 +43,10 @@ def main():
     # 늦은 영상을 다시 보내지 않는다(BEST_EFFORT). 다음 영상을 쓰면 되기 때문이다.
     qos = QoSProfile(depth=1, reliability=ReliabilityPolicy.BEST_EFFORT)
     publisher = node.create_publisher(CompressedImage, topic, qos)
-    print(f'{topic} 로 보냅니다. 끝내려면 Ctrl+C')
+    print(f'{topic} 준비됨. 받는 곳이 생기면 보냅니다. 끝내려면 Ctrl+C')
     next_send, last_print = 0.0, time.monotonic()
     count = failed = 0
+    sending = False  # 지금 보내는 중인지
     try:
         while rclpy.ok():
             ok, image = camera.read()  # 새 영상이 올 때까지 기다린다
@@ -56,6 +58,13 @@ def main():
                 continue
             failed = 0
             now = time.monotonic()
+            # 쉬는 동안에도 웹캠은 계속 읽는다. 그래야 선이 빠진 것을 알고, 시작할 때 옛 영상을 보내지 않는다.
+            wanted = publisher.get_subscription_count() > 0
+            if wanted != sending:
+                sending, count, last_print = wanted, 0, now
+                print('보내기 시작' if wanted else '받는 곳이 없어 쉽니다')
+            if not sending:
+                continue
             if now < next_send:  # 정한 횟수보다 많이 보내지 않는다
                 continue
             next_send = now + 0.9 / args.hz  # 웹캠이 영상을 주는 때와 어긋나 한 번씩 건너뛰지 않게 조금 짧게 둔다

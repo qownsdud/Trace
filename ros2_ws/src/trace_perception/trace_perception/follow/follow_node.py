@@ -2,6 +2,7 @@
 
 관제와 연결할 때: 관제의 등록(6)·추적(7) 명령을 guide_reporter.py가 받고, 관제의 형식으로 상태를 보낸다.
 혼자 시험할 때: follow/register를 부름 → 이용객 등록 → follow/state로 GO, STOP, ALERT를 봄 → follow/clear로 끝
+로봇의 웹캠 영상은 등록을 시작할 때부터 안내가 끝날 때까지만 받는다. 쉬는 동안 와이파이를 쓰지 않기 위해서다.
 로봇을 직접 멈추지 않는다. 명령하는 곳이 둘이면 서로 부딪치므로 멈춤과 재출발은 관제만 내린다.
 """
 from threading import Event, Lock, Thread
@@ -27,7 +28,7 @@ IDLE, CAMERA_LOST, ERROR = 'IDLE', 'CAMERA_LOST', 'ERROR'
 
 # follow.yaml에서 읽을 설정과 자료형. 값과 그 이유는 yaml에만 적는다.
 PARAMETERS = {
-    'camera_device': int, 'image_topic': str, 'camera_timeout_sec': float,
+    'camera_device': int, 'image_topic': str, 'camera_start_sec': float, 'camera_timeout_sec': float,
     'person_weights': str, 'reid_weights': str, 'device': str, 'image_size': int, 'confidence': float,
     'process_hz': float, 'use_reid': bool, 'same_person_limit': float,
     'keep_guest': bool, 'keep_overlap': float, 'keep_sure_count': int,
@@ -56,7 +57,9 @@ class FollowNode(Node):
         # 아래 값은 여러 콜백이 동시에 읽고 쓴다. 섞이지 않게 바꿀 때마다 lock으로 잠근다.
         self.lock = Lock()
         self.latest = None  # 아직 처리하지 않은 가장 새 영상
-        self.last_image_time = None  # 마지막으로 영상을 받은 때(노트북 시계)
+        self.image_sub = None  # 로봇의 웹캠 영상을 받는 중일 때만 있다
+        self.camera_opened = None  # 영상을 받기 시작한 때(노트북 시계). 받지 않는 중이면 None
+        self.last_image_time = None  # 마지막으로 영상을 받은 때(노트북 시계). 아직 안 왔으면 None
         self.registration = None  # 등록하는 중일 때만 있다
         self.guest = None  # 등록한 이용객의 특징
         self.keeper = None  # 계속 보이는 이용객을 이어 보는 도구. keep_guest가 false면 없다
@@ -91,13 +94,31 @@ class FollowNode(Node):
         self.create_timer(1.0, self.publish_state, callback_group=vision)  # 바뀌지 않아도 살아 있음을 알린다
         if self.config.camera_device >= 0:
             # 웹캠을 이 노트북에 꽂은 경우. 읽는 동안 기다리게 되므로 따로 돌린다.
+            self.camera_opened = time.monotonic()
             Thread(target=self._read_camera, daemon=True).start()
-        else:
-            # 로봇이 영상을 보내 주는 경우. 가장 새 영상 하나만 필요하므로 쌓아 두지 않는다(depth=1).
-            qos = QoSProfile(depth=1, reliability=ReliabilityPolicy.BEST_EFFORT)
-            self.create_subscription(CompressedImage, self.config.image_topic, self.on_image, qos)
+        # 로봇이 영상을 보내 주는 경우는 등록을 시작할 때 _open_camera가 연다.
 
     # -------------------------------------------------------------- 영상 받기
+    def _open_camera(self):
+        """로봇의 웹캠 영상을 받기 시작한다. 이미 받고 있거나 노트북에 꽂은 웹캠이면 할 일이 없다."""
+        if self.camera_opened is not None:
+            return
+        with self.lock:
+            self.latest = self.last_image_time = None  # 지난 안내의 영상은 쓰지 않는다
+            self.camera_opened = time.monotonic()
+        # 가장 새 영상 하나만 필요하므로 쌓아 두지 않는다(depth=1).
+        qos = QoSProfile(depth=1, reliability=ReliabilityPolicy.BEST_EFFORT)
+        self.image_sub = self.create_subscription(CompressedImage, self.config.image_topic, self.on_image, qos)
+
+    def _close_camera(self):
+        """웹캠 영상을 그만 받는다. 받는 곳이 없으면 로봇의 webcam_pub.py도 보내기를 멈춘다."""
+        with self.lock:
+            subscription, self.image_sub = self.image_sub, None
+            if subscription is not None:
+                self.latest = self.last_image_time = self.camera_opened = None
+        if subscription is not None:
+            self.destroy_subscription(subscription)
+
     def on_image(self, image):
         """영상이 올 때마다 가장 새것만 남긴다. 압축은 처리할 때 풀어서 쉬는 동안 컴퓨터를 쓰지 않는다."""
         with self.lock:
@@ -125,10 +146,12 @@ class FollowNode(Node):
         return image
 
     def _camera_is_lost(self, now):
-        """영상이 한 번도 안 왔거나 끊긴 지 오래됐는지 본다."""
+        """영상을 받기 시작했는데 오지 않거나, 오다가 끊긴 지 오래됐는지 본다. 받지 않는 중이면 False."""
         with self.lock:
-            last = self.last_image_time
-        return last is None or now - last > self.config.camera_timeout_sec
+            opened, last = self.camera_opened, self.last_image_time
+        if last is None:  # 받기 시작한 직후에는 로봇과 연결되는 시간을 기다려 준다
+            return opened is not None and now - opened > self.config.camera_start_sec
+        return now - last > self.config.camera_timeout_sec
 
     # -------------------------------------------------------------- 관제의 명령
     def on_register(self, request, response):
@@ -140,25 +163,30 @@ class FollowNode(Node):
             return response
         self._start_registration()
         # 사진을 모으는 일은 process_latest가 한다. 여기서는 끝났다는 신호를 기다린다.
-        # 2초를 더 기다려 마지막 영상을 처리할 시간을 준다.
-        if self.registered.wait(c.register_timeout_sec + 2.0):
+        # 웹캠이 연결되는 시간과, 마지막 영상을 처리할 2초를 더 기다린다.
+        if self.registered.wait(c.camera_start_sec + c.register_timeout_sec + 2.0):
             response.success, response.message = self.register_result
         else:
-            response.success, response.message = False, '등록이 제때 끝나지 않았습니다'
-            with self.lock:
-                self.registration = None
+            response.success, response.message = False, '웹캠 영상이 오지 않습니다'
+        if not response.success:  # 등록한 사람이 없으므로 영상도 그만 받는다
+            self._forget()
         self.get_logger().info(f'등록: {response.message}')
         return response
 
     def _start_registration(self):
-        """앞 이용객의 정보를 지우고 새로 등록하기 시작한다."""
-        c = self.config
+        """앞 이용객의 정보를 지우고, 웹캠 영상을 받으면서 새로 등록하기 시작한다."""
         self.registered.clear()
-        self._forget()
+        self._clear_guest()
+        self._open_camera()
         with self.lock:
-            self.registration = Registration(c.register_frames, time.monotonic() + c.register_timeout_sec)
+            self.registration = Registration(self.config.register_frames, self.config.register_timeout_sec)
 
     def _forget(self):
+        """안내가 끝났을 때 부른다. 이용객 정보를 지우고 웹캠 영상도 그만 받는다."""
+        self._clear_guest()
+        self._close_camera()
+
+    def _clear_guest(self):
         """이용객의 특징과 상태를 모두 지운다."""
         with self.lock:
             self.guest = self.keeper = self.watcher = self.registration = None

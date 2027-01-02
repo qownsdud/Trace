@@ -97,15 +97,18 @@ class FollowWatcher:
 class Registration:
     """이용객 한 명의 특징을 정해진 장수만큼 모은다."""
 
-    def __init__(self, need, deadline):
-        """need: 모을 장수, deadline: 이 시각까지 못 모으면 실패."""
+    def __init__(self, need, timeout_sec):
+        """need: 모을 장수, timeout_sec: 첫 영상이 온 뒤 이 시간(초) 안에 못 모으면 실패."""
         self.need = need
-        self.deadline = deadline
+        self.timeout_sec = timeout_sec
+        self.started = None  # 첫 영상이 온 때. 웹캠이 연결되는 시간은 세지 않는다
         self.features = []  # 지금까지 모은 특징
         self.result = None  # 끝나면 (성공 여부, 설명). 모으는 중이면 None
 
     def add(self, people_count, feature, now):
         """영상 한 장의 결과를 더한다. feature는 사람이 한 명일 때만 있다."""
+        if self.started is None:
+            self.started = now
         if people_count > 1:  # 누가 이용객인지 알 수 없으므로 바로 실패로 끝낸다
             self.result = False, '화면에 두 명 이상 있습니다. 이용객 한 명만 서 주세요'
             return
@@ -113,7 +116,7 @@ class Registration:
             self.features.append(feature)
         if len(self.features) >= self.need:
             self.result = True, f'이용객을 등록했습니다({self.need}장)'
-        elif now > self.deadline:
+        elif now - self.started > self.timeout_sec:
             self.result = False, f'사람이 잘 보이지 않습니다({len(self.features)}/{self.need}장)'
 
 

@@ -66,7 +66,7 @@ ros2 launch trace_perception perception.launch.py robots:=robot2   # 두 대면 
 ```bash
 # 로봇(라즈베리파이)마다: 웹캠 영상 보내기
 scp trace_perception/follow/webcam_pub.py ubuntu@로봇IP:~      # 처음 한 번, 노트북에서
-python3 webcam_pub.py robot2 --device 0                        # 로봇에서
+python3 webcam_pub.py robot2 --device 0                        # 로봇에서. 켜 두면 이용객을 안내하는 동안에만 영상을 보낸다
 
 # 비전 노트북: 물품 찾기와 이용객 확인을 모두 켠다
 ros2 launch trace_perception vision.launch.py item_model:=~/item_result/item_model_base.pt log_dir:=~/trace_result

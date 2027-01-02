@@ -63,7 +63,7 @@ class FakeWebcam(Node):
         """관제처럼 서비스를 부르고 답을 받는다."""
         assert client.wait_for_service(5)
         future = client.call_async(Trigger.Request())
-        assert wait(future.done, 9)
+        assert wait(future.done, 12)
         return future.result()
 
     def sees(self, state, seconds):
@@ -85,7 +85,7 @@ def wait(condition, seconds):
 def system(tmp_path):
     """가짜 웹캠과 이용객 확인 노드를 함께 켜고, 시험이 끝나면 끈다."""
     rclpy.init(args=['--ros-args', '--params-file', str(CONFIG), '-p', 'lost_sec:=1.0', '-p', 'alert_sec:=3.0',
-                     '-p', 'register_timeout_sec:=2.5', '-p', f'log_csv:={tmp_path}/log.csv'])
+                     '-p', 'register_timeout_sec:=2.5', '-p', 'camera_start_sec:=1.5', '-p', f'log_csv:={tmp_path}/log.csv'])
     finder, webcam = FakeFinder(), FakeWebcam()
     node = FollowNode(finder=finder, namespace=ROBOT)
     executor = MultiThreadedExecutor(num_threads=5)
@@ -93,7 +93,7 @@ def system(tmp_path):
     executor.add_node(webcam)
     thread = threading.Thread(target=executor.spin, daemon=True)
     thread.start()
-    assert wait(lambda: node.last_image_time is not None, 8)
+    assert webcam.register.wait_for_service(8)
     yield webcam, finder, node, tmp_path / 'log.csv'
     executor.shutdown()
     thread.join(3)
@@ -160,3 +160,33 @@ def test_clear_forgets_the_guest(system):
     assert webcam.call(webcam.register).success
     assert webcam.call(webcam.clear).success
     assert node.guest is None and webcam.sees('IDLE', 3)
+
+
+def test_camera_is_used_only_while_guiding(system):
+    """쉬는 동안에는 웹캠 영상을 받지 않고, 등록할 때 받기 시작해 안내가 끝나면 멈춘다."""
+    webcam, finder, node, _ = system
+
+    def receivers():
+        """웹캠 영상을 받는 곳의 수. 로봇의 webcam_pub.py도 이 수를 보고 보낼지 정한다."""
+        return webcam.image.get_subscription_count()
+    time.sleep(0.5)
+    assert receivers() == 0 and node.last_image_time is None
+    assert webcam.call(webcam.register).success and receivers() == 1
+    assert webcam.call(webcam.clear).success
+    assert wait(lambda: receivers() == 0, 3)
+    assert webcam.sees('IDLE', 3) and 'CAMERA_LOST' not in webcam.states  # 안 받는 것을 고장으로 알리지 않는다
+    finder.people = []
+    assert not webcam.call(webcam.register).success  # 등록에 실패해도 그만 받는다
+    assert wait(lambda: receivers() == 0, 3)
+
+
+def test_late_first_image_is_waited_for(system):
+    """등록을 시작한 뒤 첫 영상이 늦게 와도 기다리고, 끝내 안 오면 카메라 문제로 실패한다."""
+    webcam, _, _, _ = system
+    webcam.on = False
+    threading.Timer(1.0, lambda: setattr(webcam, 'on', True)).start()
+    assert webcam.call(webcam.register).success
+    assert webcam.call(webcam.clear).success
+    webcam.on = False
+    answer = webcam.call(webcam.register)
+    assert not answer.success and '웹캠' in answer.message

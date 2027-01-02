@@ -63,17 +63,18 @@ def test_brief_glimpse_does_not_restart():
 
 def test_registration_needs_exactly_one_person():
     """등록은 한 명만 보일 때 성공한다."""
-    ok = Registration(need=3, deadline=10)
+    ok = Registration(need=3, timeout_sec=10)
     for now in range(3):
         ok.add(1, np.ones(2), now)
     assert ok.result[0] and len(ok.features) == 3
-    two = Registration(need=3, deadline=10)
+    two = Registration(need=3, timeout_sec=10)
     two.add(2, None, 0)
     assert two.result[0] is False
-    nobody = Registration(need=3, deadline=10)
-    nobody.add(0, None, 5)
+    nobody = Registration(need=3, timeout_sec=10)
+    nobody.add(0, None, 5)  # 첫 영상이 온 5초부터 센다
+    nobody.add(0, None, 15)
     assert nobody.result is None
-    nobody.add(0, None, 11)
+    nobody.add(0, None, 15.1)
     assert nobody.result[0] is False
 
 

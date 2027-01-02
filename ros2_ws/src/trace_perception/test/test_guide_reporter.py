@@ -87,6 +87,17 @@ def test_camera_loss_is_not_an_empty_scene(coordinator):
     assert wait(lambda: got[-1]['camera_ok'] and got[-1]['same_person'], 3)
 
 
+def test_dead_camera_is_reported_at_registration(coordinator):
+    """등록을 시켰는데 웹캠 영상이 아예 안 오면 카메라 오류로 한 번 알린다."""
+    order, got, webcam, _, node = coordinator
+    webcam.on = False
+    order(REGISTER)
+    assert wait(lambda: got, 4)
+    time.sleep(0.6)
+    assert len(got) == 1 and not got[0]['camera_ok'] and not got[0]['target_locked']
+    assert node.image_sub is None
+
+
 def test_guest_is_forgotten_at_end_or_silence(coordinator, monkeypatch):
     """쉬기를 받거나 관제가 조용해지면 이용객 정보를 지우고 보내기를 멈춘다."""
     order, got, _, _, node = coordinator
