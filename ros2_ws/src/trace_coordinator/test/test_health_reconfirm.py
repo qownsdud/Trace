@@ -1,4 +1,4 @@
-"""시각 없는 모니터 장애를 운영자의 명시적 재확인으로만 푸는지 확인한다(가짜 Future와 시계)."""
+"""시각 없는 모니터 장애는 새 정상 시각이 확인되기까지 재개할 수 없다."""
 
 import pytest
 
@@ -25,15 +25,14 @@ def paused(ctx):  # noqa: F811
     return node, clock
 
 
-# 기능: 시각 없는 정상만으로는 장애가 남고 자동으로 재개하지 않는다. 운영자가 재개하면 풀린다.
-def test_unstamped_ok_waits_for_operator(paused):
+# 기능: 순서가 불명인 정상만 받으면 재개 명령에도 계속 정지한다.
+def test_unstamped_ok_cannot_authorize_operator_resume(paused):
     node, clock = paused
     send(node, SystemHealth.SEVERITY_OK)
     stabilize(node, clock)
     assert node.state == 'PAUSED_FAULT' and 'robot2' in node.health_faults
-    assert '직접 확인' in node.status_message
-    assert node.control(RESUME).success
-    assert node.state == 'SEARCHING' and not node.health_faults
+    assert not node.control(RESUME).success
+    assert 'robot2' in node.health_faults
 
 
 # 기능: 정상 뒤에 다시 장애가 오면 앞선 정상은 재확인의 근거가 아니다.

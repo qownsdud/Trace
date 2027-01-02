@@ -49,6 +49,12 @@ class Bench:
         self.ui = self.client.create_publisher(MissionUiState, 'ui_state', qos)
         self.control_on = True
         self.client.create_timer(0.25, self._beat)  # 실제 관제와 같은 4Hz
+        self.routes = ActionClient(self.client, ExecuteRoute, 'execute_route')
+        self.control = self.client.create_client(NavControl, 'nav_control')
+        self.start_navigation()
+
+    def start_navigation(self):
+        """같은 네임스페이스에 주행 프로세스만 새로 올린다. 가짜 Nav2는 계속 실행한다."""
         package = os.path.dirname(os.path.dirname(os.path.abspath(trace_navigation.__file__)))
         env = dict(os.environ)
         env['PYTHONPATH'] = os.pathsep.join([package, env.get('PYTHONPATH', '')])
@@ -57,8 +63,6 @@ class Bench:
             '--ros-args', '-r', f'__ns:={self.ns}', '-r', f'/mission/ui_state:={self.ns}/ui_state',
             '-p', 'waypoint_dwell_sec:=0.1', '-p', 'enable_waypoint_scan:=false',
         ], env=env)
-        self.routes = ActionClient(self.client, ExecuteRoute, 'execute_route')
-        self.control = self.client.create_client(NavControl, 'nav_control')
         assert self.routes.wait_for_server(15.0) and self.control.wait_for_service(5.0)
         _wait_for(lambda: self.ui.get_subscription_count() == 1, 3.0)  # 감시가 없는 수정 전 코드도 실행할 수 있게 함
         assert _wait_for(lambda: self.fake._odom_pub.get_subscription_count() >= 1)

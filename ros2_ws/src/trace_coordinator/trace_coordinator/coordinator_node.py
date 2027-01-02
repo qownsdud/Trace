@@ -102,6 +102,8 @@ from trace_coordinator.zone_loader import (  # zones.yaml 로딩과 순서 분�
 ROBOTS: tuple[str, str] = ('robot1', 'robot2')
 # 준비(READY) 판정 시 최근 로봇 위치·비전 상태 신호를 유효로 보는 제한 시간(초)이다.
 READY_FRESH_SEC = 3.0
+# 안전 판정에 사용할 Monitor와 관제의 최대 시계 차이(50 ms). 실물에서 확인할 운용 조건이다.
+HEALTH_CLOCK_SKEW_NS = 50_000_000
 # 주행 노드가 STOP 하나를 처리하는 최대 시간(초)이다. navigation_node 기본값
 # stop_wait_timeout_sec 12.0(경로·Nav2 목표 종료) + stop_confirm_timeout_sec 1.5(odom 정지 확인)의 합이다.
 # 관제가 이보다 짧게 기다리면 정상 응답을 시간 초과로 잘못 판단한다.
@@ -349,10 +351,9 @@ class TraceCoordinatorNode(Node):
         self.last_health_time: float | None = None  # 마지막 유효 SystemHealth 수신 단조 시각이다.
         self.health_faults: dict[str, str] = {}  # 모니터가 CRITICAL로 알린 대상과 오류 코드다.
         self._health_stamps: dict[str, tuple[int, bool]] = {}  # 대상별로 적용한 (발행 시각 ns, CRITICAL 여부)다.
-        # 발행 시각이 없는 CRITICAL을 받은 관제 시각(ns)이다. 이보다 나중에 발행된 정상만 장애를 푼다.
-        self._health_unstamped: dict[str, int] = {}
-        # 시각 없는 CRITICAL 뒤에 시각 없는 정상만 받은 대상이다. 순서를 알 수 없어 운영자의 재개 요청으로만 푼다.
-        self._health_reconfirm: set[str] = set()
+        # 중대 장애를 해제할 정상 관측의 최소 발행 시각(ns). 시계가 역행해도 낮추지 않는다.
+        self._health_clear_after: dict[str, int] = {}
+        self._health_clock_high = 0  # 관제가 관측한 ROS 시각의 상한 기록
 
         # --- 3) Publisher: /mission/ui_state (RELIABLE + TRANSIENT_LOCAL) ---
         ui_qos = QoSProfile(
@@ -800,14 +801,9 @@ class TraceCoordinatorNode(Node):
 
     # 기능: 현재 신호의 장애 사유를 구하고 안정화 시작 시각을 갱신한다.
     # 입력: 없음(잠금 안에서 호출). 출력: 사유 목록.
-    # 주의: 일시 중단 중에는 '재확인 필요' 장애를 사유에서 빼고 안정화 시간을 센다. 이 상태는 운영자의 재개
-    #       요청으로만 벗어나므로 그 요청을 명시적 재확인으로 쓴다. 다른 상태에서는 장애로 본다.
     def _runtime_issues_locked(self) -> list[str]:
         now = time.monotonic()
         faults = self.health_faults if self.use_health_monitor else {}
-        if self.state == 'PAUSED_FAULT':
-            waiting = self.__dict__.get('_health_reconfirm', ())
-            faults = {robot: code for robot, code in faults.items() if robot not in waiting}
         issues = runtime_issues(
             now,
             READY_FRESH_SEC,
@@ -969,8 +965,6 @@ class TraceCoordinatorNode(Node):
         else:
             stop_text = '정지 확인 실패. 이동을 금지합니다.'
         cause = ' / '.join(recovery.reasons) if recovery.reasons else '신호가 안정됐습니다'
-        if not recovery.reasons and self.__dict__.get('_health_reconfirm'):
-            cause = '시각 없는 정상 신호만 받았습니다. 장애가 해소됐는지 직접 확인해 주세요'
         self.status_message = (
             f'장애로 일시 중단했습니다({cause}). {stop_text} 조치 후 재개 또는 중단해 주세요.'
         )
@@ -1195,11 +1189,6 @@ class TraceCoordinatorNode(Node):
         if not recovery.stable_logged:  # 감시 주기보다 재개 요청이 먼저 와도 안정화 기록을 남긴다.
             recovery.stable_logged = True
             self._record_fault_event_locked('STABLE')
-        for robot in self.__dict__.get('_health_reconfirm', set()).copy():  # 운영자가 장애 해소를 확인했다.
-            self._health_reconfirm.discard(robot)
-            self._health_unstamped.pop(robot, None)
-            self.health_faults.pop(robot, None)
-            self._record_fault_event_locked('RECONFIRMED', f'target={robot or "시스템"}')
         self.state = recovery.prev_state
         self.fc_stage = recovery.prev_fc_stage
         self.status_message = recovery.prev_status
@@ -2301,11 +2290,6 @@ class TraceCoordinatorNode(Node):
     #       같은 대상에 이미 적용한 것보다 먼저 발행된 메시지도 무시해 늦게 온 OK가 CRITICAL을 풀지 못하게 한다.
     def _on_system_health(self, msg: SystemHealth) -> None:
         stamp_ns = int(msg.header.stamp.sec) * 1_000_000_000 + int(msg.header.stamp.nanosec)
-        if stamp_ns > 0 and hasattr(self, 'get_clock'):
-            now_ns = self.get_clock().now().nanoseconds
-            timeout_ns = int(float(getattr(self, 'health_timeout_sec', 6.0)) * 1_000_000_000)
-            if now_ns > 0 and (now_ns - stamp_ns) > timeout_ns:
-                return
         action = None
         with self._lock:
             if not self._accept_health_order_locked(msg, stamp_ns):
@@ -2324,50 +2308,44 @@ class TraceCoordinatorNode(Node):
         if action is not None:
             action()
 
-    # 기능: 같은 대상의 SystemHealth가 발행 순서대로 왔는지 확인하고 적용한 시각을 기록한다.
-    # 입력: SystemHealth 메시지와 그 발행 시각(ns, 없으면 0). 출력: 적용해도 되면 True.
-    # 주의: 잠금 안에서 호출한다. 순서를 알 수 없으면 CRITICAL만 받아 안전한 쪽으로 판단한다.
-    #       시각 없는 CRITICAL은 받은 시각을 따로 기억한다. 그 뒤에 발행된 OK·WARN만 이 기록을 지우며,
-    #       먼저 발행된 메시지와 시각 없는 메시지는 몇 번이 와도 장애를 풀지 못한다.
-    #       시각을 전혀 쓰지 않는 발행자의 정상은 장애를 남긴 채 '재확인 필요'로만 표시한다.
+    # 기능: 발행·수신 시각이 유효할 때만 이전 CRITICAL의 해제를 허용한다.
+    # 입력: SystemHealth와 발행 시각(ns). 출력: 적용 여부. 관제 잠금 안에서 호출한다.
     def _accept_health_order_locked(self, msg: SystemHealth, stamp_ns: int) -> bool:
         critical = msg.severity == SystemHealth.SEVERITY_CRITICAL
         normal = msg.severity in (SystemHealth.SEVERITY_OK, SystemHealth.SEVERITY_WARN)
-        stamps = self.__dict__.setdefault('_health_stamps', {})  # __init__을 거치지 않는 시험 객체도 쓴다.
-        unstamped = self.__dict__.setdefault('_health_unstamped', {})
-        reconfirm = self.__dict__.setdefault('_health_reconfirm', set())
-        if critical:
-            reconfirm.discard(msg.robot_id)  # 새 장애이므로 앞선 정상은 근거가 아니다.
-        if stamp_ns <= 0 and critical:
-            # 발행 시각을 모르므로 받은 시각까지의 정상은 모두 믿지 않는다.
-            unstamped[msg.robot_id] = self.get_clock().now().nanoseconds if hasattr(self, 'get_clock') else 0
-            return True
-        received_ns = unstamped.get(msg.robot_id)
-        if received_ns is not None and stamp_ns <= 0:
-            if msg.robot_id not in stamps:  # 시각을 쓰지 않는 발행자다.
-                self.last_health_time = time.monotonic()  # 장애는 못 풀지만 모니터가 살아 있다는 근거는 된다.
-                if normal:
-                    reconfirm.add(msg.robot_id)
-            return False  # 순서를 알 수 없다.
-        if received_ns is not None and not critical:
-            now_ns = self.get_clock().now().nanoseconds
-            if now_ns < received_ns:  # 시계가 뒤로 바뀌었으면 지금부터 다시 세어 영원히 막히지 않게 한다.
-                unstamped[msg.robot_id] = received_ns = now_ns
-            if stamp_ns <= received_ns:
-                return False  # 장애보다 먼저 발행됐다.
+        stamps = self.__dict__.setdefault('_health_stamps', {})  # 일부 시험은 __init__ 없이 만든다.
+        clear_after = self.__dict__.setdefault('_health_clear_after', {})
+        high = self.__dict__.get('_health_clock_high', 0)
+        now_ns = self.get_clock().now().nanoseconds if hasattr(self, 'get_clock') else 0
+        rollback = now_ns < high
+        if rollback:
+            # 이전 시계 구간의 지연 관측이 장애를 해제하지 못하게 최저 기준을 올린다.
+            for robot in clear_after:
+                clear_after[robot] = max(clear_after[robot], high + HEALTH_CLOCK_SKEW_NS)
+        self._health_clock_high = max(high, now_ns)
+        timeout_ns = int(float(getattr(self, 'health_timeout_sec', 6.0)) * 1_000_000_000)
+        if stamp_ns > 0 and now_ns - stamp_ns + HEALTH_CLOCK_SKEW_NS > timeout_ns:
+            return False  # 유효 기간을 넘긴 TRANSIENT_LOCAL 캐시 메시지
         last_ns, last_critical = stamps.get(msg.robot_id, (0, False))
-        if stamp_ns <= 0:  # 시각이 없는 메시지는 순서를 비교할 수 없다.
-            return critical or last_ns == 0
-        if last_ns > 0 and hasattr(self, 'get_clock'):
-            ahead_ns = last_ns - self.get_clock().now().nanoseconds
-            if ahead_ns > int(float(getattr(self, 'health_timeout_sec', 6.0)) * 1_000_000_000):
-                last_ns = 0  # 시계가 뒤로 바뀌어 기준이 먼 미래가 됐으므로 새로 시작한다.
+        if stamp_ns <= 0 or now_ns <= 0 or stamp_ns > now_ns or rollback:
+            if critical:
+                # 시각을 신뢰할 수 없는 중대 신호는 정지에만 사용하고 현재까지의 정상은 배제한다.
+                clear_after[msg.robot_id] = max(
+                    clear_after.get(msg.robot_id, 0), max(high, now_ns) + HEALTH_CLOCK_SKEW_NS)
+                return True
+            # 무시각 상태는 장애 해제 및 시계 역행 복구에 쓰지 않는다.
+            return stamp_ns == 0 and not rollback and last_ns == 0 and msg.robot_id not in clear_after
         if stamp_ns < last_ns or (stamp_ns == last_ns and last_critical and not critical):
-            return False  # 늦게 온 과거 메시지이거나, 같은 시각이면 CRITICAL을 우선한다.
+            return False  # 같은 발행 시각이면 CRITICAL 우선
+        if normal and stamp_ns <= clear_after.get(msg.robot_id, 0):
+            return False  # 시계 차이를 고려해도 장애 뒤에 발행된 정상만 인정한다.
         stamps[msg.robot_id] = (stamp_ns, critical)
-        if normal:  # 장애 이후의 새 정상 관측이다. UNKNOWN은 정상이 아니다.
-            unstamped.pop(msg.robot_id, None)
-            reconfirm.discard(msg.robot_id)
+        if critical:
+            # 서로 다른 시계 오차의 최악 차이를 두 표본 사이에 반영한다.
+            clear_after[msg.robot_id] = max(
+                clear_after.get(msg.robot_id, 0), stamp_ns + 2 * HEALTH_CLOCK_SKEW_NS)
+        elif normal:
+            clear_after.pop(msg.robot_id, None)
         return True
 
     # 기능: 탐색 중 후보(DetectionEvent)를 수신하면 DB에 관측을 저장하고 두 로봇을 일시 정지시킨다.

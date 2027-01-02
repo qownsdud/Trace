@@ -28,6 +28,10 @@ class Clock:
 def ctx(monkeypatch):
     clock = Clock(monkeypatch)
     node = CoordinatorHarness('SEARCHING')
+    node.get_clock.return_value.now.side_effect = lambda: SimpleNamespace(
+        nanoseconds=int(clock.now * 1_000_000_000),
+        to_msg=lambda: node.get_clock.return_value.now.return_value.to_msg(),
+    )  # 가짜 ROS 시각을 단조 시계와 함께 진행시킨다.
     node.fc_stage = 'FC-04'
     node.use_health_monitor = False
     node.health_faults = {}
@@ -360,7 +364,10 @@ def test_system_health_critical(ctx, enabled):
     node._on_system_health(SystemHealth(robot_id='robot2', severity=SystemHealth.SEVERITY_UNKNOWN))
     stabilize(node, clock)
     assert not node.control(ControlMission.Request.CMD_RESUME).success
-    node._on_system_health(SystemHealth(robot_id='robot2', severity=SystemHealth.SEVERITY_OK))
+    # 장애 수신 시각과 시계 오차 여유를 지난 새 정상만 복구에 사용한다.
+    healthy = SystemHealth(robot_id='robot2', severity=SystemHealth.SEVERITY_OK)
+    healthy.header.stamp.sec = int(clock.now)
+    node._on_system_health(healthy)
     stabilize(node, clock)
     assert node.control(ControlMission.Request.CMD_RESUME).success
 

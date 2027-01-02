@@ -92,6 +92,8 @@ class RouteExecutor:
         """
         self._node = node
         self._nav_wrapper = nav_wrapper
+        # 실제 Nav2 호출기는 재시작 전 미확인 목표도 검사한다. 가짜 호출기에는 하위 목표가 없다.
+        self._goal_tracking_issue = getattr(nav_wrapper, 'goal_tracking_issue', lambda: '')
         self._waypoint_dwell_sec = max(0.0, float(waypoint_dwell_sec))
         self._enable_waypoint_scan = bool(enable_waypoint_scan)
         self._scan_yaw_steps = max(1, int(scan_yaw_steps))
@@ -153,6 +155,9 @@ class RouteExecutor:
             return False, link_failure
         if recovery:  # 안전을 확인하지 못한 채 끝난 경로가 있음
             return False, f'CMD_STOP으로 정지를 확인해야 합니다: {recovery}'
+        tracking_issue = self._goal_tracking_issue()  # 재시작 뒤에는 메모리의 recovery_reason이 비어 있다.
+        if tracking_issue:
+            return False, tracking_issue
         if not goal.waypoints:  # 빈 경로
             return False, '웨이포인트가 비어 있습니다.'
         if len(goal.waypoints) != len(goal.zone_ids):  # 1:1 대응 필수
@@ -185,7 +190,7 @@ class RouteExecutor:
             return False, message
         with self._lock:  # 상태 확인과 예약을 원자적으로 수행
             if (self._state != STATE_IDLE or self._closing
-                    or self._recovery_reason or self._stop_calls):
+                    or self._recovery_reason or self._stop_calls or self._goal_tracking_issue()):
                 return False, '검사하는 사이에 다른 경로나 정지 처리가 시작됐습니다.'
             self._reset_run_state()  # 이전 실행의 플래그·이벤트 초기화
             self._active_goal_handle = None  # execute() 진입 전

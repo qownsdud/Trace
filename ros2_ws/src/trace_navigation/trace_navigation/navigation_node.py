@@ -14,6 +14,7 @@ PC A (`/robot1`)와 PC B (`/robot2`)가 동일 바이너리로 네임스페이�
 - TF 리매핑(`/tf -> tf`, `/tf_static -> tf_static`)은 런치/CLI 인자로 로봇 네임스페이스에 맞춘다.
 """
 import os
+from pathlib import Path
 import sys
 from typing import Optional
 
@@ -125,6 +126,9 @@ class TraceNavigationNode(Node):
             if not zones_file:
                 self.get_logger().warning('zones.yaml을 찾지 못했습니다.')
 
+        # 미확인 Nav2 목표는 같은 로봇의 주행 프로세스를 재시작해도 확인할 수 있어야 한다.
+        state_root = Path(os.environ.get('XDG_STATE_HOME') or Path.home() / '.local' / 'state')
+        goal_journal = state_root / 'trace' / 'navigation' / (ns_clean or '_root') / 'goals.sqlite3'
         # Nav2 호출기
         self.nav_wrapper = NavClientWrapper(
             self,
@@ -134,6 +138,7 @@ class TraceNavigationNode(Node):
             stop_confirm_timeout_sec=_param('stop_confirm_timeout_sec'),
             verify_odom_stop=_param('verify_odom_stop'),
             odom_fresh_sec=_param('odom_fresh_sec'),
+            goal_journal_path=str(goal_journal),  # 네임스페이스별로 같은 로컬 기록을 다시 연다.
         )
         # 관제 생존 감시(기존 /mission/ui_state 구독)
         self.control_link = ControlLinkMonitor(self, _param('control_link_timeout_sec'))
@@ -235,6 +240,7 @@ def main(args=None) -> None:
     finally:
         if node is not None:
             node.control_link.close()  # 구독 스레드를 먼저 끝내야 통신을 안전하게 닫을 수 있음
+            node.nav_wrapper.close_goal_journal()  # 실행기를 멈춘 뒤 닫고 미확인 기록은 남긴다.
             node.destroy_node()
         rclpy.try_shutdown()
     if error is not None:  # 콜백 예외는 숨기지 않음

@@ -339,3 +339,11 @@ def test_hung_cancel_shutdown_exits_with_error(bench):  # noqa: F811
     bench.drive()
     code, took = bench.quit(signal.SIGINT)
     assert code == 3, (code, took)
+
+
+def test_small_future_odom_is_not_evidence(make_robot):  # noqa: F811
+    """기존 1초 창 안에 있어도 수신 시 미래인 odom을 정지에 쓰지 않는다."""
+    robot = make_robot()
+    robot.fake.odom_age_sec = -0.10
+    time.sleep(0.2)
+    assert not robot.wrapper.wait_stopped()[0]

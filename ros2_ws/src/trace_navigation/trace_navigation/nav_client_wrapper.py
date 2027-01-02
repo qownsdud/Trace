@@ -24,6 +24,9 @@ from nav_msgs.msg import Odometry
 from rclpy.action import ActionClient
 from rclpy.callback_groups import ReentrantCallbackGroup
 from rclpy.qos import qos_profile_sensor_data
+from unique_identifier_msgs.msg import UUID
+
+from trace_navigation.goal_journal import GoalJournal, TERMINAL_GOAL_STATES
 
 # 상위 RouteExecutor와 공유하는 정규화 결과 코드
 OUTCOME_SUCCEEDED = 'SUCCEEDED'  # 정상 도착 또는 회전 완료
@@ -45,6 +48,8 @@ STOP_ANGULAR_EPS = 0.05
 # 정지 근거로 인정하는 odom의 최대 나이(초). 관제의 길안내 정지 판정(guide_freshness_sec=1.0)과 같은 값이다.
 # 실물 odom 수신 간격을 재서 정한 값이 아니므로, 무선 환경에서 바꿀 때는 수신 간격을 측정하고 기록한다.
 ODOM_FRESH_SEC = 1.0
+# 발행자와 수신자 사이에 허용하는 최대 시계 차이(초). 실물 동기화 시험이 필요한 운용 조건이다.
+ODOM_CLOCK_SKEW_SEC = 0.05
 
 
 @dataclass
@@ -73,6 +78,7 @@ class NavClientWrapper:
         spin_action_name: str = 'spin',
         odom_topic_name: str = 'odom',
         odom_fresh_sec: float = ODOM_FRESH_SEC,
+        goal_journal_path: str = ':memory:',  # 실제 노드는 재시작에도 유지되는 파일 경로를 지정
     ):
         """Nav2 액션 클라이언트와 odom 속도 구독을 초기화한다.
 
@@ -87,6 +93,7 @@ class NavClientWrapper:
             spin_action_name: 회전 액션 이름(네임스페이스 상대, 기본 'spin').
             odom_topic_name: 오도메트리 토픽 이름(네임스페이스 상대, 기본 'odom').
             odom_fresh_sec: 정지 근거로 인정하는 odom의 최대 나이(초, 기본 1.0초). 양의 유한값이어야 한다.
+            goal_journal_path: 전송 전에 UUID를 기록할 SQLite 경로. 메모리 방식은 시험용이다.
         """
         # 상위 노드 및 설정 저장
         self._node = node
@@ -112,14 +119,15 @@ class NavClientWrapper:
         # 최신 odom 속도 스냅샷(스레드 안전 접근용 락)
         self._odom_lock = threading.Lock()
         self._odom_at: Optional[float] = None  # 마지막 odom을 받은 단조 시각(초). None이면 미수신
+        self._odom_clock_high = 0.0  # 수신 프로세스가 본 가장 높은 ROS 시각
+        self._odom_clock_generation = 0  # 역행을 만나면 진행 중 정지 확인도 무효화
+        self._odom_clock_behind = False
         self._odom_stamp = 0.0  # 마지막 odom의 측정 시각(header.stamp, ROS 시각 초). 0이면 시각 없음
         self._last_vx = 0.0
         self._last_wz = 0.0
 
-        # 끝났는지 확인하지 못한 Nav2 목표 목록: (클라이언트, goal_handle, 결과 future)
-        self._leftover_lock = threading.Lock()
-        self._leftovers = []
-        self._unanswered = []  # 수락 응답을 받지 못한 전송 future. 나중에 출발할 수 있어 끝난 것으로 보지 않음
+        self._goal_journal = GoalJournal(goal_journal_path)  # 전송 예외와 재시작에도 UUID를 보존
+        self._late_send = None  # 같은 프로세스에서는 늦은 수락 응답도 STOP 기한까지 기다린다.
 
         # Nav2 기본 액션 클라이언트 생성 (네임스페이스 상대 이름 사용)
         self._nav_client = ActionClient(
@@ -135,6 +143,20 @@ class NavClientWrapper:
             callback_group=self._cb_group,
         )
 
+        # 재시작으로 GoalHandle이 없어도 공개 액션 서비스로 같은 UUID를 확인한다.
+        self._goal_services = {}
+        for client, action, name in (
+            (self._nav_client, NavigateToPose, nav_action_name),
+            (self._spin_client, Spin, spin_action_name),
+        ):
+            endpoint = node.resolve_topic_name(name)  # 로봇 네임스페이스를 포함해 저장한다.
+            result_type = action.Impl.GetResultService
+            result = node.create_client(result_type, f'{endpoint}/_action/get_result',
+                                        callback_group=self._cb_group)
+            cancel = node.create_client(CancelGoal, f'{endpoint}/_action/cancel_goal',
+                                        callback_group=self._cb_group)
+            self._goal_services[client] = (endpoint, result_type, result, cancel)
+
         # 실제 정지 확인을 위한 odom 구독 (BEST_EFFORT는 RELIABLE/TRANSIENT_LOCAL 발행과 호환)
         self._odom_sub = node.create_subscription(
             Odometry,
@@ -144,124 +166,140 @@ class NavClientWrapper:
             callback_group=self._cb_group,
         )
 
+    def _odom_ros_now_locked(self) -> float:
+        """ROS 시각을 읽고 역행 시 기존 속도 근거를 버린다. odom 잠금 안에서 호출한다."""
+        now = self._node.get_clock().now().nanoseconds * 1e-9
+        if now < self._odom_clock_high:
+            if not self._odom_clock_behind:
+                self._odom_clock_generation += 1
+            self._odom_clock_behind = True
+            self._odom_at = None  # 이전 시계 구간에서 받은 표본은 더 이상 쓰지 않는다.
+        else:
+            self._odom_clock_high = now
+            self._odom_clock_behind = False
+        return now
+
     def _on_odom(self, msg: Odometry) -> None:
-        """최신 선속도·각속도와 측정·수신 시각을 스레드 안전하게 갱신한다.
-
-        주의: 순서가 바뀌어 늦게 온 과거 값은 최신 값을 덮어쓰지 않는다. 최신 값이 오래된 뒤에는
-              로봇 시계가 뒤로 바뀐 경우일 수 있어 다시 받는다.
-        """
+        """측정 시각이 유효하고 순서가 앞으로 가는 표본만 저장한다."""
         stamp = msg.header.stamp.sec + msg.header.stamp.nanosec * 1e-9
-        now = time.monotonic()
-        with self._odom_lock:  # 구독 콜백과 판정 스레드의 동시 접근 보호
-            recent = self._odom_at is not None and now - self._odom_at <= self._odom_fresh_sec
-            if recent and stamp < self._odom_stamp:
+        with self._odom_lock:
+            ros_now = self._odom_ros_now_locked()
+            if (self._odom_clock_behind or stamp <= 0.0 or stamp > ros_now
+                    or ros_now - stamp + ODOM_CLOCK_SKEW_SEC > self._odom_fresh_sec):
+                self._odom_at = None  # 미래·오래된·무시각 표본은 정지 근거를 갱신하지 못한다.
                 return
-            self._odom_at = now
+            if stamp <= self._odom_stamp:
+                return  # 중복이나 뒤늦은 속도 0이 최신 움직임을 덮지 못한다.
+            self._odom_at = time.monotonic()  # 대기와 수신 경과는 단조 시각으로 계산한다.
             self._odom_stamp = stamp
-            self._last_vx = float(msg.twist.twist.linear.x)  # 최신 선속도(m/s)
-            self._last_wz = float(msg.twist.twist.angular.z)  # 최신 각속도(rad/s)
+            self._last_vx = float(msg.twist.twist.linear.x)
+            self._last_wz = float(msg.twist.twist.angular.z)
 
-    def odom_stop_issue(self, since: Optional[float] = None) -> str:
-        """정지했다고 볼 수 없는 이유를 반환한다(최신 odom 속도가 0이면 빈 문자열).
-
-        입력: `since`((단조 시각, ROS 시각), 초). 지정하면 그 뒤에 측정하고 그 뒤에 받은 odom만 근거로 쓴다.
-        주의: 미수신·오래됨·비정상 값은 모두 "정지 아님"이다. 데이터가 없다는 것은 정지의 근거가 아니다.
-              방금 도착한 메시지도 측정 시각(header.stamp)이 오래됐으면 근거가 아니다. 로봇과 PC의 시계가
-              `odom_fresh_sec`보다 어긋나면 정지를 확인하지 못한다(잘못된 성공 대신 실패하는 쪽).
-        """
-        ros_now = self._ros_now()
-        with self._odom_lock:  # 시각과 두 속도를 같은 표본 기준으로 읽음
+    def odom_stop_issue(self, since: Optional[Tuple[float, float, int]] = None) -> str:
+        """정지 미확인 이유를 반환한다. since는 확인 시작의 단조·ROS 시각과 시계 세대다."""
+        with self._odom_lock:
+            ros_now = self._odom_ros_now_locked()
+            if self._odom_clock_behind or (since is not None and since[2] != self._odom_clock_generation):
+                return 'ROS 시계가 역행해 정지 근거를 확인할 수 없습니다.'
             received_at, stamp = self._odom_at, self._odom_stamp
             vx, wz = self._last_vx, self._last_wz
-        if received_at is None:  # 한 번도 받지 못함
-            return 'odom을 받지 못했습니다.'
-        age = time.monotonic() - received_at  # 마지막 수신 뒤 지난 시간
-        if age > self._odom_fresh_sec:  # 끊긴 뒤의 마지막 값은 근거가 아님
-            return f'odom이 오래됐습니다({age:.1f}초 전).'
-        if stamp <= 0.0:  # 언제 측정했는지 알 수 없음
-            return 'odom에 측정 시각이 없습니다.'
-        measured_age = ros_now - stamp  # 측정한 뒤 지난 시간. 통신에서 밀린 값을 찾아냄
-        if measured_age > self._odom_fresh_sec:
-            return f'odom이 오래됐습니다({measured_age:.1f}초 전 측정).'
-        if measured_age < -self._odom_fresh_sec:  # 시계가 어긋나 최신인지 판단할 수 없음
-            return f'odom 측정 시각이 {-measured_age:.1f}초 미래입니다. 로봇과 PC의 시계를 확인하세요.'
-        if since is not None and (received_at < since[0] or stamp < since[1]):  # 확인 전에 잰 표본
-            return '정지 확인을 시작한 뒤 새 odom을 받지 못했습니다.'
-        if not (math.isfinite(vx) and math.isfinite(wz)):  # NaN·무한대
+        if received_at is None:
+            return '유효한 시각의 odom을 받지 못했습니다.'
+        if (time.monotonic() - received_at > self._odom_fresh_sec
+                or ros_now - stamp + ODOM_CLOCK_SKEW_SEC > self._odom_fresh_sec):
+            return 'odom이 오래됐습니다.'
+        if since is not None and (received_at < since[0] or stamp <= since[1] + ODOM_CLOCK_SKEW_SEC):
+            return '시계 오차를 포함하면 정지 확인 시작 뒤의 odom인지 알 수 없습니다.'
+        if not (math.isfinite(vx) and math.isfinite(wz)):
             return 'odom 속도 값이 올바르지 않습니다.'
-        if abs(vx) > STOP_LINEAR_EPS or abs(wz) > STOP_ANGULAR_EPS:  # 아직 움직임
+        if abs(vx) > STOP_LINEAR_EPS or abs(wz) > STOP_ANGULAR_EPS:
             return f'로봇이 움직입니다(선속도 {vx:.2f}m/s, 각속도 {wz:.2f}rad/s).'
         return ''
-
-    def _ros_now(self) -> float:
-        """odom 측정 시각과 비교할 현재 ROS 시각(초)을 반환한다."""
-        return self._node.get_clock().now().nanoseconds * 1e-9
 
     def is_odom_stopped(self) -> bool:
         """최신 odom이 정지를 나타낼 때만 True를 반환한다(미수신·오래됨은 False)."""
         return not self._verify_odom_stop or not self.odom_stop_issue()
 
     def wait_stopped(self) -> Tuple[bool, str]:
-        """지금부터 새로 받은 odom으로 정지를 확인한다.
+        """미확인 목표가 없고 지금부터 새로 받은 odom이 정지를 나타내는지 확인한다.
 
         출력: `(정지 확인 여부, 확인하지 못한 이유)`. 최대 `stop_confirm_timeout_sec` 동안 기다린다.
         """
+        issue = self.goal_tracking_issue()
+        if issue:
+            return False, issue
         if not self._verify_odom_stop:  # 명시적으로 끈 시험 설정
             return True, ''
-        since = (time.monotonic(), self._ros_now())  # 이보다 먼저 재거나 받은 값은 쓰지 않음
+        with self._odom_lock:
+            started_ros = self._odom_ros_now_locked()
+            if self._odom_clock_behind:
+                return False, 'ROS 시계가 역행해 정지 근거를 확인할 수 없습니다.'
+            since = (time.monotonic(), started_ros, self._odom_clock_generation)
         if self._wait_until(
                 lambda: not self.odom_stop_issue(since), self._stop_confirm_timeout_sec):
             return True, ''
         return False, self.odom_stop_issue(since) or '정지 확인 시간이 초과됐습니다.'
 
-    def _remember_leftover(self, client: ActionClient, goal_handle, result_future=None) -> None:
-        """끝났는지 모르는 Nav2 목표를 기억한다. 다음 STOP에서 `cancel_leftovers()`가 다시 취소한다."""
-        if result_future is None:  # 늦게 수락된 목표는 결과를 아직 요청하지 않음
-            result_future = goal_handle.get_result_async()
-        with self._leftover_lock:
-            self._leftovers.append((client, goal_handle, result_future))
+    def close_goal_journal(self) -> None:
+        """콜백 종료 뒤 기록 파일을 닫는다. 미확인 목표는 그대로 남긴다."""
+        self._goal_journal.close()
+
+    def goal_tracking_issue(self) -> str:
+        """미확인 목표 또는 저장소 오류가 있으면 신규 Goal 차단 이유를 반환한다."""
+        try:
+            if self._goal_journal.pending() is not None:
+                return '이전 Nav2 목표의 종료를 확인하지 못했습니다.'
+        except Exception as exc:
+            return f'Nav2 목표 기록을 확인할 수 없습니다: {exc}'
+        return ''
+
+    def _send_tracked(self, client, goal, feedback_callback=None):
+        """보내기 전에 UUID를 영속화한다. 전송 자체가 예외로 끝나도 기록을 남긴다."""
+        goal_id = self._goal_journal.record(self._goal_services[client][0])
+        return goal_id, client.send_goal_async(
+            goal, feedback_callback=feedback_callback, goal_uuid=goal_id)
 
     def cancel_leftovers(self, timeout_sec: float) -> Tuple[bool, str]:
-        """끝났는지 모르는 Nav2 목표를 다시 취소하고 종료를 확인한다.
-
-        입력: 전체 대기 시간(초). 출력: `(모든 목표가 끝났는지, 이유)`.
-        주의: 그 목표를 모른다고 Nav2가 답하면 목록에서 뺀다. 서버가 안 보이거나 수락 응답이 오지 않았으면
-              끝났다는 근거가 없으므로 실패로 답하고, 목록에 남겨 다음 STOP에서 다시 확인한다.
-              수락 응답이 영영 오지 않으면 주행 노드를 다시 켜야 한다. 실제 정지는 호출자가 odom으로 확인한다.
-        """
-        deadline = time.monotonic() + timeout_sec
-        if not self._wait_until(lambda: not self._unanswered, timeout_sec):  # 늦은 수락은 취소 목록으로 옮겨짐
-            return False, '이전 Nav2 목표의 수락 응답을 받지 못해 나중에 출발할 수 있습니다.'
-        with self._leftover_lock:
-            leftovers = list(self._leftovers)
-        for entry in leftovers:
-            client, goal_handle, result_future = entry
-            gone = (  # 서버가 이 목표를 더는 실행하지 않는다는 취소 응답
-                CancelGoal.Response.ERROR_UNKNOWN_GOAL_ID,
-                CancelGoal.Response.ERROR_GOAL_TERMINATED,
-            )
-            if not result_future.done():
-                if not client.server_is_ready():  # 안 보이는 것은 끝났다는 근거가 아님
-                    return False, 'Nav2에 연결되지 않아 이전 목표가 끝났는지 확인할 수 없습니다.'
-                cancel_future = goal_handle.cancel_goal_async()  # 취소를 다시 요청
-
-                def finished(result=result_future, cancel=cancel_future, server=client) -> bool:
-                    """목표가 끝났거나 서버에 그 목표가 없으면 True."""
-                    return (
-                        result.done()
-                        or not server.server_is_ready()
-                        or (cancel.done() and cancel.result().return_code in gone)
-                    )
-
-                if not self._wait_until(finished, max(0.0, deadline - time.monotonic())):
-                    return False, '이전 Nav2 목표가 아직 끝나지 않았습니다.'
-                unknown = cancel_future.done() and cancel_future.result().return_code in gone
-                if not (result_future.done() or unknown):
-                    return False, '확인하는 사이 Nav2 연결이 끊겼습니다.'
-            with self._leftover_lock:
-                if entry in self._leftovers:  # 동시에 온 다른 STOP이 먼저 뺐을 수 있음
-                    self._leftovers.remove(entry)
-        return True, ''
+        """남은 UUID를 취소하고 종결 결과를 조회한다. UNKNOWN·미응답·예외는 보존한다."""
+        try:
+            deadline = time.monotonic() + timeout_sec
+            pending = self._goal_journal.pending()
+            if pending is None:
+                return True, ''
+            endpoint, saved_uuid = pending
+            goal_id = UUID(uuid=list(saved_uuid))
+            late = self._late_send  # 응답 전에는 서버가 이 UUID를 아직 모를 수 있다.
+            if late is not None and late[0] == saved_uuid:
+                if not self._wait_until(late[1].done, max(0.0, deadline - time.monotonic())):
+                    return False, '이전 Nav2 목표의 수락 응답을 아직 확인하지 못했습니다.'
+                if self._goal_journal.pending() is None:
+                    return True, ''  # 늦은 거부 또는 종결 콜백이 확인했다.
+            for client, (name, result_type, result, cancel) in self._goal_services.items():
+                if name != endpoint:
+                    continue  # 원래 보낸 액션의 결과만 인정한다.
+                if not client.server_is_ready():
+                    return False, 'Nav2에 연결되지 않아 이전 목표의 종료를 확인할 수 없습니다.'
+                result_future = result.call_async(result_type.Request(goal_id=goal_id))
+                cancel_future = None
+                try:
+                    request = CancelGoal.Request()
+                    request.goal_info.goal_id = goal_id  # 다른 목표에는 취소를 보내지 않는다.
+                    try:
+                        cancel_future = cancel.call_async(request)
+                    except Exception as exc:
+                        self._node.get_logger().warning(f'이전 목표 취소 요청 실패: {exc}')
+                    if self._wait_until(result_future.done, max(0.0, deadline - time.monotonic())):
+                        if result_future.result().status in TERMINAL_GOAL_STATES:
+                            self._goal_journal.forget(goal_id)
+                finally:
+                    result.remove_pending_request(result_future)  # 응답을 못 받아도 로컬 요청은 정리한다.
+                    if cancel_future is not None:
+                        cancel.remove_pending_request(cancel_future)
+                break
+            issue = self.goal_tracking_issue()
+            return not issue, issue
+        except Exception as exc:
+            return False, f'이전 Nav2 목표의 종료 확인 실패: {exc}'
 
     def send_goal(
         self,
@@ -290,6 +328,9 @@ class NavClientWrapper:
         retry_idx = 0  # 현재 시도 번호(0이 첫 시도)
         try:
             self._in_flight = True  # 실행 중 표시
+            issue = self.goal_tracking_issue()
+            if issue:  # 새 목표로 이전 미확인 동작을 덮지 않는다.
+                return NavCallResult(OUTCOME_FAILED, ERR_NAV_FAILED, issue, stop_confirmed=False)
             for retry_idx in range(self._retry_limit + 1):  # 첫 시도 + 재시도
                 if retry_idx > 0:  # ABORTED 뒤 재시도 전 대기
                     if self._wait_until(should_cancel, self._retry_wait_sec):
@@ -346,6 +387,9 @@ class NavClientWrapper:
             )
         try:
             self._in_flight = True  # 실행 중 표시
+            issue = self.goal_tracking_issue()
+            if issue:  # 이동 목표가 미확인이어도 회전을 시작하지 않는다.
+                return NavCallResult(OUTCOME_FAILED, ERR_NAV_FAILED, issue, stop_confirmed=False)
             self._wait_until(  # 서버 준비 또는 취소 요청을 기다림
                 lambda: should_cancel() or self._spin_client.server_is_ready(),
                 self._response_timeout_sec,
@@ -366,10 +410,10 @@ class NavClientWrapper:
                 sec=int(seconds),
                 nanosec=int((seconds - int(seconds)) * 1e9),
             )
-            send_future = self._spin_client.send_goal_async(goal)  # 목표 전송
+            goal_id, send_future = self._send_tracked(self._spin_client, goal)  # 기록 뒤 전송
             if not self._wait_until(
                     send_future.done, self._response_timeout_sec):
-                self._watch_unanswered(self._spin_client, send_future)
+                self._watch_unanswered(goal_id, send_future)
                 return NavCallResult(
                     OUTCOME_FAILED,
                     ERR_NAV_FAILED,
@@ -377,7 +421,8 @@ class NavClientWrapper:
                     stop_confirmed=False,
                 )
             goal_handle = send_future.result()  # 수락 결과
-            if goal_handle is None or not goal_handle.accepted:  # 거부
+            if not goal_handle.accepted:  # 명시적으로 거부된 UUID만 지운다.
+                self._goal_journal.forget(goal_id)
                 return NavCallResult(
                     OUTCOME_FAILED,
                     ERR_NAV_FAILED,
@@ -385,7 +430,7 @@ class NavClientWrapper:
                     stop_confirmed=self.is_odom_stopped(),
                 )
             return self._wait_action_result(  # 완료·취소 대기(재시도 없음)
-                self._spin_client, goal_handle, should_cancel, False)
+                self._spin_client, goal_id, goal_handle, should_cancel, False)
         except Exception as exc:  # 통신 예외 방어
             self._node.get_logger().error(f'Spin 통신 예외: {exc}')
             return NavCallResult(
@@ -436,10 +481,9 @@ class NavClientWrapper:
 
         goal = NavigateToPose.Goal()  # 이동 목표 생성
         goal.pose = pose  # map 좌표 목적지
-        send_future = self._nav_client.send_goal_async(
-            goal, feedback_callback=_feedback)
+        goal_id, send_future = self._send_tracked(self._nav_client, goal, _feedback)
         if not self._wait_until(send_future.done, self._response_timeout_sec):
-            self._watch_unanswered(self._nav_client, send_future)  # 늦은 수락 취소
+            self._watch_unanswered(goal_id, send_future)  # 늦은 수락 취소
             return NavCallResult(
                 OUTCOME_FAILED,
                 ERR_NAV_FAILED,
@@ -448,7 +492,8 @@ class NavClientWrapper:
                 stop_confirmed=False,
             )
         goal_handle = send_future.result()  # 수락 결과
-        if goal_handle is None or not goal_handle.accepted:  # 거부는 재시도 금지
+        if not goal_handle.accepted:  # 명시적 거부는 재시도하지 않는다.
+            self._goal_journal.forget(goal_id)
             return NavCallResult(
                 OUTCOME_FAILED,
                 ERR_NAV_FAILED,
@@ -457,7 +502,7 @@ class NavClientWrapper:
                 stop_confirmed=self.is_odom_stopped(),
             )
         result = self._wait_action_result(
-            self._nav_client, goal_handle, should_cancel, True)
+            self._nav_client, goal_id, goal_handle, should_cancel, True)
         if result is not None:  # 확정 결과에는 재시도 횟수를 기록
             result.retry_count = retry_idx
         return result
@@ -465,6 +510,7 @@ class NavClientWrapper:
     def _wait_action_result(
         self,
         client: ActionClient,
+        goal_id: UUID,
         goal_handle,
         should_cancel: Callable[[], bool],
         is_navigate: bool,
@@ -489,11 +535,6 @@ class NavClientWrapper:
                     OUTCOME_CANCELED, message='취소 후 정지했습니다.')
             return _failed(f'취소됐지만 odom 정지를 확인하지 못했습니다. {issue}')
 
-        def _unfinished(message: str) -> NavCallResult:
-            """끝나지 않은 목표를 기억하고 실패 결과를 만든다. 다음 STOP에서 다시 취소한다."""
-            self._remember_leftover(client, goal_handle, result_future)
-            return _failed(message)
-
         try:
             result_future = goal_handle.get_result_async()  # 최종 결과 요청
             cancel_future = None  # 취소 요청 future(1회만 전송)
@@ -501,6 +542,8 @@ class NavClientWrapper:
             deadline = 0.0  # 취소 응답 또는 종결 제한 시각
             lost_since = None  # 서버 끊김이 시작된 시각
             while True:
+                if result_future.cancelled():
+                    raise RuntimeError('Nav2 결과 대기가 취소됐습니다.')  # 목표 종결은 확인하지 못함
                 finished = result_future.done()  # 결과 도착 여부
                 now = time.monotonic()  # 벽시계 변경에 영향받지 않는 시간
                 if not finished and cancel_future is None and should_cancel():
@@ -512,11 +555,11 @@ class NavClientWrapper:
                             cancel_accepted = True
                             deadline = now + self._response_timeout_sec
                         elif not result_future.done():  # 실행 중인데 거부됨
-                            return _unfinished('Nav2가 취소 요청을 거부했습니다.')
+                            return _failed('Nav2가 취소 요청을 거부했습니다.')
                     elif now > deadline:
-                        return _unfinished('취소 응답 시간이 초과됐습니다.')
+                        return _failed('취소 응답 시간이 초과됐습니다.')
                 elif cancel_accepted and not finished and now > deadline:
-                    return _unfinished('취소 수락 뒤 목표가 종료되지 않았습니다.')
+                    return _failed('취소 수락 뒤 목표가 종료되지 않았습니다.')
                 if finished and (
                     cancel_future is None
                     or cancel_accepted
@@ -531,13 +574,14 @@ class NavClientWrapper:
                     elif now - lost_since >= self._response_timeout_sec:
                         if cancel_future is None:  # 남은 목표 취소 시도
                             goal_handle.cancel_goal_async()
-                        return _unfinished('Nav2 서버 연결이 끊겼습니다.')
+                        return _failed('Nav2 서버 연결이 끊겼습니다.')
                 time.sleep(POLL_SEC)
-            status = result_future.result().status  # 최종 상태 코드
+            status = result_future.result().status  # 예외·미확정 상태는 기록을 지우지 않는다.
+            if status in TERMINAL_GOAL_STATES:
+                self._goal_journal.forget(goal_id)
         except Exception:
             try:
                 goal_handle.cancel_goal_async()  # 예외 시에도 주행 취소 시도
-                self._remember_leftover(client, goal_handle)  # 끝났는지 모르므로 다음 STOP에서 확인
             except Exception as cancel_exc:
                 self._node.get_logger().warning(f'예외 뒤 취소 실패: {cancel_exc}')
             raise  # 호출자가 OUTCOME_FAILED로 정규화
@@ -559,24 +603,32 @@ class NavClientWrapper:
                 stop_confirmed=stopped)
         return _failed(f'Nav2 결과를 알 수 없습니다(status={status}).')
 
-    def _watch_unanswered(self, client: ActionClient, send_future) -> None:
-        """수락 응답을 받지 못한 전송을 기억하고, 응답이 오면 취소 처리한다."""
-        with self._leftover_lock:
-            self._unanswered.append(send_future)  # 콜백이 바로 실행될 수 있어 먼저 등록
-        send_future.add_done_callback(lambda done: self._cancel_late_goal(client, done))
+    def _watch_unanswered(self, goal_id: UUID, send_future) -> None:
+        """수락 응답이 늦게 오면 취소한다. 증거가 없으면 저장된 UUID를 유지한다."""
+        self._late_send = (bytes(goal_id.uuid), send_future)
+        send_future.add_done_callback(lambda done: self._cancel_late_goal(goal_id, done))
 
-    def _cancel_late_goal(self, client: ActionClient, send_future) -> None:
-        """타임아웃 이후 늦게 수락된 Nav2 Goal이 혼자 주행하지 않도록 즉시 취소한다."""
+    def _cancel_late_goal(self, goal_id: UUID, send_future) -> None:
+        """늦은 거부 또는 종결 응답만 기록 해제에 쓴다. 취소 예외와 결과 확인은 분리한다."""
+        def record_result(future) -> None:
+            """늦은 목표의 종결 결과를 받으면 기록을 지운다."""
+            try:
+                if future.result().status in TERMINAL_GOAL_STATES:
+                    self._goal_journal.forget(goal_id)
+            except Exception as exc:
+                self._node.get_logger().warning(f'늦은 목표의 종료 미확인: {exc}')
+
         try:
-            goal_handle = send_future.result()  # 늦게 도착한 수락 결과
-            if goal_handle is not None and goal_handle.accepted:
-                self._node.get_logger().warning('늦게 수락된 Nav2 목표를 취소합니다.')
-                goal_handle.cancel_goal_async()  # 혼자 주행하지 않도록 취소
-                self._remember_leftover(client, goal_handle)  # 취소가 실패해도 다음 STOP에서 다시 취소
-            with self._leftover_lock:  # 취소 목록에 넣은 뒤에 빼야 그 사이 STOP이 놓치지 않음
-                self._unanswered.remove(send_future)
-        except Exception as exc:  # 콜백 예외가 실행기를 멈추지 않게 함
-            self._node.get_logger().error(f'늦은 목표 취소 실패: {exc}')
+            goal_handle = send_future.result()
+            if not goal_handle.accepted:
+                self._goal_journal.forget(goal_id)
+                return
+            try:
+                goal_handle.cancel_goal_async()
+            finally:  # 취소 발행이 실패해도 결과 조회를 시도한다.
+                goal_handle.get_result_async().add_done_callback(record_result)
+        except Exception as exc:
+            self._node.get_logger().warning(f'늦은 목표의 수락 또는 취소 미확인: {exc}')
 
     def _canceled_without_goal(self, retry_count: int) -> NavCallResult:
         """보낸 목표가 없는 상태의 취소 결과를 정지 확인 후 만든다."""

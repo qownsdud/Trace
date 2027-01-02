@@ -26,6 +26,7 @@ import re
 import signal
 import subprocess
 import sys
+import tempfile
 import threading
 import time
 from typing import Any, Dict, List, Optional, Tuple
@@ -375,6 +376,7 @@ class FakePart1Harness:
         self.nav_retry_limit = int(nav_retry_limit)
         self.nav_retry_wait_sec = float(nav_retry_wait_sec)
         self.nav_exec_duration_sec = float(nav_exec_duration_sec)
+        self._fake_state = tempfile.mkdtemp(prefix='trace-fake-navigation-')  # 실물 목표 기록과 분리
         self.initial_zones: List[str] = []  # 로봇별 시작 구역(비면 파일의 구역 순서)
         self._executor: Optional[MultiThreadedExecutor] = None
         self._thread: Optional[threading.Thread] = None
@@ -396,6 +398,7 @@ class FakePart1Harness:
         package_parent = os.path.dirname(  # 지금 로드된 패키지의 상위 디렉터리
             os.path.dirname(os.path.abspath(trace_navigation.__file__)))
         env = os.environ.copy()  # 부모의 ROS 환경 상속
+        env['XDG_STATE_HOME'] = self._fake_state  # 같은 하네스의 자식만 이 실행의 목표 기록을 공유
         env['PYTHONPATH'] = os.pathsep.join(  # 같은 소스를 먼저 찾도록 맨 앞에 추가
             p for p in (package_parent, env.get('PYTHONPATH', '')) if p)
         cmd = [

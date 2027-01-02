@@ -102,7 +102,7 @@ def test_unstamped_ok_cannot_clear_first_unstamped_critical(monitored):
     assert 'robot1' in monitored.health_faults
 
 
-# 기능: 시계가 뒤로 바뀐 뒤에는 그때 이후의 새 관측으로만 시각 없는 장애를 풀고, 영원히 막히지는 않는다.
+# 기능: 역행 구간의 정상은 거부하고 이전 시각 경계를 넘은 새 정상만 받는다.
 def test_unstamped_critical_after_clock_moved_back(monitored):
     health(monitored, None, CRITICAL)
     monitored.seconds = 50.0
@@ -110,14 +110,22 @@ def test_unstamped_critical_after_clock_moved_back(monitored):
     assert 'robot1' in monitored.health_faults
     monitored.seconds = 51.0
     health(monitored, 51.0, OK)
+    assert 'robot1' in monitored.health_faults
+    monitored.seconds = 101.0
+    health(monitored, 100.6, OK)
     assert 'robot1' not in monitored.health_faults
 
 
-# 기능: 시계가 뒤로 바뀌면 먼 미래 시각에 묶여 이후 상태를 영원히 무시하지 않는다.
-def test_clock_moved_back_restarts_order(monitored):
+# 기능: 시계가 역행해도 시각이 있는 중대 장애의 시각 경계까지 삭제하지 않는다.
+def test_clock_moved_back_keeps_stamped_critical(monitored):
     health(monitored, 99.0, CRITICAL)
     monitored.seconds = 50.0
     health(monitored, 50.0, OK)
+    assert 'robot1' in monitored.health_faults
+    monitored.seconds = 101.0
+    health(monitored, 100.01, OK)  # 역행 전 마지막 수신 경계와 허용 오차 안
+    assert 'robot1' in monitored.health_faults
+    health(monitored, 100.06, OK)
     assert 'robot1' not in monitored.health_faults
 
 
@@ -318,3 +326,30 @@ def test_route_finishing_during_replay_keeps_detection(ctx):  # noqa: F811
     ctx.node._watchdog_tick()
     assert ctx.node.state == 'WAITING_USER_CONFIRM'
     assert ctx.node.pending_candidate.candidate_id == 'late'
+
+
+def test_future_ok_keeps_unstamped_critical(monitored):
+    """현재 시각보다 조금 앞선 정상은 중대 장애를 해제하지 못한다."""
+    health(monitored, None, CRITICAL)
+    health(monitored, 100.025, OK)
+    assert 'robot1' in monitored.health_faults
+
+
+def test_clock_rollback_keeps_critical_boundary(monitored):
+    """관제 시계 역행 뒤 원래 장애보다 먼저 발행된 정상은 거부한다."""
+    health(monitored, None, CRITICAL)
+    monitored.seconds = 99.95
+    health(monitored, 99.94, OK)
+    monitored.seconds = 99.99
+    health(monitored, 99.98, OK)
+    assert 'robot1' in monitored.health_faults
+
+
+def test_late_ok_inside_clock_margin_keeps_critical(monitored):
+    """미래는 아니어도 시계 차이로 장애 뒤처럼 보일 수 있는 정상을 거부한다."""
+    health(monitored, None, CRITICAL)
+    monitored.seconds = 100.20
+    health(monitored, 100.03, OK)
+    assert 'robot1' in monitored.health_faults
+    health(monitored, 100.10, OK)
+    assert 'robot1' not in monitored.health_faults
