@@ -28,8 +28,8 @@ from sensor_msgs.msg import CameraInfo, CompressedImage
 from tf2_msgs.msg import TFMessage
 from trace_interfaces.msg import DetectionEvent, GuardAlert, PerceptionStatus
 from trace_interfaces.srv import SetPerceptionMode
-from trace_perception.mode_logic import Item
-from trace_perception.perception_node import PerceptionNode
+from trace_perception.item.mode_logic import Item
+from trace_perception.item.perception_node import PerceptionNode
 
 CONFIG = Path(__file__).resolve().parents[1] / 'config' / 'perception.yaml'
 Mode = SetPerceptionMode.Request
@@ -74,6 +74,7 @@ class FakeRobot(Node):
         self.create_timer(0.05, self.send_tf)
 
     def transform(self, parent, child, xyz, quaternion):
+        """좌표 기준 두 개 사이의 위치와 회전을 메시지로 만든다."""
         t = TransformStamped()
         t.header.stamp = self.get_clock().now().to_msg()
         t.header.frame_id, t.child_frame_id = parent, child
@@ -83,6 +84,7 @@ class FakeRobot(Node):
         return t
 
     def send_tf(self):
+        """로봇이 지도 (3, 2)에서 위쪽을 본다고 알린다."""
         if self.tf_on:
             s = 0.5 ** 0.5
             self.tf.publish(TFMessage(transforms=[
@@ -90,6 +92,7 @@ class FakeRobot(Node):
                 self.transform('odom', 'base_link', (0.0, 0.0, 0.0), (0.0, 0.0, s, s))]))
 
     def send_images(self):
+        """카메라 정보와 영상 한 쌍을 같은 시각으로 보낸다."""
         if not self.camera_on:
             return
         stamp = self.get_clock().now().to_msg()
@@ -105,6 +108,7 @@ class FakeRobot(Node):
             publisher.publish(message)
 
     def set_mode(self, mode, **fields):
+        """관제처럼 모드 명령을 보내고 답을 받는다."""
         assert self.client.wait_for_service(5)
         future = self.client.call_async(Mode(mode=mode, mission_id='m1', **fields))
         assert wait(future.done, 3)
@@ -112,6 +116,7 @@ class FakeRobot(Node):
 
 
 def wait(condition, seconds):
+    """조건이 맞을 때까지 기다린다. 시간 안에 맞으면 True."""
     end = time.monotonic() + seconds
     while time.monotonic() < end:
         if condition():
@@ -121,9 +126,12 @@ def wait(condition, seconds):
 
 
 @pytest.fixture
-def system():
+def system(tmp_path):
+    """가짜 로봇과 비전 노드를 함께 켜고, 시험이 끝나면 끈다."""
     rclpy.init(args=['--ros-args', '--params-file', str(CONFIG), '-p', 'guard_missing_sec:=1.0',
-                     '-p', 'camera_timeout_sec:=1.5'])
+                     '-p', 'camera_timeout_sec:=1.5', '-p', f'log_csv:={tmp_path}/{{robot}}.csv'])
+    global LOG
+    LOG = tmp_path / f'{ROBOT}.csv'
     detector, robot = FakeDetector(), FakeRobot()
     vision = PerceptionNode(detector=detector, namespace=ROBOT)
     executor = MultiThreadedExecutor(num_threads=6)
@@ -142,12 +150,14 @@ def system():
 
 
 def test_idle_reports_status_without_running_model(system):
+    """쉬는 중에는 모델을 돌리지 않고 상태만 보낸다."""
     robot, detector, _ = system
     assert wait(lambda: any(s.error_code == '' for s in robot.got['status']), 4)
     assert robot.got['status'][-1].mode == 0 and detector.calls == 0
 
 
 def test_search_sends_position_and_photo_then_idles(system):
+    """탐색은 맞는 위치와 사진을 한 번 보내고 쉰다."""
     robot, detector, _ = system
     assert robot.set_mode(3, text_prompts=['black bag']).success
     assert wait(lambda: robot.got['detections'], 4)
@@ -156,12 +166,32 @@ def test_search_sends_position_and_photo_then_idles(system):
     assert abs(event.object_pose.x - 3.0) < 0.02 and abs(event.object_pose.y - 3.5) < 0.02
     photo = cv2.imdecode(np.frombuffer(event.snapshot_jpeg.data, np.uint8), cv2.IMREAD_COLOR)
     assert photo.shape[:2] == (140, 140)  # 100픽셀 상자 + 사방 20%
+    sent = [line.split(',') for line in LOG.read_text(encoding='utf-8-sig').splitlines()][-1]
+    assert sent[4] == 'black bag' and sent[10] == '1'
+    assert [float(value) for value in sent[7:10]] == pytest.approx([1.5, 3.0, 3.5], abs=0.02)  # 깊이, 지도 x, y
     calls = detector.calls
     time.sleep(1)
     assert len(robot.got['detections']) == 1 and detector.calls <= calls + 1  # 하나 보내고 쉰다
 
 
+def test_item_seen_in_two_frames_is_not_sent(system):
+    """두 장에만 보인 물품은 보내지 않는다."""
+    robot, detector, _ = system
+    detector.visible = False
+    assert robot.set_mode(3, text_prompts=['bag']).success
+    detector.calls = 0
+    real = detector.detect
+
+    def two_frames_only(image, names):
+        detector.visible = detector.calls < 2
+        return real(image, names)
+    detector.detect = two_frames_only
+    assert wait(lambda: detector.calls >= 7, 5)
+    assert robot.got['detections'] == []
+
+
 def test_rejected_place_is_not_sent_again(system):
+    """'아니요'를 받은 위치의 물품은 보내지 않는다."""
     robot, detector, _ = system
     assert robot.set_mode(3, text_prompts=['bag'], rejected_points=[Point(x=3.2, y=3.5)]).success
     assert wait(lambda: detector.calls >= 4, 4)
@@ -169,13 +199,17 @@ def test_rejected_place_is_not_sent_again(system):
 
 
 def test_patrol_keeps_running_but_sends_once(system):
+    """순찰은 보낸 뒤에도 계속 찾지만 같은 것을 또 보내지 않는다."""
     robot, detector, _ = system
     assert robot.set_mode(1).success
-    assert wait(lambda: detector.calls >= 5, 5)
+    assert wait(lambda: robot.got['detections'], 5)
+    calls = detector.calls
+    assert wait(lambda: detector.calls >= calls + 6, 5)  # 보낸 뒤에도 계속 찾는다
     assert len(robot.got['detections']) == 1
 
 
 def test_guard_alerts_when_item_disappears(system):
+    """사라짐, 다시 보임, 또 사라짐을 차례로 알린다."""
     robot, detector, _ = system
     assert robot.set_mode(5, text_prompts=['bag'], target_point=Point(x=3.0, y=3.5)).success
     time.sleep(2)
@@ -185,9 +219,16 @@ def test_guard_alerts_when_item_disappears(system):
     assert robot.got['guard_alert'][0].is_missing and robot.got['guard_alert'][0].missing_duration_sec > 1.0
     time.sleep(1.5)
     assert len(robot.got['guard_alert']) == 1
+    detector.visible = True
+    assert wait(lambda: len(robot.got['guard_alert']) == 2, 3)
+    assert not robot.got['guard_alert'][1].is_missing
+    detector.visible = False
+    assert wait(lambda: len(robot.got['guard_alert']) == 3, 4)
+    assert robot.got['guard_alert'][2].is_missing
 
 
 def test_bad_commands_are_refused_and_mode_stays(system):
+    """잘못된 명령은 거부하고 이전 모드를 그대로 둔다."""
     robot, _, vision = system
     assert robot.set_mode(1).success
     assert not robot.set_mode(3).success  # 이름이 없음
@@ -197,6 +238,7 @@ def test_bad_commands_are_refused_and_mode_stays(system):
 
 
 def test_camera_loss_and_model_failure_are_reported(system):
+    """모델 오류와 영상 끊김을 상태로 알린다."""
     robot, detector, _ = system
     detector.fail = True
     robot.set_mode(1)
@@ -206,6 +248,7 @@ def test_camera_loss_and_model_failure_are_reported(system):
 
 
 def test_without_tf_nothing_wrong_is_sent(system):
+    """로봇 위치를 모르면 틀린 좌표를 보내지 않는다."""
     robot, detector, vision = system
     robot.tf_on = False
     vision.transforms.buffer.clear()

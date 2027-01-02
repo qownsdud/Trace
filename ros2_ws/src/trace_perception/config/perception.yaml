@@ -3,10 +3,11 @@
   ros__parameters:
     # 모델 -----------------------------------------------------------------
     yoloe_weights: "yoloe-26s-seg.pt"   # 가방, 노트북 등 이름으로 찾는 모델
-    finetuned_weights: ""               # 지갑·여권용 YOLO26s best.pt 경로. 비우면 YOLOE로만 찾는다
+    finetuned_weights: ""               # 지갑·여권용 YOLO26s 파일 경로. 켤 때 item_model:=경로로 넣는다. 비우면 YOLOE로만 찾는다
     device: ""                          # 비우면 GPU가 있으면 GPU, 없으면 CPU
     image_size: 704                     # 로봇 영상이 704x704라서 줄이지 않고 그대로 넣는다
-    confidence: 0.25                    # (제안) 모델 비교 시험 때 쓴 값
+    confidence: 0.25                    # (제안) YOLOE의 점수 기준. 모델 비교 시험 때 쓴 값
+    finetuned_confidence: 0.55          # (제안) 지갑·여권 모델의 점수 기준. 3묶음 비교에서 배경 오탐 10% 이하인 값 중 고름
     patrol_names: ["backpack", "handbag", "suitcase", "laptop", "wallet", "passport"]  # (제안) 순찰 때 찾을 이름
 
     # 영상 -----------------------------------------------------------------
@@ -21,7 +22,12 @@
     depth_max_mm: 10000
 
     # 판단 -----------------------------------------------------------------
+    confirm_hits: 3                     # (제안) 최근 confirm_window장 중 이만큼 보여야 보낸다. 지키기에는 쓰지 않는다
+    confirm_window: 5                   # (제안) 지갑·노트북 녹화에서 틀린 결과 6번 → 1번, 지갑 놓침 8번 중 1번 → 2번(위치 없이 계산)
     same_item_radius_m: 0.6             # (제안) 이 거리 안이면 같은 물품으로 본다(보낸 것, 거절한 것, 재확인)
+    min_distance_m: 0.7                 # 카메라에서 이보다 가까우면 보내지 않는다(설계 값). 지키기에는 쓰지 않는다
+    max_distance_m: 2.5                 # (제안) 이보다 멀면 보내지 않는다. 설계 값은 3.0이지만 지도가 작아 줄였다
     guard_radius_m: 0.5                 # 지키기에서 물품이 제자리에 있다고 보는 거리
     guard_missing_sec: 5.0              # 이 시간보다 오래 안 보이면 알린다
     crop_margin: 0.2                    # (제안) 물품 상자 사방에 두는 여백 비율
+    log_csv: ""                         # 검증할 때만 파일 이름을 넣는다. 켤 때 log:=이름. {robot}은 로봇 이름으로 바뀐다

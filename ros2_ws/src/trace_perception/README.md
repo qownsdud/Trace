@@ -24,13 +24,68 @@ ros2 launch trace_perception perception.launch.py robots:=robot2   # 두 대면 
 
 | 파일 | 하는 일 |
 |---|---|
-| `perception_node.py` | 영상·TF·명령을 받고, 순서대로 실행하고, 관제로 보냄 |
-| `mode_logic.py` | 순찰 / 탐색·재확인 / 지키기의 판단 |
-| `detector.py` | YOLOE-26s와 YOLO26s 실행 |
-| `frame_builder.py` | 영상 압축 풀기, 컬러와 Depth 맞추기, 사진 자르기 |
-| `depth_localization/` | 지도 좌표 계산 (`feat/part2-depth-localization` 32d01a6에서 옮김, import 경로만 바꿈) |
+| `common.py` | 두 노드가 함께 쓰는 코드(설정 읽기, 기록 파일, 켜고 끄기) |
+| `item/perception_node.py` | 영상·TF·명령을 받고, 순서대로 실행하고, 관제로 보냄 |
+| `item/mode_logic.py` | 순찰 / 탐색·재확인 / 지키기의 판단 |
+| `item/detector.py` | YOLOE-26s와 YOLO26s 실행 |
+| `item/frame_builder.py` | 영상 압축 풀기, 컬러와 Depth 맞추기, 사진 자르기 |
+| `item/depth_localization/` | 지도 좌표 계산 (`feat/part2-depth-localization` 32d01a6에서 옮김, import 경로만 바꿈) |
+| `item/photo_test.py`, `item/field_test.py` | 검증 기록용 시험 도구 |
+| `follow/follow_node.py` | 이용객 등록 요청과 웹캠 영상을 받고, 상태를 관제로 보냄 |
+| `follow/follow_logic.py` | 멈출지 다시 갈지 판단 |
+| `follow/person_finder.py` | 사람 찾기와 옷차림 특징 뽑기 |
+| `follow/guide_reporter.py` | 관제의 형식으로 이용객 추적 상태 보내기 |
+| `follow/follow_calibrate.py` | 사람까지의 거리 환산값 재기 |
+| `follow/webcam_pub.py` | 로봇에서 켜는 웹캠 영상 보내기 |
 | `config/perception.yaml` | 모든 숫자와 이유 |
 
 설정이나 코드를 고치면 `colcon build`를 다시 한다.
 
 시험: `python3 -m pytest test/test_mode_logic.py test/test_node_with_fake_camera.py` (로봇과 GPU 필요 없음)
+
+## 한 번에 켜기
+
+```bash
+# 로봇(라즈베리파이)마다: 웹캠 영상 보내기
+scp trace_perception/follow/webcam_pub.py ubuntu@로봇IP:~      # 처음 한 번, 노트북에서
+python3 webcam_pub.py robot2 --device 0                        # 로봇에서
+
+# 비전 노트북: 물품 찾기와 이용객 확인을 모두 켠다
+ros2 launch trace_perception vision.launch.py item_model:=~/item_result/item_model_base.pt log_dir:=~/trace_result
+```
+
+웹캠이 한 대뿐이면 `webcams:=robot2`, 로봇이 한 대면 `robots:=robot1`을 붙인다.
+
+## 안내 중 이용객 확인 (`follow_node`)
+
+로봇 뒤쪽 웹캠으로 이용객이 따라오는지 보고 `GO`, `STOP`, `ALERT`를 알린다. 로봇을 직접 멈추지 않으며, 멈춤과 재출발은 관제가 한다.
+
+| 이름 (`/로봇 이름/` 뒤) | 종류 | 뜻 |
+|---|---|---|
+| `follow/register` | `std_srvs/Trigger` 서비스 | 출발 확인 때 부른다. 웹캠 앞의 한 명을 등록하고 확인을 시작한다. 약 2초 걸린다 |
+| `follow/state` | `std_msgs/String` 토픽 | `IDLE`(등록 전), `GO`, `STOP`, `ALERT`, `CAMERA_LOST`, `ERROR`. 바뀔 때와 1초마다 보낸다 |
+| `follow/clear` | `std_srvs/Trigger` 서비스 | 안내가 끝나면 부른다. 이용객 정보를 지운다 |
+
+```bash
+pip install onnxruntime                                                           # 처음 한 번, rokey_venv에서
+ros2 run trace_perception follow_calibrate --device 0                             # 거리 환산값 재기 → config/follow.yaml에 넣고 다시 빌드
+ros2 launch trace_perception follow.launch.py robot:=robot1 device:=0 log:=~/trace_result/follow.csv
+ros2 service call /robot1/follow/register std_srvs/srv/Trigger
+```
+
+관제와 연결할 때는 `guide:=true`를 붙인다. 관제가 정한 안내 로봇에서 키오스크 본인 확인(`/ui/guide_kiosk_authorized`)이 끝나면
+스스로 등록하고 `guide_tracking/status`(`GuideTrackingStatus`)를 1초에 5번 보낸다. 이 메시지는 `trace_interfaces`의 통합 브랜치에 있다.
+옷이 바뀌어도 이어 보려면 `keep:=true`를 붙인다(시험 중).
+
+`device`를 빼면 `/robot1/webcam/image_raw/compressed`로 로봇의 웹캠 영상을 받는다. `reid:=false`면 같은 사람인지 구분하지 않는다.
+
+## 검증 기록
+
+| 시험 | 명령 | 결과 |
+|---|---|---|
+| 탐지·오탐 (사진) | `photo_test run` → `review.csv` 확인 → `photo_test report` | `~/trace_result/photo/report.md` |
+| 거리 | `field_test distance --robot robot1 --item backpack` | `~/trace_result/distance.csv` |
+| 지도 위치 | `field_test position --robot robot1 --item wallet` | `~/trace_result/position.csv` |
+| 속도 | `field_test speed --robots robot1,robot2` | `~/trace_result/speed.csv` |
+
+앞에 `ros2 run trace_perception`을 붙인다. 로봇 시험은 비전 노드를 `log:=~/trace_result/vision.csv`로 켠 다음 한다.

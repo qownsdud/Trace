@@ -1,0 +1,46 @@
+# 안내 중 이용객 확인 노드 설정. 숫자는 전부 여기에만 있다. (제안) = 교육장 웹캠으로 시험한 뒤 확정할 값
+/**:
+  ros__parameters:
+    # 웹캠 -----------------------------------------------------------------
+    camera_device: -1                   # 이 노트북에 꽂은 웹캠 번호. -1이면 아래 토픽으로 로봇의 영상을 받는다
+    image_topic: "webcam/image_raw/compressed"  # 앞에 로봇 이름이 붙는다. 예: /robot1/webcam/...
+    camera_timeout_sec: 1.5             # (제안) 이 시간 동안 영상이 없으면 CAMERA_LOST
+
+    # 모델 -----------------------------------------------------------------
+    person_weights: "yolo26n.pt"        # 사람 찾기. 가장 작은 모델부터 시험한다
+    reid_weights: "~/trace_models/yolo26n-reid.onnx"  # 같은 사람 구분. 없으면 처음 한 번 내려받는다
+    device: ""                          # 비우면 GPU가 있으면 GPU, 없으면 CPU
+    image_size: 640                     # YOLO 기본 크기
+    confidence: 0.5                     # (제안) 사람으로 인정할 점수
+    process_hz: 5.0                     # 1초에 확인할 횟수. 검증 기준 PER-Q03 계산의 전제
+
+    # 같은 사람 -------------------------------------------------------------
+    use_reid: true                      # false면 구분하지 않고 가장 가까운 사람을 이용객으로 본다
+    same_person_limit: 0.45             # 이보다 닮으면 이용객. 2027-01-02 예비 시험: 본인 183장 중 180장 인정, 다른 사람 1명 44장 중 0장
+    # 이어 보기: 안내 중 겉옷을 벗어도 계속 보이면 같은 사람으로 보고 새 모습을 배운다 ----------
+    keep_guest: false                   # 켤 때 keep:=true로 바꾼다. 배운 뒤에도 다른 사람을 구분하는지 확인하고 기본값을 정한다
+    keep_overlap: 0.3                   # (제안) 앞 상자와 이만큼 겹쳐야 이어 본다
+    keep_sure_count: 5                  # (제안) 1초에 5장이라 약 1초. 우연히 한두 장 닮은 사람을 이어 보지 않게 한다
+    learn_after_sec: 2.0                # (제안) 혼자 이만큼 이어져야 배운다
+    learn_every_sec: 1.0                # (제안) 같은 모습만 여러 장 배우지 않게 1초에 한 장만
+    learn_max: 10                       # 더 배울 장수. 처음 등록한 10장과 같은 수로 둬 처음 모습이 밀리지 않게 한다
+    register_frames: 10                 # 등록에 쓸 장수. 1초에 5장이라 약 2초
+    register_timeout_sec: 6.0           # (제안) 이 시간 안에 못 모으면 등록 실패
+
+    # 판단(검증 기준 PER-F13, PER-F16) ------------------------------------------
+    lost_sec: 3.0                       # 이보다 오래 안 보이면 STOP
+    back_sec: 1.0                       # 이만큼 계속 가까이 보이면 다시 GO
+    alert_sec: 30.0                     # 이보다 오래 안 보이면 ALERT
+    blink_sec: 0.5                      # 이보다 짧게 끊긴 것은 이어진 것으로 본다
+    # 아래 멀어짐 판단은 distance_slope가 0이면 꺼져 있다. 시연 공간이 작아 지금은 쓰지 않는다
+    far_m: 3.0                          # 1초 넘게 이보다 멀면 STOP
+    near_m: 2.5                         # 이 안으로 돌아와야 다시 GO
+    far_sec: 1.0
+
+    # 거리 어림(follow_calibrate가 알려 주는 값을 넣는다) ------------------------------
+    distance_by: "height"               # height: 상자 높이, bottom: 상자 아래쪽(발) 위치
+    distance_slope: 0.0                 # 0이면 아직 안 잰 것으로 보고 멀어짐을 판단하지 않는다
+    distance_offset: 0.0
+
+    guide_report: false                 # 관제와 연결할 때 guide:=true로 켠다. 관제의 GuideTrackingStatus 형식으로 보낸다
+    log_csv: ""                         # 파일 이름을 넣으면 영상마다 결과를 남긴다. 켤 때 log:=이름
