@@ -1,0 +1,39 @@
+{
+  "timestamp": "2027-01-02T13:47:35",
+  "robot_ns": "robot1",
+  "label": "q02_partial_A2",
+  "goal_x": -0.714,
+  "goal_y": -0.026,
+  "goal_yaw": 0.0,
+  "status": "SUCCEEDED",
+  "elapsed_s": 31.36,
+  "start_tf": {
+    "error": "Lookup would require extrapolation into the past.  Requested time 1798865255.666523 but the earliest data is at time 1798865256.484193, when looking up transform from frame [base_link] to frame [map]"
+  },
+  "start_amcl": {
+    "x": -2.8304,
+    "y": 2.6593,
+    "yaw": 2.4684,
+    "cov_x": 0.0215,
+    "cov_y": 0.0785,
+    "cov_yaw": 0.0575
+  },
+  "end_tf": {
+    "x": -0.9436,
+    "y": -0.1016,
+    "yaw": -0.0033
+  },
+  "end_amcl": {
+    "x": -0.944,
+    "y": -0.1012,
+    "yaw": -0.0454,
+    "cov_x": 0.0206,
+    "cov_y": 0.0366,
+    "cov_yaw": 0.0334
+  },
+  "dx_m": -0.2296,
+  "dy_m": -0.0756,
+  "dist_err_m": 0.2417,
+  "yaw_err_deg": -0.19,
+  "max_lin_mps": 0.298
+}

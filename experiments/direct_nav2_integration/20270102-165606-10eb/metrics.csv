@@ -1,0 +1,12 @@
+trial,robot_id,metric,value,unit,note
+PRE,robot2,initial_amcl_cov,0.0357,m^2,start
+T1,robot2,pause_stop_time,0.554,s,from cand inject to odom stop
+T3,robot2,pickup_time,6.935,s,accept to wait_desk
+T3,robot2,pickup_goal_error,0.1869,m,TF/AMCL vs wait_desk
+T3,robot2,escort_time,19.376,s,departure to zone_a safe
+T3,robot2,escort_goal_error,0.1558,m,TF/AMCL vs zone_a safe
+T3,robot2,dock_return_time,18.901,s,finish to dock_approach
+T3,robot2,dock_goal_error,0.1979,m,TF/AMCL vs dock_approach
+T4,robot2,abort_stop_time,0.507,s,CMD_ABORT to odom stop
+T4,robot2,post_abort_max_linear_vel,0.0153,m/s,5s hold after stop
+T4,robot2,t4_dock_goal_error,0.1745,m,TF/AMCL vs dock_approach

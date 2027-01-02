@@ -1,0 +1,32 @@
+{
+  "timestamp": "2027-01-02T13:45:17",
+  "robot_ns": "robot1",
+  "label": "dock_robot1",
+  "goal_x": -0.714,
+  "goal_y": -0.026,
+  "goal_yaw": 0.0,
+  "status": "SUCCEEDED",
+  "elapsed_s": 14.98,
+  "start_tf": {
+    "error": "\"map\" passed to lookupTransform argument target_frame does not exist. "
+  },
+  "start_amcl": null,
+  "end_tf": {
+    "x": -0.7785,
+    "y": 0.0586,
+    "yaw": -0.0082
+  },
+  "end_amcl": {
+    "x": -0.7796,
+    "y": 0.0593,
+    "yaw": -0.0783,
+    "cov_x": 0.072,
+    "cov_y": 0.0858,
+    "cov_yaw": 0.0816
+  },
+  "dx_m": -0.0645,
+  "dy_m": 0.0846,
+  "dist_err_m": 0.1064,
+  "yaw_err_deg": -0.47,
+  "max_lin_mps": 0.29
+}

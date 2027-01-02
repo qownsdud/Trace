@@ -1,0 +1,183 @@
+{
+  "scenarios": {
+    "D1": {
+      "name": "D1_dual_fc01_ready",
+      "poses": {
+        "robot1": [
+          -0.11116462649980385,
+          0.041579447443998066
+        ],
+        "robot2": [
+          -0.6388653315190143,
+          -0.9934835622944845
+        ]
+      },
+      "amcl_cov": {
+        "robot1": 0.0453,
+        "robot2": 0.0369
+      },
+      "odom_cnt": {
+        "robot1": 27,
+        "robot2": 5
+      },
+      "perc_error_code": {
+        "robot1": "",
+        "robot2": ""
+      },
+      "initial_sep_m": 1.1618,
+      "passed": true
+    },
+    "D2": {
+      "name": "D2_dual_search_pause_resume",
+      "mission_id": "MIS-929ECA44",
+      "ok_search": true,
+      "ok_start": true,
+      "both_moving": true,
+      "seen_moving": {
+        "robot1": true,
+        "robot2": true
+      },
+      "zones_locked": {
+        "robot1": "zone_a",
+        "robot2": "zone_b"
+      },
+      "goals": {
+        "robot1": [
+          -2.7429999925494193,
+          3.9130000938773155,
+          0.0,
+          "zone_a"
+        ],
+        "robot2": [
+          -0.5429999597668647,
+          3.513000087916851,
+          1.5707963267948966,
+          "zone_b"
+        ]
+      },
+      "ok_wait": true,
+      "ok_pause_cmd": true,
+      "ok_both_stop": true,
+      "pause_stop_s": {
+        "robot1": 0.676,
+        "robot2": 0.547
+      },
+      "reject_processed": true,
+      "ok_res_state": true,
+      "ok_res_cmd": true,
+      "resumed_moving": {
+        "robot1": true,
+        "robot2": true
+      },
+      "min_sep_m": 0.9166,
+      "min_sep_at_s": 11.13,
+      "n_sep_samples": 106,
+      "sep_ok": true,
+      "passed": true
+    },
+    "D3": {
+      "name": "D3_accept_escort_dual_seq_return",
+      "ok_d3_wait": true,
+      "accept_processed": true,
+      "ok_role": true,
+      "ok_stop_cmd": true,
+      "ok_pickup": true,
+      "pickup_s": 10.227,
+      "pickup_err_m": 0.1587,
+      "dep_started": true,
+      "ok_escort": true,
+      "escort_s": 19.669,
+      "escort_err_m": 0.1455,
+      "handoff_roles": [
+        0,
+        0
+      ],
+      "finish_success": true,
+      "return_order_msgs": [
+        "미션을 종료하고 robot2부터 순차 도크 복귀 중입니다.",
+        "robot2 복귀 완료 후 robot1 도크 복귀 중입니다."
+      ],
+      "dock_return": {
+        "ok_idle": true,
+        "total_s": 32.166,
+        "first_move_s": {
+          "robot1": 19.563,
+          "robot2": 0.0
+        },
+        "final_poses": {
+          "robot1": [
+            -0.8048921484390852,
+            0.11169361701744998
+          ],
+          "robot2": [
+            -0.6310128906618159,
+            -0.9990405694298589
+          ]
+        },
+        "errors_m": {
+          "robot1": 0.165,
+          "robot2": 0.1433
+        }
+      },
+      "passed": true
+    },
+    "D4": {
+      "name": "D4_dual_abort_stop_hold_seq_return",
+      "mission_id": "MIS-48021106",
+      "accepted": true,
+      "ok_d4_search": true,
+      "d4_moving": {
+        "robot1": true,
+        "robot2": true
+      },
+      "abort_success": true,
+      "ok_aborted": true,
+      "abort_stop_s": {
+        "robot1": 0.478,
+        "robot2": 0.544
+      },
+      "ok_ab_both": true,
+      "max_post_v": {
+        "robot1": 0.0077,
+        "robot2": 0.0052
+      },
+      "max_post_w": {
+        "robot1": 0.0235,
+        "robot2": 0.0192
+      },
+      "no_restart_5s": true,
+      "finish_success": true,
+      "return_order_msgs": [
+        "미션을 종료하고 robot1부터 순차 도크 복귀 중입니다.",
+        "robot1 복귀 완료 후 robot2 도크 복귀 중입니다."
+      ],
+      "dock_return": {
+        "ok_idle": true,
+        "total_s": 17.735,
+        "first_move_s": {
+          "robot1": 0.298,
+          "robot2": 6.571
+        },
+        "final_poses": {
+          "robot1": [
+            -0.8128599807210799,
+            0.14167625675430867
+          ],
+          "robot2": [
+            -0.505001477157432,
+            -0.9736872301102442
+          ]
+        },
+        "errors_m": {
+          "robot1": 0.1947,
+          "robot2": 0.1941
+        }
+      },
+      "passed": true
+    }
+  },
+  "passed": true,
+  "overall_min_sep_m": 0.5739,
+  "overall_min_sep_at_s": 34.78,
+  "overall_sep_samples": 1021
+}

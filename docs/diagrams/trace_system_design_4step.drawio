@@ -1,0 +1,1306 @@
+<?xml version="1.0" encoding="utf-8"?>
+<mxfile host="app.diagrams.net" modified="2027-01-02T16:10:00.000Z" agent="Antigravity" version="24.7.17" type="device">
+  <diagram id="page1_scope" name="1. 목표 및 범위 확정">
+    <mxGraphModel dx="2400" dy="1480" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="2400" pageHeight="1480" math="0" shadow="0" background="#FFFFFF">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="p1_hdr_t" value="&lt;b&gt;TRACE 시스템 설계도 [1/4] — 목표 및 범위 확정 (Goal &amp;amp; Scope)&lt;/b&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=26.0;fontColor=#0F172A;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="36.0" y="14.0" width="1850.0" height="42.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p1_hdr_s" value="핵심 문제 · 보조(Assisted) 원칙 · 기능/비기능 요구사항(SR/NFR) · 포함/제외 범위(In/Out-of-Scope) | 기준: docs/01~04, 실물 검증 2027-01-02 (b9cc4bb)" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=12.5;fontColor=#475569;" vertex="1" parent="1">
+          <mxGeometry x="36.0" y="56.0" width="2328.0" height="24.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p1_hdr_tag" value="&lt;b&gt;STEP 1 / 4 · ROS 2 Jazzy&lt;/b&gt;" style="rounded=1;arcSize=12;align=center;verticalAlign=middle;spacing=6;html=1;whiteSpace=wrap;fontSize=12.0;fontColor=#1E3A8A;strokeColor=#1D4ED8;strokeWidth=1.8;fillColor=#EFF6FF;" vertex="1" parent="1">
+          <mxGeometry x="2040.0" y="18.0" width="324.0" height="38.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p1_leg" value="" style="swimlane;rounded=1;arcSize=2;startSize=0;align=left;spacingLeft=12;collapsible=0;fontStyle=1;swimlaneFillColor=#FFFFFF;html=1;whiteSpace=wrap;fontSize=11.5;fontColor=#0F172A;strokeColor=#CBD5E1;strokeWidth=1.4;fillColor=#FFFFFF;" vertex="1" parent="1">
+          <mxGeometry x="36.0" y="86.0" width="2328.0" height="58.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p1_leg_0" value="처리/기능 (둥근 사각)" style="rounded=1;arcSize=12;align=center;verticalAlign=middle;spacing=6;html=1;whiteSpace=wrap;fontSize=10.0;fontColor=#1E3A8A;strokeColor=#2563EB;strokeWidth=1.5;fillColor=#DBEAFE;" vertex="1" parent="p1_leg">
+          <mxGeometry x="290.0" y="9.0" width="150.0" height="40.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p1_leg_1" value="조건 분기" style="shape=rhombus;align=center;verticalAlign=middle;spacing=3;fontStyle=1;html=1;whiteSpace=wrap;fontSize=10.0;fontColor=#78350F;strokeColor=#D97706;strokeWidth=1.5;fillColor=#FEF3C7;" vertex="1" parent="p1_leg">
+          <mxGeometry x="452.0" y="9.0" width="118.0" height="40.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p1_leg_2" value="Nav2/ROS 노드" style="ellipse;align=center;verticalAlign=middle;spacing=4;html=1;whiteSpace=wrap;fontSize=10.0;fontColor=#3B0764;strokeColor=#7C3AED;strokeWidth=1.5;fillColor=#EDE9FE;" vertex="1" parent="p1_leg">
+          <mxGeometry x="582.0" y="9.0" width="134.0" height="40.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p1_leg_3" value="TB4 온보드 노드" style="ellipse;align=center;verticalAlign=middle;spacing=4;html=1;whiteSpace=wrap;fontSize=10.0;fontColor=#78350F;strokeColor=#B45309;strokeWidth=1.5;fillColor=#FEF3C7;" vertex="1" parent="p1_leg">
+          <mxGeometry x="728.0" y="9.0" width="136.0" height="40.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p1_leg_4" value="토픽/액션/데이터" style="rounded=0;align=center;verticalAlign=middle;spacing=6;html=1;whiteSpace=wrap;fontSize=10.0;fontColor=#111827;strokeColor=#6B7280;strokeWidth=1.5;fillColor=#FFFFFF;" vertex="1" parent="p1_leg">
+          <mxGeometry x="876.0" y="9.0" width="140.0" height="40.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p1_leg_5" value="웹↔ROS 브릿지" style="rounded=1;arcSize=12;align=center;verticalAlign=middle;spacing=6;html=1;whiteSpace=wrap;fontSize=10.0;fontColor=#164E63;strokeColor=#0E7490;strokeWidth=1.5;fillColor=#ECFEFF;" vertex="1" parent="p1_leg">
+          <mxGeometry x="1028.0" y="9.0" width="132.0" height="40.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p1_leg_6" value="SSOT/완료" style="rounded=1;arcSize=12;align=center;verticalAlign=middle;spacing=6;html=1;whiteSpace=wrap;fontSize=10.0;fontColor=#14532D;strokeColor=#16A34A;strokeWidth=1.5;fillColor=#DCFCE7;" vertex="1" parent="p1_leg">
+          <mxGeometry x="1172.0" y="9.0" width="114.0" height="40.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p1_leg_7" value="폴백/재시도" style="rounded=1;arcSize=12;align=center;verticalAlign=middle;spacing=6;html=1;whiteSpace=wrap;fontSize=10.0;fontColor=#7C2D12;strokeColor=#EA580C;strokeWidth=1.5;fillColor=#FFEDD5;" vertex="1" parent="p1_leg">
+          <mxGeometry x="1298.0" y="9.0" width="116.0" height="40.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p1_leg_8" value="오류/차단/제외" style="rounded=1;arcSize=12;align=center;verticalAlign=middle;spacing=6;html=1;whiteSpace=wrap;fontSize=10.0;fontColor=#7F1D1D;strokeColor=#DC2626;strokeWidth=1.5;fillColor=#FEE2E2;" vertex="1" parent="p1_leg">
+          <mxGeometry x="1426.0" y="9.0" width="126.0" height="40.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p1_leg_9" value="대기/미구현/경계" style="rounded=1;arcSize=12;align=center;verticalAlign=middle;spacing=6;html=1;whiteSpace=wrap;fontSize=10.0;fontColor=#334155;strokeColor=#64748B;strokeWidth=1.5;fillColor=#F1F5F9;dashed=1;dashPattern=6 4;" vertex="1" parent="p1_leg">
+          <mxGeometry x="1564.0" y="9.0" width="138.0" height="40.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p1_leg_lbl" value="&lt;b&gt;범례 · 기존 v2 도형/색상 규약 유지&lt;/b&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=11.0;fontColor=#334155;fontStyle=1;" vertex="1" parent="p1_leg">
+          <mxGeometry x="14.0" y="12.0" width="264.0" height="34.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p1_leg_arr" value="화살표: 파랑=제어/명령 · 보라=Nav2/DDS · 초록=Yes/완료 · 적색=No/오류/차단 · 주황=폴백 · 회색점선=대기/무연동" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=10.2;fontColor=#475569;" vertex="1" parent="p1_leg">
+          <mxGeometry x="1718.0" y="10.0" width="690.0" height="38.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p1_goal" value="&lt;b&gt;1-1. 해결할 핵심 문제 및 시스템 목표 (Problem &amp;amp; Objective)&lt;/b&gt;" style="swimlane;rounded=1;arcSize=2;startSize=36;align=left;spacingLeft=12;collapsible=0;fontStyle=1;swimlaneFillColor=#F8FBFF;html=1;whiteSpace=wrap;fontSize=13.5;fontColor=#1E3A8A;strokeColor=#2563EB;strokeWidth=2.2;fillColor=#F8FBFF;" vertex="1" parent="1">
+          <mxGeometry x="36.0" y="162.0" width="1120.0" height="298.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p1_prob" value="&lt;b&gt;핵심 문제 (Problem)&lt;/b&gt;&lt;br/&gt;• 공항 대기·휴게 공간 분실물 위치 불명&lt;br/&gt;• 유실물관리소 직접 현장 확인·회수 한계&lt;br/&gt;• 이용객/직원의 반복 탐색 부담&lt;br/&gt;(참고: 2025 전체 접수 55,132건 중 가방 7,506건,&lt;br/&gt; 처리량·경제성 모수로 사용 금지)" style="rounded=1;arcSize=12;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=10;spacingTop=6;spacingBottom=6;html=1;whiteSpace=wrap;fontSize=10.5;fontColor=#7F1D1D;strokeColor=#DC2626;strokeWidth=1.7;fillColor=#FEE2E2;" vertex="1" parent="p1_goal">
+          <mxGeometry x="22.0" y="54.0" width="330.0" height="132.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p1_sol" value="&lt;b&gt;TRACE 해결 방식 (2대 협력)&lt;/b&gt;&lt;br/&gt;• TurtleBot 4 2대 (/robot1, /robot2) 확정&lt;br/&gt;• 1h 정기 순찰(FC-02) · DB 우선 조회(FC-03)&lt;br/&gt;• 비겹침 구역 분할 탐색 · 커버리지(FC-04~05)&lt;br/&gt;• 후보 JPEG 원격 확인(맞아요/아니요, FC-06)&lt;br/&gt;• 발견=GUARD / 타 로봇=GUIDE 대칭 전환(FC-07)" style="rounded=1;arcSize=12;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=10;spacingTop=6;spacingBottom=6;html=1;whiteSpace=wrap;fontSize=10.5;fontColor=#1E3A8A;strokeColor=#2563EB;strokeWidth=1.7;fillColor=#DBEAFE;" vertex="1" parent="p1_goal">
+          <mxGeometry x="398.0" y="54.0" width="348.0" height="132.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p1_assist_d" value="소유권·안전&lt;br/&gt;단정 금지?" style="shape=rhombus;align=center;verticalAlign=middle;spacing=3;fontStyle=1;html=1;whiteSpace=wrap;fontSize=10.5;fontColor=#78350F;strokeColor=#D97706;strokeWidth=1.7;fillColor=#FEF3C7;" vertex="1" parent="p1_goal">
+          <mxGeometry x="792.0" y="56.0" width="156.0" height="128.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p1_assist_ok" value="&lt;b&gt;보조 원칙&lt;/b&gt;&lt;br/&gt;(Assisted)&lt;br/&gt;직원 확인·&lt;br/&gt;보안 절차·&lt;br/&gt;최종 인계&lt;br/&gt;우선 준수" style="rounded=1;arcSize=12;align=center;verticalAlign=middle;spacing=6;html=1;whiteSpace=wrap;fontSize=10.2;fontColor=#14532D;strokeColor=#16A34A;strokeWidth=1.7;fillColor=#DCFCE7;" vertex="1" parent="p1_goal">
+          <mxGeometry x="978.0" y="58.0" width="122.0" height="124.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p1_env" value="&lt;b&gt;적용 환경 vs 부트캠프 검증 범위 구분&lt;/b&gt;&lt;br/&gt;목표 시나리오: 인천국제공항 여객터미널 일반구역 대기·휴게 공간 (실제 도입 아님)  |  부트캠프 검증: 단일 층 실내 미로 + 허가된 모형 물품 2대 실물 축소 검증 (NAV-Q01~Q03 완료)" style="rounded=0;align=center;verticalAlign=middle;spacing=6;html=1;whiteSpace=wrap;fontSize=10.6;fontColor=#0F172A;strokeColor=#64748B;strokeWidth=1.7;fillColor=#F8FAFC;" vertex="1" parent="p1_goal">
+          <mxGeometry x="22.0" y="206.0" width="1078.0" height="70.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p1_gate" value="&lt;b&gt;1-2. 범위 판정 게이트 (In-Scope / Out-of-Scope 결정 흐름)&lt;/b&gt;" style="swimlane;rounded=1;arcSize=2;startSize=36;align=left;spacingLeft=12;collapsible=0;fontStyle=1;swimlaneFillColor=#F0FDF4;html=1;whiteSpace=wrap;fontSize=13.5;fontColor=#14532D;strokeColor=#16A34A;strokeWidth=2.2;fillColor=#F0FDF4;" vertex="1" parent="1">
+          <mxGeometry x="1178.0" y="162.0" width="1186.0" height="298.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p1_g_in" value="&lt;b&gt;신규 시나리오&lt;/b&gt;&lt;br/&gt;요청 입력" style="rounded=0;align=center;verticalAlign=middle;spacing=6;html=1;whiteSpace=wrap;fontSize=10.8;fontColor=#1E3A8A;strokeColor=#1D4ED8;strokeWidth=1.7;fillColor=#EFF6FF;" vertex="1" parent="p1_gate">
+          <mxGeometry x="22.0" y="72.0" width="156.0" height="86.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p1_gd1" value="단일 층&lt;br/&gt;등록 구역?" style="shape=rhombus;align=center;verticalAlign=middle;spacing=3;fontStyle=1;html=1;whiteSpace=wrap;fontSize=10.4;fontColor=#78350F;strokeColor=#D97706;strokeWidth=1.7;fillColor=#FEF3C7;" vertex="1" parent="p1_gate">
+          <mxGeometry x="220.0" y="58.0" width="164.0" height="114.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p1_gd2" value="카메라 가시&lt;br/&gt;미접수 물품?" style="shape=rhombus;align=center;verticalAlign=middle;spacing=3;fontStyle=1;html=1;whiteSpace=wrap;fontSize=10.2;fontColor=#78350F;strokeColor=#D97706;strokeWidth=1.7;fillColor=#FEF3C7;" vertex="1" parent="p1_gate">
+          <mxGeometry x="436.0" y="58.0" width="164.0" height="114.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p1_gd3" value="탐색·관찰·&lt;br/&gt;안내 보조?" style="shape=rhombus;align=center;verticalAlign=middle;spacing=3;fontStyle=1;html=1;whiteSpace=wrap;fontSize=10.4;fontColor=#78350F;strokeColor=#D97706;strokeWidth=1.7;fillColor=#FEF3C7;" vertex="1" parent="p1_gate">
+          <mxGeometry x="652.0" y="58.0" width="164.0" height="114.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p1_g_ok" value="&lt;b&gt;In-Scope 확정 (이번 설계 포함)&lt;/b&gt;&lt;br/&gt;• 단일 층 사전 등록 구역 (zone_a/b/c+로비)&lt;br/&gt;• 가시 모형 물품 후보 탐색·BBox JPEG 전송&lt;br/&gt;• 원격 확인(맞아요/아니요) · 거절 재탐색&lt;br/&gt;• 2대 대칭 역할 전환 · 예외/차단 상태 보고" style="rounded=1;arcSize=12;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=10;spacingTop=6;spacingBottom=6;html=1;whiteSpace=wrap;fontSize=10.2;fontColor=#14532D;strokeColor=#16A34A;strokeWidth=1.7;fillColor=#DCFCE7;" vertex="1" parent="p1_gate">
+          <mxGeometry x="874.0" y="56.0" width="290.0" height="118.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p1_go1" value="&lt;b&gt;제외: 공간&lt;/b&gt;&lt;br/&gt;복층·보안구역·항공기&lt;br/&gt;버스·철도 내부" style="rounded=1;arcSize=12;align=center;verticalAlign=middle;spacing=6;html=1;whiteSpace=wrap;fontSize=9.7;fontColor=#7F1D1D;strokeColor=#DC2626;strokeWidth=1.7;fillColor=#FEE2E2;" vertex="1" parent="p1_gate">
+          <mxGeometry x="212.0" y="206.0" width="180.0" height="70.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p1_go2" value="&lt;b&gt;제외: 물품&lt;/b&gt;&lt;br/&gt;가려진/비가시 물품&lt;br/&gt;기접수 습득물" style="rounded=1;arcSize=12;align=center;verticalAlign=middle;spacing=6;html=1;whiteSpace=wrap;fontSize=9.7;fontColor=#7F1D1D;strokeColor=#DC2626;strokeWidth=1.7;fillColor=#FEE2E2;" vertex="1" parent="p1_gate">
+          <mxGeometry x="428.0" y="206.0" width="180.0" height="70.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p1_go3" value="&lt;b&gt;제외: 권한&lt;/b&gt;&lt;br/&gt;직접 회수·운반·인계&lt;br/&gt;소유권/도난 단정" style="rounded=1;arcSize=12;align=center;verticalAlign=middle;spacing=6;html=1;whiteSpace=wrap;fontSize=9.7;fontColor=#7F1D1D;strokeColor=#DC2626;strokeWidth=1.7;fillColor=#FEE2E2;" vertex="1" parent="p1_gate">
+          <mxGeometry x="644.0" y="206.0" width="180.0" height="70.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p1_go4" value="&lt;b&gt;제외: 사업 효과 확정&lt;/b&gt;&lt;br/&gt;실제 공항 수요·업무시간 절감·인건비&lt;br/&gt;경제성 확정 선언 (현장 조사 전 미검증)" style="rounded=1;arcSize=12;align=center;verticalAlign=middle;spacing=6;html=1;whiteSpace=wrap;fontSize=9.8;fontColor=#334155;strokeColor=#64748B;strokeWidth=1.7;fillColor=#F1F5F9;dashed=1;dashPattern=6 4;" vertex="1" parent="p1_gate">
+          <mxGeometry x="874.0" y="206.0" width="290.0" height="70.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p1_sr" value="&lt;b&gt;1-3. 기능 요구사항 (Functional Requirements — SR-01 ~ SR-09 · BR 매핑)&lt;/b&gt;" style="swimlane;rounded=1;arcSize=2;startSize=36;align=left;spacingLeft=12;collapsible=0;fontStyle=1;swimlaneFillColor=#FFFFFF;html=1;whiteSpace=wrap;fontSize=13.5;fontColor=#1E3A8A;strokeColor=#2563EB;strokeWidth=2.0;fillColor=#FFFFFF;" vertex="1" parent="1">
+          <mxGeometry x="36.0" y="482.0" width="1250.0" height="668.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p1_sr_id_0" value="&lt;b&gt;SR-01 요청 화면 (BR-01,06)&lt;/b&gt;" style="rounded=0;align=center;verticalAlign=middle;spacing=6;html=1;whiteSpace=wrap;fontSize=10.3;fontColor=#1E3A8A;strokeColor=#1D4ED8;strokeWidth=1.7;fillColor=#EFF6FF;" vertex="1" parent="p1_sr">
+          <mxGeometry x="20.0" y="52.0" width="232.0" height="56.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p1_sr_d_0" value="한국어 물품 특징 입력 → OPUS-MT 한→영 검색어 변환(단어표 병용) · 상태 표시" style="rounded=1;arcSize=12;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=10;spacingTop=6;spacingBottom=6;html=1;whiteSpace=wrap;fontSize=10.2;fontColor=#0F172A;strokeColor=#CBD5E1;strokeWidth=1.7;fillColor=#F8FAFC;" vertex="1" parent="p1_sr">
+          <mxGeometry x="264.0" y="52.0" width="716.0" height="56.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p1_sr_s_0" value="구현(웹 1차) / 비전 연동 대기" style="rounded=1;arcSize=12;align=center;verticalAlign=middle;spacing=6;html=1;whiteSpace=wrap;fontSize=9.7;fontColor=#1E3A8A;strokeColor=#2563EB;strokeWidth=1.7;fillColor=#DBEAFE;" vertex="1" parent="p1_sr">
+          <mxGeometry x="992.0" y="52.0" width="236.0" height="56.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p1_sr_id_1" value="&lt;b&gt;SR-02 지도·위치 (BR-01,03)&lt;/b&gt;" style="rounded=0;align=center;verticalAlign=middle;spacing=6;html=1;whiteSpace=wrap;fontSize=10.3;fontColor=#1E3A8A;strokeColor=#1D4ED8;strokeWidth=1.7;fillColor=#EFF6FF;" vertex="1" parent="p1_sr">
+          <mxGeometry x="20.0" y="118.0" width="232.0" height="56.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p1_sr_d_1" value="공통 map 프레임 기반 /robot1, /robot2 독립 AMCL + TF 위치 추정·정합 확인" style="rounded=1;arcSize=12;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=10;spacingTop=6;spacingBottom=6;html=1;whiteSpace=wrap;fontSize=10.2;fontColor=#0F172A;strokeColor=#CBD5E1;strokeWidth=1.7;fillColor=#F8FAFC;" vertex="1" parent="p1_sr">
+          <mxGeometry x="264.0" y="118.0" width="716.0" height="56.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p1_sr_s_1" value="실물 검증 완료 (NAV-Q01)" style="rounded=1;arcSize=12;align=center;verticalAlign=middle;spacing=6;html=1;whiteSpace=wrap;fontSize=9.7;fontColor=#14532D;strokeColor=#16A34A;strokeWidth=1.7;fillColor=#DCFCE7;" vertex="1" parent="p1_sr">
+          <mxGeometry x="992.0" y="118.0" width="236.0" height="56.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p1_sr_id_2" value="&lt;b&gt;SR-03 구역별 탐색 (BR-01,03)&lt;/b&gt;" style="rounded=0;align=center;verticalAlign=middle;spacing=6;html=1;whiteSpace=wrap;fontSize=10.3;fontColor=#1E3A8A;strokeColor=#1D4ED8;strokeWidth=1.7;fillColor=#EFF6FF;" vertex="1" parent="p1_sr">
+          <mxGeometry x="20.0" y="184.0" width="232.0" height="56.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p1_sr_d_2" value="비겹침 구역 분할·동적 커버리지 탐색 + 1h 정기 순찰(FC-02) · 과거 후보 재확인(FC-03)" style="rounded=1;arcSize=12;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=10;spacingTop=6;spacingBottom=6;html=1;whiteSpace=wrap;fontSize=10.2;fontColor=#0F172A;strokeColor=#CBD5E1;strokeWidth=1.7;fillColor=#F8FAFC;" vertex="1" parent="p1_sr">
+          <mxGeometry x="264.0" y="184.0" width="716.0" height="56.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p1_sr_s_2" value="커버리지 97.1% 실측 / 순찰 대기" style="rounded=1;arcSize=12;align=center;verticalAlign=middle;spacing=6;html=1;whiteSpace=wrap;fontSize=9.7;fontColor=#14532D;strokeColor=#16A34A;strokeWidth=1.7;fillColor=#DCFCE7;" vertex="1" parent="p1_sr">
+          <mxGeometry x="992.0" y="184.0" width="236.0" height="56.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p1_sr_id_3" value="&lt;b&gt;SR-04 후보 인식 (BR-01)&lt;/b&gt;" style="rounded=0;align=center;verticalAlign=middle;spacing=6;html=1;whiteSpace=wrap;fontSize=10.3;fontColor=#1E3A8A;strokeColor=#1D4ED8;strokeWidth=1.7;fillColor=#EFF6FF;" vertex="1" parent="p1_sr">
+          <mxGeometry x="20.0" y="250.0" width="232.0" height="56.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p1_sr_d_3" value="YOLOE-26n/26s + 6중 검증(5장 중 3장, 0.7~3.0m, 50cm 일치, 폭 10~80cm, 벽/로봇/거절 제외)" style="rounded=1;arcSize=12;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=10;spacingTop=6;spacingBottom=6;html=1;whiteSpace=wrap;fontSize=10.2;fontColor=#0F172A;strokeColor=#CBD5E1;strokeWidth=1.7;fillColor=#F8FAFC;" vertex="1" parent="p1_sr">
+          <mxGeometry x="264.0" y="250.0" width="716.0" height="56.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p1_sr_s_3" value="모델·필터 개발 중 (2m 80% 목표)" style="rounded=1;arcSize=12;align=center;verticalAlign=middle;spacing=6;html=1;whiteSpace=wrap;fontSize=9.7;fontColor=#334155;strokeColor=#64748B;strokeWidth=1.7;fillColor=#F1F5F9;dashed=1;dashPattern=6 4;" vertex="1" parent="p1_sr">
+          <mxGeometry x="992.0" y="250.0" width="236.0" height="56.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p1_sr_id_4" value="&lt;b&gt;SR-05 원격 확인 (BR-02,06)&lt;/b&gt;" style="rounded=0;align=center;verticalAlign=middle;spacing=6;html=1;whiteSpace=wrap;fontSize=10.3;fontColor=#1E3A8A;strokeColor=#1D4ED8;strokeWidth=1.7;fillColor=#EFF6FF;" vertex="1" parent="p1_sr">
+          <mxGeometry x="20.0" y="316.0" width="232.0" height="56.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p1_sr_d_4" value="후보 BBox JPEG 1장·구역 표시 → 맞아요/아니요 선택, 거절 시 rejected_points 제외 후 재탐색" style="rounded=1;arcSize=12;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=10;spacingTop=6;spacingBottom=6;html=1;whiteSpace=wrap;fontSize=10.2;fontColor=#0F172A;strokeColor=#CBD5E1;strokeWidth=1.7;fillColor=#F8FAFC;" vertex="1" parent="p1_sr">
+          <mxGeometry x="264.0" y="316.0" width="716.0" height="56.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p1_sr_s_4" value="관제·UI 구현 / 실물 미검증" style="rounded=1;arcSize=12;align=center;verticalAlign=middle;spacing=6;html=1;whiteSpace=wrap;fontSize=9.7;fontColor=#1E3A8A;strokeColor=#2563EB;strokeWidth=1.7;fillColor=#DBEAFE;" vertex="1" parent="p1_sr">
+          <mxGeometry x="992.0" y="316.0" width="236.0" height="56.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p1_sr_id_5" value="&lt;b&gt;SR-06 역할 전환 (BR-03)&lt;/b&gt;" style="rounded=0;align=center;verticalAlign=middle;spacing=6;html=1;whiteSpace=wrap;fontSize=10.3;fontColor=#1E3A8A;strokeColor=#1D4ED8;strokeWidth=1.7;fillColor=#EFF6FF;" vertex="1" parent="p1_sr">
+          <mxGeometry x="20.0" y="382.0" width="232.0" height="56.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p1_sr_d_5" value="발견 로봇 무관 대칭 전환: 발견=현장 관찰(GUARD), 타 로봇=이용객 안내(GUIDE)" style="rounded=1;arcSize=12;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=10;spacingTop=6;spacingBottom=6;html=1;whiteSpace=wrap;fontSize=10.2;fontColor=#0F172A;strokeColor=#CBD5E1;strokeWidth=1.7;fillColor=#F8FAFC;" vertex="1" parent="p1_sr">
+          <mxGeometry x="264.0" y="382.0" width="716.0" height="56.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p1_sr_s_5" value="관제 FSM 구현 / 실물 미검증" style="rounded=1;arcSize=12;align=center;verticalAlign=middle;spacing=6;html=1;whiteSpace=wrap;fontSize=9.7;fontColor=#1E3A8A;strokeColor=#2563EB;strokeWidth=1.7;fillColor=#DBEAFE;" vertex="1" parent="p1_sr">
+          <mxGeometry x="992.0" y="382.0" width="236.0" height="56.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p1_sr_id_6" value="&lt;b&gt;SR-07 목적지 안내 (BR-04)&lt;/b&gt;" style="rounded=0;align=center;verticalAlign=middle;spacing=6;html=1;whiteSpace=wrap;fontSize=10.3;fontColor=#1E3A8A;strokeColor=#1D4ED8;strokeWidth=1.7;fillColor=#EFF6FF;" vertex="1" parent="p1_sr">
+          <mxGeometry x="20.0" y="448.0" width="232.0" height="56.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p1_sr_d_6" value="안내 로봇이 wait_desk 경유 후 발견 구역 인근 안전 도착점(safe_arrival_pose)까지 안내" style="rounded=1;arcSize=12;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=10;spacingTop=6;spacingBottom=6;html=1;whiteSpace=wrap;fontSize=10.2;fontColor=#0F172A;strokeColor=#CBD5E1;strokeWidth=1.7;fillColor=#F8FAFC;" vertex="1" parent="p1_sr">
+          <mxGeometry x="264.0" y="448.0" width="716.0" height="56.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p1_sr_s_6" value="주행 기반 완료 / 실물 시나리오 전" style="rounded=1;arcSize=12;align=center;verticalAlign=middle;spacing=6;html=1;whiteSpace=wrap;fontSize=9.7;fontColor=#1E3A8A;strokeColor=#2563EB;strokeWidth=1.7;fillColor=#DBEAFE;" vertex="1" parent="p1_sr">
+          <mxGeometry x="992.0" y="448.0" width="236.0" height="56.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p1_sr_id_7" value="&lt;b&gt;SR-08 상태 확인 (BR-03,06)&lt;/b&gt;" style="rounded=0;align=center;verticalAlign=middle;spacing=6;html=1;whiteSpace=wrap;fontSize=10.3;fontColor=#1E3A8A;strokeColor=#1D4ED8;strokeWidth=1.7;fillColor=#EFF6FF;" vertex="1" parent="p1_sr">
+          <mxGeometry x="20.0" y="514.0" width="232.0" height="56.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p1_sr_d_7" value="GUARD 중 T_occl(초기 5s, TBD) 이상 연속 미확인 시 확인 불가 알림 (도난 단정 금지)" style="rounded=1;arcSize=12;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=10;spacingTop=6;spacingBottom=6;html=1;whiteSpace=wrap;fontSize=10.2;fontColor=#0F172A;strokeColor=#CBD5E1;strokeWidth=1.7;fillColor=#F8FAFC;" vertex="1" parent="p1_sr">
+          <mxGeometry x="264.0" y="514.0" width="716.0" height="56.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p1_sr_s_7" value="규약 확정 / 비전 구현 대기" style="rounded=1;arcSize=12;align=center;verticalAlign=middle;spacing=6;html=1;whiteSpace=wrap;fontSize=9.7;fontColor=#7C2D12;strokeColor=#EA580C;strokeWidth=1.7;fillColor=#FFEDD5;" vertex="1" parent="p1_sr">
+          <mxGeometry x="992.0" y="514.0" width="236.0" height="56.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p1_sr_id_8" value="&lt;b&gt;SR-09 실패 처리 (BR-06,07)&lt;/b&gt;" style="rounded=0;align=center;verticalAlign=middle;spacing=6;html=1;whiteSpace=wrap;fontSize=10.3;fontColor=#1E3A8A;strokeColor=#1D4ED8;strokeWidth=1.7;fillColor=#EFF6FF;" vertex="1" parent="p1_sr">
+          <mxGeometry x="20.0" y="580.0" width="232.0" height="56.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p1_sr_d_8" value="미발견·경로 차단(타 조 로봇 등)·통신 오류 상태 코드 기록 및 직원/관리자 화면 알림" style="rounded=1;arcSize=12;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=10;spacingTop=6;spacingBottom=6;html=1;whiteSpace=wrap;fontSize=10.2;fontColor=#0F172A;strokeColor=#CBD5E1;strokeWidth=1.7;fillColor=#F8FAFC;" vertex="1" parent="p1_sr">
+          <mxGeometry x="264.0" y="580.0" width="716.0" height="56.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p1_sr_s_8" value="차단 복귀·신호 끊김 관제 대기" style="rounded=1;arcSize=12;align=center;verticalAlign=middle;spacing=6;html=1;whiteSpace=wrap;fontSize=9.7;fontColor=#7F1D1D;strokeColor=#DC2626;strokeWidth=1.7;fillColor=#FEE2E2;" vertex="1" parent="p1_sr">
+          <mxGeometry x="992.0" y="580.0" width="236.0" height="56.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p1_nfr" value="&lt;b&gt;1-4. 비기능 요구사항 (NFR · 성능/신뢰성/안전/가용성/보안) 및 실측 현황&lt;/b&gt;" style="swimlane;rounded=1;arcSize=2;startSize=36;align=left;spacingLeft=12;collapsible=0;fontStyle=1;swimlaneFillColor=#FFFFFF;html=1;whiteSpace=wrap;fontSize=13.5;fontColor=#3B0764;strokeColor=#7C3AED;strokeWidth=2.0;fillColor=#FFFFFF;" vertex="1" parent="1">
+          <mxGeometry x="1308.0" y="482.0" width="1056.0" height="668.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p1_nfr_0" value="&lt;b&gt;성능 · SR-NFR-01&lt;/b&gt;&lt;br/&gt;비전 추론: 로봇당 목표 ≥ 3 fps (TBD), 요청~표시 지연 ≤ TBD ms&lt;br/&gt;주행 취소 정지 응답: 실측 0.501 s (≤ 3.0 s, 잔여 0.0027 m/s)  [통과]&lt;br/&gt;브링업 합성: localization 0.36 s / nav2 28.2~32.6 s active  [통과]" style="rounded=1;arcSize=12;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=10;spacingTop=6;spacingBottom=6;html=1;whiteSpace=wrap;fontSize=10.2;fontColor=#14532D;strokeColor=#16A34A;strokeWidth=1.7;fillColor=#DCFCE7;" vertex="1" parent="p1_nfr">
+          <mxGeometry x="20.0" y="52.0" width="1016.0" height="90.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p1_nfr_1" value="&lt;b&gt;신뢰성(탐지) · SR-NFR-02&lt;/b&gt;&lt;br/&gt;6중 후보 검증으로 BBox·점수 흔들림 억제 (confidence=후보 점수일 뿐)&lt;br/&gt;2 m 탐지 목표 80% 미달 시 YOLOE-26n/26s 도메인 조건부 파인튜닝&lt;br/&gt;오탐/미탐 세부 허용 기준: PoC 전 팀 합의 확정 (TBD)" style="rounded=1;arcSize=12;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=10;spacingTop=6;spacingBottom=6;html=1;whiteSpace=wrap;fontSize=10.2;fontColor=#7C2D12;strokeColor=#EA580C;strokeWidth=1.7;fillColor=#FFEDD5;" vertex="1" parent="p1_nfr">
+          <mxGeometry x="20.0" y="152.0" width="1016.0" height="90.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p1_nfr_2" value="&lt;b&gt;신뢰성(협업) · SR-NFR-03&lt;/b&gt;&lt;br/&gt;NAV-Q01 정확도: 6/6 SUCCEEDED, 평균 TF 오차 0.162 m (≤ 0.25 m)  [통과]&lt;br/&gt;NAV-Q03 커버리지: 97.1% (362/373), 완료 165~170 s (≤ 300 s)  [통과]&lt;br/&gt;재도킹: robot1 true / robot2 true  |  줄자 실측 미수행 (명시)" style="rounded=1;arcSize=12;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=10;spacingTop=6;spacingBottom=6;html=1;whiteSpace=wrap;fontSize=10.2;fontColor=#14532D;strokeColor=#16A34A;strokeWidth=1.7;fillColor=#DCFCE7;" vertex="1" parent="p1_nfr">
+          <mxGeometry x="20.0" y="252.0" width="1016.0" height="90.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p1_nfr_3" value="&lt;b&gt;안전성 · SR-NFR-04&lt;/b&gt;&lt;br/&gt;NAV-Q02 장애물 회피: 충돌 0/4 (r1 A1 ABORTED, A2·B1·B2 도착)  [충돌 0건]&lt;br/&gt;NAV-Q03 2대 동시 주행 최소 이격: 1.192 m (≥ 0.60 m)  [통과]&lt;br/&gt;협업 탐색 순간 최소 이격: 0.513 m (t=59 s)  [기준 0.60 m 미달 · 보강 과제]" style="rounded=1;arcSize=12;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=10;spacingTop=6;spacingBottom=6;html=1;whiteSpace=wrap;fontSize=10.2;fontColor=#7F1D1D;strokeColor=#DC2626;strokeWidth=1.7;fillColor=#FEE2E2;" vertex="1" parent="p1_nfr">
+          <mxGeometry x="20.0" y="352.0" width="1016.0" height="90.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p1_nfr_4" value="&lt;b&gt;가용성 · SR-NFR-05&lt;/b&gt;&lt;br/&gt;통신·생존 감시: Heartbeat는 /{ns}/odom 고정 (도킹 중 scan 0 Hz 금지)&lt;br/&gt;TF 허용 나이 -2.0 ≤ tf_age ≤ 5.0 s (AMCL +1.0 s 미래 스탬프 수용)&lt;br/&gt;robot_stale &amp;gt; 5.0 s 시 타 로봇 재할당 | T_hb 네트워크 시험 후 확정(TBD)" style="rounded=1;arcSize=12;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=10;spacingTop=6;spacingBottom=6;html=1;whiteSpace=wrap;fontSize=10.2;fontColor=#1E3A8A;strokeColor=#2563EB;strokeWidth=1.7;fillColor=#DBEAFE;" vertex="1" parent="p1_nfr">
+          <mxGeometry x="20.0" y="452.0" width="1016.0" height="90.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p1_nfr_5" value="&lt;b&gt;보안 · 권한 · 비식별&lt;/b&gt;&lt;br/&gt;웹 권한 분리: 직원(staff_only) / 관리자(admin_only) 엔드포인트 구분&lt;br/&gt;실공항 확장 스위치: require_staff_approval (교육장 false / 공항 true)&lt;br/&gt;공개 저장소 보호: IP·Wi-Fi·비밀번호·이메일·개인 PC 경로 커밋 금지" style="rounded=1;arcSize=12;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=10;spacingTop=6;spacingBottom=6;html=1;whiteSpace=wrap;fontSize=10.2;fontColor=#164E63;strokeColor=#0E7490;strokeWidth=1.7;fillColor=#ECFEFF;" vertex="1" parent="p1_nfr">
+          <mxGeometry x="20.0" y="552.0" width="1016.0" height="90.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p1_out" value="&lt;b&gt;1-5. 구현 경계 및 남은 전환 과제 (현재 상태: 2027-01-02 · Direct-Nav2 전환 진행 중)&lt;/b&gt;" style="swimlane;rounded=1;arcSize=2;startSize=36;align=left;spacingLeft=12;collapsible=0;fontStyle=1;swimlaneFillColor=#F8FAFC;html=1;whiteSpace=wrap;fontSize=13.5;fontColor=#334155;strokeColor=#64748B;strokeWidth=2.0;fillColor=#F8FAFC;dashed=1;dashPattern=6 4;" vertex="1" parent="1">
+          <mxGeometry x="36.0" y="1170.0" width="2328.0" height="278.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p1_out_0" value="&lt;b&gt;Part 1 주행·브링업 [완료/실측]&lt;/b&gt;&lt;br/&gt;• Direct-Nav2 전환 완료 (trace_interfaces 미의존)&lt;br/&gt;• coverage_node.py(795줄) · coverage_grid.py(932줄)&lt;br/&gt;• wait_initial_pose.py(605줄) · 컨테이너 2종 합성&lt;br/&gt;• 보강: 협업 최소 이격 0.513m → min_sep 상향 검토" style="rounded=1;arcSize=12;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=10;spacingTop=6;spacingBottom=6;html=1;whiteSpace=wrap;fontSize=10.5;fontColor=#14532D;strokeColor=#16A34A;strokeWidth=1.7;fillColor=#DCFCE7;" vertex="1" parent="p1_out">
+          <mxGeometry x="22.0" y="54.0" width="554.0" height="202.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p1_out_1" value="&lt;b&gt;Part 2 비전 [개발 중]&lt;/b&gt;&lt;br/&gt;• trace_perception (/{ns}/tf 직접 구독 반영 완료)&lt;br/&gt;• YOLOE-26n/26s + OPUS-MT + 6중 검증&lt;br/&gt;• 미완료: 1.5s 정지 관찰 내 N=5, K=3 실물 통합&lt;br/&gt;• 선택: /coverage/inspect_point 재확인 연동" style="rounded=1;arcSize=12;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=10;spacingTop=6;spacingBottom=6;html=1;whiteSpace=wrap;fontSize=10.5;fontColor=#7C2D12;strokeColor=#EA580C;strokeWidth=1.7;fillColor=#FFEDD5;" vertex="1" parent="p1_out">
+          <mxGeometry x="596.0" y="54.0" width="554.0" height="202.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p1_out_2" value="&lt;b&gt;Part 3 관제·UI·DB [전환 대기]&lt;/b&gt;&lt;br/&gt;• trace_coordinator(1,122줄): main 구형 계약 유지&lt;br/&gt;• 미구현: 순찰·과거DB 조회·미발견·차단복귀·단절정지&lt;br/&gt;• trace_fakes: 구형 trace_navigation import 제거 대기&lt;br/&gt;• 전환 완료 전 trace_interfaces 4종 삭제 보류" style="rounded=1;arcSize=12;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=10;spacingTop=6;spacingBottom=6;html=1;whiteSpace=wrap;fontSize=10.5;fontColor=#334155;strokeColor=#64748B;strokeWidth=1.7;fillColor=#F1F5F9;dashed=1;dashPattern=6 4;" vertex="1" parent="p1_out">
+          <mxGeometry x="1170.0" y="54.0" width="554.0" height="202.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p1_out_3" value="&lt;b&gt;trace_monitor &amp;amp; 미측정 항목&lt;/b&gt;&lt;br/&gt;• trace_monitor: 코드 0줄 (미구현 골격, 선택 옵션)&lt;br/&gt;• 미구동 시 Coordinator가 직접 정합/생존 판단&lt;br/&gt;• 미측정: NAV-Q01 줄자 실측, NAV-Q02 완전 봉쇄&lt;br/&gt;• 미실행: 후보 수락 이후 안내·가림 실물 통합 시험" style="rounded=1;arcSize=12;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=10;spacingTop=6;spacingBottom=6;html=1;whiteSpace=wrap;fontSize=10.5;fontColor=#334155;strokeColor=#64748B;strokeWidth=1.7;fillColor=#F1F5F9;dashed=1;dashPattern=6 4;" vertex="1" parent="p1_out">
+          <mxGeometry x="1744.0" y="54.0" width="554.0" height="202.0" as="geometry" />
+        </mxCell>
+        <mxCell id="e_p1_ps" value="목표 정의" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#2563EB;strokeWidth=1.9;endArrow=block;endFill=1;startArrow=none;fontSize=10.0;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;labelBorderColor=none;exitX=1.0;exitY=0.5;exitDx=0;exitDy=0;entryX=0.0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="p1_goal" source="p1_prob" target="p1_sol">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_p1_sa" value="검증" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#EA580C;strokeWidth=1.9;endArrow=block;endFill=1;startArrow=none;fontSize=10.0;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;labelBorderColor=none;exitX=1.0;exitY=0.5;exitDx=0;exitDy=0;entryX=0.0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="p1_goal" source="p1_sol" target="p1_assist_d">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_p1_ao" value="Yes" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#16A34A;strokeWidth=1.9;endArrow=block;endFill=1;startArrow=none;fontSize=9.5;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;labelBorderColor=none;exitX=1.0;exitY=0.5;exitDx=0;exitDy=0;entryX=0.0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="p1_goal" source="p1_assist_d" target="p1_assist_ok">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_g0" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#1D4ED8;strokeWidth=1.9;endArrow=block;endFill=1;startArrow=none;fontSize=10.0;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;labelBorderColor=none;exitX=1.0;exitY=0.5;exitDx=0;exitDy=0;entryX=0.0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="p1_gate" source="p1_g_in" target="p1_gd1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_g1y" value="Yes" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#16A34A;strokeWidth=1.9;endArrow=block;endFill=1;startArrow=none;fontSize=10.0;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;labelBorderColor=none;exitX=1.0;exitY=0.5;exitDx=0;exitDy=0;entryX=0.0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="p1_gate" source="p1_gd1" target="p1_gd2">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_g2y" value="Yes" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#16A34A;strokeWidth=1.9;endArrow=block;endFill=1;startArrow=none;fontSize=10.0;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;labelBorderColor=none;exitX=1.0;exitY=0.5;exitDx=0;exitDy=0;entryX=0.0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="p1_gate" source="p1_gd2" target="p1_gd3">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_g3y" value="Yes" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#16A34A;strokeWidth=1.9;endArrow=block;endFill=1;startArrow=none;fontSize=10.0;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;labelBorderColor=none;exitX=1.0;exitY=0.5;exitDx=0;exitDy=0;entryX=0.0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="p1_gate" source="p1_gd3" target="p1_g_ok">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_g1n" value="No" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#DC2626;strokeWidth=1.9;endArrow=block;endFill=1;startArrow=none;fontSize=10.0;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;labelBorderColor=none;exitX=0.5;exitY=1.0;exitDx=0;exitDy=0;entryX=0.5;entryY=0.0;entryDx=0;entryDy=0;" edge="1" parent="p1_gate" source="p1_gd1" target="p1_go1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_g2n" value="No" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#DC2626;strokeWidth=1.9;endArrow=block;endFill=1;startArrow=none;fontSize=10.0;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;labelBorderColor=none;exitX=0.5;exitY=1.0;exitDx=0;exitDy=0;entryX=0.5;entryY=0.0;entryDx=0;entryDy=0;" edge="1" parent="p1_gate" source="p1_gd2" target="p1_go2">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_g3n" value="No" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#DC2626;strokeWidth=1.9;endArrow=block;endFill=1;startArrow=none;fontSize=10.0;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;labelBorderColor=none;exitX=0.5;exitY=1.0;exitDx=0;exitDy=0;entryX=0.5;entryY=0.0;entryDx=0;entryDy=0;" edge="1" parent="p1_gate" source="p1_gd3" target="p1_go3">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="page2_ctx" name="2. 외부 경계 식별">
+    <mxGraphModel dx="2400" dy="1480" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="2400" pageHeight="1480" math="0" shadow="0" background="#FFFFFF">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="p2_hdr_t" value="&lt;b&gt;TRACE 시스템 설계도 [2/4] — 외부 경계 식별 (System Context)&lt;/b&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=26.0;fontColor=#0F172A;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="36.0" y="14.0" width="1850.0" height="42.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p2_hdr_s" value="시스템 전체를 단일 상자(Black Box)로 보고 사용자(Actor) 및 외부 시스템·물리 환경과의 경계와 관계를 정의 | 연동 없음(보안/인계 경계) 명시" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=12.5;fontColor=#475569;" vertex="1" parent="1">
+          <mxGeometry x="36.0" y="56.0" width="2328.0" height="24.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p2_hdr_tag" value="&lt;b&gt;STEP 2 / 4 · ROS 2 Jazzy&lt;/b&gt;" style="rounded=1;arcSize=12;align=center;verticalAlign=middle;spacing=6;html=1;whiteSpace=wrap;fontSize=12.0;fontColor=#1E3A8A;strokeColor=#1D4ED8;strokeWidth=1.8;fillColor=#EFF6FF;" vertex="1" parent="1">
+          <mxGeometry x="2040.0" y="18.0" width="324.0" height="38.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p2_leg" value="" style="swimlane;rounded=1;arcSize=2;startSize=0;align=left;spacingLeft=12;collapsible=0;fontStyle=1;swimlaneFillColor=#FFFFFF;html=1;whiteSpace=wrap;fontSize=11.5;fontColor=#0F172A;strokeColor=#CBD5E1;strokeWidth=1.4;fillColor=#FFFFFF;" vertex="1" parent="1">
+          <mxGeometry x="36.0" y="86.0" width="2328.0" height="58.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p2_leg_0" value="처리/기능 (둥근 사각)" style="rounded=1;arcSize=12;align=center;verticalAlign=middle;spacing=6;html=1;whiteSpace=wrap;fontSize=10.0;fontColor=#1E3A8A;strokeColor=#2563EB;strokeWidth=1.5;fillColor=#DBEAFE;" vertex="1" parent="p2_leg">
+          <mxGeometry x="290.0" y="9.0" width="150.0" height="40.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p2_leg_1" value="조건 분기" style="shape=rhombus;align=center;verticalAlign=middle;spacing=3;fontStyle=1;html=1;whiteSpace=wrap;fontSize=10.0;fontColor=#78350F;strokeColor=#D97706;strokeWidth=1.5;fillColor=#FEF3C7;" vertex="1" parent="p2_leg">
+          <mxGeometry x="452.0" y="9.0" width="118.0" height="40.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p2_leg_2" value="Nav2/ROS 노드" style="ellipse;align=center;verticalAlign=middle;spacing=4;html=1;whiteSpace=wrap;fontSize=10.0;fontColor=#3B0764;strokeColor=#7C3AED;strokeWidth=1.5;fillColor=#EDE9FE;" vertex="1" parent="p2_leg">
+          <mxGeometry x="582.0" y="9.0" width="134.0" height="40.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p2_leg_3" value="TB4 온보드 노드" style="ellipse;align=center;verticalAlign=middle;spacing=4;html=1;whiteSpace=wrap;fontSize=10.0;fontColor=#78350F;strokeColor=#B45309;strokeWidth=1.5;fillColor=#FEF3C7;" vertex="1" parent="p2_leg">
+          <mxGeometry x="728.0" y="9.0" width="136.0" height="40.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p2_leg_4" value="토픽/액션/데이터" style="rounded=0;align=center;verticalAlign=middle;spacing=6;html=1;whiteSpace=wrap;fontSize=10.0;fontColor=#111827;strokeColor=#6B7280;strokeWidth=1.5;fillColor=#FFFFFF;" vertex="1" parent="p2_leg">
+          <mxGeometry x="876.0" y="9.0" width="140.0" height="40.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p2_leg_5" value="웹↔ROS 브릿지" style="rounded=1;arcSize=12;align=center;verticalAlign=middle;spacing=6;html=1;whiteSpace=wrap;fontSize=10.0;fontColor=#164E63;strokeColor=#0E7490;strokeWidth=1.5;fillColor=#ECFEFF;" vertex="1" parent="p2_leg">
+          <mxGeometry x="1028.0" y="9.0" width="132.0" height="40.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p2_leg_6" value="SSOT/완료" style="rounded=1;arcSize=12;align=center;verticalAlign=middle;spacing=6;html=1;whiteSpace=wrap;fontSize=10.0;fontColor=#14532D;strokeColor=#16A34A;strokeWidth=1.5;fillColor=#DCFCE7;" vertex="1" parent="p2_leg">
+          <mxGeometry x="1172.0" y="9.0" width="114.0" height="40.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p2_leg_7" value="폴백/재시도" style="rounded=1;arcSize=12;align=center;verticalAlign=middle;spacing=6;html=1;whiteSpace=wrap;fontSize=10.0;fontColor=#7C2D12;strokeColor=#EA580C;strokeWidth=1.5;fillColor=#FFEDD5;" vertex="1" parent="p2_leg">
+          <mxGeometry x="1298.0" y="9.0" width="116.0" height="40.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p2_leg_8" value="오류/차단/제외" style="rounded=1;arcSize=12;align=center;verticalAlign=middle;spacing=6;html=1;whiteSpace=wrap;fontSize=10.0;fontColor=#7F1D1D;strokeColor=#DC2626;strokeWidth=1.5;fillColor=#FEE2E2;" vertex="1" parent="p2_leg">
+          <mxGeometry x="1426.0" y="9.0" width="126.0" height="40.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p2_leg_9" value="대기/미구현/경계" style="rounded=1;arcSize=12;align=center;verticalAlign=middle;spacing=6;html=1;whiteSpace=wrap;fontSize=10.0;fontColor=#334155;strokeColor=#64748B;strokeWidth=1.5;fillColor=#F1F5F9;dashed=1;dashPattern=6 4;" vertex="1" parent="p2_leg">
+          <mxGeometry x="1564.0" y="9.0" width="138.0" height="40.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p2_leg_lbl" value="&lt;b&gt;범례 · 기존 v2 도형/색상 규약 유지&lt;/b&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=11.0;fontColor=#334155;fontStyle=1;" vertex="1" parent="p2_leg">
+          <mxGeometry x="14.0" y="12.0" width="264.0" height="34.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p2_leg_arr" value="화살표: 파랑=제어/명령 · 보라=Nav2/DDS · 초록=Yes/완료 · 적색=No/오류/차단 · 주황=폴백 · 회색점선=대기/무연동" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=10.2;fontColor=#475569;" vertex="1" parent="p2_leg">
+          <mxGeometry x="1718.0" y="10.0" width="690.0" height="38.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p2_actors" value="&lt;b&gt;사용자 (Actors · 사람 / 조직)&lt;/b&gt;" style="swimlane;rounded=1;arcSize=2;startSize=36;align=left;spacingLeft=12;collapsible=0;fontStyle=1;swimlaneFillColor=#F8FBFF;html=1;whiteSpace=wrap;fontSize=13.5;fontColor=#1E3A8A;strokeColor=#2563EB;strokeWidth=2.0;fillColor=#F8FBFF;" vertex="1" parent="1">
+          <mxGeometry x="36.0" y="166.0" width="490.0" height="960.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p2_a_user" value="&lt;b&gt;이용객 (Passenger / UserView)&lt;/b&gt;&lt;br/&gt;• 분실물 종류·색상·특징(한국어) 입력 및 요청&lt;br/&gt;• 후보 BBox 사진 확인 후 맞아요/아니요 선택&lt;br/&gt;• 출발 확인 버튼 클릭 및 안내 로봇 추종&lt;br/&gt;※ 화면 확인만으로 소유권 인정 불가" style="rounded=1;arcSize=12;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=10;spacingTop=6;spacingBottom=6;html=1;whiteSpace=wrap;fontSize=10.6;fontColor=#1E3A8A;strokeColor=#2563EB;strokeWidth=1.7;fillColor=#DBEAFE;" vertex="1" parent="p2_actors">
+          <mxGeometry x="28.0" y="68.0" width="434.0" height="172.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p2_a_staff" value="&lt;b&gt;공항 직원 (Staff / StaffView)&lt;/b&gt;&lt;br/&gt;• 유실물·신고·미해결 요청 조회 (staff_only)&lt;br/&gt;• 후보 물품의 현장·보안 확인 및 본인 확인&lt;br/&gt;• 실공항 모드 시 이동 허가 승인&lt;br/&gt;• 최종 물품 회수 및 인계 절차 수행" style="rounded=1;arcSize=12;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=10;spacingTop=6;spacingBottom=6;html=1;whiteSpace=wrap;fontSize=10.6;fontColor=#164E63;strokeColor=#0E7490;strokeWidth=1.7;fillColor=#ECFEFF;" vertex="1" parent="p2_actors">
+          <mxGeometry x="28.0" y="282.0" width="434.0" height="172.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p2_a_admin" value="&lt;b&gt;로봇 관리자 (Admin / AdminView)&lt;/b&gt;&lt;br/&gt;• 실시간 로봇 위치·상태·장애 감시&lt;br/&gt;• 관측 DB 기록 조회 (admin_only)&lt;br/&gt;• 미션 재개·중단·종료 제어&lt;br/&gt;• 브링업 실행 및 실물 장애 복구" style="rounded=1;arcSize=12;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=10;spacingTop=6;spacingBottom=6;html=1;whiteSpace=wrap;fontSize=10.6;fontColor=#3B0764;strokeColor=#7C3AED;strokeWidth=1.7;fillColor=#EDE9FE;" vertex="1" parent="p2_actors">
+          <mxGeometry x="28.0" y="496.0" width="434.0" height="172.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p2_a_ext_org" value="&lt;b&gt;기존 유실물관리소 · 경찰민원24 · 운영기관&lt;/b&gt;&lt;br/&gt;[시스템 직접 연동 없음 — 업무 절차 경계]&lt;br/&gt;• 공식 접수 습득물의 보관·본인 확인·인계&lt;br/&gt;• TRACE는 미접수 가시 물품의 현장 탐색만 보조&lt;br/&gt;• 도입 여부는 운영기관 현장 조사 후 별도 판단" style="rounded=1;arcSize=12;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=10;spacingTop=6;spacingBottom=6;html=1;whiteSpace=wrap;fontSize=10.4;fontColor=#334155;strokeColor=#64748B;strokeWidth=1.7;fillColor=#F1F5F9;dashed=1;dashPattern=6 4;" vertex="1" parent="p2_actors">
+          <mxGeometry x="28.0" y="716.0" width="434.0" height="196.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p2_sys" value="&lt;b&gt;TRACE 시스템 (단일 경계 상자 · Terminal Robot-Assisted Cooperative Exploration)&lt;/b&gt;" style="swimlane;rounded=1;arcSize=2;startSize=42;align=left;spacingLeft=12;collapsible=0;fontStyle=1;swimlaneFillColor=#F0FDF4;html=1;whiteSpace=wrap;fontSize=14.0;fontColor=#14532D;strokeColor=#15803D;strokeWidth=3.2;fillColor=#F0FDF4;" vertex="1" parent="1">
+          <mxGeometry x="760.0" y="166.0" width="880.0" height="960.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p2_sys_core" value="&lt;b&gt;TRACE 중앙 관제·비전·탐색 계층 (Central PC)&lt;/b&gt;&lt;br/&gt;• 웹 서버 &amp;amp; ROS 브릿지: REST/WS ↔ ROS 2 변환 및 권한 분리 (trace_ui)&lt;br/&gt;• 중앙 관제 FSM: 미션·로봇 상태 단일 SSOT, 순찰·DB 조회·거절 이력 (trace_coordinator)&lt;br/&gt;• 비전 인식: OPUS-MT 한→영 변환, YOLOE-26n/26s 6중 검증, 5s 가림 경보 (trace_perception)&lt;br/&gt;• 동적 커버리지 탐색: 바닥 격자·방 배타 할당·최적 시점 선택 (trace_navigation)&lt;br/&gt;• 건전성 감시(옵션): odom heartbeat·추론 정지·AMCL 공분산 감시 (trace_monitor)" style="rounded=1;arcSize=12;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=10;spacingTop=6;spacingBottom=6;html=1;whiteSpace=wrap;fontSize=10.8;fontColor=#0F172A;strokeColor=#15803D;strokeWidth=2.0;fillColor=#FFFFFF;" vertex="1" parent="p2_sys">
+          <mxGeometry x="44.0" y="74.0" width="792.0" height="206.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p2_sys_gate" value="실공항 모드?&lt;br/&gt;(require_staff_&lt;br/&gt;approval)" style="shape=rhombus;align=center;verticalAlign=middle;spacing=3;fontStyle=1;html=1;whiteSpace=wrap;fontSize=10.6;fontColor=#78350F;strokeColor=#D97706;strokeWidth=1.7;fillColor=#FEF3C7;" vertex="1" parent="p2_sys">
+          <mxGeometry x="306.0" y="318.0" width="268.0" height="144.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p2_sys_g_t" value="&lt;b&gt;true (실공항 확장)&lt;/b&gt;&lt;br/&gt;이용객 확인 후&lt;br/&gt;직원 승인·보안 확인&lt;br/&gt;완료 시 역할 전환" style="rounded=1;arcSize=12;align=center;verticalAlign=middle;spacing=6;html=1;whiteSpace=wrap;fontSize=10.2;fontColor=#7C2D12;strokeColor=#EA580C;strokeWidth=1.7;fillColor=#FFEDD5;" vertex="1" parent="p2_sys">
+          <mxGeometry x="56.0" y="338.0" width="206.0" height="104.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p2_sys_g_f" value="&lt;b&gt;false (교육장 시연)&lt;/b&gt;&lt;br/&gt;이용객 '맞아요' 직후&lt;br/&gt;GUARD / GUIDE&lt;br/&gt;대칭 역할 즉시 전환" style="rounded=1;arcSize=12;align=center;verticalAlign=middle;spacing=6;html=1;whiteSpace=wrap;fontSize=10.2;fontColor=#14532D;strokeColor=#16A34A;strokeWidth=1.7;fillColor=#DCFCE7;" vertex="1" parent="p2_sys">
+          <mxGeometry x="618.0" y="338.0" width="206.0" height="104.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p2_sys_nav" value="&lt;b&gt;TRACE 분산 주행 제어 계층 (PC A: /robot1 · PC B: /robot2)&lt;/b&gt;&lt;br/&gt;• 로봇별 독립 ROS 2 네임스페이스 (/robot1, /robot2) · 공통 map 프레임&lt;br/&gt;• 원클릭 브링업(robot_nav_stack.launch.py): 자동 언독 · 스캔 정합 보정 · 안전 차단&lt;br/&gt;• Nav2 Composition 2종 합성: localization_container + nav2_container (커스텀 상주 노드 0개)&lt;br/&gt;• Direct-Nav2 표준 토픽/액션 전용 (trace_navigation은 trace_interfaces 미의존)" style="rounded=1;arcSize=12;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=10;spacingTop=6;spacingBottom=6;html=1;whiteSpace=wrap;fontSize=10.8;fontColor=#1E3A8A;strokeColor=#2563EB;strokeWidth=2.0;fillColor=#DBEAFE;" vertex="1" parent="p2_sys">
+          <mxGeometry x="44.0" y="506.0" width="792.0" height="180.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p2_sys_ssot" value="&lt;b&gt;공통 SSOT 설정 원본 (Git 관리 · trace_bringup)&lt;/b&gt;&lt;br/&gt;map.yaml + map.pgm (0.05m)  |  zones.yaml (구역·실측 도크/언독 좌표)  |  nav2.yaml + replan_2hz.xml&lt;br/&gt;coverage_params.yaml (격자 0.20m · FOV 60° · SEEN 1.5s)  |  trace_params.yaml (비전·모니터 TBD 템플릿)" style="rounded=0;align=center;verticalAlign=middle;spacing=6;html=1;whiteSpace=wrap;fontSize=10.4;fontColor=#14532D;strokeColor=#15803D;strokeWidth=1.8;fillColor=#F0FDF4;" vertex="1" parent="p2_sys">
+          <mxGeometry x="44.0" y="724.0" width="792.0" height="110.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p2_sys_note" value="&lt;b&gt;단일 쓰기 원칙: 미션/로봇 상태=/trace_coordinator_node · 순찰 DB 쓰기=Coordinator 단독 · 좌표=zones.yaml 유일 원본&lt;/b&gt;" style="rounded=1;arcSize=12;align=center;verticalAlign=middle;spacing=6;html=1;whiteSpace=wrap;fontSize=10.4;fontColor=#0F172A;strokeColor=#64748B;strokeWidth=1.7;fillColor=#F8FAFC;" vertex="1" parent="p2_sys">
+          <mxGeometry x="44.0" y="862.0" width="792.0" height="64.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p2_ext" value="&lt;b&gt;연동 외부 시스템 · 하드웨어 · 물리 환경&lt;/b&gt;" style="swimlane;rounded=1;arcSize=2;startSize=36;align=left;spacingLeft=12;collapsible=0;fontStyle=1;swimlaneFillColor=#FFFBEB;html=1;whiteSpace=wrap;fontSize=13.5;fontColor=#78350F;strokeColor=#B45309;strokeWidth=2.0;fillColor=#FFFBEB;" vertex="1" parent="1">
+          <mxGeometry x="1874.0" y="166.0" width="490.0" height="960.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p2_e_tb" value="&lt;b&gt;TB4-1 / TB4-2 하드웨어 플랫폼&lt;/b&gt;&lt;br/&gt;Create3 베이스(odom·cmd_vel·dock) ·&lt;br/&gt;RPLiDAR 360°(도킹 중 0 Hz) ·&lt;br/&gt;OAK-D 카메라(RGB-D 704×704 압축)" style="ellipse;align=center;verticalAlign=middle;spacing=4;html=1;whiteSpace=wrap;fontSize=10.3;fontColor=#78350F;strokeColor=#B45309;strokeWidth=1.7;fillColor=#FEF3C7;" vertex="1" parent="p2_ext">
+          <mxGeometry x="28.0" y="68.0" width="434.0" height="164.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p2_e_dds" value="&lt;b&gt;Fast DDS Discovery Server (네트워크)&lt;/b&gt;&lt;br/&gt;• 로봇 내장 서버 (UDP 11811)&lt;br/&gt;• PC 측 ROS_SUPER_CLIENT=True 접속&lt;br/&gt;• 주소록 매칭 전용 / 데이터는 P2P 직접 전송" style="rounded=1;arcSize=12;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=10;spacingTop=6;spacingBottom=6;html=1;whiteSpace=wrap;fontSize=10.5;fontColor=#4C1D95;strokeColor=#7C3AED;strokeWidth=1.7;fillColor=#F3E8FF;" vertex="1" parent="p2_ext">
+          <mxGeometry x="28.0" y="268.0" width="434.0" height="144.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p2_e_store" value="&lt;b&gt;로컬 파일 · SQLite DB 저장소&lt;/b&gt;&lt;br/&gt;• runtime/snapshots/ (후보 JPEG 보조 보관)&lt;br/&gt;• runtime/logs/ (시연·오류 로그, Git 제외)&lt;br/&gt;• SQLite: 순찰 DB(3테이블) · UI DB(8테이블)" style="rounded=0;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=10;spacingTop=6;spacingBottom=6;html=1;whiteSpace=wrap;fontSize=10.4;fontColor=#14532D;strokeColor=#16A34A;strokeWidth=1.7;fillColor=#DCFCE7;" vertex="1" parent="p2_ext">
+          <mxGeometry x="28.0" y="448.0" width="434.0" height="144.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p2_e_model" value="&lt;b&gt;로컬 AI 모델 가중치 (오프라인)&lt;/b&gt;&lt;br/&gt;• YOLOE-26n / 26s (.pt, 조건부 파인튜닝 교체)&lt;br/&gt;• OPUS-MT 한→영 변환 모델 (클라우드 API 미의존)" style="rounded=0;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=10;spacingTop=6;spacingBottom=6;html=1;whiteSpace=wrap;fontSize=10.3;fontColor=#7C2D12;strokeColor=#EA580C;strokeWidth=1.7;fillColor=#FFEDD5;" vertex="1" parent="p2_ext">
+          <mxGeometry x="28.0" y="628.0" width="434.0" height="124.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p2_e_phys" value="&lt;b&gt;외부 물리 환경 (제어 불가 노이즈)&lt;/b&gt;&lt;br/&gt;• 실내 미로 / 공항 대기·휴게 공간&lt;br/&gt;• 사람·동적 장애물·타 조 로봇 (가림·차단 유발)&lt;br/&gt;• 조명/각도 변화 (인식 안정성 시험 조건)" style="rounded=1;arcSize=12;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=10;spacingTop=6;spacingBottom=6;html=1;whiteSpace=wrap;fontSize=10.3;fontColor=#7F1D1D;strokeColor=#DC2626;strokeWidth=1.7;fillColor=#FEE2E2;dashed=1;dashPattern=6 4;" vertex="1" parent="p2_ext">
+          <mxGeometry x="28.0" y="788.0" width="434.0" height="132.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p2_sum" value="&lt;b&gt;2-1. 외부 경계 계약 및 보안·책임 요약 ([E1] ~ [E8])&lt;/b&gt;" style="swimlane;rounded=1;arcSize=2;startSize=34;align=left;spacingLeft=12;collapsible=0;fontStyle=1;swimlaneFillColor=#FFFFFF;html=1;whiteSpace=wrap;fontSize=11.5;fontColor=#0F172A;strokeColor=#475569;strokeWidth=1.8;fillColor=#FFFFFF;" vertex="1" parent="1">
+          <mxGeometry x="36.0" y="1148.0" width="2328.0" height="298.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p2_tr_0_a" value="&lt;b&gt;[E1] 이용객 ↔ TRACE&lt;/b&gt;" style="rounded=0;align=center;verticalAlign=middle;spacing=6;html=1;whiteSpace=wrap;fontSize=9.9;fontColor=#1E3A8A;strokeColor=#1D4ED8;strokeWidth=1.7;fillColor=#EFF6FF;" vertex="1" parent="p2_sum">
+          <mxGeometry x="22.0" y="48.0" width="256.0" height="48.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p2_tr_0_b" value="REST/WS (JSON+JPEG)" style="rounded=1;arcSize=12;align=center;verticalAlign=middle;spacing=6;html=1;whiteSpace=wrap;fontSize=9.6;fontColor=#164E63;strokeColor=#0E7490;strokeWidth=1.7;fillColor=#ECFEFF;" vertex="1" parent="p2_sum">
+          <mxGeometry x="286.0" y="48.0" width="210.0" height="48.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p2_tr_0_c" value="탐색 요청, 후보 확인(맞아요/아니요), 출발 확인" style="rounded=1;arcSize=12;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=10;spacingTop=6;spacingBottom=6;html=1;whiteSpace=wrap;fontSize=9.7;fontColor=#0F172A;strokeColor=#CBD5E1;strokeWidth=1.7;fillColor=#F8FAFC;" vertex="1" parent="p2_sum">
+          <mxGeometry x="504.0" y="48.0" width="416.0" height="48.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p2_tr_0_d" value="소유권 단정 금지" style="rounded=1;arcSize=12;align=center;verticalAlign=middle;spacing=6;html=1;whiteSpace=wrap;fontSize=9.4;fontColor=#7C2D12;strokeColor=#EA580C;strokeWidth=1.7;fillColor=#FFEDD5;" vertex="1" parent="p2_sum">
+          <mxGeometry x="928.0" y="48.0" width="224.0" height="48.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p2_tr_1_a" value="&lt;b&gt;[E2] 직원 ↔ TRACE&lt;/b&gt;" style="rounded=0;align=center;verticalAlign=middle;spacing=6;html=1;whiteSpace=wrap;fontSize=9.9;fontColor=#1E3A8A;strokeColor=#1D4ED8;strokeWidth=1.7;fillColor=#EFF6FF;" vertex="1" parent="p2_sum">
+          <mxGeometry x="22.0" y="108.0" width="256.0" height="48.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p2_tr_1_b" value="REST/WS (staff_only)" style="rounded=1;arcSize=12;align=center;verticalAlign=middle;spacing=6;html=1;whiteSpace=wrap;fontSize=9.6;fontColor=#164E63;strokeColor=#0E7490;strokeWidth=1.7;fillColor=#ECFEFF;" vertex="1" parent="p2_sum">
+          <mxGeometry x="286.0" y="108.0" width="210.0" height="48.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p2_tr_1_c" value="유실물·신고·미해결 조회, 실공항 승인 게이트" style="rounded=1;arcSize=12;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=10;spacingTop=6;spacingBottom=6;html=1;whiteSpace=wrap;fontSize=9.7;fontColor=#0F172A;strokeColor=#CBD5E1;strokeWidth=1.7;fillColor=#F8FAFC;" vertex="1" parent="p2_sum">
+          <mxGeometry x="504.0" y="108.0" width="416.0" height="48.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p2_tr_1_d" value="보안·인계 권한은 직원" style="rounded=1;arcSize=12;align=center;verticalAlign=middle;spacing=6;html=1;whiteSpace=wrap;fontSize=9.4;fontColor=#14532D;strokeColor=#16A34A;strokeWidth=1.7;fillColor=#DCFCE7;" vertex="1" parent="p2_sum">
+          <mxGeometry x="928.0" y="108.0" width="224.0" height="48.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p2_tr_2_a" value="&lt;b&gt;[E3] 관리자 ↔ TRACE&lt;/b&gt;" style="rounded=0;align=center;verticalAlign=middle;spacing=6;html=1;whiteSpace=wrap;fontSize=9.9;fontColor=#1E3A8A;strokeColor=#1D4ED8;strokeWidth=1.7;fillColor=#EFF6FF;" vertex="1" parent="p2_sum">
+          <mxGeometry x="22.0" y="168.0" width="256.0" height="48.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p2_tr_2_b" value="REST/WS (admin_only)" style="rounded=1;arcSize=12;align=center;verticalAlign=middle;spacing=6;html=1;whiteSpace=wrap;fontSize=9.6;fontColor=#164E63;strokeColor=#0E7490;strokeWidth=1.7;fillColor=#ECFEFF;" vertex="1" parent="p2_sum">
+          <mxGeometry x="286.0" y="168.0" width="210.0" height="48.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p2_tr_2_c" value="관측 기록, 로봇 위치/장애 감시, 재개·중단·종료" style="rounded=1;arcSize=12;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=10;spacingTop=6;spacingBottom=6;html=1;whiteSpace=wrap;fontSize=9.7;fontColor=#0F172A;strokeColor=#CBD5E1;strokeWidth=1.7;fillColor=#F8FAFC;" vertex="1" parent="p2_sum">
+          <mxGeometry x="504.0" y="168.0" width="416.0" height="48.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p2_tr_2_d" value="권한 분리 필수" style="rounded=1;arcSize=12;align=center;verticalAlign=middle;spacing=6;html=1;whiteSpace=wrap;fontSize=9.4;fontColor=#14532D;strokeColor=#16A34A;strokeWidth=1.7;fillColor=#DCFCE7;" vertex="1" parent="p2_sum">
+          <mxGeometry x="928.0" y="168.0" width="224.0" height="48.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p2_tr_3_a" value="&lt;b&gt;[E4] TRACE ↔ TB4-1/2&lt;/b&gt;" style="rounded=0;align=center;verticalAlign=middle;spacing=6;html=1;whiteSpace=wrap;fontSize=9.9;fontColor=#1E3A8A;strokeColor=#1D4ED8;strokeWidth=1.7;fillColor=#EFF6FF;" vertex="1" parent="p2_sum">
+          <mxGeometry x="22.0" y="228.0" width="256.0" height="48.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p2_tr_3_b" value="ROS 2 DDS (Jazzy)" style="rounded=1;arcSize=12;align=center;verticalAlign=middle;spacing=6;html=1;whiteSpace=wrap;fontSize=9.6;fontColor=#164E63;strokeColor=#0E7490;strokeWidth=1.7;fillColor=#ECFEFF;" vertex="1" parent="p2_sum">
+          <mxGeometry x="286.0" y="228.0" width="210.0" height="48.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p2_tr_3_c" value="센서(scan, odom, OAK-D) ⇄ 구동(cmd_vel, undock)" style="rounded=1;arcSize=12;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=10;spacingTop=6;spacingBottom=6;html=1;whiteSpace=wrap;fontSize=9.7;fontColor=#0F172A;strokeColor=#CBD5E1;strokeWidth=1.7;fillColor=#F8FAFC;" vertex="1" parent="p2_sum">
+          <mxGeometry x="504.0" y="228.0" width="416.0" height="48.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p2_tr_3_d" value="도킹 중 scan 0 Hz 주의" style="rounded=1;arcSize=12;align=center;verticalAlign=middle;spacing=6;html=1;whiteSpace=wrap;fontSize=9.4;fontColor=#7C2D12;strokeColor=#EA580C;strokeWidth=1.7;fillColor=#FFEDD5;" vertex="1" parent="p2_sum">
+          <mxGeometry x="928.0" y="228.0" width="224.0" height="48.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p2_tr_4_a" value="&lt;b&gt;[E5] TRACE ↔ Discovery&lt;/b&gt;" style="rounded=0;align=center;verticalAlign=middle;spacing=6;html=1;whiteSpace=wrap;fontSize=9.9;fontColor=#1E3A8A;strokeColor=#1D4ED8;strokeWidth=1.7;fillColor=#EFF6FF;" vertex="1" parent="p2_sum">
+          <mxGeometry x="1174.0" y="48.0" width="256.0" height="48.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p2_tr_4_b" value="UDP 11811 (Fast DDS)" style="rounded=1;arcSize=12;align=center;verticalAlign=middle;spacing=6;html=1;whiteSpace=wrap;fontSize=9.6;fontColor=#164E63;strokeColor=#0E7490;strokeWidth=1.7;fillColor=#ECFEFF;" vertex="1" parent="p2_sum">
+          <mxGeometry x="1438.0" y="48.0" width="210.0" height="48.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p2_tr_4_c" value="로봇 내장 Discovery Server, ROS_SUPER_CLIENT=True" style="rounded=1;arcSize=12;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=10;spacingTop=6;spacingBottom=6;html=1;whiteSpace=wrap;fontSize=9.7;fontColor=#0F172A;strokeColor=#CBD5E1;strokeWidth=1.7;fillColor=#F8FAFC;" vertex="1" parent="p2_sum">
+          <mxGeometry x="1656.0" y="48.0" width="416.0" height="48.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p2_tr_4_d" value="데이터는 P2P 직접 전송" style="rounded=1;arcSize=12;align=center;verticalAlign=middle;spacing=6;html=1;whiteSpace=wrap;fontSize=9.4;fontColor=#334155;strokeColor=#64748B;strokeWidth=1.7;fillColor=#F1F5F9;" vertex="1" parent="p2_sum">
+          <mxGeometry x="2080.0" y="48.0" width="224.0" height="48.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p2_tr_5_a" value="&lt;b&gt;[E6] TRACE ↔ 로컬 저장/모델&lt;/b&gt;" style="rounded=0;align=center;verticalAlign=middle;spacing=6;html=1;whiteSpace=wrap;fontSize=9.9;fontColor=#1E3A8A;strokeColor=#1D4ED8;strokeWidth=1.7;fillColor=#EFF6FF;" vertex="1" parent="p2_sum">
+          <mxGeometry x="1174.0" y="108.0" width="256.0" height="48.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p2_tr_5_b" value="파일 I/O · SQLite · PyTorch" style="rounded=1;arcSize=12;align=center;verticalAlign=middle;spacing=6;html=1;whiteSpace=wrap;fontSize=9.6;fontColor=#164E63;strokeColor=#0E7490;strokeWidth=1.7;fillColor=#ECFEFF;" vertex="1" parent="p2_sum">
+          <mxGeometry x="1438.0" y="108.0" width="210.0" height="48.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p2_tr_5_c" value="스냅샷/로그, 순찰·UI DB, YOLOE/OPUS-MT 가중치" style="rounded=1;arcSize=12;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=10;spacingTop=6;spacingBottom=6;html=1;whiteSpace=wrap;fontSize=9.7;fontColor=#0F172A;strokeColor=#CBD5E1;strokeWidth=1.7;fillColor=#F8FAFC;" vertex="1" parent="p2_sum">
+          <mxGeometry x="1656.0" y="108.0" width="416.0" height="48.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p2_tr_5_d" value="외부 클라우드 의존 없음" style="rounded=1;arcSize=12;align=center;verticalAlign=middle;spacing=6;html=1;whiteSpace=wrap;fontSize=9.4;fontColor=#14532D;strokeColor=#16A34A;strokeWidth=1.7;fillColor=#DCFCE7;" vertex="1" parent="p2_sum">
+          <mxGeometry x="2080.0" y="108.0" width="224.0" height="48.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p2_tr_6_a" value="&lt;b&gt;[E7] 물리 환경 → 센서&lt;/b&gt;" style="rounded=0;align=center;verticalAlign=middle;spacing=6;html=1;whiteSpace=wrap;fontSize=9.9;fontColor=#1E3A8A;strokeColor=#1D4ED8;strokeWidth=1.7;fillColor=#EFF6FF;" vertex="1" parent="p2_sum">
+          <mxGeometry x="1174.0" y="168.0" width="256.0" height="48.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p2_tr_6_b" value="LiDAR / RGB-D 관측" style="rounded=1;arcSize=12;align=center;verticalAlign=middle;spacing=6;html=1;whiteSpace=wrap;fontSize=9.6;fontColor=#164E63;strokeColor=#0E7490;strokeWidth=1.7;fillColor=#ECFEFF;" vertex="1" parent="p2_sum">
+          <mxGeometry x="1438.0" y="168.0" width="210.0" height="48.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p2_tr_6_c" value="가림, 조명, 동적 장애물, 타 조 로봇 경로 차단" style="rounded=1;arcSize=12;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=10;spacingTop=6;spacingBottom=6;html=1;whiteSpace=wrap;fontSize=9.7;fontColor=#0F172A;strokeColor=#CBD5E1;strokeWidth=1.7;fillColor=#F8FAFC;" vertex="1" parent="p2_sum">
+          <mxGeometry x="1656.0" y="168.0" width="416.0" height="48.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p2_tr_6_d" value="미확인=도난 단정 금지" style="rounded=1;arcSize=12;align=center;verticalAlign=middle;spacing=6;html=1;whiteSpace=wrap;fontSize=9.4;fontColor=#7C2D12;strokeColor=#EA580C;strokeWidth=1.7;fillColor=#FFEDD5;" vertex="1" parent="p2_sum">
+          <mxGeometry x="2080.0" y="168.0" width="224.0" height="48.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p2_tr_7_a" value="&lt;b&gt;[E8] TRACE — 유실물관리소&lt;/b&gt;" style="rounded=0;align=center;verticalAlign=middle;spacing=6;html=1;whiteSpace=wrap;fontSize=9.9;fontColor=#1E3A8A;strokeColor=#1D4ED8;strokeWidth=1.7;fillColor=#EFF6FF;" vertex="1" parent="p2_sum">
+          <mxGeometry x="1174.0" y="228.0" width="256.0" height="48.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p2_tr_7_b" value="연동 없음 (절차 경계)" style="rounded=1;arcSize=12;align=center;verticalAlign=middle;spacing=6;html=1;whiteSpace=wrap;fontSize=9.6;fontColor=#164E63;strokeColor=#0E7490;strokeWidth=1.7;fillColor=#ECFEFF;" vertex="1" parent="p2_sum">
+          <mxGeometry x="1438.0" y="228.0" width="210.0" height="48.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p2_tr_7_c" value="공식 습득물 접수·보관·인계는 기존 기관 절차" style="rounded=1;arcSize=12;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=10;spacingTop=6;spacingBottom=6;html=1;whiteSpace=wrap;fontSize=9.7;fontColor=#0F172A;strokeColor=#CBD5E1;strokeWidth=1.7;fillColor=#F8FAFC;" vertex="1" parent="p2_sum">
+          <mxGeometry x="1656.0" y="228.0" width="416.0" height="48.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p2_tr_7_d" value="API 연동 범위 제외" style="rounded=1;arcSize=12;align=center;verticalAlign=middle;spacing=6;html=1;whiteSpace=wrap;fontSize=9.4;fontColor=#334155;strokeColor=#64748B;strokeWidth=1.7;fillColor=#F1F5F9;dashed=1;dashPattern=6 4;" vertex="1" parent="p2_sum">
+          <mxGeometry x="2080.0" y="228.0" width="224.0" height="48.0" as="geometry" />
+        </mxCell>
+        <mxCell id="e_p2_gt" value="Yes" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#EA580C;strokeWidth=1.9;endArrow=block;endFill=1;startArrow=none;fontSize=10.0;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;labelBorderColor=none;exitX=0.0;exitY=0.5;exitDx=0;exitDy=0;entryX=1.0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="p2_sys" source="p2_sys_gate" target="p2_sys_g_t">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_p2_gf" value="No" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#16A34A;strokeWidth=1.9;endArrow=block;endFill=1;startArrow=none;fontSize=10.0;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;labelBorderColor=none;exitX=1.0;exitY=0.5;exitDx=0;exitDy=0;entryX=0.0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="p2_sys" source="p2_sys_gate" target="p2_sys_g_f">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_ctx_1" value="[E1] HTTP REST / WS&lt;br/&gt;요청·사진·맞아요/아니요" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#0E7490;strokeWidth=1.9;endArrow=block;endFill=1;startArrow=block;startFill=1;fontSize=10.0;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;labelBorderColor=none;exitX=1.0;exitY=0.5;exitDx=0;exitDy=0;entryX=0.0;entryY=0.16;entryDx=0;entryDy=0;" edge="1" parent="1" source="p2_a_user" target="p2_sys">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_ctx_2" value="[E2] REST / WS (staff_only)&lt;br/&gt;신고·보안확인·승인" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#0E7490;strokeWidth=1.9;endArrow=block;endFill=1;startArrow=block;startFill=1;fontSize=10.0;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;labelBorderColor=none;exitX=1.0;exitY=0.5;exitDx=0;exitDy=0;entryX=0.0;entryY=0.38;entryDx=0;entryDy=0;" edge="1" parent="1" source="p2_a_staff" target="p2_sys">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_ctx_3" value="[E3] REST / WS (admin_only)&lt;br/&gt;관측조회·제어·복구" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#7C3AED;strokeWidth=1.9;endArrow=block;endFill=1;startArrow=block;startFill=1;fontSize=10.0;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;labelBorderColor=none;exitX=1.0;exitY=0.5;exitDx=0;exitDy=0;entryX=0.0;entryY=0.6;entryDx=0;entryDy=0;" edge="1" parent="1" source="p2_a_admin" target="p2_sys">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_ctx_8" value="[E8] 직접 연동 없음&lt;br/&gt;(최종 인계는 직원 절차)" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#64748B;strokeWidth=1.9;dashed=1;dashPattern=6 4;endArrow=block;endFill=1;startArrow=none;fontSize=10.0;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;labelBorderColor=none;exitX=1.0;exitY=0.5;exitDx=0;exitDy=0;entryX=0.0;entryY=0.84;entryDx=0;entryDy=0;" edge="1" parent="1" source="p2_a_ext_org" target="p2_sys">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_ctx_4" value="[E4] ROS 2 DDS (P2P)&lt;br/&gt;scan·odom·RGB-D ⇄ cmd_vel" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#B45309;strokeWidth=1.9;endArrow=block;endFill=1;startArrow=block;startFill=1;fontSize=10.0;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;labelBorderColor=none;exitX=1.0;exitY=0.16;exitDx=0;exitDy=0;entryX=0.0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="p2_sys" target="p2_e_tb">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_ctx_5" value="[E5] UDP 11811&lt;br/&gt;Discovery 매칭" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#7C3AED;strokeWidth=1.9;endArrow=block;endFill=1;startArrow=block;startFill=1;fontSize=10.0;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;labelBorderColor=none;exitX=1.0;exitY=0.35;exitDx=0;exitDy=0;entryX=0.0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="p2_sys" target="p2_e_dds">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_ctx_6a" value="[E6] 파일 I/O · SQLite&lt;br/&gt;로그·스냅샷·DB" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#16A34A;strokeWidth=1.9;endArrow=block;endFill=1;startArrow=block;startFill=1;fontSize=10.0;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;labelBorderColor=none;exitX=1.0;exitY=0.54;exitDx=0;exitDy=0;entryX=0.0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="p2_sys" target="p2_e_store">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_ctx_6b" value="[E6] 로컬 .pt 로드&lt;br/&gt;추론·번역 가중치" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#EA580C;strokeWidth=1.9;endArrow=block;endFill=1;startArrow=none;fontSize=10.0;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;labelBorderColor=none;exitX=0.0;exitY=0.5;exitDx=0;exitDy=0;entryX=1.0;entryY=0.72;entryDx=0;entryDy=0;" edge="1" parent="1" source="p2_e_model" target="p2_sys">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_ctx_7" value="[E7] 센서 관측&lt;br/&gt;장애물·물품·사람" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#DC2626;strokeWidth=1.9;dashed=1;dashPattern=6 4;endArrow=block;endFill=1;startArrow=none;fontSize=10.0;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;labelBorderColor=none;exitX=0.0;exitY=0.5;exitDx=0;exitDy=0;entryX=1.0;entryY=0.89;entryDx=0;entryDy=0;" edge="1" parent="1" source="p2_e_phys" target="p2_sys">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="page3_cmp" name="3. 내부 구성요소 분할">
+    <mxGraphModel dx="2400" dy="1480" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="2400" pageHeight="1480" math="0" shadow="0" background="#FFFFFF">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="p3_hdr_t" value="&lt;b&gt;TRACE 시스템 설계도 [3/4] — 내부 구성요소 분할 (Container / Component)&lt;/b&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=26.0;fontColor=#0F172A;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="36.0" y="14.0" width="1850.0" height="42.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p3_hdr_s" value="실행 단위별 분할(Browser · Central PC · Coverage · SSOT · PC A/B Nav2 Composition · TB4 온보드) 및 주요 모듈·인터페이스 | rqt_graph 기반 · Direct-Nav2 전환 상태 반영" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=12.5;fontColor=#475569;" vertex="1" parent="1">
+          <mxGeometry x="36.0" y="56.0" width="2328.0" height="24.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p3_hdr_tag" value="&lt;b&gt;STEP 3 / 4 · ROS 2 Jazzy&lt;/b&gt;" style="rounded=1;arcSize=12;align=center;verticalAlign=middle;spacing=6;html=1;whiteSpace=wrap;fontSize=12.0;fontColor=#1E3A8A;strokeColor=#1D4ED8;strokeWidth=1.8;fillColor=#EFF6FF;" vertex="1" parent="1">
+          <mxGeometry x="2040.0" y="18.0" width="324.0" height="38.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p3_leg" value="" style="swimlane;rounded=1;arcSize=2;startSize=0;align=left;spacingLeft=12;collapsible=0;fontStyle=1;swimlaneFillColor=#FFFFFF;html=1;whiteSpace=wrap;fontSize=11.5;fontColor=#0F172A;strokeColor=#CBD5E1;strokeWidth=1.4;fillColor=#FFFFFF;" vertex="1" parent="1">
+          <mxGeometry x="36.0" y="86.0" width="2328.0" height="58.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p3_leg_0" value="처리/기능 (둥근 사각)" style="rounded=1;arcSize=12;align=center;verticalAlign=middle;spacing=6;html=1;whiteSpace=wrap;fontSize=10.0;fontColor=#1E3A8A;strokeColor=#2563EB;strokeWidth=1.5;fillColor=#DBEAFE;" vertex="1" parent="p3_leg">
+          <mxGeometry x="290.0" y="9.0" width="150.0" height="40.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p3_leg_1" value="조건 분기" style="shape=rhombus;align=center;verticalAlign=middle;spacing=3;fontStyle=1;html=1;whiteSpace=wrap;fontSize=10.0;fontColor=#78350F;strokeColor=#D97706;strokeWidth=1.5;fillColor=#FEF3C7;" vertex="1" parent="p3_leg">
+          <mxGeometry x="452.0" y="9.0" width="118.0" height="40.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p3_leg_2" value="Nav2/ROS 노드" style="ellipse;align=center;verticalAlign=middle;spacing=4;html=1;whiteSpace=wrap;fontSize=10.0;fontColor=#3B0764;strokeColor=#7C3AED;strokeWidth=1.5;fillColor=#EDE9FE;" vertex="1" parent="p3_leg">
+          <mxGeometry x="582.0" y="9.0" width="134.0" height="40.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p3_leg_3" value="TB4 온보드 노드" style="ellipse;align=center;verticalAlign=middle;spacing=4;html=1;whiteSpace=wrap;fontSize=10.0;fontColor=#78350F;strokeColor=#B45309;strokeWidth=1.5;fillColor=#FEF3C7;" vertex="1" parent="p3_leg">
+          <mxGeometry x="728.0" y="9.0" width="136.0" height="40.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p3_leg_4" value="토픽/액션/데이터" style="rounded=0;align=center;verticalAlign=middle;spacing=6;html=1;whiteSpace=wrap;fontSize=10.0;fontColor=#111827;strokeColor=#6B7280;strokeWidth=1.5;fillColor=#FFFFFF;" vertex="1" parent="p3_leg">
+          <mxGeometry x="876.0" y="9.0" width="140.0" height="40.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p3_leg_5" value="웹↔ROS 브릿지" style="rounded=1;arcSize=12;align=center;verticalAlign=middle;spacing=6;html=1;whiteSpace=wrap;fontSize=10.0;fontColor=#164E63;strokeColor=#0E7490;strokeWidth=1.5;fillColor=#ECFEFF;" vertex="1" parent="p3_leg">
+          <mxGeometry x="1028.0" y="9.0" width="132.0" height="40.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p3_leg_6" value="SSOT/완료" style="rounded=1;arcSize=12;align=center;verticalAlign=middle;spacing=6;html=1;whiteSpace=wrap;fontSize=10.0;fontColor=#14532D;strokeColor=#16A34A;strokeWidth=1.5;fillColor=#DCFCE7;" vertex="1" parent="p3_leg">
+          <mxGeometry x="1172.0" y="9.0" width="114.0" height="40.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p3_leg_7" value="폴백/재시도" style="rounded=1;arcSize=12;align=center;verticalAlign=middle;spacing=6;html=1;whiteSpace=wrap;fontSize=10.0;fontColor=#7C2D12;strokeColor=#EA580C;strokeWidth=1.5;fillColor=#FFEDD5;" vertex="1" parent="p3_leg">
+          <mxGeometry x="1298.0" y="9.0" width="116.0" height="40.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p3_leg_8" value="오류/차단/제외" style="rounded=1;arcSize=12;align=center;verticalAlign=middle;spacing=6;html=1;whiteSpace=wrap;fontSize=10.0;fontColor=#7F1D1D;strokeColor=#DC2626;strokeWidth=1.5;fillColor=#FEE2E2;" vertex="1" parent="p3_leg">
+          <mxGeometry x="1426.0" y="9.0" width="126.0" height="40.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p3_leg_9" value="대기/미구현/경계" style="rounded=1;arcSize=12;align=center;verticalAlign=middle;spacing=6;html=1;whiteSpace=wrap;fontSize=10.0;fontColor=#334155;strokeColor=#64748B;strokeWidth=1.5;fillColor=#F1F5F9;dashed=1;dashPattern=6 4;" vertex="1" parent="p3_leg">
+          <mxGeometry x="1564.0" y="9.0" width="138.0" height="40.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p3_leg_lbl" value="&lt;b&gt;범례 · 기존 v2 도형/색상 규약 유지&lt;/b&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=11.0;fontColor=#334155;fontStyle=1;" vertex="1" parent="p3_leg">
+          <mxGeometry x="14.0" y="12.0" width="264.0" height="34.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p3_leg_arr" value="화살표: 파랑=제어/명령 · 보라=Nav2/DDS · 초록=Yes/완료 · 적색=No/오류/차단 · 주황=폴백 · 회색점선=대기/무연동" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=10.2;fontColor=#475569;" vertex="1" parent="p3_leg">
+          <mxGeometry x="1718.0" y="10.0" width="690.0" height="38.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p3_ssot" value="&lt;b&gt;SSOT 설정 원본 (trace_bringup · Git)&lt;/b&gt;" style="swimlane;rounded=1;arcSize=2;startSize=34;align=left;spacingLeft=12;collapsible=0;fontStyle=1;swimlaneFillColor=#F0FDF4;html=1;whiteSpace=wrap;fontSize=12.8;fontColor=#14532D;strokeColor=#16A34A;strokeWidth=2.2;fillColor=#F0FDF4;" vertex="1" parent="1">
+          <mxGeometry x="36.0" y="162.0" width="472.0" height="412.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p3_s_0" value="&lt;b&gt;map.yaml + map.pgm&lt;/b&gt;&lt;br/&gt;res 0.050m · 16KB · origin[-3.243,-2.387,0]" style="rounded=0;align=center;verticalAlign=middle;spacing=6;html=1;whiteSpace=wrap;fontSize=9.9;fontColor=#0F172A;strokeColor=#16A34A;strokeWidth=1.7;fillColor=#FFFFFF;" vertex="1" parent="p3_ssot">
+          <mxGeometry x="18.0" y="48.0" width="436.0" height="66.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p3_s_1" value="&lt;b&gt;zones.yaml (59줄)&lt;/b&gt;&lt;br/&gt;zone_a/b/c · wait_desk · 실측 dock/undock" style="rounded=0;align=center;verticalAlign=middle;spacing=6;html=1;whiteSpace=wrap;fontSize=9.9;fontColor=#0F172A;strokeColor=#16A34A;strokeWidth=1.7;fillColor=#FFFFFF;" vertex="1" parent="p3_ssot">
+          <mxGeometry x="18.0" y="128.0" width="436.0" height="66.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p3_s_2" value="&lt;b&gt;nav2.yaml (321줄) + replan_2hz.xml&lt;/b&gt;&lt;br/&gt;RPP 20Hz · voxel_layer · TRACE_ROOT 참조" style="rounded=0;align=center;verticalAlign=middle;spacing=6;html=1;whiteSpace=wrap;fontSize=9.9;fontColor=#0F172A;strokeColor=#16A34A;strokeWidth=1.7;fillColor=#FFFFFF;" vertex="1" parent="p3_ssot">
+          <mxGeometry x="18.0" y="208.0" width="436.0" height="66.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p3_s_3" value="&lt;b&gt;coverage_params.yaml(46줄) · trace_params(41줄)&lt;/b&gt;&lt;br/&gt;격자 0.20m · FOV 60° · SEEN 1.5s · 비전 TBD" style="rounded=0;align=center;verticalAlign=middle;spacing=6;html=1;whiteSpace=wrap;fontSize=9.9;fontColor=#0F172A;strokeColor=#16A34A;strokeWidth=1.7;fillColor=#FFFFFF;" vertex="1" parent="p3_ssot">
+          <mxGeometry x="18.0" y="288.0" width="436.0" height="66.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p3_s_idl" value="&lt;b&gt;trace_interfaces (14종): 유지 10 / 폐기 예정 4 (전환 대기)&lt;/b&gt;" style="rounded=1;arcSize=12;align=center;verticalAlign=middle;spacing=6;html=1;whiteSpace=wrap;fontSize=9.4;fontColor=#334155;strokeColor=#64748B;strokeWidth=1.7;fillColor=#F1F5F9;dashed=1;dashPattern=6 4;" vertex="1" parent="p3_ssot">
+          <mxGeometry x="18.0" y="362.0" width="436.0" height="38.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p3_cen" value="&lt;b&gt;Central PC — 웹 · 관제 · 비전 · 저장 · 상태 감시 실행 단위 (ros2_ws/src 정적 JSON 0개)&lt;/b&gt;" style="swimlane;rounded=1;arcSize=2;startSize=34;align=left;spacingLeft=12;collapsible=0;fontStyle=1;swimlaneFillColor=#F8FAFC;html=1;whiteSpace=wrap;fontSize=13.0;fontColor=#0F172A;strokeColor=#475569;strokeWidth=2.2;fillColor=#F8FAFC;" vertex="1" parent="1">
+          <mxGeometry x="530.0" y="162.0" width="1834.0" height="412.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p3_ui" value="&lt;b&gt;trace_ui/frontend&lt;/b&gt;&lt;br/&gt;(Browser Client)&lt;br/&gt;• UserView (요청/확인)&lt;br/&gt;• StaffView (유실물/신고)&lt;br/&gt;• AdminView (위치/장애)&lt;br/&gt;• zone_at() 다각형 판정&lt;br/&gt;• Mock 모드 단독 개발" style="rounded=1;arcSize=12;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=10;spacingTop=6;spacingBottom=6;html=1;whiteSpace=wrap;fontSize=9.7;fontColor=#0F172A;strokeColor=#475569;strokeWidth=1.7;fillColor=#FFFFFF;" vertex="1" parent="p3_cen">
+          <mxGeometry x="20.0" y="56.0" width="206.0" height="190.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p3_gw" value="&lt;b&gt;trace_ui/backend&lt;/b&gt;&lt;br/&gt;FastAPI (main.py)&lt;br/&gt;ros_bridge · contract&lt;br/&gt;accounts · store · fixture&lt;br/&gt;REST / WS ↔ ROS 2" style="rounded=1;arcSize=12;align=center;verticalAlign=middle;spacing=6;html=1;whiteSpace=wrap;fontSize=9.8;fontColor=#164E63;strokeColor=#0E7490;strokeWidth=1.7;fillColor=#ECFEFF;" vertex="1" parent="p3_cen">
+          <mxGeometry x="260.0" y="56.0" width="210.0" height="124.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p3_gw_d" value="필드/권한&lt;br/&gt;유효?" style="shape=rhombus;align=center;verticalAlign=middle;spacing=3;fontStyle=1;html=1;whiteSpace=wrap;fontSize=9.6;fontColor=#78350F;strokeColor=#D97706;strokeWidth=1.7;fillColor=#FEF3C7;" vertex="1" parent="p3_cen">
+          <mxGeometry x="284.0" y="194.0" width="162.0" height="86.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p3_gw_e" value="&lt;b&gt;HTTP 400 / 401 반환&lt;/b&gt;" style="rounded=1;arcSize=12;align=center;verticalAlign=middle;spacing=6;html=1;whiteSpace=wrap;fontSize=9.6;fontColor=#7F1D1D;strokeColor=#DC2626;strokeWidth=1.7;fillColor=#FEE2E2;" vertex="1" parent="p3_cen">
+          <mxGeometry x="264.0" y="296.0" width="202.0" height="46.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p3_coord" value="&lt;b&gt;trace_coordinator [Direct-Nav2 대기]&lt;/b&gt;&lt;br/&gt;coordinator_node.py(1,122줄) · zone_loader(146줄)&lt;br/&gt;• 미션/로봇 FSM 단일 SSOT (Single Writer)&lt;br/&gt;• Srv(4): /ui/{submit_request, confirm_candidate,&lt;br/&gt;   confirm_departure, control_mission}&lt;br/&gt;• Pub: /mission/ui_state (TRANSIENT_LOCAL)&lt;br/&gt;• 목표: /coverage/command + NavigateToPose&lt;br/&gt;• 미구현: 순찰·DB조회·미발견·차단복귀·단절정지" style="rounded=1;arcSize=12;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=10;spacingTop=6;spacingBottom=6;html=1;whiteSpace=wrap;fontSize=9.4;fontColor=#334155;strokeColor=#64748B;strokeWidth=1.7;fillColor=#F1F5F9;dashed=1;dashPattern=6 4;" vertex="1" parent="p3_cen">
+          <mxGeometry x="512.0" y="56.0" width="324.0" height="202.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p3_stor" value="&lt;b&gt;trace_storage (SQLite · ROS 비의존)&lt;/b&gt;&lt;br/&gt;store.py(162줄) · schema.sql (Coordinator 단독 쓰기)&lt;br/&gt;• 순찰 DB: observations, observation_events,&lt;br/&gt;   unresolved_requests (UTC ISO, map m)&lt;br/&gt;• UI DB: reports, missions, found_items, candidates" style="rounded=0;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=10;spacingTop=6;spacingBottom=6;html=1;whiteSpace=wrap;fontSize=9.3;fontColor=#14532D;strokeColor=#16A34A;strokeWidth=1.7;fillColor=#DCFCE7;" vertex="1" parent="p3_cen">
+          <mxGeometry x="512.0" y="274.0" width="324.0" height="116.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p3_perc" value="&lt;b&gt;trace_perception [/{ns}/tf 구독 반영]&lt;/b&gt;&lt;br/&gt;perception_node(272) · mode_logic(105) ·&lt;br/&gt;frame_builder(112) · detector(70) · depth_loc(561)&lt;br/&gt;• OPUS-MT 한→영 + YOLOE-26n/26s 어댑터&lt;br/&gt;• Sub: /{ns}/oakd/{rgb,stereo} 압축, camera_info&lt;br/&gt;• Pub: /{ns}/perception/{detections,guard_alert,status}&lt;br/&gt;• Srv: /{ns}/set_perception_mode (6모드)&lt;br/&gt;• 선택: /coverage/inspect_point 발행" style="rounded=1;arcSize=12;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=10;spacingTop=6;spacingBottom=6;html=1;whiteSpace=wrap;fontSize=9.3;fontColor=#0F172A;strokeColor=#475569;strokeWidth=1.8;fillColor=#FFFFFF;" vertex="1" parent="p3_cen">
+          <mxGeometry x="876.0" y="56.0" width="346.0" height="202.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p3_mon" value="&lt;b&gt;trace_monitor [코드 0줄 · 옵션]&lt;/b&gt;&lt;br/&gt;미구현 골격 (README/.gitkeep)&lt;br/&gt;예정: /system/health_status (TL)&lt;br/&gt;Heartbeat: /{ns}/odom 고정&lt;br/&gt;(도킹 중 scan 0 Hz 사용 금지)" style="rounded=1;arcSize=12;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=10;spacingTop=6;spacingBottom=6;html=1;whiteSpace=wrap;fontSize=9.4;fontColor=#334155;strokeColor=#64748B;strokeWidth=1.7;fillColor=#F1F5F9;dashed=1;dashPattern=6 4;" vertex="1" parent="p3_cen">
+          <mxGeometry x="1258.0" y="56.0" width="256.0" height="134.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p3_fakes" value="&lt;b&gt;trace_fakes [정리 대기]&lt;/b&gt;&lt;br/&gt;가짜 주행·비전 테스트 노드&lt;br/&gt;• 구형 trace_navigation import&lt;br/&gt;  제거 후 표준 토픽 전환 대상" style="rounded=1;arcSize=12;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=10;spacingTop=6;spacingBottom=6;html=1;whiteSpace=wrap;fontSize=9.3;fontColor=#334155;strokeColor=#64748B;strokeWidth=1.7;fillColor=#F1F5F9;dashed=1;dashPattern=6 4;" vertex="1" parent="p3_cen">
+          <mxGeometry x="1258.0" y="206.0" width="256.0" height="106.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p3_brg" value="&lt;b&gt;central_system.launch.py&lt;/b&gt;&lt;br/&gt;(285줄 · 중앙 통합 브링업)&lt;br/&gt;• 기본 전체 비활성 (명시 실행)&lt;br/&gt;• 실행 파일명 주의:&lt;br/&gt;  coordinator/perception/&lt;br/&gt;  health_monitor_node는&lt;br/&gt;  담당자 확인 전 제안 상태&lt;br/&gt;• 공통 YAML 파라미터 주입&lt;br/&gt;• 실물/가짜 분리:&lt;br/&gt;  trace_fakes 안전 플래그&lt;br/&gt;• 전환 원칙:&lt;br/&gt;  coordinator·fakes 전환 전&lt;br/&gt;  trace_interfaces 4종 삭제 보류" style="rounded=1;arcSize=12;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=10;spacingTop=6;spacingBottom=6;html=1;whiteSpace=wrap;fontSize=9.4;fontColor=#14532D;strokeColor=#15803D;strokeWidth=1.7;fillColor=#F0FDF4;" vertex="1" parent="p3_cen">
+          <mxGeometry x="1544.0" y="56.0" width="270.0" height="334.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p3_snap" value="&lt;b&gt;runtime/ (Git ignore · 로컬 산출물)&lt;/b&gt;&lt;br/&gt;• snapshots/{mission_id}/*.jpg (보조 보관)&lt;br/&gt;• logs/ (시연·오류 로그)&lt;br/&gt;• experiments/&amp;lt;실험명&amp;gt;/&amp;lt;실행ID&amp;gt;/ (추적 보존)" style="rounded=0;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=10;spacingTop=6;spacingBottom=6;html=1;whiteSpace=wrap;fontSize=9.4;fontColor=#0F172A;strokeColor=#64748B;strokeWidth=1.7;fillColor=#F8FAFC;" vertex="1" parent="p3_cen">
+          <mxGeometry x="876.0" y="274.0" width="346.0" height="116.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p3_cov" value="&lt;b&gt;Central PC — Part 1 동적 커버리지 탐색 (trace_navigation · Direct-Nav2 표준 직결 · trace_interfaces 미의존)&lt;/b&gt;" style="swimlane;rounded=1;arcSize=2;startSize=34;align=left;spacingLeft=12;collapsible=0;fontStyle=1;swimlaneFillColor=#F4F8FF;html=1;whiteSpace=wrap;fontSize=12.8;fontColor=#1E3A8A;strokeColor=#2563EB;strokeWidth=2.4;fillColor=#F4F8FF;" vertex="1" parent="1">
+          <mxGeometry x="36.0" y="596.0" width="2328.0" height="148.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p3_cv_cmd" value="&lt;b&gt;/coverage/command (JSON)&lt;/b&gt;&lt;br/&gt;start · pause · stop · resume&lt;br/&gt;set_priority · reset" style="rounded=0;align=center;verticalAlign=middle;spacing=6;html=1;whiteSpace=wrap;fontSize=9.7;fontColor=#111827;strokeColor=#6B7280;strokeWidth=1.7;fillColor=#FFFFFF;" vertex="1" parent="p3_cov">
+          <mxGeometry x="22.0" y="52.0" width="320.0" height="76.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p3_cv_node" value="&lt;b&gt;coverage_search_node&lt;/b&gt;&lt;br/&gt;coverage_node.py (795줄)&lt;br/&gt;MultiThreadedExecutor · Nav2 ActionClient" style="ellipse;align=center;verticalAlign=middle;spacing=4;html=1;whiteSpace=wrap;fontSize=9.8;fontColor=#3B0764;strokeColor=#7C3AED;strokeWidth=1.7;fillColor=#EDE9FE;" vertex="1" parent="p3_cov">
+          <mxGeometry x="394.0" y="46.0" width="380.0" height="88.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p3_cv_grid" value="&lt;b&gt;CoverageGrid (순수 Python/NumPy)&lt;/b&gt;&lt;br/&gt;coverage_grid.py (932줄 · ROS 비의존)&lt;br/&gt;0.20m 셀 · 방 배타 할당 · min_sep 0.80m" style="rounded=1;arcSize=12;align=center;verticalAlign=middle;spacing=6;html=1;whiteSpace=wrap;fontSize=9.7;fontColor=#1E3A8A;strokeColor=#2563EB;strokeWidth=1.7;fillColor=#DBEAFE;" vertex="1" parent="p3_cov">
+          <mxGeometry x="834.0" y="48.0" width="370.0" height="84.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p3_cv_ins" value="&lt;b&gt;/coverage/inspect_point&lt;/b&gt;&lt;br/&gt;/clicked_point (PointStamped)&lt;br/&gt;저신뢰 후보 0.70~1.50m 근접 확인" style="rounded=0;align=center;verticalAlign=middle;spacing=6;html=1;whiteSpace=wrap;fontSize=9.5;fontColor=#111827;strokeColor=#6B7280;strokeWidth=1.7;fillColor=#FFFFFF;" vertex="1" parent="p3_cov">
+          <mxGeometry x="1264.0" y="52.0" width="300.0" height="76.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p3_cv_st" value="&lt;b&gt;/navigation/coverage_status&lt;/b&gt;&lt;br/&gt;std_msgs/String (JSON, 1 Hz)&lt;br/&gt;구역 비율 · 로봇 상태 · completed" style="rounded=0;align=center;verticalAlign=middle;spacing=6;html=1;whiteSpace=wrap;fontSize=9.5;fontColor=#111827;strokeColor=#6B7280;strokeWidth=1.7;fillColor=#FFFFFF;" vertex="1" parent="p3_cov">
+          <mxGeometry x="1624.0" y="52.0" width="320.0" height="76.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p3_cv_map" value="&lt;b&gt;/navigation/coverage_map&lt;/b&gt;&lt;br/&gt;OccupancyGrid · TL (1 Hz)&lt;br/&gt;벽-1 · 미탐0 · 예약50 · 완료100" style="rounded=0;align=center;verticalAlign=middle;spacing=6;html=1;whiteSpace=wrap;fontSize=9.5;fontColor=#111827;strokeColor=#6B7280;strokeWidth=1.7;fillColor=#FFFFFF;" vertex="1" parent="p3_cov">
+          <mxGeometry x="1982.0" y="52.0" width="324.0" height="76.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p3_net" value="&lt;b&gt;Wi-Fi · Fast DDS Discovery Network  |  rmw_fastrtps_cpp · ROS_SUPER_CLIENT=True · 로봇 내장 Discovery Server (UDP 11811)  |  표준 토픽/액션 직결 · 데이터 P2P&lt;/b&gt;" style="rounded=1;arcSize=12;align=center;verticalAlign=middle;spacing=6;html=1;whiteSpace=wrap;fontSize=11.5;fontColor=#4C1D95;strokeColor=#7C3AED;strokeWidth=2.0;fillColor=#F3E8FF;" vertex="1" parent="1">
+          <mxGeometry x="36.0" y="764.0" width="2328.0" height="40.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p3_robot1" value="&lt;b&gt;Part 1 소유 세트 — /robot1 (PC A — /robot1 (Direct-Nav2 · 컨테이너 2종))&lt;/b&gt;" style="swimlane;rounded=1;arcSize=2;startSize=34;align=left;spacingLeft=12;collapsible=0;fontStyle=1;swimlaneFillColor=#F4F8FF;html=1;whiteSpace=wrap;fontSize=12.8;fontColor=#1E3A8A;strokeColor=#2563EB;strokeWidth=2.3;fillColor=#F4F8FF;" vertex="1" parent="1">
+          <mxGeometry x="36.0" y="824.0" width="1152.0" height="624.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p3_robot1_init" value="&lt;b&gt;wait_initial_pose.py (605줄)&lt;/b&gt;&lt;br/&gt;일회성 기동 게이트 (상주 노드 0)&lt;br/&gt;• auto_undock → scan 확인&lt;br/&gt;• 스캔 정합 보정(0.94~0.97)&lt;br/&gt;• initialpose 재시도 → exit 0" style="rounded=1;arcSize=12;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=10;spacingTop=6;spacingBottom=6;html=1;whiteSpace=wrap;fontSize=9.5;fontColor=#1E3A8A;strokeColor=#2563EB;strokeWidth=1.7;fillColor=#DBEAFE;" vertex="1" parent="p3_robot1">
+          <mxGeometry x="18.0" y="46.0" width="282.0" height="142.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p3_robot1_loc" value="&lt;b&gt;localization_container (component_container_isolated · 0.36 s 활성)&lt;/b&gt;" style="swimlane;rounded=1;arcSize=2;startSize=28;align=left;spacingLeft=12;collapsible=0;fontStyle=1;swimlaneFillColor=#F5F3FF;html=1;whiteSpace=wrap;fontSize=10.6;fontColor=#3B0764;strokeColor=#7C3AED;strokeWidth=1.8;fillColor=#F5F3FF;dashed=1;dashPattern=6 4;" vertex="1" parent="p3_robot1">
+          <mxGeometry x="316.0" y="46.0" width="818.0" height="142.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p3_robot1_ms" value="&lt;b&gt;map_server&lt;/b&gt;" style="ellipse;align=center;verticalAlign=middle;spacing=4;html=1;whiteSpace=wrap;fontSize=9.8;fontColor=#3B0764;strokeColor=#7C3AED;strokeWidth=1.7;fillColor=#EDE9FE;" vertex="1" parent="p3_robot1_loc">
+          <mxGeometry x="16.0" y="42.0" width="162.0" height="52.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p3_robot1_amcl" value="&lt;b&gt;amcl&lt;/b&gt;" style="ellipse;align=center;verticalAlign=middle;spacing=4;html=1;whiteSpace=wrap;fontSize=9.8;fontColor=#3B0764;strokeColor=#7C3AED;strokeWidth=1.7;fillColor=#EDE9FE;" vertex="1" parent="p3_robot1_loc">
+          <mxGeometry x="196.0" y="42.0" width="150.0" height="52.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p3_robot1_lm1" value="&lt;b&gt;lifecycle_mgr_loc&lt;/b&gt;" style="ellipse;align=center;verticalAlign=middle;spacing=4;html=1;whiteSpace=wrap;fontSize=9.4;fontColor=#3B0764;strokeColor=#7C3AED;strokeWidth=1.7;fillColor=#EDE9FE;" vertex="1" parent="p3_robot1_loc">
+          <mxGeometry x="364.0" y="42.0" width="210.0" height="52.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p3_robot1_amcl_t" value="&lt;b&gt;/robot1/amcl_pose (TL, d=1)&lt;/b&gt;&lt;br/&gt;/robot1/tf (map→odom)&lt;br/&gt;/robot1/map (TL)" style="rounded=0;align=center;verticalAlign=middle;spacing=6;html=1;whiteSpace=wrap;fontSize=9.1;fontColor=#111827;strokeColor=#6B7280;strokeWidth=1.7;fillColor=#FFFFFF;" vertex="1" parent="p3_robot1_loc">
+          <mxGeometry x="592.0" y="38.0" width="210.0" height="90.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p3_robot1_loc_n" value="autostart=true · map.pgm → amcl_pose (cov ≤ 0.5 · 미래 스탬프 +1.0s)" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=9.2;fontColor=#4C1D95;" vertex="1" parent="p3_robot1_loc">
+          <mxGeometry x="16.0" y="102.0" width="560.0" height="28.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p3_robot1_nav" value="&lt;b&gt;nav2_container (component_container_isolated + RewrittenYaml(root_key=/robot1) · 28.2~32.6 s 활성)&lt;/b&gt;" style="swimlane;rounded=1;arcSize=2;startSize=28;align=left;spacingLeft=12;collapsible=0;fontStyle=1;swimlaneFillColor=#FAF5FF;html=1;whiteSpace=wrap;fontSize=10.8;fontColor=#3B0764;strokeColor=#7C3AED;strokeWidth=1.8;fillColor=#FAF5FF;dashed=1;dashPattern=6 4;" vertex="1" parent="p3_robot1">
+          <mxGeometry x="18.0" y="204.0" width="1116.0" height="238.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p3_robot1_nn_0" value="&lt;b&gt;bt_navigator&lt;/b&gt;&lt;br/&gt;replan_2hz.xml" style="ellipse;align=center;verticalAlign=middle;spacing=4;html=1;whiteSpace=wrap;fontSize=8.8;fontColor=#3B0764;strokeColor=#7C3AED;strokeWidth=1.7;fillColor=#EDE9FE;" vertex="1" parent="p3_robot1_nav">
+          <mxGeometry x="18.0" y="42.0" width="166.0" height="52.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p3_robot1_nn_1" value="&lt;b&gt;planner_server&lt;/b&gt;&lt;br/&gt;NavfnPlanner" style="ellipse;align=center;verticalAlign=middle;spacing=4;html=1;whiteSpace=wrap;fontSize=8.8;fontColor=#3B0764;strokeColor=#7C3AED;strokeWidth=1.7;fillColor=#EDE9FE;" vertex="1" parent="p3_robot1_nav">
+          <mxGeometry x="200.0" y="42.0" width="166.0" height="52.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p3_robot1_nn_2" value="&lt;b&gt;controller_server&lt;/b&gt;&lt;br/&gt;RPP 20 Hz" style="ellipse;align=center;verticalAlign=middle;spacing=4;html=1;whiteSpace=wrap;fontSize=8.8;fontColor=#3B0764;strokeColor=#7C3AED;strokeWidth=1.7;fillColor=#EDE9FE;" vertex="1" parent="p3_robot1_nav">
+          <mxGeometry x="382.0" y="42.0" width="166.0" height="52.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p3_robot1_nn_3" value="&lt;b&gt;behavior_server&lt;/b&gt;&lt;br/&gt;Spin/Backup/Wait" style="ellipse;align=center;verticalAlign=middle;spacing=4;html=1;whiteSpace=wrap;fontSize=8.8;fontColor=#3B0764;strokeColor=#7C3AED;strokeWidth=1.7;fillColor=#EDE9FE;" vertex="1" parent="p3_robot1_nav">
+          <mxGeometry x="564.0" y="42.0" width="174.0" height="52.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p3_robot1_nn_4" value="&lt;b&gt;smoother_server&lt;/b&gt;&lt;br/&gt;SimpleSmoother" style="ellipse;align=center;verticalAlign=middle;spacing=4;html=1;whiteSpace=wrap;fontSize=8.8;fontColor=#3B0764;strokeColor=#7C3AED;strokeWidth=1.7;fillColor=#EDE9FE;" vertex="1" parent="p3_robot1_nav">
+          <mxGeometry x="754.0" y="42.0" width="166.0" height="52.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p3_robot1_nn_5" value="&lt;b&gt;global_costmap&lt;/b&gt;&lt;br/&gt;static+obstacle" style="ellipse;align=center;verticalAlign=middle;spacing=4;html=1;whiteSpace=wrap;fontSize=8.8;fontColor=#3B0764;strokeColor=#7C3AED;strokeWidth=1.7;fillColor=#EDE9FE;" vertex="1" parent="p3_robot1_nav">
+          <mxGeometry x="18.0" y="108.0" width="166.0" height="52.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p3_robot1_nn_6" value="&lt;b&gt;local_costmap&lt;/b&gt;&lt;br/&gt;voxel_layer" style="ellipse;align=center;verticalAlign=middle;spacing=4;html=1;whiteSpace=wrap;fontSize=8.8;fontColor=#3B0764;strokeColor=#7C3AED;strokeWidth=1.7;fillColor=#EDE9FE;" vertex="1" parent="p3_robot1_nav">
+          <mxGeometry x="200.0" y="108.0" width="166.0" height="52.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p3_robot1_nn_7" value="&lt;b&gt;velocity_smoother&lt;/b&gt;&lt;br/&gt;cmd_vel_nav" style="ellipse;align=center;verticalAlign=middle;spacing=4;html=1;whiteSpace=wrap;fontSize=8.8;fontColor=#3B0764;strokeColor=#7C3AED;strokeWidth=1.7;fillColor=#EDE9FE;" vertex="1" parent="p3_robot1_nav">
+          <mxGeometry x="382.0" y="108.0" width="166.0" height="52.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p3_robot1_nn_8" value="&lt;b&gt;collision_monitor&lt;/b&gt;&lt;br/&gt;FootprintApproach" style="ellipse;align=center;verticalAlign=middle;spacing=4;html=1;whiteSpace=wrap;fontSize=8.8;fontColor=#3B0764;strokeColor=#7C3AED;strokeWidth=1.7;fillColor=#EDE9FE;" vertex="1" parent="p3_robot1_nav">
+          <mxGeometry x="564.0" y="108.0" width="174.0" height="52.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p3_robot1_nn_9" value="&lt;b&gt;docking_server&lt;/b&gt;&lt;br/&gt;ChargingDock" style="ellipse;align=center;verticalAlign=middle;spacing=4;html=1;whiteSpace=wrap;fontSize=8.8;fontColor=#3B0764;strokeColor=#7C3AED;strokeWidth=1.7;fillColor=#EDE9FE;" vertex="1" parent="p3_robot1_nav">
+          <mxGeometry x="754.0" y="108.0" width="166.0" height="52.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p3_robot1_nn_ext" value="&lt;b&gt;route_server&lt;/b&gt;&lt;br/&gt;waypoint_follower" style="ellipse;align=center;verticalAlign=middle;spacing=4;html=1;whiteSpace=wrap;fontSize=8.5;fontColor=#3B0764;strokeColor=#7C3AED;strokeWidth=1.7;fillColor=#EDE9FE;" vertex="1" parent="p3_robot1_nav">
+          <mxGeometry x="936.0" y="42.0" width="164.0" height="52.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p3_robot1_nn_act" value="&lt;b&gt;/robot1/&lt;/b&gt;&lt;br/&gt;navigate_to_pose" style="rounded=0;align=center;verticalAlign=middle;spacing=6;html=1;whiteSpace=wrap;fontSize=8.6;fontColor=#1E3A8A;strokeColor=#1D4ED8;strokeWidth=1.7;fillColor=#EFF6FF;" vertex="1" parent="p3_robot1_nav">
+          <mxGeometry x="936.0" y="108.0" width="164.0" height="52.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p3_robot1_nn_lm" value="&lt;b&gt;lifecycle_manager_navigation (autostart=true) — 10개 서버 단일 프로세스 합성 · In-Process IPC · RViz Local/Global Costmap 기본 활성&lt;/b&gt;" style="rounded=1;arcSize=12;align=center;verticalAlign=middle;spacing=6;html=1;whiteSpace=wrap;fontSize=9.4;fontColor=#3B0764;strokeColor=#7C3AED;strokeWidth=1.7;fillColor=#FFFFFF;" vertex="1" parent="p3_robot1_nav">
+          <mxGeometry x="18.0" y="176.0" width="1082.0" height="46.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p3_robot1_tb" value="&lt;b&gt;TB4-1 온보드 하드웨어 (호박 타원: 실행 노드 / 각진 직사각: 센서·구동 토픽)&lt;/b&gt;" style="swimlane;rounded=1;arcSize=2;startSize=28;align=left;spacingLeft=12;collapsible=0;fontStyle=1;swimlaneFillColor=#FFFBEB;html=1;whiteSpace=wrap;fontSize=10.6;fontColor=#78350F;strokeColor=#B45309;strokeWidth=1.8;fillColor=#FFFBEB;" vertex="1" parent="p3_robot1">
+          <mxGeometry x="18.0" y="458.0" width="1116.0" height="148.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p3_robot1_tb_0" value="&lt;b&gt;rplidar_composition&lt;/b&gt;&lt;br/&gt;360° LiDAR" style="ellipse;align=center;verticalAlign=middle;spacing=4;html=1;whiteSpace=wrap;fontSize=8.6;fontColor=#78350F;strokeColor=#B45309;strokeWidth=1.7;fillColor=#FEF3C7;" vertex="1" parent="p3_robot1_tb">
+          <mxGeometry x="16.0" y="38.0" width="206.0" height="48.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p3_robot1_tt_0" value="&lt;b&gt;/robot1/scan&lt;/b&gt;&lt;br/&gt;도킹 중 0 Hz 주의" style="rounded=0;align=center;verticalAlign=middle;spacing=6;html=1;whiteSpace=wrap;fontSize=8.2;fontColor=#111827;strokeColor=#6B7280;strokeWidth=1.7;fillColor=#FFFFFF;" vertex="1" parent="p3_robot1_tb">
+          <mxGeometry x="16.0" y="94.0" width="206.0" height="42.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p3_robot1_tb_1" value="&lt;b&gt;create3_repub / base&lt;/b&gt;&lt;br/&gt;Create3 MCU" style="ellipse;align=center;verticalAlign=middle;spacing=4;html=1;whiteSpace=wrap;fontSize=8.6;fontColor=#78350F;strokeColor=#B45309;strokeWidth=1.7;fillColor=#FEF3C7;" vertex="1" parent="p3_robot1_tb">
+          <mxGeometry x="236.0" y="38.0" width="206.0" height="48.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p3_robot1_tt_1" value="&lt;b&gt;/robot1/odom · cmd_vel&lt;/b&gt;&lt;br/&gt;Heartbeat 고정" style="rounded=0;align=center;verticalAlign=middle;spacing=6;html=1;whiteSpace=wrap;fontSize=8.2;fontColor=#111827;strokeColor=#6B7280;strokeWidth=1.7;fillColor=#FFFFFF;" vertex="1" parent="p3_robot1_tb">
+          <mxGeometry x="236.0" y="94.0" width="206.0" height="42.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p3_robot1_tb_2" value="&lt;b&gt;oakd_container&lt;/b&gt;&lt;br/&gt;OAK-D RGB-D" style="ellipse;align=center;verticalAlign=middle;spacing=4;html=1;whiteSpace=wrap;fontSize=8.6;fontColor=#78350F;strokeColor=#B45309;strokeWidth=1.7;fillColor=#FEF3C7;" vertex="1" parent="p3_robot1_tb">
+          <mxGeometry x="456.0" y="38.0" width="206.0" height="48.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p3_robot1_tt_2" value="&lt;b&gt;/robot1/oakd/{rgb,stereo}&lt;/b&gt;&lt;br/&gt;704×704 압축" style="rounded=0;align=center;verticalAlign=middle;spacing=6;html=1;whiteSpace=wrap;fontSize=8.2;fontColor=#111827;strokeColor=#6B7280;strokeWidth=1.7;fillColor=#FFFFFF;" vertex="1" parent="p3_robot1_tb">
+          <mxGeometry x="456.0" y="94.0" width="206.0" height="42.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p3_robot1_tb_3" value="&lt;b&gt;robot_state_pub&lt;/b&gt;&lt;br/&gt;URDF TF" style="ellipse;align=center;verticalAlign=middle;spacing=4;html=1;whiteSpace=wrap;fontSize=8.6;fontColor=#78350F;strokeColor=#B45309;strokeWidth=1.7;fillColor=#FEF3C7;" vertex="1" parent="p3_robot1_tb">
+          <mxGeometry x="676.0" y="38.0" width="206.0" height="48.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p3_robot1_tt_3" value="&lt;b&gt;/robot1/tf_static&lt;/b&gt;&lt;br/&gt;lidar yaw +90°" style="rounded=0;align=center;verticalAlign=middle;spacing=6;html=1;whiteSpace=wrap;fontSize=8.2;fontColor=#111827;strokeColor=#6B7280;strokeWidth=1.7;fillColor=#FFFFFF;" vertex="1" parent="p3_robot1_tb">
+          <mxGeometry x="676.0" y="94.0" width="206.0" height="42.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p3_robot1_tb_4" value="&lt;b&gt;fast_discovery_srv&lt;/b&gt;&lt;br/&gt;DDS 서버" style="ellipse;align=center;verticalAlign=middle;spacing=4;html=1;whiteSpace=wrap;fontSize=8.6;fontColor=#78350F;strokeColor=#B45309;strokeWidth=1.7;fillColor=#FEF3C7;" vertex="1" parent="p3_robot1_tb">
+          <mxGeometry x="896.0" y="38.0" width="206.0" height="48.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p3_robot1_tt_4" value="&lt;b&gt;UDP 11811&lt;/b&gt;&lt;br/&gt;로봇 내장" style="rounded=0;align=center;verticalAlign=middle;spacing=6;html=1;whiteSpace=wrap;fontSize=8.2;fontColor=#111827;strokeColor=#6B7280;strokeWidth=1.7;fillColor=#FFFFFF;" vertex="1" parent="p3_robot1_tb">
+          <mxGeometry x="896.0" y="94.0" width="206.0" height="42.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p3_robot2" value="&lt;b&gt;Part 1 소유 세트 — /robot2 (PC B — /robot2 (Direct-Nav2 · 컨테이너 2종))&lt;/b&gt;" style="swimlane;rounded=1;arcSize=2;startSize=34;align=left;spacingLeft=12;collapsible=0;fontStyle=1;swimlaneFillColor=#F4F8FF;html=1;whiteSpace=wrap;fontSize=12.8;fontColor=#1E3A8A;strokeColor=#2563EB;strokeWidth=2.3;fillColor=#F4F8FF;" vertex="1" parent="1">
+          <mxGeometry x="1212.0" y="824.0" width="1152.0" height="624.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p3_robot2_init" value="&lt;b&gt;wait_initial_pose.py (605줄)&lt;/b&gt;&lt;br/&gt;일회성 기동 게이트 (상주 노드 0)&lt;br/&gt;• auto_undock → scan 확인&lt;br/&gt;• 스캔 정합 보정(0.94~0.97)&lt;br/&gt;• initialpose 재시도 → exit 0" style="rounded=1;arcSize=12;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=10;spacingTop=6;spacingBottom=6;html=1;whiteSpace=wrap;fontSize=9.5;fontColor=#1E3A8A;strokeColor=#2563EB;strokeWidth=1.7;fillColor=#DBEAFE;" vertex="1" parent="p3_robot2">
+          <mxGeometry x="18.0" y="46.0" width="282.0" height="142.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p3_robot2_loc" value="&lt;b&gt;localization_container (component_container_isolated · 0.36 s 활성)&lt;/b&gt;" style="swimlane;rounded=1;arcSize=2;startSize=28;align=left;spacingLeft=12;collapsible=0;fontStyle=1;swimlaneFillColor=#F5F3FF;html=1;whiteSpace=wrap;fontSize=10.6;fontColor=#3B0764;strokeColor=#7C3AED;strokeWidth=1.8;fillColor=#F5F3FF;dashed=1;dashPattern=6 4;" vertex="1" parent="p3_robot2">
+          <mxGeometry x="316.0" y="46.0" width="818.0" height="142.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p3_robot2_ms" value="&lt;b&gt;map_server&lt;/b&gt;" style="ellipse;align=center;verticalAlign=middle;spacing=4;html=1;whiteSpace=wrap;fontSize=9.8;fontColor=#3B0764;strokeColor=#7C3AED;strokeWidth=1.7;fillColor=#EDE9FE;" vertex="1" parent="p3_robot2_loc">
+          <mxGeometry x="16.0" y="42.0" width="162.0" height="52.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p3_robot2_amcl" value="&lt;b&gt;amcl&lt;/b&gt;" style="ellipse;align=center;verticalAlign=middle;spacing=4;html=1;whiteSpace=wrap;fontSize=9.8;fontColor=#3B0764;strokeColor=#7C3AED;strokeWidth=1.7;fillColor=#EDE9FE;" vertex="1" parent="p3_robot2_loc">
+          <mxGeometry x="196.0" y="42.0" width="150.0" height="52.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p3_robot2_lm1" value="&lt;b&gt;lifecycle_mgr_loc&lt;/b&gt;" style="ellipse;align=center;verticalAlign=middle;spacing=4;html=1;whiteSpace=wrap;fontSize=9.4;fontColor=#3B0764;strokeColor=#7C3AED;strokeWidth=1.7;fillColor=#EDE9FE;" vertex="1" parent="p3_robot2_loc">
+          <mxGeometry x="364.0" y="42.0" width="210.0" height="52.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p3_robot2_amcl_t" value="&lt;b&gt;/robot2/amcl_pose (TL, d=1)&lt;/b&gt;&lt;br/&gt;/robot2/tf (map→odom)&lt;br/&gt;/robot2/map (TL)" style="rounded=0;align=center;verticalAlign=middle;spacing=6;html=1;whiteSpace=wrap;fontSize=9.1;fontColor=#111827;strokeColor=#6B7280;strokeWidth=1.7;fillColor=#FFFFFF;" vertex="1" parent="p3_robot2_loc">
+          <mxGeometry x="592.0" y="38.0" width="210.0" height="90.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p3_robot2_loc_n" value="autostart=true · map.pgm → amcl_pose (cov ≤ 0.5 · 미래 스탬프 +1.0s)" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=9.2;fontColor=#4C1D95;" vertex="1" parent="p3_robot2_loc">
+          <mxGeometry x="16.0" y="102.0" width="560.0" height="28.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p3_robot2_nav" value="&lt;b&gt;nav2_container (component_container_isolated + RewrittenYaml(root_key=/robot2) · 29.6 s 활성)&lt;/b&gt;" style="swimlane;rounded=1;arcSize=2;startSize=28;align=left;spacingLeft=12;collapsible=0;fontStyle=1;swimlaneFillColor=#FAF5FF;html=1;whiteSpace=wrap;fontSize=10.8;fontColor=#3B0764;strokeColor=#7C3AED;strokeWidth=1.8;fillColor=#FAF5FF;dashed=1;dashPattern=6 4;" vertex="1" parent="p3_robot2">
+          <mxGeometry x="18.0" y="204.0" width="1116.0" height="238.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p3_robot2_nn_0" value="&lt;b&gt;bt_navigator&lt;/b&gt;&lt;br/&gt;replan_2hz.xml" style="ellipse;align=center;verticalAlign=middle;spacing=4;html=1;whiteSpace=wrap;fontSize=8.8;fontColor=#3B0764;strokeColor=#7C3AED;strokeWidth=1.7;fillColor=#EDE9FE;" vertex="1" parent="p3_robot2_nav">
+          <mxGeometry x="18.0" y="42.0" width="166.0" height="52.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p3_robot2_nn_1" value="&lt;b&gt;planner_server&lt;/b&gt;&lt;br/&gt;NavfnPlanner" style="ellipse;align=center;verticalAlign=middle;spacing=4;html=1;whiteSpace=wrap;fontSize=8.8;fontColor=#3B0764;strokeColor=#7C3AED;strokeWidth=1.7;fillColor=#EDE9FE;" vertex="1" parent="p3_robot2_nav">
+          <mxGeometry x="200.0" y="42.0" width="166.0" height="52.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p3_robot2_nn_2" value="&lt;b&gt;controller_server&lt;/b&gt;&lt;br/&gt;RPP 20 Hz" style="ellipse;align=center;verticalAlign=middle;spacing=4;html=1;whiteSpace=wrap;fontSize=8.8;fontColor=#3B0764;strokeColor=#7C3AED;strokeWidth=1.7;fillColor=#EDE9FE;" vertex="1" parent="p3_robot2_nav">
+          <mxGeometry x="382.0" y="42.0" width="166.0" height="52.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p3_robot2_nn_3" value="&lt;b&gt;behavior_server&lt;/b&gt;&lt;br/&gt;Spin/Backup/Wait" style="ellipse;align=center;verticalAlign=middle;spacing=4;html=1;whiteSpace=wrap;fontSize=8.8;fontColor=#3B0764;strokeColor=#7C3AED;strokeWidth=1.7;fillColor=#EDE9FE;" vertex="1" parent="p3_robot2_nav">
+          <mxGeometry x="564.0" y="42.0" width="174.0" height="52.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p3_robot2_nn_4" value="&lt;b&gt;smoother_server&lt;/b&gt;&lt;br/&gt;SimpleSmoother" style="ellipse;align=center;verticalAlign=middle;spacing=4;html=1;whiteSpace=wrap;fontSize=8.8;fontColor=#3B0764;strokeColor=#7C3AED;strokeWidth=1.7;fillColor=#EDE9FE;" vertex="1" parent="p3_robot2_nav">
+          <mxGeometry x="754.0" y="42.0" width="166.0" height="52.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p3_robot2_nn_5" value="&lt;b&gt;global_costmap&lt;/b&gt;&lt;br/&gt;static+obstacle" style="ellipse;align=center;verticalAlign=middle;spacing=4;html=1;whiteSpace=wrap;fontSize=8.8;fontColor=#3B0764;strokeColor=#7C3AED;strokeWidth=1.7;fillColor=#EDE9FE;" vertex="1" parent="p3_robot2_nav">
+          <mxGeometry x="18.0" y="108.0" width="166.0" height="52.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p3_robot2_nn_6" value="&lt;b&gt;local_costmap&lt;/b&gt;&lt;br/&gt;voxel_layer" style="ellipse;align=center;verticalAlign=middle;spacing=4;html=1;whiteSpace=wrap;fontSize=8.8;fontColor=#3B0764;strokeColor=#7C3AED;strokeWidth=1.7;fillColor=#EDE9FE;" vertex="1" parent="p3_robot2_nav">
+          <mxGeometry x="200.0" y="108.0" width="166.0" height="52.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p3_robot2_nn_7" value="&lt;b&gt;velocity_smoother&lt;/b&gt;&lt;br/&gt;cmd_vel_nav" style="ellipse;align=center;verticalAlign=middle;spacing=4;html=1;whiteSpace=wrap;fontSize=8.8;fontColor=#3B0764;strokeColor=#7C3AED;strokeWidth=1.7;fillColor=#EDE9FE;" vertex="1" parent="p3_robot2_nav">
+          <mxGeometry x="382.0" y="108.0" width="166.0" height="52.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p3_robot2_nn_8" value="&lt;b&gt;collision_monitor&lt;/b&gt;&lt;br/&gt;FootprintApproach" style="ellipse;align=center;verticalAlign=middle;spacing=4;html=1;whiteSpace=wrap;fontSize=8.8;fontColor=#3B0764;strokeColor=#7C3AED;strokeWidth=1.7;fillColor=#EDE9FE;" vertex="1" parent="p3_robot2_nav">
+          <mxGeometry x="564.0" y="108.0" width="174.0" height="52.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p3_robot2_nn_9" value="&lt;b&gt;docking_server&lt;/b&gt;&lt;br/&gt;ChargingDock" style="ellipse;align=center;verticalAlign=middle;spacing=4;html=1;whiteSpace=wrap;fontSize=8.8;fontColor=#3B0764;strokeColor=#7C3AED;strokeWidth=1.7;fillColor=#EDE9FE;" vertex="1" parent="p3_robot2_nav">
+          <mxGeometry x="754.0" y="108.0" width="166.0" height="52.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p3_robot2_nn_ext" value="&lt;b&gt;route_server&lt;/b&gt;&lt;br/&gt;waypoint_follower" style="ellipse;align=center;verticalAlign=middle;spacing=4;html=1;whiteSpace=wrap;fontSize=8.5;fontColor=#3B0764;strokeColor=#7C3AED;strokeWidth=1.7;fillColor=#EDE9FE;" vertex="1" parent="p3_robot2_nav">
+          <mxGeometry x="936.0" y="42.0" width="164.0" height="52.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p3_robot2_nn_act" value="&lt;b&gt;/robot2/&lt;/b&gt;&lt;br/&gt;navigate_to_pose" style="rounded=0;align=center;verticalAlign=middle;spacing=6;html=1;whiteSpace=wrap;fontSize=8.6;fontColor=#1E3A8A;strokeColor=#1D4ED8;strokeWidth=1.7;fillColor=#EFF6FF;" vertex="1" parent="p3_robot2_nav">
+          <mxGeometry x="936.0" y="108.0" width="164.0" height="52.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p3_robot2_nn_lm" value="&lt;b&gt;lifecycle_manager_navigation (autostart=true) — 10개 서버 단일 프로세스 합성 · In-Process IPC · RViz Local/Global Costmap 기본 활성&lt;/b&gt;" style="rounded=1;arcSize=12;align=center;verticalAlign=middle;spacing=6;html=1;whiteSpace=wrap;fontSize=9.4;fontColor=#3B0764;strokeColor=#7C3AED;strokeWidth=1.7;fillColor=#FFFFFF;" vertex="1" parent="p3_robot2_nav">
+          <mxGeometry x="18.0" y="176.0" width="1082.0" height="46.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p3_robot2_tb" value="&lt;b&gt;TB4-2 온보드 하드웨어 (호박 타원: 실행 노드 / 각진 직사각: 센서·구동 토픽)&lt;/b&gt;" style="swimlane;rounded=1;arcSize=2;startSize=28;align=left;spacingLeft=12;collapsible=0;fontStyle=1;swimlaneFillColor=#FFFBEB;html=1;whiteSpace=wrap;fontSize=10.6;fontColor=#78350F;strokeColor=#B45309;strokeWidth=1.8;fillColor=#FFFBEB;" vertex="1" parent="p3_robot2">
+          <mxGeometry x="18.0" y="458.0" width="1116.0" height="148.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p3_robot2_tb_0" value="&lt;b&gt;rplidar_composition&lt;/b&gt;&lt;br/&gt;360° LiDAR" style="ellipse;align=center;verticalAlign=middle;spacing=4;html=1;whiteSpace=wrap;fontSize=8.6;fontColor=#78350F;strokeColor=#B45309;strokeWidth=1.7;fillColor=#FEF3C7;" vertex="1" parent="p3_robot2_tb">
+          <mxGeometry x="16.0" y="38.0" width="206.0" height="48.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p3_robot2_tt_0" value="&lt;b&gt;/robot2/scan&lt;/b&gt;&lt;br/&gt;도킹 중 0 Hz 주의" style="rounded=0;align=center;verticalAlign=middle;spacing=6;html=1;whiteSpace=wrap;fontSize=8.2;fontColor=#111827;strokeColor=#6B7280;strokeWidth=1.7;fillColor=#FFFFFF;" vertex="1" parent="p3_robot2_tb">
+          <mxGeometry x="16.0" y="94.0" width="206.0" height="42.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p3_robot2_tb_1" value="&lt;b&gt;create3_repub / base&lt;/b&gt;&lt;br/&gt;Create3 MCU" style="ellipse;align=center;verticalAlign=middle;spacing=4;html=1;whiteSpace=wrap;fontSize=8.6;fontColor=#78350F;strokeColor=#B45309;strokeWidth=1.7;fillColor=#FEF3C7;" vertex="1" parent="p3_robot2_tb">
+          <mxGeometry x="236.0" y="38.0" width="206.0" height="48.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p3_robot2_tt_1" value="&lt;b&gt;/robot2/odom · cmd_vel&lt;/b&gt;&lt;br/&gt;Heartbeat 고정" style="rounded=0;align=center;verticalAlign=middle;spacing=6;html=1;whiteSpace=wrap;fontSize=8.2;fontColor=#111827;strokeColor=#6B7280;strokeWidth=1.7;fillColor=#FFFFFF;" vertex="1" parent="p3_robot2_tb">
+          <mxGeometry x="236.0" y="94.0" width="206.0" height="42.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p3_robot2_tb_2" value="&lt;b&gt;oakd_container&lt;/b&gt;&lt;br/&gt;OAK-D RGB-D" style="ellipse;align=center;verticalAlign=middle;spacing=4;html=1;whiteSpace=wrap;fontSize=8.6;fontColor=#78350F;strokeColor=#B45309;strokeWidth=1.7;fillColor=#FEF3C7;" vertex="1" parent="p3_robot2_tb">
+          <mxGeometry x="456.0" y="38.0" width="206.0" height="48.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p3_robot2_tt_2" value="&lt;b&gt;/robot2/oakd/{rgb,stereo}&lt;/b&gt;&lt;br/&gt;704×704 압축" style="rounded=0;align=center;verticalAlign=middle;spacing=6;html=1;whiteSpace=wrap;fontSize=8.2;fontColor=#111827;strokeColor=#6B7280;strokeWidth=1.7;fillColor=#FFFFFF;" vertex="1" parent="p3_robot2_tb">
+          <mxGeometry x="456.0" y="94.0" width="206.0" height="42.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p3_robot2_tb_3" value="&lt;b&gt;robot_state_pub&lt;/b&gt;&lt;br/&gt;URDF TF" style="ellipse;align=center;verticalAlign=middle;spacing=4;html=1;whiteSpace=wrap;fontSize=8.6;fontColor=#78350F;strokeColor=#B45309;strokeWidth=1.7;fillColor=#FEF3C7;" vertex="1" parent="p3_robot2_tb">
+          <mxGeometry x="676.0" y="38.0" width="206.0" height="48.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p3_robot2_tt_3" value="&lt;b&gt;/robot2/tf_static&lt;/b&gt;&lt;br/&gt;lidar yaw +90°" style="rounded=0;align=center;verticalAlign=middle;spacing=6;html=1;whiteSpace=wrap;fontSize=8.2;fontColor=#111827;strokeColor=#6B7280;strokeWidth=1.7;fillColor=#FFFFFF;" vertex="1" parent="p3_robot2_tb">
+          <mxGeometry x="676.0" y="94.0" width="206.0" height="42.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p3_robot2_tb_4" value="&lt;b&gt;fast_discovery_srv&lt;/b&gt;&lt;br/&gt;DDS 서버" style="ellipse;align=center;verticalAlign=middle;spacing=4;html=1;whiteSpace=wrap;fontSize=8.6;fontColor=#78350F;strokeColor=#B45309;strokeWidth=1.7;fillColor=#FEF3C7;" vertex="1" parent="p3_robot2_tb">
+          <mxGeometry x="896.0" y="38.0" width="206.0" height="48.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p3_robot2_tt_4" value="&lt;b&gt;UDP 11811&lt;/b&gt;&lt;br/&gt;로봇 내장" style="rounded=0;align=center;verticalAlign=middle;spacing=6;html=1;whiteSpace=wrap;fontSize=8.2;fontColor=#111827;strokeColor=#6B7280;strokeWidth=1.7;fillColor=#FFFFFF;" vertex="1" parent="p3_robot2_tb">
+          <mxGeometry x="896.0" y="94.0" width="206.0" height="42.0" as="geometry" />
+        </mxCell>
+        <mxCell id="e_p3_ug" value="REST/WS" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#0E7490;strokeWidth=1.9;endArrow=block;endFill=1;startArrow=block;startFill=1;fontSize=9.0;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;labelBorderColor=none;exitX=1.0;exitY=0.32;exitDx=0;exitDy=0;entryX=0.0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="p3_cen" source="p3_ui" target="p3_gw">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_p3_gd" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#0E7490;strokeWidth=1.9;endArrow=block;endFill=1;startArrow=none;fontSize=10.0;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;labelBorderColor=none;exitX=0.5;exitY=1.0;exitDx=0;exitDy=0;entryX=0.5;entryY=0.0;entryDx=0;entryDy=0;" edge="1" parent="p3_cen" source="p3_gw" target="p3_gw_d">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_p3_ge" value="No" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#DC2626;strokeWidth=1.9;endArrow=block;endFill=1;startArrow=none;fontSize=8.8;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;labelBorderColor=none;exitX=0.5;exitY=1.0;exitDx=0;exitDy=0;entryX=0.5;entryY=0.0;entryDx=0;entryDy=0;" edge="1" parent="p3_cen" source="p3_gw_d" target="p3_gw_e">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_p3_gc" value="Yes" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#1D4ED8;strokeWidth=1.9;endArrow=block;endFill=1;startArrow=block;startFill=1;fontSize=9.0;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;labelBorderColor=none;exitX=1.0;exitY=0.5;exitDx=0;exitDy=0;entryX=0.0;entryY=0.72;entryDx=0;entryDy=0;" edge="1" parent="p3_cen" source="p3_gw_d" target="p3_coord">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_p3_cs" value="SELECT/INSERT" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#16A34A;strokeWidth=1.9;endArrow=block;endFill=1;startArrow=block;startFill=1;fontSize=8.8;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;labelBorderColor=none;exitX=0.5;exitY=1.0;exitDx=0;exitDy=0;entryX=0.5;entryY=0.0;entryDx=0;entryDy=0;" edge="1" parent="p3_cen" source="p3_coord" target="p3_stor">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_p3_cp" value="set_mode&lt;br/&gt;/ detections" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#1D4ED8;strokeWidth=1.9;endArrow=block;endFill=1;startArrow=block;startFill=1;fontSize=8.2;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;labelBorderColor=none;exitX=1.0;exitY=0.45;exitDx=0;exitDy=0;entryX=0.0;entryY=0.45;entryDx=0;entryDy=0;" edge="1" parent="p3_cen" source="p3_coord" target="p3_perc">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_p3_pm" value="status 1Hz" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#64748B;strokeWidth=1.9;dashed=1;dashPattern=6 4;endArrow=block;endFill=1;startArrow=none;fontSize=8.6;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;labelBorderColor=none;exitX=1.0;exitY=0.34;exitDx=0;exitDy=0;entryX=0.0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="p3_cen" source="p3_perc" target="p3_mon">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_p3_ps" value="보조 저장" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#64748B;strokeWidth=1.9;dashed=1;dashPattern=6 4;endArrow=block;endFill=1;startArrow=none;fontSize=8.6;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;labelBorderColor=none;exitX=0.5;exitY=1.0;exitDx=0;exitDy=0;entryX=0.5;entryY=0.0;entryDx=0;entryDy=0;" edge="1" parent="p3_cen" source="p3_perc" target="p3_snap">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_p3_cc1" value="Sub" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#1D4ED8;strokeWidth=1.9;endArrow=block;endFill=1;startArrow=none;fontSize=9.0;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;labelBorderColor=none;exitX=1.0;exitY=0.5;exitDx=0;exitDy=0;entryX=0.0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="p3_cov" source="p3_cv_cmd" target="p3_cv_node">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_p3_cc2" value="함수 호출" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#2563EB;strokeWidth=1.9;endArrow=block;endFill=1;startArrow=block;startFill=1;fontSize=9.0;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;labelBorderColor=none;exitX=1.0;exitY=0.5;exitDx=0;exitDy=0;entryX=0.0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="p3_cov" source="p3_cv_node" target="p3_cv_grid">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_p3_cc3" value="Sub" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#EA580C;strokeWidth=1.9;endArrow=block;endFill=1;startArrow=none;fontSize=8.6;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;labelBorderColor=none;exitX=0.0;exitY=0.32;exitDx=0;exitDy=0;entryX=0.82;entryY=0.0;entryDx=0;entryDy=0;" edge="1" parent="p3_cov" source="p3_cv_ins" target="p3_cv_node">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1236.0" y="76.0" />
+              <mxPoint x="1236.0" y="40.0" />
+              <mxPoint x="705.0" y="40.0" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e_p3_cc4" value="1 Hz Pub" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#16A34A;strokeWidth=1.9;endArrow=block;endFill=1;startArrow=none;fontSize=8.6;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;labelBorderColor=none;exitX=1.0;exitY=0.78;exitDx=0;exitDy=0;entryX=0.0;entryY=0.78;entryDx=0;entryDy=0;" edge="1" parent="p3_cov" source="p3_cv_grid" target="p3_cv_st">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1226.0" y="114.0" />
+              <mxPoint x="1226.0" y="139.0" />
+              <mxPoint x="1600.0" y="139.0" />
+              <mxPoint x="1600.0" y="111.0" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e_p3_cc5" value="TL" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#7C3AED;strokeWidth=1.9;endArrow=block;endFill=1;startArrow=none;fontSize=8.6;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;labelBorderColor=none;exitX=1.0;exitY=0.5;exitDx=0;exitDy=0;entryX=0.0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="p3_cov" source="p3_cv_st" target="p3_cv_map">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_p3_net_robot1_1" value="/robot1/navigate_to_pose" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#1D4ED8;strokeWidth=1.9;endArrow=block;endFill=1;startArrow=block;startFill=1;fontSize=8.3;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;labelBorderColor=none;exitX=0.49097938144329895;exitY=1.0;exitDx=0;exitDy=0;entryX=1.0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="p3_net" target="p3_robot1_nn_act">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1179.0" y="814.0" />
+              <mxPoint x="1179.0" y="1162.0" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e_p3_net_robot1_2" value="/robot1/amcl_pose · tf" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#7C3AED;strokeWidth=1.9;endArrow=block;endFill=1;startArrow=none;fontSize=8.3;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;labelBorderColor=none;exitX=0.25;exitY=0.0;exitDx=0;exitDy=0;entryX=0.41237113402061853;entryY=1.0;entryDx=0;entryDy=0;" edge="1" parent="1" source="p3_robot1_amcl_t" target="p3_net">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_p3_in_robot1" value="OnProcessExit(0)" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#16A34A;strokeWidth=1.9;endArrow=block;endFill=1;startArrow=none;fontSize=8.4;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;labelBorderColor=none;exitX=0.5;exitY=1.0;exitDx=0;exitDy=0;entryX=0.14;entryY=0.0;entryDx=0;entryDy=0;" edge="1" parent="p3_robot1" source="p3_robot1_init" target="p3_robot1_nav">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_p3_net_robot2_1" value="/robot2/navigate_to_pose" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#1D4ED8;strokeWidth=1.9;endArrow=block;endFill=1;startArrow=block;startFill=1;fontSize=8.3;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;labelBorderColor=none;exitX=0.9961340206185567;exitY=1.0;exitDx=0;exitDy=0;entryX=1.0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="p3_net" target="p3_robot2_nn_act">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="2355.0" y="814.0" />
+              <mxPoint x="2355.0" y="1162.0" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e_p3_net_robot2_2" value="/robot2/amcl_pose · tf" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#7C3AED;strokeWidth=1.9;endArrow=block;endFill=1;startArrow=none;fontSize=8.3;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;labelBorderColor=none;exitX=0.25;exitY=0.0;exitDx=0;exitDy=0;entryX=0.9175257731958762;entryY=1.0;entryDx=0;entryDy=0;" edge="1" parent="1" source="p3_robot2_amcl_t" target="p3_net">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_p3_in_robot2" value="OnProcessExit(0)" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#16A34A;strokeWidth=1.9;endArrow=block;endFill=1;startArrow=none;fontSize=8.4;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;labelBorderColor=none;exitX=0.5;exitY=1.0;exitDx=0;exitDy=0;entryX=0.14;entryY=0.0;entryDx=0;entryDy=0;" edge="1" parent="p3_robot2" source="p3_robot2_init" target="p3_robot2_nav">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="page4_flow" name="4. 동작 및 데이터 흐름 상세화">
+    <mxGraphModel dx="2400" dy="1480" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="2400" pageHeight="1480" math="0" shadow="0" background="#FFFFFF">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="p4_hdr_t" value="&lt;b&gt;TRACE 시스템 설계도 [4/4] — 동작 및 데이터 흐름 상세화 (Behavior &amp;amp; Data Flow)&lt;/b&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=26.0;fontColor=#0F172A;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="36.0" y="14.0" width="1850.0" height="42.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p4_hdr_s" value="시나리오별 모듈 호출 순서 · 조건 분기(마름모) · 통신 프로토콜(REST/WS, ROS 2 Pub/Sub·Srv·Action, SQLite) · 데이터 스키마 구체화" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=12.5;fontColor=#475569;" vertex="1" parent="1">
+          <mxGeometry x="36.0" y="56.0" width="2328.0" height="24.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p4_hdr_tag" value="&lt;b&gt;STEP 4 / 4 · ROS 2 Jazzy&lt;/b&gt;" style="rounded=1;arcSize=12;align=center;verticalAlign=middle;spacing=6;html=1;whiteSpace=wrap;fontSize=12.0;fontColor=#1E3A8A;strokeColor=#1D4ED8;strokeWidth=1.8;fillColor=#EFF6FF;" vertex="1" parent="1">
+          <mxGeometry x="2040.0" y="18.0" width="324.0" height="38.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p4_leg" value="" style="swimlane;rounded=1;arcSize=2;startSize=0;align=left;spacingLeft=12;collapsible=0;fontStyle=1;swimlaneFillColor=#FFFFFF;html=1;whiteSpace=wrap;fontSize=11.5;fontColor=#0F172A;strokeColor=#CBD5E1;strokeWidth=1.4;fillColor=#FFFFFF;" vertex="1" parent="1">
+          <mxGeometry x="36.0" y="86.0" width="2328.0" height="58.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p4_leg_0" value="처리/기능 (둥근 사각)" style="rounded=1;arcSize=12;align=center;verticalAlign=middle;spacing=6;html=1;whiteSpace=wrap;fontSize=10.0;fontColor=#1E3A8A;strokeColor=#2563EB;strokeWidth=1.5;fillColor=#DBEAFE;" vertex="1" parent="p4_leg">
+          <mxGeometry x="290.0" y="9.0" width="150.0" height="40.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p4_leg_1" value="조건 분기" style="shape=rhombus;align=center;verticalAlign=middle;spacing=3;fontStyle=1;html=1;whiteSpace=wrap;fontSize=10.0;fontColor=#78350F;strokeColor=#D97706;strokeWidth=1.5;fillColor=#FEF3C7;" vertex="1" parent="p4_leg">
+          <mxGeometry x="452.0" y="9.0" width="118.0" height="40.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p4_leg_2" value="Nav2/ROS 노드" style="ellipse;align=center;verticalAlign=middle;spacing=4;html=1;whiteSpace=wrap;fontSize=10.0;fontColor=#3B0764;strokeColor=#7C3AED;strokeWidth=1.5;fillColor=#EDE9FE;" vertex="1" parent="p4_leg">
+          <mxGeometry x="582.0" y="9.0" width="134.0" height="40.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p4_leg_3" value="TB4 온보드 노드" style="ellipse;align=center;verticalAlign=middle;spacing=4;html=1;whiteSpace=wrap;fontSize=10.0;fontColor=#78350F;strokeColor=#B45309;strokeWidth=1.5;fillColor=#FEF3C7;" vertex="1" parent="p4_leg">
+          <mxGeometry x="728.0" y="9.0" width="136.0" height="40.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p4_leg_4" value="토픽/액션/데이터" style="rounded=0;align=center;verticalAlign=middle;spacing=6;html=1;whiteSpace=wrap;fontSize=10.0;fontColor=#111827;strokeColor=#6B7280;strokeWidth=1.5;fillColor=#FFFFFF;" vertex="1" parent="p4_leg">
+          <mxGeometry x="876.0" y="9.0" width="140.0" height="40.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p4_leg_5" value="웹↔ROS 브릿지" style="rounded=1;arcSize=12;align=center;verticalAlign=middle;spacing=6;html=1;whiteSpace=wrap;fontSize=10.0;fontColor=#164E63;strokeColor=#0E7490;strokeWidth=1.5;fillColor=#ECFEFF;" vertex="1" parent="p4_leg">
+          <mxGeometry x="1028.0" y="9.0" width="132.0" height="40.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p4_leg_6" value="SSOT/완료" style="rounded=1;arcSize=12;align=center;verticalAlign=middle;spacing=6;html=1;whiteSpace=wrap;fontSize=10.0;fontColor=#14532D;strokeColor=#16A34A;strokeWidth=1.5;fillColor=#DCFCE7;" vertex="1" parent="p4_leg">
+          <mxGeometry x="1172.0" y="9.0" width="114.0" height="40.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p4_leg_7" value="폴백/재시도" style="rounded=1;arcSize=12;align=center;verticalAlign=middle;spacing=6;html=1;whiteSpace=wrap;fontSize=10.0;fontColor=#7C2D12;strokeColor=#EA580C;strokeWidth=1.5;fillColor=#FFEDD5;" vertex="1" parent="p4_leg">
+          <mxGeometry x="1298.0" y="9.0" width="116.0" height="40.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p4_leg_8" value="오류/차단/제외" style="rounded=1;arcSize=12;align=center;verticalAlign=middle;spacing=6;html=1;whiteSpace=wrap;fontSize=10.0;fontColor=#7F1D1D;strokeColor=#DC2626;strokeWidth=1.5;fillColor=#FEE2E2;" vertex="1" parent="p4_leg">
+          <mxGeometry x="1426.0" y="9.0" width="126.0" height="40.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p4_leg_9" value="대기/미구현/경계" style="rounded=1;arcSize=12;align=center;verticalAlign=middle;spacing=6;html=1;whiteSpace=wrap;fontSize=10.0;fontColor=#334155;strokeColor=#64748B;strokeWidth=1.5;fillColor=#F1F5F9;dashed=1;dashPattern=6 4;" vertex="1" parent="p4_leg">
+          <mxGeometry x="1564.0" y="9.0" width="138.0" height="40.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p4_leg_lbl" value="&lt;b&gt;범례 · 기존 v2 도형/색상 규약 유지&lt;/b&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=11.0;fontColor=#334155;fontStyle=1;" vertex="1" parent="p4_leg">
+          <mxGeometry x="14.0" y="12.0" width="264.0" height="34.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p4_leg_arr" value="화살표: 파랑=제어/명령 · 보라=Nav2/DDS · 초록=Yes/완료 · 적색=No/오류/차단 · 주황=폴백 · 회색점선=대기/무연동" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=10.2;fontColor=#475569;" vertex="1" parent="p4_leg">
+          <mxGeometry x="1718.0" y="10.0" width="690.0" height="38.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p4_sa" value="&lt;b&gt;시나리오 A. 원클릭 자동 브링업 · 스캔 정합 보정 · 안전 기동 게이트 (wait_initial_pose.py · 실물 검증 완료)&lt;/b&gt;" style="swimlane;rounded=1;arcSize=2;startSize=34;align=left;spacingLeft=12;collapsible=0;fontStyle=1;swimlaneFillColor=#F8FBFF;html=1;whiteSpace=wrap;fontSize=12.4;fontColor=#1E3A8A;strokeColor=#2563EB;strokeWidth=2.2;fillColor=#F8FBFF;" vertex="1" parent="1">
+          <mxGeometry x="36.0" y="162.0" width="1148.0" height="412.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p4_a1" value="&lt;b&gt;localization&lt;/b&gt;&lt;br/&gt;container 활성&lt;br/&gt;(실측 0.36 s)" style="rounded=1;arcSize=12;align=center;verticalAlign=middle;spacing=6;html=1;whiteSpace=wrap;fontSize=9.5;fontColor=#14532D;strokeColor=#16A34A;strokeWidth=1.7;fillColor=#DCFCE7;" vertex="1" parent="p4_sa">
+          <mxGeometry x="20.0" y="62.0" width="164.0" height="66.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p4_ad1" value="auto_undock&lt;br/&gt;= true?" style="shape=rhombus;align=center;verticalAlign=middle;spacing=3;fontStyle=1;html=1;whiteSpace=wrap;fontSize=9.3;fontColor=#78350F;strokeColor=#D97706;strokeWidth=1.7;fillColor=#FEF3C7;" vertex="1" parent="p4_sa">
+          <mxGeometry x="224.0" y="50.0" width="146.0" height="90.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p4_a2" value="&lt;b&gt;/{ns}/undock (45s)&lt;/b&gt;&lt;br/&gt;dock_status (5s)&lt;br/&gt;언독 완료 확인" style="rounded=1;arcSize=12;align=center;verticalAlign=middle;spacing=6;html=1;whiteSpace=wrap;fontSize=9.2;fontColor=#1E3A8A;strokeColor=#2563EB;strokeWidth=1.7;fillColor=#DBEAFE;" vertex="1" parent="p4_sa">
+          <mxGeometry x="410.0" y="60.0" width="168.0" height="70.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p4_ad2" value="/{ns}/scan&lt;br/&gt;수신 OK?" style="shape=rhombus;align=center;verticalAlign=middle;spacing=3;fontStyle=1;html=1;whiteSpace=wrap;fontSize=9.3;fontColor=#78350F;strokeColor=#D97706;strokeWidth=1.7;fillColor=#FEF3C7;" vertex="1" parent="p4_sa">
+          <mxGeometry x="622.0" y="50.0" width="146.0" height="90.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p4_ad3" value="정합 score&lt;br/&gt;≥ 0.55?" style="shape=rhombus;align=center;verticalAlign=middle;spacing=3;fontStyle=1;html=1;whiteSpace=wrap;fontSize=9.3;fontColor=#78350F;strokeColor=#D97706;strokeWidth=1.7;fillColor=#FEF3C7;" vertex="1" parent="p4_sa">
+          <mxGeometry x="812.0" y="50.0" width="150.0" height="90.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p4_a3" value="&lt;b&gt;refine_pose&lt;/b&gt;&lt;br/&gt;실측 0.94~0.97&lt;br/&gt;16~17° 보정" style="rounded=1;arcSize=12;align=center;verticalAlign=middle;spacing=6;html=1;whiteSpace=wrap;fontSize=9.0;fontColor=#14532D;strokeColor=#16A34A;strokeWidth=1.7;fillColor=#DCFCE7;" vertex="1" parent="p4_sa">
+          <mxGeometry x="994.0" y="56.0" width="134.0" height="78.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p4_a_skip" value="&lt;b&gt;도크 유지&lt;/b&gt;&lt;br/&gt;dock_poses 기준" style="rounded=1;arcSize=12;align=center;verticalAlign=middle;spacing=6;html=1;whiteSpace=wrap;fontSize=9.0;fontColor=#334155;strokeColor=#64748B;strokeWidth=1.7;fillColor=#F1F5F9;dashed=1;dashPattern=6 4;" vertex="1" parent="p4_sa">
+          <mxGeometry x="222.0" y="184.0" width="150.0" height="60.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p4_a_mot" value="&lt;b&gt;start_motor 1회&lt;/b&gt;&lt;br/&gt;폴백(+10s 재대기)&lt;br/&gt;무응답 시 rc=1" style="rounded=1;arcSize=12;align=center;verticalAlign=middle;spacing=6;html=1;whiteSpace=wrap;fontSize=8.9;fontColor=#7C2D12;strokeColor=#EA580C;strokeWidth=1.7;fillColor=#FFEDD5;" vertex="1" parent="p4_sa">
+          <mxGeometry x="612.0" y="184.0" width="166.0" height="64.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p4_a_fb" value="&lt;b&gt;zones.yaml 폴백&lt;/b&gt;&lt;br/&gt;추측 좌표 금지&lt;br/&gt;원본 좌표 유지" style="rounded=1;arcSize=12;align=center;verticalAlign=middle;spacing=6;html=1;whiteSpace=wrap;fontSize=8.9;fontColor=#7C2D12;strokeColor=#EA580C;strokeWidth=1.7;fillColor=#FFEDD5;" vertex="1" parent="p4_sa">
+          <mxGeometry x="806.0" y="184.0" width="162.0" height="64.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p4_a_ip" value="&lt;b&gt;/{ns}/initialpose 발행&lt;/b&gt;&lt;br/&gt;stamp=0 (VOLATILE)&lt;br/&gt;1.0s 간격 반복 재시도" style="rounded=0;align=center;verticalAlign=middle;spacing=6;html=1;whiteSpace=wrap;fontSize=9.3;fontColor=#1E3A8A;strokeColor=#1D4ED8;strokeWidth=1.7;fillColor=#EFF6FF;" vertex="1" parent="p4_sa">
+          <mxGeometry x="20.0" y="300.0" width="252.0" height="80.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p4_ad4" value="amcl_pose&lt;br/&gt;≤ 15 s 수신?" style="shape=rhombus;align=center;verticalAlign=middle;spacing=3;fontStyle=1;html=1;whiteSpace=wrap;fontSize=9.3;fontColor=#78350F;strokeColor=#D97706;strokeWidth=1.7;fillColor=#FEF3C7;" vertex="1" parent="p4_sa">
+          <mxGeometry x="326.0" y="292.0" width="164.0" height="96.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p4_a_ok" value="&lt;b&gt;2.5 s 안정화 → exit 0&lt;/b&gt;&lt;br/&gt;OnProcessExit(0) 게이트 통과&lt;br/&gt;→ nav2_container 기동!" style="rounded=1;arcSize=12;align=center;verticalAlign=middle;spacing=6;html=1;whiteSpace=wrap;fontSize=9.6;fontColor=#14532D;strokeColor=#16A34A;strokeWidth=1.7;fillColor=#DCFCE7;" vertex="1" parent="p4_sa">
+          <mxGeometry x="552.0" y="300.0" width="290.0" height="80.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p4_a_err" value="&lt;b&gt;rc = 1 / Ctrl+C(130)&lt;/b&gt;&lt;br/&gt;OnProcessExit 가드 작동&lt;br/&gt;nav2_container 기동 차단" style="rounded=1;arcSize=12;align=center;verticalAlign=middle;spacing=6;html=1;whiteSpace=wrap;fontSize=9.4;fontColor=#7F1D1D;strokeColor=#DC2626;strokeWidth=1.7;fillColor=#FEE2E2;" vertex="1" parent="p4_sa">
+          <mxGeometry x="888.0" y="300.0" width="240.0" height="80.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p4_sb" value="&lt;b&gt;시나리오 B. 동적 커버리지 분할 탐색 · Direct-Nav2 실행 (coverage_search_node · 실측 97.1%, 165~170 s)&lt;/b&gt;" style="swimlane;rounded=1;arcSize=2;startSize=34;align=left;spacingLeft=12;collapsible=0;fontStyle=1;swimlaneFillColor=#F8FBFF;html=1;whiteSpace=wrap;fontSize=12.4;fontColor=#1E3A8A;strokeColor=#2563EB;strokeWidth=2.2;fillColor=#F8FBFF;" vertex="1" parent="1">
+          <mxGeometry x="1208.0" y="162.0" width="1156.0" height="412.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p4_b1" value="&lt;b&gt;/coverage/command&lt;/b&gt;&lt;br/&gt;JSON: start/stop/&lt;br/&gt;pause/resume/priority" style="rounded=0;align=center;verticalAlign=middle;spacing=6;html=1;whiteSpace=wrap;fontSize=9.0;fontColor=#111827;strokeColor=#6B7280;strokeWidth=1.7;fillColor=#FFFFFF;" vertex="1" parent="p4_sb">
+          <mxGeometry x="20.0" y="60.0" width="186.0" height="70.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p4_bd1" value="stop /&lt;br/&gt;pause?" style="shape=rhombus;align=center;verticalAlign=middle;spacing=3;fontStyle=1;html=1;whiteSpace=wrap;fontSize=9.3;fontColor=#78350F;strokeColor=#D97706;strokeWidth=1.7;fillColor=#FEF3C7;" vertex="1" parent="p4_sb">
+          <mxGeometry x="240.0" y="50.0" width="142.0" height="90.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p4_b_stop" value="&lt;b&gt;cancel_goal_async()&lt;/b&gt;&lt;br/&gt;실측 정지 0.501 s&lt;br/&gt;(잔여 0.0027 m/s)" style="rounded=1;arcSize=12;align=center;verticalAlign=middle;spacing=6;html=1;whiteSpace=wrap;fontSize=9.0;fontColor=#7F1D1D;strokeColor=#DC2626;strokeWidth=1.7;fillColor=#FEE2E2;" vertex="1" parent="p4_sb">
+          <mxGeometry x="224.0" y="178.0" width="174.0" height="66.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p4_bd2" value="-2≤tf_age≤5&lt;br/&gt;&amp;amp; cov≤0.5?" style="shape=rhombus;align=center;verticalAlign=middle;spacing=3;fontStyle=1;html=1;whiteSpace=wrap;fontSize=9.0;fontColor=#78350F;strokeColor=#D97706;strokeWidth=1.7;fillColor=#FEF3C7;" vertex="1" parent="p4_sb">
+          <mxGeometry x="422.0" y="50.0" width="164.0" height="90.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p4_b_noloc" value="&lt;b&gt;배정 제외&lt;/b&gt;&lt;br/&gt;stale &amp;gt; 5s 시&lt;br/&gt;타 로봇 재할당" style="rounded=1;arcSize=12;align=center;verticalAlign=middle;spacing=6;html=1;whiteSpace=wrap;fontSize=8.9;fontColor=#7F1D1D;strokeColor=#DC2626;strokeWidth=1.7;fillColor=#FEE2E2;" vertex="1" parent="p4_sb">
+          <mxGeometry x="422.0" y="178.0" width="164.0" height="66.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p4_bd3" value="|v|≤0.30 &amp;amp;&lt;br/&gt;|w|≤0.60?" style="shape=rhombus;align=center;verticalAlign=middle;spacing=3;fontStyle=1;html=1;whiteSpace=wrap;fontSize=9.1;fontColor=#78350F;strokeColor=#D97706;strokeWidth=1.7;fillColor=#FEF3C7;" vertex="1" parent="p4_sb">
+          <mxGeometry x="626.0" y="50.0" width="154.0" height="90.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p4_b_blur" value="&lt;b&gt;블러 제외&lt;/b&gt;&lt;br/&gt;과속 프레임&lt;br/&gt;SEEN 차단" style="rounded=1;arcSize=12;align=center;verticalAlign=middle;spacing=6;html=1;whiteSpace=wrap;fontSize=8.9;fontColor=#334155;strokeColor=#64748B;strokeWidth=1.7;fillColor=#F1F5F9;dashed=1;dashPattern=6 4;" vertex="1" parent="p4_sb">
+          <mxGeometry x="626.0" y="178.0" width="154.0" height="66.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p4_b_pick" value="&lt;b&gt;방 배타 할당&lt;/b&gt;&lt;br/&gt;여유 0.4m(폴백 0.3)&lt;br/&gt;min_sep 0.80m" style="rounded=1;arcSize=12;align=center;verticalAlign=middle;spacing=6;html=1;whiteSpace=wrap;fontSize=9.0;fontColor=#1E3A8A;strokeColor=#2563EB;strokeWidth=1.7;fillColor=#DBEAFE;" vertex="1" parent="p4_sb">
+          <mxGeometry x="818.0" y="58.0" width="162.0" height="74.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p4_b_goal" value="&lt;b&gt;NavigateToPose&lt;/b&gt;&lt;br/&gt;ActionClient&lt;br/&gt;10s 수락 대기" style="rounded=0;align=center;verticalAlign=middle;spacing=6;html=1;whiteSpace=wrap;fontSize=8.9;fontColor=#1E3A8A;strokeColor=#1D4ED8;strokeWidth=1.7;fillColor=#EFF6FF;" vertex="1" parent="p4_sb">
+          <mxGeometry x="1008.0" y="58.0" width="128.0" height="74.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p4_bd4" value="SUCCEEDED&lt;br/&gt;도착?" style="shape=rhombus;align=center;verticalAlign=middle;spacing=3;fontStyle=1;html=1;whiteSpace=wrap;fontSize=9.2;fontColor=#78350F;strokeColor=#D97706;strokeWidth=1.7;fillColor=#FEF3C7;" vertex="1" parent="p4_sb">
+          <mxGeometry x="818.0" y="292.0" width="154.0" height="92.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p4_b_abrt" value="&lt;b&gt;ABORTED 차단&lt;/b&gt;&lt;br/&gt;r=0.60m, 20s×2ⁿ&lt;br/&gt;최대 2회 재시도" style="rounded=1;arcSize=12;align=center;verticalAlign=middle;spacing=6;html=1;whiteSpace=wrap;fontSize=8.8;fontColor=#7F1D1D;strokeColor=#DC2626;strokeWidth=1.7;fillColor=#FEE2E2;" vertex="1" parent="p4_sb">
+          <mxGeometry x="1002.0" y="298.0" width="134.0" height="80.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p4_b_dw" value="&lt;b&gt;DWELLING 1.5 s&lt;/b&gt;&lt;br/&gt;FOV 60° · 0.7~1.6m&lt;br/&gt;3fps ≈ 5장 확보" style="rounded=1;arcSize=12;align=center;verticalAlign=middle;spacing=6;html=1;whiteSpace=wrap;fontSize=9.0;fontColor=#1E3A8A;strokeColor=#2563EB;strokeWidth=1.7;fillColor=#DBEAFE;" vertex="1" parent="p4_sb">
+          <mxGeometry x="608.0" y="300.0" width="170.0" height="76.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p4_bd5" value="신규 셀&lt;br/&gt;≥ 3개?" style="shape=rhombus;align=center;verticalAlign=middle;spacing=3;fontStyle=1;html=1;whiteSpace=wrap;fontSize=9.2;fontColor=#78350F;strokeColor=#D97706;strokeWidth=1.7;fillColor=#FEF3C7;" vertex="1" parent="p4_sb">
+          <mxGeometry x="418.0" y="292.0" width="152.0" height="92.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p4_b_done" value="&lt;b&gt;completed: true&lt;/b&gt;&lt;br/&gt;실측 97.1% (165s)&lt;br/&gt;1Hz 상태/지도 Pub" style="rounded=1;arcSize=12;align=center;verticalAlign=middle;spacing=6;html=1;whiteSpace=wrap;fontSize=9.0;fontColor=#14532D;strokeColor=#16A34A;strokeWidth=1.7;fillColor=#DCFCE7;" vertex="1" parent="p4_sb">
+          <mxGeometry x="210.0" y="300.0" width="172.0" height="76.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p4_b_gap" value="&lt;b&gt;미해결 경계&lt;/b&gt;&lt;br/&gt;협업 최소 이격&lt;br/&gt;0.513m (&amp;lt;0.60m)" style="rounded=1;arcSize=12;align=center;verticalAlign=middle;spacing=6;html=1;whiteSpace=wrap;fontSize=8.8;fontColor=#7F1D1D;strokeColor=#DC2626;strokeWidth=1.7;fillColor=#FEE2E2;" vertex="1" parent="p4_sb">
+          <mxGeometry x="20.0" y="300.0" width="164.0" height="76.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p4_sc" value="&lt;b&gt;시나리오 C. 분실물 신고 → DB 우선 조회 → 원격 확인 → 대칭 역할 전환 (FC-01 ~ FC-07 목표 흐름 · 관제 Direct-Nav2 전환 후 완성)&lt;/b&gt;" style="swimlane;rounded=1;arcSize=2;startSize=34;align=left;spacingLeft=12;collapsible=0;fontStyle=1;swimlaneFillColor=#F0FDF4;html=1;whiteSpace=wrap;fontSize=12.6;fontColor=#14532D;strokeColor=#15803D;strokeWidth=2.2;fillColor=#F0FDF4;" vertex="1" parent="1">
+          <mxGeometry x="36.0" y="596.0" width="2328.0" height="308.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p4_c1" value="&lt;b&gt;POST /api/missions&lt;/b&gt;&lt;br/&gt;한국어 특징 + 구역&lt;br/&gt;(REST JSON)" style="rounded=0;align=center;verticalAlign=middle;spacing=6;html=1;whiteSpace=wrap;fontSize=9.2;fontColor=#164E63;strokeColor=#0E7490;strokeWidth=1.7;fillColor=#ECFEFF;" vertex="1" parent="p4_sc">
+          <mxGeometry x="20.0" y="68.0" width="178.0" height="78.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p4_cd1" value="입력/권한&lt;br/&gt;유효?" style="shape=rhombus;align=center;verticalAlign=middle;spacing=3;fontStyle=1;html=1;whiteSpace=wrap;fontSize=9.3;fontColor=#78350F;strokeColor=#D97706;strokeWidth=1.7;fillColor=#FEF3C7;" vertex="1" parent="p4_sc">
+          <mxGeometry x="230.0" y="58.0" width="134.0" height="98.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p4_ce1" value="&lt;b&gt;HTTP 400/401&lt;/b&gt;&lt;br/&gt;입력 오류 반환" style="rounded=1;arcSize=12;align=center;verticalAlign=middle;spacing=6;html=1;whiteSpace=wrap;fontSize=9.1;fontColor=#7F1D1D;strokeColor=#DC2626;strokeWidth=1.7;fillColor=#FEE2E2;" vertex="1" parent="p4_sc">
+          <mxGeometry x="228.0" y="198.0" width="138.0" height="64.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p4_c2" value="&lt;b&gt;OPUS-MT 한→영&lt;/b&gt;&lt;br/&gt;SQLite observations&lt;br/&gt;과거 기록 SELECT" style="rounded=1;arcSize=12;align=center;verticalAlign=middle;spacing=6;html=1;whiteSpace=wrap;fontSize=9.2;fontColor=#1E3A8A;strokeColor=#2563EB;strokeWidth=1.7;fillColor=#DBEAFE;" vertex="1" parent="p4_sc">
+          <mxGeometry x="398.0" y="66.0" width="186.0" height="82.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p4_cd2" value="유력 후보&lt;br/&gt;존재(FC-03)?" style="shape=rhombus;align=center;verticalAlign=middle;spacing=3;fontStyle=1;html=1;whiteSpace=wrap;fontSize=9.1;fontColor=#78350F;strokeColor=#D97706;strokeWidth=1.7;fillColor=#FEF3C7;" vertex="1" parent="p4_sc">
+          <mxGeometry x="616.0" y="58.0" width="146.0" height="98.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p4_c_sv" value="&lt;b&gt;SPOT_VERIFY(4)&lt;/b&gt;&lt;br/&gt;가까운 로봇 1대&lt;br/&gt;현장 재확인" style="rounded=1;arcSize=12;align=center;verticalAlign=middle;spacing=6;html=1;whiteSpace=wrap;fontSize=8.9;fontColor=#7C2D12;strokeColor=#EA580C;strokeWidth=1.7;fillColor=#FFEDD5;" vertex="1" parent="p4_sc">
+          <mxGeometry x="612.0" y="198.0" width="154.0" height="66.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p4_c3" value="&lt;b&gt;2대 분할 탐색&lt;/b&gt;&lt;br/&gt;ACTIVE_SEARCH(3)&lt;br/&gt;YOLOE 6중 검증" style="rounded=1;arcSize=12;align=center;verticalAlign=middle;spacing=6;html=1;whiteSpace=wrap;fontSize=9.2;fontColor=#1E3A8A;strokeColor=#2563EB;strokeWidth=1.7;fillColor=#DBEAFE;" vertex="1" parent="p4_sc">
+          <mxGeometry x="798.0" y="66.0" width="190.0" height="82.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p4_c4" value="&lt;b&gt;DetectionEvent&lt;/b&gt;&lt;br/&gt;BBox JPEG 1장 +&lt;br/&gt;map 좌표 · WS 전송" style="rounded=0;align=center;verticalAlign=middle;spacing=6;html=1;whiteSpace=wrap;fontSize=9.1;fontColor=#111827;strokeColor=#6B7280;strokeWidth=1.7;fillColor=#FFFFFF;" vertex="1" parent="p4_sc">
+          <mxGeometry x="1022.0" y="66.0" width="196.0" height="82.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p4_cd3" value="이용객&lt;br/&gt;맞아요?" style="shape=rhombus;align=center;verticalAlign=middle;spacing=3;fontStyle=1;html=1;whiteSpace=wrap;fontSize=9.3;fontColor=#78350F;strokeColor=#D97706;strokeWidth=1.7;fillColor=#FEF3C7;" vertex="1" parent="p4_sc">
+          <mxGeometry x="1254.0" y="58.0" width="144.0" height="98.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p4_c_rej" value="&lt;b&gt;rejected_points 추가&lt;/b&gt;&lt;br/&gt;0.60m 이내 제외&lt;br/&gt;잔여 구역 재탐색" style="rounded=1;arcSize=12;align=center;verticalAlign=middle;spacing=6;html=1;whiteSpace=wrap;fontSize=8.9;fontColor=#7C2D12;strokeColor=#EA580C;strokeWidth=1.7;fillColor=#FFEDD5;" vertex="1" parent="p4_sc">
+          <mxGeometry x="1230.0" y="198.0" width="192.0" height="66.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p4_cd4" value="직원 승인&lt;br/&gt;필수 모드?" style="shape=rhombus;align=center;verticalAlign=middle;spacing=3;fontStyle=1;html=1;whiteSpace=wrap;fontSize=9.1;fontColor=#78350F;strokeColor=#D97706;strokeWidth=1.7;fillColor=#FEF3C7;" vertex="1" parent="p4_sc">
+          <mxGeometry x="1436.0" y="58.0" width="152.0" height="98.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p4_c_app" value="&lt;b&gt;실공항 확장&lt;/b&gt;&lt;br/&gt;보안·이동 허가&lt;br/&gt;대기 게이트" style="rounded=1;arcSize=12;align=center;verticalAlign=middle;spacing=6;html=1;whiteSpace=wrap;fontSize=8.9;fontColor=#334155;strokeColor=#64748B;strokeWidth=1.7;fillColor=#F1F5F9;dashed=1;dashPattern=6 4;" vertex="1" parent="p4_sc">
+          <mxGeometry x="1432.0" y="198.0" width="160.0" height="66.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p4_c5" value="&lt;b&gt;대칭 역할 전환 (FC-07)&lt;/b&gt;&lt;br/&gt;• 발견 로봇: GUARD(5) 관찰&lt;br/&gt;• 타 로봇: GUIDE(픽업→안내)&lt;br/&gt;  wait_desk → safe_arrival" style="rounded=1;arcSize=12;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=10;spacingTop=6;spacingBottom=6;html=1;whiteSpace=wrap;fontSize=9.2;fontColor=#14532D;strokeColor=#16A34A;strokeWidth=1.7;fillColor=#DCFCE7;" vertex="1" parent="p4_sc">
+          <mxGeometry x="1624.0" y="56.0" width="250.0" height="102.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p4_cd5" value="미확인 ≥&lt;br/&gt;T_occl(5s)?" style="shape=rhombus;align=center;verticalAlign=middle;spacing=3;fontStyle=1;html=1;whiteSpace=wrap;fontSize=9.1;fontColor=#78350F;strokeColor=#D97706;strokeWidth=1.7;fillColor=#FEF3C7;" vertex="1" parent="p4_sc">
+          <mxGeometry x="1910.0" y="58.0" width="156.0" height="98.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p4_c_alt" value="&lt;b&gt;GuardAlert 경보&lt;/b&gt;&lt;br/&gt;확인 불가 알림만 전송&lt;br/&gt;(도난 단정 금지)" style="rounded=1;arcSize=12;align=center;verticalAlign=middle;spacing=6;html=1;whiteSpace=wrap;fontSize=9.1;fontColor=#7F1D1D;strokeColor=#DC2626;strokeWidth=1.7;fillColor=#FEE2E2;" vertex="1" parent="p4_sc">
+          <mxGeometry x="2102.0" y="64.0" width="206.0" height="86.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p4_c_end" value="&lt;b&gt;안내 도착 완료 → 직원 현장/본인 확인 · 최종 인계 (종료)&lt;/b&gt;&lt;br/&gt;미발견·차단·통신 단절 시 unresolved_requests 기록 (재순찰 대상)" style="rounded=1;arcSize=12;align=center;verticalAlign=middle;spacing=6;html=1;whiteSpace=wrap;fontSize=9.1;fontColor=#14532D;strokeColor=#16A34A;strokeWidth=1.7;fillColor=#DCFCE7;" vertex="1" parent="p4_sc">
+          <mxGeometry x="1910.0" y="198.0" width="398.0" height="66.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p4_sd" value="&lt;b&gt;4-2. 통신 프로토콜 · 인터페이스 · 데이터 스키마 명세 (SSOT 기반 실코드 기준)&lt;/b&gt;" style="swimlane;rounded=1;arcSize=2;startSize=34;align=left;spacingLeft=12;collapsible=0;fontStyle=1;swimlaneFillColor=#FFFFFF;html=1;whiteSpace=wrap;fontSize=12.8;fontColor=#0F172A;strokeColor=#475569;strokeWidth=2.0;fillColor=#FFFFFF;" vertex="1" parent="1">
+          <mxGeometry x="36.0" y="926.0" width="2328.0" height="520.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p4_sc1" value="&lt;b&gt;1) HTTP REST / WebSocket API  (trace_ui/backend/main.py)&lt;/b&gt;&lt;br/&gt;• 인증: POST /api/login, POST /api/signup&lt;br/&gt;• 화면: GET /, /staff, /admin, /verify&lt;br/&gt;• 지도·구역 (SSOT 조회): GET /api/zones, /api/map, /map.png&lt;br/&gt;• 미션·확인 (이용객):&lt;br/&gt;   POST /api/missions  (item_type, color, features, selected_zones)&lt;br/&gt;   POST /api/candidates/{candidate_id}/decision  (accept: true/false)&lt;br/&gt;   POST /api/missions/{mission_id}/departure  (confirmed)&lt;br/&gt;   POST /api/missions/{mission_id}/contact&lt;br/&gt;   POST /api/missions/{mission_id}/control  (resume / abort / finish)&lt;br/&gt;• 직원/관리자 전용 (권한 분리):&lt;br/&gt;   GET /api/reports, /api/unresolved, /api/items  [staff_only]&lt;br/&gt;   POST /api/items  [staff_only]&lt;br/&gt;   GET /api/observations  [admin_only]&lt;br/&gt;• 실시간 푸시: WS /ws/status  (MissionUiState JSON + JPEG Base64)&lt;br/&gt;• 보조 파일: GET /snapshots/{mission_id}/{filename}&lt;br/&gt;&lt;br/&gt;[예시 페이로드 — /coverage/command (JSON)]&lt;br/&gt;  {&quot;cmd&quot;:&quot;start&quot;,&quot;priority_zones&quot;:[&quot;zone_a&quot;,&quot;zone_b&quot;],&quot;reset&quot;:true}&lt;br/&gt;  {&quot;cmd&quot;:&quot;pause&quot;} | {&quot;cmd&quot;:&quot;stop&quot;} | {&quot;cmd&quot;:&quot;resume&quot;}&lt;br/&gt;  {&quot;cmd&quot;:&quot;set_priority&quot;,&quot;zones&quot;:[&quot;zone_c&quot;],&quot;preempt&quot;:true}" style="rounded=0;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=10;spacingTop=6;spacingBottom=6;html=1;whiteSpace=wrap;fontSize=11.0;fontColor=#164E63;strokeColor=#0E7490;strokeWidth=1.7;fillColor=#ECFEFF;" vertex="1" parent="p4_sd">
+          <mxGeometry x="22.0" y="52.0" width="724.0" height="446.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p4_sc2" value="&lt;b&gt;2) ROS 2 DDS 통신 규약 · QoS · IDL  (Jazzy · Fast DDS UDP 11811)&lt;/b&gt;&lt;br/&gt;[Part 1 Direct-Nav2 표준 인터페이스 — trace_interfaces 미의존]&lt;br/&gt;• /{ns}/navigate_to_pose  [Action: nav2_msgs/NavigateToPose]&lt;br/&gt;• /{ns}/amcl_pose  [PoseWithCovarianceStamped · RELIABLE + TL, d=1]&lt;br/&gt;• /{ns}/tf  [VOLATILE, d=100]  |  /{ns}/tf_static  [TL, d=100]&lt;br/&gt;• /{ns}/odom  [BEST_EFFORT · Heartbeat 고정]  |  /{ns}/scan [도킹 0Hz]&lt;br/&gt;• /{ns}/map, /{ns}/global_costmap/costmap  [OccupancyGrid · TL]&lt;br/&gt;• /coverage/command  [String JSON]  |  /coverage/inspect_point [Point]&lt;br/&gt;• /navigation/coverage_status [JSON 1Hz] · coverage_map [Grid TL 1Hz]&lt;br/&gt;&lt;br/&gt;[공용 계약 trace_interfaces 14종 — 유지 10 / 폐기 예정 4]&lt;br/&gt;• 유지 msg(5): MissionUiState(TL), DetectionEvent(JPEG), GuardAlert,&lt;br/&gt;   PerceptionStatus(1Hz), SystemHealth(TL)&lt;br/&gt;• 유지 srv(5): SubmitLostItem, ConfirmCandidate, ConfirmDeparture,&lt;br/&gt;   ControlMission, SetPerceptionMode(mode 0~5 + rejected_points)&lt;br/&gt;• 폐기 예정(4, 전환 후 삭제): ExecuteRoute, NavControl, RobotPose, ValidatePath&lt;br/&gt;&lt;br/&gt;[coverage_status 핵심 JSON 필드]&lt;br/&gt;  paused · grid_ready · completed · overall_ratio · zones{ratio}&lt;br/&gt;  robots.{ns}: {state, localized, pose[x,y,yaw], goal, locked_zone}" style="rounded=0;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=10;spacingTop=6;spacingBottom=6;html=1;whiteSpace=wrap;fontSize=10.6;fontColor=#1E3A8A;strokeColor=#1D4ED8;strokeWidth=1.7;fillColor=#EFF6FF;" vertex="1" parent="p4_sd">
+          <mxGeometry x="768.0" y="52.0" width="826.0" height="446.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p4_sc3" value="&lt;b&gt;3) SQLite 데이터 스키마  (UTC ISO 8601 · map 프레임 m)&lt;/b&gt;&lt;br/&gt;[순찰·미해결 DB: trace_storage/schema.sql — Coordinator 단독 쓰기]&lt;br/&gt;• observations (PK: observation_id)&lt;br/&gt;   label, zone_id, x, y, z, confidence[0..1], robot_id,&lt;br/&gt;   image_uri, first_seen_at, last_seen_at, seen_count,&lt;br/&gt;   status ('PRESENT' | 'GONE')&lt;br/&gt;• observation_events (PK: event_id, FK: observation_id)&lt;br/&gt;   중복 탐지 메시지 방어 (idempotency)&lt;br/&gt;• unresolved_requests (PK: mission_id)&lt;br/&gt;   item_type, color, features, selected_zones(JSON),&lt;br/&gt;   reason ('NOT_FOUND' | 'ABORTED'), status ('OPEN'|'RESOLVED'),&lt;br/&gt;   retry_count, last_retry_at, created_at, resolved_at&lt;br/&gt;&lt;br/&gt;[웹 UI DB: trace_ui/backend/schema.sql — 8개 테이블]&lt;br/&gt;• reports · report_contacts · missions · found_items · candidates&lt;br/&gt;• item_classes · class_translations · class_synonyms&lt;br/&gt;&lt;br/&gt;[좌표계·시각 규약]&lt;br/&gt;  모든 좌표: 공통 map 프레임(m) | 모든 시각: UTC ISO 8601 TEXT&lt;br/&gt;  도크/구역 좌표 유일 원본: trace_bringup/config/zones.yaml" style="rounded=0;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=10;spacingTop=6;spacingBottom=6;html=1;whiteSpace=wrap;fontSize=10.7;fontColor=#14532D;strokeColor=#15803D;strokeWidth=1.7;fillColor=#F0FDF4;" vertex="1" parent="p4_sd">
+          <mxGeometry x="1616.0" y="52.0" width="690.0" height="446.0" as="geometry" />
+        </mxCell>
+        <mxCell id="e_p4_a1" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#16A34A;strokeWidth=1.9;endArrow=block;endFill=1;startArrow=none;fontSize=10.0;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;labelBorderColor=none;exitX=1.0;exitY=0.5;exitDx=0;exitDy=0;entryX=0.0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="p4_sa" source="p4_a1" target="p4_ad1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_p4_a2" value="Yes" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#16A34A;strokeWidth=1.9;endArrow=block;endFill=1;startArrow=none;fontSize=8.6;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;labelBorderColor=none;exitX=1.0;exitY=0.5;exitDx=0;exitDy=0;entryX=0.0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="p4_sa" source="p4_ad1" target="p4_a2">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_p4_a3" value="No" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#64748B;strokeWidth=1.9;endArrow=block;endFill=1;startArrow=none;fontSize=8.6;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;labelBorderColor=none;exitX=0.5;exitY=1.0;exitDx=0;exitDy=0;entryX=0.5;entryY=0.0;entryDx=0;entryDy=0;" edge="1" parent="p4_sa" source="p4_ad1" target="p4_a_skip">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_p4_a4" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#1D4ED8;strokeWidth=1.9;endArrow=block;endFill=1;startArrow=none;fontSize=10.0;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;labelBorderColor=none;exitX=1.0;exitY=0.5;exitDx=0;exitDy=0;entryX=0.0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="p4_sa" source="p4_a2" target="p4_ad2">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_p4_a5" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#64748B;strokeWidth=1.9;dashed=1;dashPattern=6 4;endArrow=block;endFill=1;startArrow=none;fontSize=8.4;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;labelBorderColor=none;exitX=1.0;exitY=0.5;exitDx=0;exitDy=0;entryX=0.15;entryY=0.8;entryDx=0;entryDy=0;" edge="1" parent="p4_sa" source="p4_a_skip" target="p4_ad2">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="588.0" y="214.0" />
+              <mxPoint x="588.0" y="130.0" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e_p4_a6" value="Yes" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#16A34A;strokeWidth=1.9;endArrow=block;endFill=1;startArrow=none;fontSize=8.6;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;labelBorderColor=none;exitX=1.0;exitY=0.5;exitDx=0;exitDy=0;entryX=0.0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="p4_sa" source="p4_ad2" target="p4_ad3">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_p4_a7" value="No" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#EA580C;strokeWidth=1.9;endArrow=block;endFill=1;startArrow=none;fontSize=8.6;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;labelBorderColor=none;exitX=0.5;exitY=1.0;exitDx=0;exitDy=0;entryX=0.5;entryY=0.0;entryDx=0;entryDy=0;" edge="1" parent="p4_sa" source="p4_ad2" target="p4_a_mot">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_p4_a8" value="Yes" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#16A34A;strokeWidth=1.9;endArrow=block;endFill=1;startArrow=none;fontSize=8.6;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;labelBorderColor=none;exitX=1.0;exitY=0.5;exitDx=0;exitDy=0;entryX=0.0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="p4_sa" source="p4_ad3" target="p4_a3">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_p4_a9" value="No" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#EA580C;strokeWidth=1.9;endArrow=block;endFill=1;startArrow=none;fontSize=8.6;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;labelBorderColor=none;exitX=0.5;exitY=1.0;exitDx=0;exitDy=0;entryX=0.5;entryY=0.0;entryDx=0;entryDy=0;" edge="1" parent="p4_sa" source="p4_ad3" target="p4_a_fb">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_p4_a10" value="보정 좌표" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#1D4ED8;strokeWidth=1.9;endArrow=block;endFill=1;startArrow=none;fontSize=8.5;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;labelBorderColor=none;exitX=0.5;exitY=1.0;exitDx=0;exitDy=0;entryX=0.5;entryY=0.0;entryDx=0;entryDy=0;" edge="1" parent="p4_sa" source="p4_a3" target="p4_a_ip">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1061.0" y="272.0" />
+              <mxPoint x="146.0" y="272.0" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e_p4_a11" value="폴백 좌표" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#EA580C;strokeWidth=1.9;dashed=1;dashPattern=6 4;endArrow=block;endFill=1;startArrow=none;fontSize=8.4;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;labelBorderColor=none;exitX=0.5;exitY=1.0;exitDx=0;exitDy=0;entryX=0.5;entryY=0.0;entryDx=0;entryDy=0;" edge="1" parent="p4_sa" source="p4_a_fb" target="p4_a_ip">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="887.0" y="272.0" />
+              <mxPoint x="146.0" y="272.0" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e_p4_a12" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#1D4ED8;strokeWidth=1.9;endArrow=block;endFill=1;startArrow=none;fontSize=10.0;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;labelBorderColor=none;exitX=1.0;exitY=0.5;exitDx=0;exitDy=0;entryX=0.0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="p4_sa" source="p4_a_ip" target="p4_ad4">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_p4_a13" value="Yes" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#16A34A;strokeWidth=1.9;endArrow=block;endFill=1;startArrow=none;fontSize=8.6;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;labelBorderColor=none;exitX=1.0;exitY=0.5;exitDx=0;exitDy=0;entryX=0.0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="p4_sa" source="p4_ad4" target="p4_a_ok">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_p4_a14" value="No" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#DC2626;strokeWidth=1.9;endArrow=block;endFill=1;startArrow=none;fontSize=8.6;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;labelBorderColor=none;exitX=0.5;exitY=1.0;exitDx=0;exitDy=0;entryX=0.5;entryY=1.0;entryDx=0;entryDy=0;" edge="1" parent="p4_sa" source="p4_ad4" target="p4_a_err">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="408.0" y="400.0" />
+              <mxPoint x="1008.0" y="400.0" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e_p4_b1" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#1D4ED8;strokeWidth=1.9;endArrow=block;endFill=1;startArrow=none;fontSize=10.0;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;labelBorderColor=none;exitX=1.0;exitY=0.5;exitDx=0;exitDy=0;entryX=0.0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="p4_sb" source="p4_b1" target="p4_bd1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_p4_b2" value="Yes" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#DC2626;strokeWidth=1.9;endArrow=block;endFill=1;startArrow=none;fontSize=8.6;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;labelBorderColor=none;exitX=0.5;exitY=1.0;exitDx=0;exitDy=0;entryX=0.5;entryY=0.0;entryDx=0;entryDy=0;" edge="1" parent="p4_sb" source="p4_bd1" target="p4_b_stop">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_p4_b3" value="No" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#16A34A;strokeWidth=1.9;endArrow=block;endFill=1;startArrow=none;fontSize=8.6;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;labelBorderColor=none;exitX=1.0;exitY=0.5;exitDx=0;exitDy=0;entryX=0.0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="p4_sb" source="p4_bd1" target="p4_bd2">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_p4_b4" value="No" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#DC2626;strokeWidth=1.9;endArrow=block;endFill=1;startArrow=none;fontSize=8.6;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;labelBorderColor=none;exitX=0.5;exitY=1.0;exitDx=0;exitDy=0;entryX=0.5;entryY=0.0;entryDx=0;entryDy=0;" edge="1" parent="p4_sb" source="p4_bd2" target="p4_b_noloc">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_p4_b5" value="Yes" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#16A34A;strokeWidth=1.9;endArrow=block;endFill=1;startArrow=none;fontSize=8.6;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;labelBorderColor=none;exitX=1.0;exitY=0.5;exitDx=0;exitDy=0;entryX=0.0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="p4_sb" source="p4_bd2" target="p4_bd3">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_p4_b6" value="No" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#64748B;strokeWidth=1.9;endArrow=block;endFill=1;startArrow=none;fontSize=8.6;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;labelBorderColor=none;exitX=0.5;exitY=1.0;exitDx=0;exitDy=0;entryX=0.5;entryY=0.0;entryDx=0;entryDy=0;" edge="1" parent="p4_sb" source="p4_bd3" target="p4_b_blur">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_p4_b7" value="Yes" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#16A34A;strokeWidth=1.9;endArrow=block;endFill=1;startArrow=none;fontSize=8.6;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;labelBorderColor=none;exitX=1.0;exitY=0.5;exitDx=0;exitDy=0;entryX=0.0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="p4_sb" source="p4_bd3" target="p4_b_pick">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_p4_b8" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#1D4ED8;strokeWidth=1.9;endArrow=block;endFill=1;startArrow=none;fontSize=10.0;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;labelBorderColor=none;exitX=1.0;exitY=0.5;exitDx=0;exitDy=0;entryX=0.0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="p4_sb" source="p4_b_pick" target="p4_b_goal">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_p4_b9" value="결과" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#7C3AED;strokeWidth=1.9;endArrow=block;endFill=1;startArrow=none;fontSize=8.5;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;labelBorderColor=none;exitX=0.5;exitY=1.0;exitDx=0;exitDy=0;entryX=0.5;entryY=0.0;entryDx=0;entryDy=0;" edge="1" parent="p4_sb" source="p4_b_goal" target="p4_bd4">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1072.0" y="266.0" />
+              <mxPoint x="895.0" y="266.0" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e_p4_b10" value="No" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#DC2626;strokeWidth=1.9;endArrow=block;endFill=1;startArrow=none;fontSize=8.6;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;labelBorderColor=none;exitX=1.0;exitY=0.5;exitDx=0;exitDy=0;entryX=0.0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="p4_sb" source="p4_bd4" target="p4_b_abrt">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_p4_b11" value="Yes" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#16A34A;strokeWidth=1.9;endArrow=block;endFill=1;startArrow=none;fontSize=8.6;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;labelBorderColor=none;exitX=0.0;exitY=0.5;exitDx=0;exitDy=0;entryX=1.0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="p4_sb" source="p4_bd4" target="p4_b_dw">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_p4_b12" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#1D4ED8;strokeWidth=1.9;endArrow=block;endFill=1;startArrow=none;fontSize=10.0;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;labelBorderColor=none;exitX=0.0;exitY=0.5;exitDx=0;exitDy=0;entryX=1.0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="p4_sb" source="p4_b_dw" target="p4_bd5">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_p4_b13" value="No" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#16A34A;strokeWidth=1.9;endArrow=block;endFill=1;startArrow=none;fontSize=8.6;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;labelBorderColor=none;exitX=0.0;exitY=0.5;exitDx=0;exitDy=0;entryX=1.0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="p4_sb" source="p4_bd5" target="p4_b_done">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_p4_b14" value="Yes(다음 시점)" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#2563EB;strokeWidth=1.9;dashed=1;dashPattern=6 4;endArrow=block;endFill=1;startArrow=none;fontSize=8.4;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;labelBorderColor=none;exitX=0.5;exitY=0.0;exitDx=0;exitDy=0;entryX=0.15;entryY=1.0;entryDx=0;entryDy=0;" edge="1" parent="p4_sb" source="p4_bd5" target="p4_b_pick">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="494.0" y="266.0" />
+              <mxPoint x="842.0" y="266.0" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e_p4_b_gap" value="실측 한계" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#DC2626;strokeWidth=1.9;dashed=1;dashPattern=6 4;endArrow=block;endFill=1;startArrow=none;fontSize=8.2;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;labelBorderColor=none;exitX=0.0;exitY=0.5;exitDx=0;exitDy=0;entryX=1.0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="p4_sb" source="p4_b_done" target="p4_b_gap">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_p4_c1" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#0E7490;strokeWidth=1.9;endArrow=block;endFill=1;startArrow=none;fontSize=10.0;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;labelBorderColor=none;exitX=1.0;exitY=0.5;exitDx=0;exitDy=0;entryX=0.0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="p4_sc" source="p4_c1" target="p4_cd1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_p4_c1n" value="No" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#DC2626;strokeWidth=1.9;endArrow=block;endFill=1;startArrow=none;fontSize=8.6;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;labelBorderColor=none;exitX=0.5;exitY=1.0;exitDx=0;exitDy=0;entryX=0.5;entryY=0.0;entryDx=0;entryDy=0;" edge="1" parent="p4_sc" source="p4_cd1" target="p4_ce1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_p4_c2" value="Yes" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#16A34A;strokeWidth=1.9;endArrow=block;endFill=1;startArrow=none;fontSize=8.6;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;labelBorderColor=none;exitX=1.0;exitY=0.5;exitDx=0;exitDy=0;entryX=0.0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="p4_sc" source="p4_cd1" target="p4_c2">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_p4_c3" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#1D4ED8;strokeWidth=1.9;endArrow=block;endFill=1;startArrow=none;fontSize=10.0;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;labelBorderColor=none;exitX=1.0;exitY=0.5;exitDx=0;exitDy=0;entryX=0.0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="p4_sc" source="p4_c2" target="p4_cd2">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_p4_c3y" value="Yes" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#EA580C;strokeWidth=1.9;endArrow=block;endFill=1;startArrow=none;fontSize=8.6;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;labelBorderColor=none;exitX=0.5;exitY=1.0;exitDx=0;exitDy=0;entryX=0.5;entryY=0.0;entryDx=0;entryDy=0;" edge="1" parent="p4_sc" source="p4_cd2" target="p4_c_sv">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_p4_c3yv" value="후보 발견" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#EA580C;strokeWidth=1.9;dashed=1;dashPattern=6 4;endArrow=block;endFill=1;startArrow=none;fontSize=8.4;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;labelBorderColor=none;exitX=1.0;exitY=0.5;exitDx=0;exitDy=0;entryX=0.5;entryY=1.0;entryDx=0;entryDy=0;" edge="1" parent="p4_sc" source="p4_c_sv" target="p4_c4">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1120.0" y="231.0" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e_p4_c3n" value="No" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#1D4ED8;strokeWidth=1.9;endArrow=block;endFill=1;startArrow=none;fontSize=8.6;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;labelBorderColor=none;exitX=1.0;exitY=0.5;exitDx=0;exitDy=0;entryX=0.0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="p4_sc" source="p4_cd2" target="p4_c3">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_p4_c4" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#7C3AED;strokeWidth=1.9;endArrow=block;endFill=1;startArrow=none;fontSize=10.0;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;labelBorderColor=none;exitX=1.0;exitY=0.5;exitDx=0;exitDy=0;entryX=0.0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="p4_sc" source="p4_c3" target="p4_c4">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_p4_c5" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#0E7490;strokeWidth=1.9;endArrow=block;endFill=1;startArrow=none;fontSize=10.0;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;labelBorderColor=none;exitX=1.0;exitY=0.5;exitDx=0;exitDy=0;entryX=0.0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="p4_sc" source="p4_c4" target="p4_cd3">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_p4_c5n" value="No" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#EA580C;strokeWidth=1.9;endArrow=block;endFill=1;startArrow=none;fontSize=8.6;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;labelBorderColor=none;exitX=0.5;exitY=1.0;exitDx=0;exitDy=0;entryX=0.5;entryY=0.0;entryDx=0;entryDy=0;" edge="1" parent="p4_sc" source="p4_cd3" target="p4_c_rej">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_p4_c5nb" value="재탐색" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#EA580C;strokeWidth=1.9;dashed=1;dashPattern=6 4;endArrow=block;endFill=1;startArrow=none;fontSize=8.4;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;labelBorderColor=none;exitX=0.0;exitY=0.5;exitDx=0;exitDy=0;entryX=0.25;entryY=1.0;entryDx=0;entryDy=0;" edge="1" parent="p4_sc" source="p4_c_rej" target="p4_c3">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="846.0" y="231.0" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e_p4_c6" value="Yes" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#16A34A;strokeWidth=1.9;endArrow=block;endFill=1;startArrow=none;fontSize=8.6;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;labelBorderColor=none;exitX=1.0;exitY=0.5;exitDx=0;exitDy=0;entryX=0.0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="p4_sc" source="p4_cd3" target="p4_cd4">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_p4_c6y" value="true" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#64748B;strokeWidth=1.9;dashed=1;dashPattern=6 4;endArrow=block;endFill=1;startArrow=none;fontSize=8.5;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;labelBorderColor=none;exitX=0.5;exitY=1.0;exitDx=0;exitDy=0;entryX=0.5;entryY=0.0;entryDx=0;entryDy=0;" edge="1" parent="p4_sc" source="p4_cd4" target="p4_c_app">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_p4_c6ya" value="승인 완료" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#16A34A;strokeWidth=1.9;dashed=1;dashPattern=6 4;endArrow=block;endFill=1;startArrow=none;fontSize=8.4;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;labelBorderColor=none;exitX=1.0;exitY=0.5;exitDx=0;exitDy=0;entryX=0.5;entryY=1.0;entryDx=0;entryDy=0;" edge="1" parent="p4_sc" source="p4_c_app" target="p4_c5">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1749.0" y="231.0" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e_p4_c7" value="false/승인" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#16A34A;strokeWidth=1.9;endArrow=block;endFill=1;startArrow=none;fontSize=8.4;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;labelBorderColor=none;exitX=1.0;exitY=0.5;exitDx=0;exitDy=0;entryX=0.0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="p4_sc" source="p4_cd4" target="p4_c5">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_p4_c8" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#1D4ED8;strokeWidth=1.9;endArrow=block;endFill=1;startArrow=none;fontSize=10.0;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;labelBorderColor=none;exitX=1.0;exitY=0.5;exitDx=0;exitDy=0;entryX=0.0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="p4_sc" source="p4_c5" target="p4_cd5">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_p4_c8y" value="Yes" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#DC2626;strokeWidth=1.9;endArrow=block;endFill=1;startArrow=none;fontSize=8.6;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;labelBorderColor=none;exitX=1.0;exitY=0.5;exitDx=0;exitDy=0;entryX=0.0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="p4_sc" source="p4_cd5" target="p4_c_alt">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_p4_c8n" value="No(정상)" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#16A34A;strokeWidth=1.9;endArrow=block;endFill=1;startArrow=none;fontSize=8.5;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;labelBorderColor=none;exitX=0.5;exitY=1.0;exitDx=0;exitDy=0;entryX=0.2;entryY=0.0;entryDx=0;entryDy=0;" edge="1" parent="p4_sc" source="p4_cd5" target="p4_c_end">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

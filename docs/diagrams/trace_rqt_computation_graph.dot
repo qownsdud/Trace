@@ -1,0 +1,277 @@
+digraph TRACE_RQT_GRAPH {
+  graph [
+    rankdir=LR,
+    fontname="Noto Sans CJK KR",
+    fontsize=12,
+    labelloc="t",
+    label=<<B>TRACE 시스템 rqt_graph 확장 연산·통신 그래프 (ROS 2 Jazzy · Direct-Nav2 전환 기준)</B><BR/><FONT POINT-SIZE="10" COLOR="#475569">표기법: 타원=Node(rqt_graph) · 사각형=Topic(rqt_graph) · 육각형=Service · 이중팔각형=Action · 문서=YAML/XML/PGM/PT · 원통=SQLite/Snapshot(FMC)</FONT>>,
+    bgcolor="#FFFFFF",
+    pad="0.35",
+    nodesep="0.32",
+    ranksep="0.72",
+    splines=true,
+    overlap=false,
+    compound=true
+  ];
+  node [fontname="Noto Sans CJK KR", fontsize=9.5, margin="0.10,0.06"];
+  edge [fontname="Noto Sans CJK KR", fontsize=8, color="#475569", arrowsize=0.75];
+
+  // ---------- 1. Client Device ----------
+  subgraph cluster_browser {
+    label=<<B>«device» Client Device (Web Browser)</B>>;
+    style="rounded,filled"; fillcolor="#F0FDFA"; color="#0D9488"; penwidth=1.6;
+    n_browser [shape=ellipse, style=filled, fillcolor="#CCFBF1", color="#0D9488", penwidth=1.5,
+      label="Web Browser SPA\nUser · Staff · AdminView\n(gateway.js / login.js)"];
+  }
+
+  // ---------- HTTP / WS Channel ----------
+  t_rest [shape=box, style="rounded,filled", fillcolor="#F0FDFA", color="#0D9488",
+    label="HTTP REST JSON\n/api/{missions,decision,\ndeparture,control,items,login}"];
+  t_ws [shape=box, style="rounded,filled", fillcolor="#F0FDFA", color="#0D9488",
+    label="WS /ws/status\nMissionUiState + image_uri\n+ SystemHealth"];
+
+  // ---------- 2. Central PC ----------
+  subgraph cluster_central {
+    label=<<B>«device» Central PC (central_system.launch.py · perception.launch.py · coverage_search_node · uvicorn)</B>>;
+    style="rounded,filled"; fillcolor="#F8FAFC"; color="#2563EB"; penwidth=1.8;
+
+    n_gateway [shape=ellipse, style=filled, fillcolor="#DBEAFE", color="#1D4ED8", penwidth=1.6,
+      label="FastAPI +\n/trace_gateway_node\n(trace_ui)"];
+    n_coord [shape=ellipse, style=filled, fillcolor="#DBEAFE", color="#1D4ED8", penwidth=1.6,
+      label="/trace_coordinator_node\n(미션/로봇 FSM SSOT)"];
+    n_cov [shape=ellipse, style=filled, fillcolor="#D1FAE5", color="#059669", penwidth=1.8,
+      label="/coverage_search_node\n(Direct-Nav2 · 실물 97.1%)"];
+    n_perc [shape=ellipse, style=filled, fillcolor="#DBEAFE", color="#1D4ED8", penwidth=1.6,
+      label="/{r1,r2}/\ntrace_perception_node\n(YOLOE+YOLO · 3Hz)"];
+    n_monitor [shape=ellipse, style="dashed,filled", fillcolor="#F1F5F9", color="#64748B", penwidth=1.3,
+      label="/trace_health_monitor_node\n(선택 · 미구현)"];
+
+    // Central 내부 서비스/토픽 (rqt_graph 확장)
+    s_ui [shape=hexagon, style=filled, fillcolor="#FEF3C7", color="#D97706",
+      label="/ui/{submit_request,\nconfirm_candidate,\nconfirm_departure,\ncontrol_mission}"];
+    t_ui_state [shape=box, style=filled, fillcolor="#EFF6FF", color="#2563EB",
+      label="/mission/ui_state\nMissionUiState (REL+TL · 4Hz)"];
+    t_health [shape=box, style="dashed,filled", fillcolor="#F1F5F9", color="#64748B",
+      label="/system/health_status\nSystemHealth (REL+TL)"];
+
+    s_perc_mode [shape=hexagon, style=filled, fillcolor="#FEF3C7", color="#D97706",
+      label="/{ns}/set_perception_mode\nSetPerceptionMode.srv"];
+    t_det [shape=box, style=filled, fillcolor="#EFF6FF", color="#2563EB",
+      label="/{ns}/perception/detections\nDetectionEvent + JPEG (REL)"];
+    t_guard [shape=box, style=filled, fillcolor="#EFF6FF", color="#2563EB",
+      label="/{ns}/perception/guard_alert\nGuardAlert (REL)"];
+    t_pstat [shape=box, style=filled, fillcolor="#EFF6FF", color="#2563EB",
+      label="/{ns}/perception/status\nPerceptionStatus (REL · 1Hz)"];
+
+    t_cov_cmd [shape=box, style=filled, fillcolor="#ECFDF5", color="#059669",
+      label="/coverage/command\nString JSON [2차 목표]"];
+    t_cov_stat [shape=box, style=filled, fillcolor="#ECFDF5", color="#059669",
+      label="/navigation/coverage_status\nString JSON (1Hz) [2차 목표]"];
+    t_cov_map [shape=box, style=filled, fillcolor="#ECFDF5", color="#059669",
+      label="/navigation/coverage_map\nOccupancyGrid (REL+TL · 1Hz)"];
+    t_inspect [shape=box, style=filled, fillcolor="#EFF6FF", color="#2563EB",
+      label="/coverage/inspect_point\nPointStamped (선택)"];
+
+    // Central DB / Artifacts (FMC Storage + UML Artifact)
+    db_ui [shape=cylinder, style=filled, fillcolor="#FEF9C3", color="#CA8A04",
+      label="trace_ui.sqlite3\ncontacts · admin.sqlite3\n+ snapshots/*.jpg"];
+    db_patrol [shape=cylinder, style=filled, fillcolor="#FEF9C3", color="#CA8A04",
+      label="patrol.sqlite3\n(observations · events\nunresolved)"];
+    f_ssot [shape=note, style=filled, fillcolor="#F8FAFC", color="#475569",
+      label="SSOT YAML/Map\nzones.yaml · trace_params.yaml\ncoverage_params.yaml · map.yaml"];
+    f_perc [shape=note, style=filled, fillcolor="#F8FAFC", color="#475569",
+      label="perception.yaml\nyoloe-26s-seg.pt\n(+ best.pt)"];
+  }
+
+  // ---------- 3. ROS Actions / Shared Topics across Wi-Fi DDS ----------
+  a_r1_nav [shape=doubleoctagon, style=filled, fillcolor="#EDE9FE", color="#7C3AED", penwidth=1.5,
+    label="/robot1/\nnavigate_to_pose\n(NavigateToPose)"];
+  a_r2_nav [shape=doubleoctagon, style=filled, fillcolor="#EDE9FE", color="#7C3AED", penwidth=1.5,
+    label="/robot2/\nnavigate_to_pose\n(NavigateToPose)"];
+  a_legacy [shape=doubleoctagon, style="dashed,filled", fillcolor="#FEF2F2", color="#DC2626",
+    label="/{r1,r2}/execute_route\n+ nav_control + robot_pose\n[현재 코드 레거시 · 폐기 대상]"];
+
+  // ---------- 4. PC A (/robot1) ----------
+  subgraph cluster_pc_a {
+    label=<<B>«device» PC A — /robot1 (robot_nav_stack.launch.py robot_ns:=robot1)</B>>;
+    style="rounded,filled"; fillcolor="#F5F3FF"; color="#7C3AED"; penwidth=1.8;
+
+    subgraph cluster_r1_loc {
+      label="localization_container (0.36s)";
+      style="rounded,dashed,filled"; fillcolor="#FFFFFF"; color="#7C3AED";
+      n_r1_loc [shape=ellipse, style=filled, fillcolor="#EDE9FE", color="#6D28D9",
+        label="map_server · amcl\nlifecycle_mgr_loc"];
+    }
+    n_r1_wait [shape=ellipse, style=filled, fillcolor="#FEF3C7", color="#D97706",
+      label="wait_initial_pose\n(robot1 게이트)"];
+    subgraph cluster_r1_nav2 {
+      label="nav2_container (28.2~32.6s)";
+      style="rounded,dashed,filled"; fillcolor="#FFFFFF"; color="#7C3AED";
+      n_r1_nav2 [shape=ellipse, style=filled, fillcolor="#EDE9FE", color="#6D28D9",
+        label="bt_nav · planner · RPP(20Hz)\nglobal/local costmap\nbehavior · docking · vel_sm"];
+    }
+    n_r1_rviz [shape=ellipse, style=filled, fillcolor="#F1F5F9", color="#475569",
+      label="/robot1/rviz2\n(선택 · 2D 뷰)"];
+    t_r1_loc_out [shape=box, style=filled, fillcolor="#EFF6FF", color="#2563EB",
+      label="/robot1/{map, amcl_pose, tf}\nREL+TL · VOL d=100"];
+    t_r1_cost [shape=box, style=filled, fillcolor="#EFF6FF", color="#2563EB",
+      label="/robot1/global_costmap/costmap\nOccupancyGrid (REL+TL)"];
+    f_r1_cfg [shape=note, style=filled, fillcolor="#F8FAFC", color="#475569",
+      label="nav2.yaml · replan_2hz_smooth.xml\nmap.yaml/.pgm · zones.yaml"];
+  }
+
+  // ---------- 5. PC B (/robot2) ----------
+  subgraph cluster_pc_b {
+    label=<<B>«device» PC B — /robot2 (robot_nav_stack.launch.py robot_ns:=robot2)</B>>;
+    style="rounded,filled"; fillcolor="#F5F3FF"; color="#7C3AED"; penwidth=1.8;
+
+    subgraph cluster_r2_loc {
+      label="localization_container (0.36s)";
+      style="rounded,dashed,filled"; fillcolor="#FFFFFF"; color="#7C3AED";
+      n_r2_loc [shape=ellipse, style=filled, fillcolor="#EDE9FE", color="#6D28D9",
+        label="map_server · amcl\nlifecycle_mgr_loc"];
+    }
+    n_r2_wait [shape=ellipse, style=filled, fillcolor="#FEF3C7", color="#D97706",
+      label="wait_initial_pose\n(robot2 게이트)"];
+    subgraph cluster_r2_nav2 {
+      label="nav2_container (29.6s)";
+      style="rounded,dashed,filled"; fillcolor="#FFFFFF"; color="#7C3AED";
+      n_r2_nav2 [shape=ellipse, style=filled, fillcolor="#EDE9FE", color="#6D28D9",
+        label="bt_nav · planner · RPP(20Hz)\nglobal/local costmap\nbehavior · docking · vel_sm"];
+    }
+    t_r2_loc_out [shape=box, style=filled, fillcolor="#EFF6FF", color="#2563EB",
+      label="/robot2/{map, amcl_pose, tf}\nREL+TL · VOL d=100"];
+    t_r2_cost [shape=box, style=filled, fillcolor="#EFF6FF", color="#2563EB",
+      label="/robot2/global_costmap/costmap\nOccupancyGrid (REL+TL)"];
+  }
+
+  // ---------- 6. TB4-1 & TB4-2 Onboard ----------
+  subgraph cluster_tb4 {
+    label=<<B>«device» TB4-1 &amp; TB4-2 Onboard SBC (/{ns} = /robot1, /robot2 · Fast DDS Discovery Server UDP 11811)</B>>;
+    style="rounded,filled"; fillcolor="#FFFBEB"; color="#B45309"; penwidth=1.8;
+
+    n_tb4_lidar [shape=ellipse, style=filled, fillcolor="#FEF3C7", color="#B45309",
+      label="rplidar_composition\n(360° · ~8Hz)"];
+    n_tb4_base [shape=ellipse, style=filled, fillcolor="#FEF3C7", color="#B45309",
+      label="create3_repub /\ncreate3_base"];
+    n_tb4_oakd [shape=ellipse, style=filled, fillcolor="#FEF3C7", color="#B45309",
+      label="oakd_container\n(RGB + Stereo 704×704)"];
+    n_tb4_sys [shape=ellipse, style=filled, fillcolor="#FEF3C7", color="#B45309",
+      label="robot_state_publisher\n+ fast_discovery_server"];
+
+    t_scan [shape=box, style=filled, fillcolor="#FFF7ED", color="#C2410C",
+      label="/{ns}/scan\nLaserScan (BE · 0Hz@dock)"];
+    t_odom [shape=box, style=filled, fillcolor="#FFF7ED", color="#C2410C",
+      label="/{ns}/odom · tf(odom→base)\ndock_status (BE)"];
+    t_cmd [shape=box, style=filled, fillcolor="#FFF7ED", color="#C2410C",
+      label="/{ns}/cmd_vel\nTwistStamped (20Hz)"];
+    t_img [shape=box, style=filled, fillcolor="#FFF7ED", color="#C2410C",
+      label="/{ns}/oakd/rgb|stereo\ncompressed(Depth) + Info (BE)"];
+    t_tfs [shape=box, style=filled, fillcolor="#FFF7ED", color="#C2410C",
+      label="/{ns}/tf_static\n(lidar yaw +90° · TL)"];
+    s_motor [shape=hexagon, style=filled, fillcolor="#FEF3C7", color="#D97706",
+      label="/{ns}/start_motor\nstd_srvs/Empty"];
+    a_undock [shape=doubleoctagon, style=filled, fillcolor="#EDE9FE", color="#7C3AED",
+      label="/{ns}/undock\nUndock.action"];
+  }
+
+  // ---------- Edges: Browser <-> Gateway ----------
+  n_browser -> t_rest [color="#0D9488", penwidth=1.6, label="REST"];
+  t_rest -> n_gateway [color="#0D9488", penwidth=1.6];
+  n_gateway -> t_ws [color="#0D9488", penwidth=1.6, label="push"];
+  t_ws -> n_browser [color="#0D9488", penwidth=1.6];
+
+  // ---------- Edges: Gateway <-> Coordinator ----------
+  n_gateway -> s_ui [color="#D97706", style=dashed, penwidth=1.4, label="call"];
+  s_ui -> n_coord [color="#D97706", style=dashed, penwidth=1.4];
+  n_coord -> t_ui_state [color="#2563EB", penwidth=1.5, label="pub"];
+  t_ui_state -> n_gateway [color="#2563EB", penwidth=1.5, label="sub"];
+
+  // ---------- Edges: Monitor ----------
+  n_monitor -> t_health [color="#64748B", style=dashed];
+  t_health -> n_coord [color="#64748B", style=dashed];
+  t_health -> n_gateway [color="#64748B", style=dashed];
+
+  // ---------- Edges: Coordinator <-> Perception ----------
+  n_coord -> s_perc_mode [color="#D97706", style=dashed, penwidth=1.4, label="call"];
+  s_perc_mode -> n_perc [color="#D97706", style=dashed, penwidth=1.4];
+  n_perc -> t_det [color="#2563EB", penwidth=1.5, label="pub"];
+  t_det -> n_coord [color="#2563EB", penwidth=1.5];
+  n_perc -> t_guard [color="#2563EB", penwidth=1.4];
+  t_guard -> n_coord [color="#2563EB", penwidth=1.4];
+  n_perc -> t_pstat [color="#2563EB", penwidth=1.3];
+  t_pstat -> n_coord [color="#2563EB", penwidth=1.3];
+  n_perc -> t_inspect [color="#2563EB", style=dashed, label="선택"];
+  t_inspect -> n_cov [color="#2563EB", style=dashed];
+
+  // ---------- Edges: Coordinator <-> Coverage / Legacy ----------
+  n_coord -> t_cov_cmd [color="#059669", penwidth=1.5, label="pub"];
+  t_cov_cmd -> n_cov [color="#059669", penwidth=1.5];
+  n_cov -> t_cov_stat [color="#059669", penwidth=1.5, label="pub 1Hz"];
+  t_cov_stat -> n_coord [color="#059669", penwidth=1.5];
+  n_coord -> a_legacy [color="#DC2626", style=dashed, penwidth=1.2, label="현재코드"];
+  a_legacy -> n_r1_nav2 [color="#DC2626", style=dashed, penwidth=1.1, label="대체예정"];
+
+  // ---------- Edges: Coverage <-> Nav2 PC A/B ----------
+  n_cov -> a_r1_nav [color="#7C3AED", penwidth=2.0, label="Goal"];
+  a_r1_nav -> n_r1_nav2 [color="#7C3AED", penwidth=2.0];
+  n_cov -> a_r2_nav [color="#7C3AED", penwidth=2.0, label="Goal"];
+  a_r2_nav -> n_r2_nav2 [color="#7C3AED", penwidth=2.0];
+  n_cov -> t_cov_map [color="#059669", penwidth=1.4];
+  t_cov_map -> n_r1_rviz [color="#059669", penwidth=1.2];
+
+  // ---------- Edges: PC A/B internal + outputs ----------
+  n_r1_loc -> t_r1_loc_out [color="#2563EB", penwidth=1.4];
+  t_r1_loc_out -> n_cov [color="#2563EB", penwidth=1.3];
+  t_r1_loc_out -> n_perc [color="#0284C7", style=dashed, penwidth=1.2, label="TF"];
+  n_r1_nav2 -> t_r1_cost [color="#2563EB", penwidth=1.3];
+  t_r1_cost -> n_cov [color="#2563EB", penwidth=1.2];
+
+  n_r2_loc -> t_r2_loc_out [color="#2563EB", penwidth=1.4];
+  t_r2_loc_out -> n_cov [color="#2563EB", penwidth=1.3];
+  n_r2_nav2 -> t_r2_cost [color="#2563EB", penwidth=1.3];
+  t_r2_cost -> n_cov [color="#2563EB", penwidth=1.2];
+
+  n_r1_wait -> n_r1_loc [color="#2563EB", label="initialpose"];
+  n_r1_wait -> n_r1_nav2 [color="#475569", style=dotted, penwidth=1.5, label="OnProcessExit(0)"];
+  n_r2_wait -> n_r2_loc [color="#2563EB", label="initialpose"];
+  n_r2_wait -> n_r2_nav2 [color="#475569", style=dotted, penwidth=1.5, label="OnProcessExit(0)"];
+
+  // ---------- Edges: TB4 Onboard <-> PC A/B & Central ----------
+  n_tb4_lidar -> t_scan [color="#C2410C", penwidth=1.5];
+  t_scan -> n_r1_loc [color="#C2410C", penwidth=1.2];
+  t_scan -> n_r1_nav2 [color="#C2410C", penwidth=1.2];
+  t_scan -> n_r2_loc [color="#C2410C", penwidth=1.1];
+  t_scan -> n_r2_nav2 [color="#C2410C", penwidth=1.1];
+
+  n_tb4_base -> t_odom [color="#C2410C", penwidth=1.4];
+  t_odom -> n_r1_nav2 [color="#C2410C", penwidth=1.2];
+  t_odom -> n_r2_nav2 [color="#C2410C", penwidth=1.1];
+  t_odom -> n_cov [color="#C2410C", penwidth=1.1];
+
+  n_r1_nav2 -> t_cmd [color="#C2410C", penwidth=1.4];
+  n_r2_nav2 -> t_cmd [color="#C2410C", penwidth=1.3];
+  t_cmd -> n_tb4_base [color="#C2410C", penwidth=1.5];
+
+  n_tb4_oakd -> t_img [color="#C2410C", penwidth=1.5];
+  t_img -> n_perc [color="#C2410C", penwidth=1.5, label="RGB+Depth"];
+
+  n_tb4_sys -> t_tfs [color="#0284C7", penwidth=1.3];
+  t_tfs -> n_r1_loc [color="#0284C7", style=dashed, penwidth=1.1];
+  t_tfs -> n_perc [color="#0284C7", style=dashed, penwidth=1.1];
+
+  n_r1_wait -> s_motor [color="#D97706", style=dashed];
+  s_motor -> n_tb4_lidar [color="#D97706", style=dashed];
+  n_r1_wait -> a_undock [color="#7C3AED", penwidth=1.5];
+  a_undock -> n_tb4_base [color="#7C3AED", penwidth=1.5];
+
+  // ---------- Edges: Storage / Files ----------
+  n_gateway -> db_ui [dir=both, color="#CA8A04", label="R/W"];
+  n_coord -> db_patrol [dir=both, color="#CA8A04", label="W(단독)"];
+  db_patrol -> n_gateway [color="#CA8A04", style=dashed, label="RO"];
+  f_ssot -> n_coord [color="#64748B", style=dotted, label="R"];
+  f_ssot -> n_cov [color="#64748B", style=dotted, label="R"];
+  f_perc -> n_perc [color="#64748B", style=dotted, label="R"];
+  f_r1_cfg -> n_r1_nav2 [color="#64748B", style=dotted, label="R"];
+  f_r1_cfg -> n_r1_loc [color="#64748B", style=dotted, label="R"];
+}

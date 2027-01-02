@@ -1,0 +1,4 @@
+timestamp,robot_ns,label,goal_x,goal_y,goal_yaw,status,elapsed_s,end_tf_x,end_tf_y,end_tf_yaw,dx_m,dy_m,dist_err_m,yaw_err_deg,tape_err_m,collision,max_lin_mps
+2027-01-02T13:44:09,robot1,zone_a_wp1,-2.068,4.066,-2.934,SUCCEEDED,21.98,-1.9135,3.9629,-2.9334,0.1545,-0.1031,0.1857,0.03,미측정,0건,0.292
+2027-01-02T13:44:47,robot1,zone_a_safe,-2.64,2.93,-0.456,SUCCEEDED,13.06,-2.4458,2.774,-0.3268,0.1942,-0.156,0.2491,7.4,미측정,0건,0.274
+2027-01-02T13:45:17,robot1,dock_robot1,-0.714,-0.026,0.0,SUCCEEDED,14.98,-0.7785,0.0586,-0.0082,-0.0645,0.0846,0.1064,-0.47,미측정,0건,0.29

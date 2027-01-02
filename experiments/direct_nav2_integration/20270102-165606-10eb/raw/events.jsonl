@@ -1,0 +1,53 @@
+{"t_s": 3.01, "wall": "2027-01-02T16:57:13+0900", "kind": "queue_state", "state": "IDLE", "fc_stage": "FC-01", "active_mission_id": "", "robot_zones": {"robot1": "", "robot2": ""}}
+{"t_s": 3.013, "wall": "2027-01-02T16:57:13+0900", "kind": "ui_state", "mission_id": "", "fc_stage": "FC-01", "r1_role": 0, "r2_role": 0, "has_cand": false, "wait_dep": false, "result": 0, "status_message": "탐색 요청을 기다립니다."}
+{"t_s": 3.646, "wall": "2027-01-02T16:57:13+0900", "kind": "precheck_ok", "start_pose": [-0.052177814520874444, -1.229051854658281], "amcl_cov": 0.03569495977019632, "odom_count": 12}
+{"t_s": 3.65, "wall": "2027-01-02T16:57:14+0900", "kind": "ui_state", "mission_id": "MIS-14CAC124", "fc_stage": "FC-04", "r1_role": 2, "r2_role": 2, "has_cand": false, "wait_dep": false, "result": 0, "status_message": "두 로봇이 동적 탐색(coverage)으로 분실물을 찾고 있습니다. (1/2단계)"}
+{"t_s": 3.655, "wall": "2027-01-02T16:57:14+0900", "kind": "queue_state", "state": "SEARCHING", "fc_stage": "FC-04", "active_mission_id": "MIS-14CAC124", "robot_zones": {"robot1": "", "robot2": ""}}
+{"t_s": 3.655, "wall": "2027-01-02T16:57:14+0900", "kind": "coverage_cmd", "raw": "{\"cmd\": \"start\", \"priority_zones\": [\"zone_a\", \"zone_b\"], \"reset\": true}"}
+{"t_s": 3.655, "wall": "2027-01-02T16:57:14+0900", "kind": "srv_submit_t1", "accepted": true, "mission_id": "MIS-14CAC124", "message": "분실물 탐색을 시작했습니다."}
+{"t_s": 7.526, "wall": "2027-01-02T16:57:17+0900", "kind": "inject_candidate", "mission_id": "MIS-14CAC124", "candidate_id": "cand-t1-001", "zone_id": "zone_a", "xy": [-2.068, 4.066]}
+{"t_s": 7.544, "wall": "2027-01-02T16:57:17+0900", "kind": "ui_state", "mission_id": "MIS-14CAC124", "fc_stage": "FC-06", "r1_role": 2, "r2_role": 2, "has_cand": true, "wait_dep": false, "result": 0, "status_message": "robot1가 후보(black bag)를 발견했습니다. 사진을 확인해 주세요."}
+{"t_s": 7.544, "wall": "2027-01-02T16:57:17+0900", "kind": "queue_state", "state": "WAITING_USER_CONFIRM", "fc_stage": "FC-06", "active_mission_id": "MIS-14CAC124", "robot_zones": {"robot1": "", "robot2": "zone_a"}}
+{"t_s": 7.544, "wall": "2027-01-02T16:57:17+0900", "kind": "coverage_cmd", "raw": "{\"cmd\": \"pause\"}"}
+{"t_s": 8.083, "wall": "2027-01-02T16:57:18+0900", "kind": "ui_state", "mission_id": "MIS-14CAC124", "fc_stage": "FC-04", "r1_role": 2, "r2_role": 2, "has_cand": false, "wait_dep": false, "result": 0, "status_message": "후보를 제외하고 남은 구역 탐색을 재개합니다."}
+{"t_s": 8.083, "wall": "2027-01-02T16:57:18+0900", "kind": "queue_state", "state": "SEARCHING", "fc_stage": "FC-04", "active_mission_id": "MIS-14CAC124", "robot_zones": {"robot1": "", "robot2": ""}}
+{"t_s": 8.084, "wall": "2027-01-02T16:57:18+0900", "kind": "coverage_cmd", "raw": "{\"cmd\": \"resume\"}"}
+{"t_s": 8.091, "wall": "2027-01-02T16:57:18+0900", "kind": "srv_confirm_t2_reject", "processed": true, "message": "후보를 거절하고 탐색을 재개했습니다."}
+{"t_s": 11.526, "wall": "2027-01-02T16:57:21+0900", "kind": "inject_candidate", "mission_id": "MIS-14CAC124", "candidate_id": "cand-t3-002", "zone_id": "zone_a", "xy": [-2.21, 2.88]}
+{"t_s": 11.545, "wall": "2027-01-02T16:57:21+0900", "kind": "ui_state", "mission_id": "MIS-14CAC124", "fc_stage": "FC-06", "r1_role": 2, "r2_role": 2, "has_cand": true, "wait_dep": false, "result": 0, "status_message": "robot1가 후보(black bag)를 발견했습니다. 사진을 확인해 주세요."}
+{"t_s": 11.545, "wall": "2027-01-02T16:57:21+0900", "kind": "queue_state", "state": "WAITING_USER_CONFIRM", "fc_stage": "FC-06", "active_mission_id": "MIS-14CAC124", "robot_zones": {"robot1": "", "robot2": "zone_a"}}
+{"t_s": 11.546, "wall": "2027-01-02T16:57:21+0900", "kind": "coverage_cmd", "raw": "{\"cmd\": \"pause\"}"}
+{"t_s": 12.088, "wall": "2027-01-02T16:57:22+0900", "kind": "ui_state", "mission_id": "MIS-14CAC124", "fc_stage": "FC-07", "r1_role": 3, "r2_role": 4, "has_cand": false, "wait_dep": false, "result": 0, "status_message": "안내 로봇이 대기 지점으로 이동 중입니다."}
+{"t_s": 12.089, "wall": "2027-01-02T16:57:22+0900", "kind": "queue_state", "state": "ROLE_SWITCHING", "fc_stage": "FC-07", "active_mission_id": "MIS-14CAC124", "robot_zones": {"robot1": "", "robot2": ""}}
+{"t_s": 12.089, "wall": "2027-01-02T16:57:22+0900", "kind": "coverage_cmd", "raw": "{\"cmd\": \"stop\"}"}
+{"t_s": 12.104, "wall": "2027-01-02T16:57:22+0900", "kind": "srv_confirm_t3_accept", "processed": true, "message": "후보를 수락하고 안내 로봇을 호출했습니다."}
+{"t_s": 19.02, "wall": "2027-01-02T16:57:29+0900", "kind": "ui_state", "mission_id": "MIS-14CAC124", "fc_stage": "FC-07", "r1_role": 3, "r2_role": 4, "has_cand": false, "wait_dep": true, "result": 0, "status_message": "안내 로봇이 도착했습니다. 출발을 확인해 주세요."}
+{"t_s": 19.02, "wall": "2027-01-02T16:57:29+0900", "kind": "t3_pickup_arrived", "ok": true, "elapsed_s": 6.935, "pose": [-0.7662098021708843, -0.42925011972734983], "err_m": 0.1869}
+{"t_s": 19.022, "wall": "2027-01-02T16:57:29+0900", "kind": "queue_state", "state": "GUIDING_AND_GUARDING", "fc_stage": "FC-07", "active_mission_id": "MIS-14CAC124", "robot_zones": {"robot1": "", "robot2": ""}}
+{"t_s": 19.022, "wall": "2027-01-02T16:57:29+0900", "kind": "ui_state", "mission_id": "MIS-14CAC124", "fc_stage": "FC-07", "r1_role": 3, "r2_role": 4, "has_cand": false, "wait_dep": false, "result": 0, "status_message": "안내 중입니다."}
+{"t_s": 19.033, "wall": "2027-01-02T16:57:29+0900", "kind": "srv_departure_t3", "started": true, "message": "안내를 시작합니다."}
+{"t_s": 38.396, "wall": "2027-01-02T16:57:48+0900", "kind": "queue_state", "state": "ARRIVED_HANDOFF", "fc_stage": "FC-07", "active_mission_id": "MIS-14CAC124", "robot_zones": {"robot1": "", "robot2": ""}}
+{"t_s": 38.396, "wall": "2027-01-02T16:57:48+0900", "kind": "t3_escort_arrived", "ok": true, "elapsed_s": 19.376, "pose": [-2.594835860238795, 2.780910232592774], "err_m": 0.1558}
+{"t_s": 38.398, "wall": "2027-01-02T16:57:48+0900", "kind": "ui_state", "mission_id": "MIS-14CAC124", "fc_stage": "FC-07", "r1_role": 0, "r2_role": 0, "has_cand": false, "wait_dep": false, "result": 1, "status_message": "안내를 완료했습니다. 물품 확인 후 종료를 눌러 주세요."}
+{"t_s": 38.415, "wall": "2027-01-02T16:57:48+0900", "kind": "queue_state", "state": "RETURNING_DOCK", "fc_stage": "FC-01", "active_mission_id": "MIS-14CAC124", "robot_zones": {"robot1": "", "robot2": ""}}
+{"t_s": 38.416, "wall": "2027-01-02T16:57:48+0900", "kind": "ui_state", "mission_id": "MIS-14CAC124", "fc_stage": "FC-01", "r1_role": 0, "r2_role": 0, "has_cand": false, "wait_dep": false, "result": 1, "status_message": "미션을 종료하고 robot2부터 순차 도크 복귀 중입니다."}
+{"t_s": 38.416, "wall": "2027-01-02T16:57:48+0900", "kind": "coverage_cmd", "raw": "{\"cmd\": \"stop\"}"}
+{"t_s": 38.426, "wall": "2027-01-02T16:57:48+0900", "kind": "srv_finish_t3", "success": true, "message": "미션을 종료하고 robot2부터 순차 도크 복귀를 시작했습니다."}
+{"t_s": 57.293, "wall": "2027-01-02T16:58:07+0900", "kind": "ui_state", "mission_id": "MIS-14CAC124", "fc_stage": "FC-01", "r1_role": 0, "r2_role": 0, "has_cand": false, "wait_dep": false, "result": 1, "status_message": "robot2 복귀 완료 후 robot1 도크 복귀 중입니다."}
+{"t_s": 57.297, "wall": "2027-01-02T16:58:07+0900", "kind": "ui_state", "mission_id": "", "fc_stage": "FC-01", "r1_role": 0, "r2_role": 0, "has_cand": false, "wait_dep": false, "result": 0, "status_message": "탐색 요청을 기다립니다."}
+{"t_s": 57.297, "wall": "2027-01-02T16:58:07+0900", "kind": "queue_state", "state": "IDLE", "fc_stage": "FC-01", "active_mission_id": "", "robot_zones": {"robot1": "", "robot2": ""}}
+{"t_s": 57.298, "wall": "2027-01-02T16:58:07+0900", "kind": "t3_dock_returned", "ok": true, "elapsed_s": 18.901, "pose": [-0.6671628836800912, -0.9521083708070878], "err_m": 0.1979}
+{"t_s": 57.303, "wall": "2027-01-02T16:58:07+0900", "kind": "ui_state", "mission_id": "MIS-417A96C2", "fc_stage": "FC-04", "r1_role": 2, "r2_role": 2, "has_cand": false, "wait_dep": false, "result": 0, "status_message": "두 로봇이 동적 탐색(coverage)으로 분실물을 찾고 있습니다. (1/2단계)"}
+{"t_s": 57.303, "wall": "2027-01-02T16:58:07+0900", "kind": "queue_state", "state": "SEARCHING", "fc_stage": "FC-04", "active_mission_id": "MIS-417A96C2", "robot_zones": {"robot1": "", "robot2": ""}}
+{"t_s": 57.304, "wall": "2027-01-02T16:58:07+0900", "kind": "coverage_cmd", "raw": "{\"cmd\": \"start\", \"priority_zones\": [\"zone_b\"], \"reset\": true}"}
+{"t_s": 57.305, "wall": "2027-01-02T16:58:07+0900", "kind": "srv_submit_t4", "accepted": true, "mission_id": "MIS-417A96C2", "message": "분실물 탐색을 시작했습니다."}
+{"t_s": 60.396, "wall": "2027-01-02T16:58:10+0900", "kind": "ui_state", "mission_id": "MIS-417A96C2", "fc_stage": "FC-09", "r1_role": 0, "r2_role": 0, "has_cand": false, "wait_dep": false, "result": 3, "status_message": "미션을 중단했습니다. 종료 확인을 기다립니다."}
+{"t_s": 60.397, "wall": "2027-01-02T16:58:10+0900", "kind": "queue_state", "state": "ABORTED", "fc_stage": "FC-09", "active_mission_id": "MIS-417A96C2", "robot_zones": {"robot1": "", "robot2": "zone_b"}}
+{"t_s": 60.398, "wall": "2027-01-02T16:58:10+0900", "kind": "coverage_cmd", "raw": "{\"cmd\": \"stop\"}"}
+{"t_s": 60.405, "wall": "2027-01-02T16:58:10+0900", "kind": "srv_abort_t4", "success": true, "message": "미션을 중단하고 두 로봇을 정지했습니다."}
+{"t_s": 65.93, "wall": "2027-01-02T16:58:16+0900", "kind": "queue_state", "state": "RETURNING_DOCK", "fc_stage": "FC-01", "active_mission_id": "MIS-417A96C2", "robot_zones": {"robot1": "", "robot2": ""}}
+{"t_s": 65.93, "wall": "2027-01-02T16:58:16+0900", "kind": "ui_state", "mission_id": "MIS-417A96C2", "fc_stage": "FC-01", "r1_role": 0, "r2_role": 0, "has_cand": false, "wait_dep": false, "result": 3, "status_message": "미션을 종료하고 robot1부터 순차 도크 복귀 중입니다."}
+{"t_s": 65.931, "wall": "2027-01-02T16:58:16+0900", "kind": "coverage_cmd", "raw": "{\"cmd\": \"stop\"}"}
+{"t_s": 65.938, "wall": "2027-01-02T16:58:16+0900", "kind": "ui_state", "mission_id": "MIS-417A96C2", "fc_stage": "FC-01", "r1_role": 0, "r2_role": 0, "has_cand": false, "wait_dep": false, "result": 3, "status_message": "robot1 복귀 완료 후 robot2 도크 복귀 중입니다."}
+{"t_s": 65.944, "wall": "2027-01-02T16:58:16+0900", "kind": "srv_finish_t4", "success": true, "message": "미션을 종료하고 robot1부터 순차 도크 복귀를 시작했습니다."}
+{"t_s": 72.194, "wall": "2027-01-02T16:58:22+0900", "kind": "queue_state", "state": "IDLE", "fc_stage": "FC-01", "active_mission_id": "", "robot_zones": {"robot1": "", "robot2": ""}}
