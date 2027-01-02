@@ -10,8 +10,9 @@ setup(
     data_files=[
         ('share/ament_index/resource_index/packages', ['resource/' + package_name]),
         ('share/' + package_name, ['package.xml', 'README.md']),
-        ('share/' + package_name + '/config', ['config/perception.yaml']),
-        ('share/' + package_name + '/launch', ['launch/perception.launch.py']),
+        ('share/' + package_name + '/config', ['config/perception.yaml', 'config/follow.yaml']),
+        ('share/' + package_name + '/launch', ['launch/vision.launch.py', 'launch/perception.launch.py',
+                                                   'launch/follow.launch.py']),
     ],
     install_requires=['setuptools'],
     zip_safe=True,
@@ -22,7 +23,11 @@ setup(
     tests_require=['pytest'],
     entry_points={
         'console_scripts': [
-            'perception_node = trace_perception.perception_node:main',
+            'perception_node = trace_perception.item.perception_node:main',
+            'follow_node = trace_perception.follow.follow_node:main',
+            'follow_calibrate = trace_perception.follow.follow_calibrate:main',
+            'photo_test = trace_perception.item.photo_test:main',
+            'field_test = trace_perception.item.field_test:main',
         ],
     },
 )
