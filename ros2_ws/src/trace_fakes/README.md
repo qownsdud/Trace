@@ -121,6 +121,10 @@ ros2 action send_goal --feedback /robot1/execute_route trace_interfaces/action/E
 | `publish_pose` | `true` | 예 | `false`면 위치 발행을 멈춤 |
 | `is_localized` | `true` | 예 | `RobotPose.is_localized`에 싣는 값 |
 | `reject_stop` | `false` | 예 | `true`면 `CMD_STOP`에 실패로 답하고 경로를 계속 실행 |
+| `reject_pause` | `false` | 예 | `true`면 `CMD_PAUSE`에 실패로 답하고 경로를 계속 실행 |
+| `hold_command` | `-1` | 예 | 이 번호의 `NavControl` 명령(`0` PAUSE, `1` RESUME, `2` STOP)을 값이 바뀔 때까지 처리도 응답도 하지 않음 |
+| `lose_stop_evidence` | `false` | 예 | `true`면 odom이 끊긴 것처럼 정지 확인에 실패 |
+| `control_link_timeout_sec` | `3.0` | 아니요 | 관제 신호가 이 시간(초) 넘게 없으면 경로를 끝냄. 실제 주행 노드와 같은 코드 |
 | `enable_path_validator` | `false` | 아니요 | 경로 확인 서비스를 열지. launch는 로봇 1만 켬 |
 
 `block_at`과 `fail_at`은 도크 복귀에 적용하지 않습니다. 길 막힘이나 실패 뒤의 복귀를 이어서 시험하기 위해서입니다.

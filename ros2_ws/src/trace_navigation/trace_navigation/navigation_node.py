@@ -14,6 +14,7 @@ PC A (`/robot1`)와 PC B (`/robot2`)가 동일 바이너리로 네임스페이�
 - TF 리매핑(`/tf -> tf`, `/tf_static -> tf_static`)은 런치/CLI 인자로 로봇 네임스페이스에 맞춘다.
 """
 import os
+import sys
 from typing import Optional
 
 from ament_index_python.packages import get_package_share_directory
@@ -22,13 +23,16 @@ from rclpy.action import ActionServer, CancelResponse, GoalResponse
 from rclpy.callback_groups import ReentrantCallbackGroup
 from rclpy.executors import MultiThreadedExecutor
 from rclpy.node import Node
+from rclpy.signals import SignalHandlerOptions
 from trace_interfaces.action import ExecuteRoute
 from trace_interfaces.srv import NavControl
 
-from trace_navigation.nav_client_wrapper import NavClientWrapper
+from trace_navigation.control_link import CONTROL_LINK_TIMEOUT_SEC, ControlLinkMonitor
+from trace_navigation.nav_client_wrapper import NavClientWrapper, ODOM_FRESH_SEC
 from trace_navigation.path_validator import PathValidator
 from trace_navigation.pose_bridge import PoseBridge
 from trace_navigation.route_executor import RouteExecutor
+from trace_navigation.safe_shutdown import run_until_shutdown
 
 
 def resolve_default_zones_file(anchor_file: str = __file__) -> str:
@@ -87,6 +91,8 @@ class TraceNavigationNode(Node):
         self.declare_parameter('nav_response_timeout_sec', 10.0)  # 공유기 순간 지연 대비 Nav2 응답 대기 여유
         self.declare_parameter('stop_confirm_timeout_sec', 1.5)
         self.declare_parameter('verify_odom_stop', True)
+        self.declare_parameter('odom_fresh_sec', ODOM_FRESH_SEC)  # 정지 근거로 쓰는 odom의 최대 나이(초)
+        self.declare_parameter('control_link_timeout_sec', CONTROL_LINK_TIMEOUT_SEC)  # 관제 단절 판정(초)
         self.declare_parameter('waypoint_dwell_sec', 2.0)
         self.declare_parameter('enable_waypoint_scan', True)  # 웨이포인트 도착 시 기본 360도 회전 스캔 활성화
         self.declare_parameter('scan_yaw_steps', 4)
@@ -127,7 +133,11 @@ class TraceNavigationNode(Node):
             response_timeout_sec=_param('nav_response_timeout_sec'),
             stop_confirm_timeout_sec=_param('stop_confirm_timeout_sec'),
             verify_odom_stop=_param('verify_odom_stop'),
+            odom_fresh_sec=_param('odom_fresh_sec'),
         )
+        # 관제 생존 감시(기존 /mission/ui_state 구독)
+        self.control_link = ControlLinkMonitor(
+            self, _param('control_link_timeout_sec'), callback_group=self._cb_group)
         # 경로 실행기
         self.route_executor = RouteExecutor(
             self,
@@ -138,6 +148,7 @@ class TraceNavigationNode(Node):
             scan_step_dwell_sec=_param('scan_step_dwell_sec'),
             spin_time_allowance_sec=_param('spin_time_allowance_sec'),
             stop_wait_timeout_sec=_param('stop_wait_timeout_sec'),  # 정지 완료 대기 시간 주입
+            link_monitor=self.control_link,  # 경로 실행 중 관제 단절 감시
         )
         # RobotPose 발행기
         self.pose_bridge = PoseBridge(
@@ -207,15 +218,26 @@ class TraceNavigationNode(Node):
 
 
 def main(args=None) -> None:
-    """ROS 2 초기화 후 `MultiThreadedExecutor(4)`로 노드를 실행한다."""
-    rclpy.init(args=args)
-    node = TraceNavigationNode()
-    executor = MultiThreadedExecutor(num_threads=4)
-    executor.add_node(node)
+    """노드를 실행하고, 종료 신호를 받으면 정지를 확인한 뒤 끝낸다.
+
+    주의: 정지를 확인하지 못하면 종료 코드 3으로 끝나 성공으로 처리되지 않는다.
+    """
+    rclpy.init(args=args, signal_handler_options=SignalHandlerOptions.NO)  # 정지 전에 통신이 닫히지 않게 함
+    node = None
+    code, error = 0, None
     try:
-        executor.spin()
-    except KeyboardInterrupt:
+        node = TraceNavigationNode()
+        executor = MultiThreadedExecutor(num_threads=4)
+        executor.add_node(node)
+        code, error = run_until_shutdown(
+            executor, node.route_executor.shutdown_stop, node.get_logger())
+    except KeyboardInterrupt:  # 노드를 만드는 중의 Ctrl+C. 아직 경로를 받을 수 없음
         pass
     finally:
-        node.destroy_node()
+        if node is not None:
+            node.destroy_node()
         rclpy.try_shutdown()
+    if error is not None:  # 콜백 예외는 숨기지 않음
+        raise error
+    if code:
+        sys.exit(code)

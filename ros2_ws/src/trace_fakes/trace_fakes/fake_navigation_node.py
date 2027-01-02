@@ -18,6 +18,7 @@ from rclpy.qos import HistoryPolicy, QoSProfile, ReliabilityPolicy  # 통신 방
 from trace_interfaces.action import ExecuteRoute  # 경로 실행 액션이다.
 from trace_interfaces.msg import RobotPose  # 로봇 위치 메시지다.
 from trace_interfaces.srv import NavControl, ValidatePath  # 주행 제어와 경로 확인 서비스다.
+from trace_navigation.control_link import CONTROL_LINK_TIMEOUT_SEC, ControlLinkMonitor  # 실제 관제 감시다.
 from trace_navigation.nav_client_wrapper import (  # 실제 노드와 같은 결과 형식을 쓴다.
     ERR_NAV_FAILED,  # 주행 실패 코드
     ERR_PATH_BLOCKED,  # 길 막힘 코드
@@ -169,10 +170,19 @@ class FakeMover:
         # 도착을 알린다.
         return NavCallResult(OUTCOME_SUCCEEDED, message='도착했습니다.')
 
-    # 기능: 경로가 없을 때 로봇이 멈춰 있는지 알려 준다.
-    # 입력: 없음. 출력: 항상 True(경로가 없으면 위치가 바뀌지 않는다).
-    def is_odom_stopped(self):
-        return True
+    # 기능: 실제 NavClientWrapper처럼 정지 확인 결과를 알려 준다.
+    # 입력: 없음(장애 주입 파라미터 사용). 출력: (정지 확인 여부, 이유).
+    # 주의: 실제 odom 판정이 아니다. send_goal이 끝나면 가짜 위치가 바뀌지 않아 정지로 본다.
+    def wait_stopped(self):
+        # 정지 근거를 잃은 상황을 주입하면 확인에 실패한다.
+        if self._node.get_parameter('lose_stop_evidence').value:
+            return False, '가짜 odom 끊김입니다.'
+        return True, ''
+
+    # 기능: 끝내지 못한 Nav2 목표가 있는지 알려 준다.
+    # 입력: 없음. 출력: 항상 (True, ''). 가짜 이동은 send_goal이 끝나면 남지 않는다.
+    def cancel_leftovers(self):
+        return True, ''
 
 
 # 기능: 실제 RouteExecutor에 작업 종류를 읽는 함수만 더한다. 경로 규칙은 모두 실제 코드를 그대로 쓴다.
@@ -224,6 +234,12 @@ class FakeNavigationNode(Node):
         self.declare_parameter('is_localized', True)
         # 장애 주입: true면 CMD_STOP에 정지 확인 실패로 답하고 경로를 그대로 둔다.
         self.declare_parameter('reject_stop', False)
+        # 장애 주입: true면 정지 근거(odom)를 잃은 것처럼 정지 확인에 실패한다.
+        self.declare_parameter('lose_stop_evidence', False)
+        # 장애 주입: 이 번호의 NavControl 명령을 값이 바뀔 때까지 처리하지도 답하지도 않는다. 음수면 끈다.
+        self.declare_parameter('hold_command', -1)
+        # 실제 주행 노드와 같은 관제 단절 판정 시간(초)이다.
+        link_timeout = self.declare_parameter('control_link_timeout_sec', CONTROL_LINK_TIMEOUT_SEC).value
         self.declare_parameter('reject_pause', False)  # GUIDE 정지 오류를 주입한다.
         self.declare_parameter('publish_guide_odom', False)  # 기존 FAKE 구성에서는 발행하지 않는다.
         # 전체에서 하나만 있어야 하는 경로 확인 서비스를 열지 정한다.
@@ -242,7 +258,11 @@ class FakeNavigationNode(Node):
         # 가짜 이동 기능을 만든다.
         self._mover = FakeMover(self, start_pose)
         # 도착 후 관찰 시간 없이 다음 지점으로 가게 한다.
-        self._route = FakeRouteExecutor(self, self._mover, waypoint_dwell_sec=0.0)
+        self._link = ControlLinkMonitor(self, link_timeout, callback_group=ReentrantCallbackGroup())
+        # 관제가 끊기면 실제 노드와 같은 규칙으로 경로를 끝낸다.
+        self._route = FakeRouteExecutor(self, self._mover, waypoint_dwell_sec=0.0, link_monitor=self._link)
+        # run_node가 종료 전에 부를 정지 함수다.
+        self.safe_stop = self._route.shutdown_stop
         # 이동 기능이 현재 순번과 작업 종류를 읽을 수 있게 연결한다.
         self._mover.route_executor = self._route
 
@@ -307,6 +327,9 @@ class FakeNavigationNode(Node):
     # 기능: 일시 정지, 재개, 정지 요청을 처리한다.
     # 입력: NavControl 요청. 출력: 성공 여부와 설명.
     def _on_nav_control(self, request, response):
+        # 무응답을 주입한 동안에는 기다린다. 풀리면 늦게 도착한 명령처럼 처리한다.
+        while request.command == self.get_parameter('hold_command').value and self.context.ok():
+            time.sleep(MOVE_STEP_SEC)
         # 정지 실패를 주입한 동안에는 정지 명령을 실행하지 않는다.
         if request.command == NavControl.Request.CMD_STOP and self.get_parameter('reject_stop').value:
             response.success, response.message = False, '정지 미확인: 가짜 정지 실패입니다.'

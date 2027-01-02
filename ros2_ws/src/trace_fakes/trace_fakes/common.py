@@ -7,8 +7,9 @@ import time  # 서버를 찾는 동안 기다린다.
 from ament_index_python.packages import get_package_share_directory  # 설치 폴더를 찾는다.
 import rclpy  # ROS 2를 시작하고 끝낸다.
 from rclpy.action import ActionClient  # 이미 열린 액션 서버를 찾는다.
-from rclpy.executors import ExternalShutdownException  # 바깥에서 종료시킬 때 난다.
 from rclpy.executors import MultiThreadedExecutor  # 콜백 여러 개를 동시에 처리한다.
+from rclpy.signals import SignalHandlerOptions  # 종료 신호를 직접 처리한다.
+from trace_navigation.safe_shutdown import run_until_shutdown  # 실제 주행 노드와 같은 종료 순서다.
 
 # 이미 켜진 서버를 찾는 시간(초)이다. 같은 PC에서 21번 쟀을 때 최대 2.4초가 걸려 여유를 두었다.
 # 다른 PC의 노드는 더 늦게 보일 수 있으므로 켠 뒤에도 계속 확인한다.
@@ -111,10 +112,13 @@ def watch_duplicate_server(node, actions, services):
 
 
 # 기능: 가짜 노드를 만들고 종료할 때까지 실행한다.
-# 입력: 노드 클래스, 명령행 인자. 출력: 종료 코드(정상 0, 시작할 수 없거나 겹치는 서버가 있으면 1).
+# 입력: 노드 클래스, 명령행 인자. 출력: 종료 코드(정상 0, 시작할 수 없거나 겹치는 서버가 있으면 1, 정지 미확인 3).
+# 주의: 노드에 safe_stop 함수가 있으면 종료 신호를 받은 뒤 정지를 확인하고 끝낸다.
 def run_node(node_class, args=None):
-    # ROS 2를 시작한다.
-    rclpy.init(args=args)
+    # ROS 2를 시작한다. 신호가 오자마자 통신이 닫히지 않도록 기본 신호 처리는 쓰지 않는다.
+    rclpy.init(args=args, signal_handler_options=SignalHandlerOptions.NO)
+    # 정상 종료 코드다.
+    code = 0
     # 만들지 못했을 때를 구분하기 위해 비워 둔다.
     node = None
     # 종료 방법이 달라도 마지막 정리는 똑같이 한다.
@@ -125,14 +129,17 @@ def run_node(node_class, args=None):
         executor = MultiThreadedExecutor(num_threads=4)
         # 실행할 노드를 등록한다.
         executor.add_node(node)
-        # 종료할 때까지 콜백을 처리한다.
-        executor.spin()
+        # 종료 신호가 올 때까지 콜백을 처리하고, 주행 노드면 정지를 확인한다.
+        code, error = run_until_shutdown(executor, getattr(node, 'safe_stop', None), node.get_logger())
+        # 실행 중에 난 오류는 아래에서 종류별로 처리한다.
+        if error is not None:
+            raise error
     # 시작 조건이 맞지 않거나 겹치는 서버가 나타난 경우다. 이유만 한국어로 출력한다.
     except FakeStartError as error:
         print(f'오류: {error}', file=sys.stderr, flush=True)
         return 1
-    # Ctrl+C나 launch 종료는 정상 종료다.
-    except (KeyboardInterrupt, ExternalShutdownException):
+    # 노드를 만드는 중의 Ctrl+C는 정상 종료다.
+    except KeyboardInterrupt:
         pass
     # 만든 것을 정리한다.
     finally:
@@ -143,5 +150,5 @@ def run_node(node_class, args=None):
             node.destroy_node()
         # 이미 끝났으면 아무 일도 하지 않는다.
         rclpy.try_shutdown()
-    # 정상 종료를 알린다.
-    return 0
+    # 종료 결과를 알린다.
+    return code

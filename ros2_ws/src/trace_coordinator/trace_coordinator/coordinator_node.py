@@ -344,6 +344,7 @@ class TraceCoordinatorNode(Node):
         self.monitor_ready = False
         self.last_health_time: float | None = None  # 마지막 유효 SystemHealth 수신 단조 시각이다.
         self.health_faults: dict[str, str] = {}  # 모니터가 CRITICAL로 알린 대상과 오류 코드다.
+        self._health_stamps: dict[str, tuple[int, bool]] = {}  # 대상별로 적용한 (발행 시각 ns, CRITICAL 여부)다.
 
         # --- 3) Publisher: /mission/ui_state (RELIABLE + TRANSIENT_LOCAL) ---
         ui_qos = QoSProfile(
@@ -1355,12 +1356,16 @@ class TraceCoordinatorNode(Node):
                 error = stop_error(hold.future.result())
             except Exception as exc:  # noqa: BLE001
                 error = f'nav_control 응답 예외: {exc}'
+        if not error and time.monotonic() >= hold.deadline:
+            return  # STOP과 같이 기한에 닿은 응답은 성공으로 보지 않는다. 호출자가 시간 초과로 처리한다.
         command, hold.command = hold.command, None
         if error:  # 로봇이 주행 중인지 멈췄는지 알 수 없으므로 정지부터 다시 확인한다.
             hold.failures += 1
             hold.paused = False
         elif command == NavControl.Request.CMD_PAUSE:
             hold.paused = True
+        elif not self.recovery.resuming:  # 재개하는 사이 새 후보가 왔으므로 이어서 정지를 보낸다.
+            hold.paused = False
         else:
             hold.resumed = True  # 재개를 확인한 로봇만 비전 탐색을 다시 켠다.
             self._call_set_perception_mode(
@@ -2253,6 +2258,7 @@ class TraceCoordinatorNode(Node):
     # 기능: 선택 기능인 모니터링 노드의 준비 상태와 중대 장애(SystemHealth)를 기록한다.
     # 입력: SystemHealth 메시지. 출력: 없음.
     # 주의: TRANSIENT_LOCAL 캐시에 남은 오래된 과거 메시지는 header.stamp 기준으로 무시한다.
+    #       같은 대상에 이미 적용한 것보다 먼저 발행된 메시지도 무시해 늦게 온 OK가 CRITICAL을 풀지 못하게 한다.
     def _on_system_health(self, msg: SystemHealth) -> None:
         stamp_ns = int(msg.header.stamp.sec) * 1_000_000_000 + int(msg.header.stamp.nanosec)
         if stamp_ns > 0 and hasattr(self, 'get_clock'):
@@ -2262,6 +2268,8 @@ class TraceCoordinatorNode(Node):
                 return
         action = None
         with self._lock:
+            if not self._accept_health_order_locked(msg, stamp_ns):
+                return
             self.last_health_time = time.monotonic()
             if msg.robot_id == '':
                 self.monitor_ready = bool(msg.is_ready)
@@ -2275,6 +2283,24 @@ class TraceCoordinatorNode(Node):
                 action = self._evaluate_faults_locked()
         if action is not None:
             action()
+
+    # 기능: 같은 대상의 SystemHealth가 발행 순서대로 왔는지 확인하고 적용한 시각을 기록한다.
+    # 입력: SystemHealth 메시지와 그 발행 시각(ns, 없으면 0). 출력: 적용해도 되면 True.
+    # 주의: 잠금 안에서 호출한다. 순서를 알 수 없으면 CRITICAL만 받아 안전한 쪽으로 판단한다.
+    def _accept_health_order_locked(self, msg: SystemHealth, stamp_ns: int) -> bool:
+        critical = msg.severity == SystemHealth.SEVERITY_CRITICAL
+        stamps = self.__dict__.setdefault('_health_stamps', {})  # __init__을 거치지 않는 시험 객체도 쓴다.
+        last_ns, last_critical = stamps.get(msg.robot_id, (0, False))
+        if stamp_ns <= 0:  # 시각이 없는 메시지는 순서를 비교할 수 없다.
+            return critical or last_ns == 0
+        if last_ns > 0 and hasattr(self, 'get_clock'):
+            ahead_ns = last_ns - self.get_clock().now().nanoseconds
+            if ahead_ns > int(float(getattr(self, 'health_timeout_sec', 6.0)) * 1_000_000_000):
+                last_ns = 0  # 시계가 뒤로 바뀌어 기준이 먼 미래가 됐으므로 새로 시작한다.
+        if stamp_ns < last_ns or (stamp_ns == last_ns and last_critical and not critical):
+            return False  # 늦게 온 과거 메시지이거나, 같은 시각이면 CRITICAL을 우선한다.
+        stamps[msg.robot_id] = (stamp_ns, critical)
+        return True
 
     # 기능: 탐색 중 후보(DetectionEvent)를 수신하면 DB에 관측을 저장하고 두 로봇을 일시 정지시킨다.
     # 입력: robot_id, DetectionEvent 메시지. 출력: 없음.
@@ -2357,10 +2383,19 @@ class TraceCoordinatorNode(Node):
             self.pending_candidate = msg
             # 이전 후보의 정지·재개 확인을 버리고, 아래에서 보낼 PAUSE의 응답을 기다린다.
             # 기한은 주행의 최대 정지 대기 12초보다 긴 기존 정지 응답 제한 시간을 쓴다.
+            # 답을 기다리는 RESUME이 있는 로봇은 그 응답 뒤에 PAUSE를 보낸다. 함께 보내면 도착 순서가
+            # 바뀌어 관제는 정지로 알지만 로봇은 주행할 수 있다. RESUME의 원래 기한은 늘리지 않는다.
+            resuming = {
+                robot: hold for robot, hold in self.recovery.holds.items()
+                if hold.command == NavControl.Request.CMD_RESUME and hold.future is not None
+                and self._route_tokens[robot] is hold.token
+            }
+            for robot in resuming:
+                del self.recovery.holds[robot]  # 아래 정리에서 응답 대기를 취소하지 않게 한다.
             self._clear_holds_locked()
             deadline = time.monotonic() + self.stop_response_timeout_sec
             holds = {
-                robot: CandidateHold(
+                robot: resuming.get(robot) or CandidateHold(
                     self._route_tokens[robot], deadline, NavControl.Request.CMD_PAUSE,
                 ) for robot in ROBOTS
             }
@@ -2374,9 +2409,12 @@ class TraceCoordinatorNode(Node):
 
         # 일시 정지는 현재 미션이 계속 후보 확인 대기 중일 때만 보낸다.
         for robot in ROBOTS:
-            self._call_nav_control(
-                robot, NavControl.Request.CMD_PAUSE, '후보 확인 대기 일시 정지', hold=holds[robot],
-            )
+            if robot not in resuming:
+                self._call_nav_control(
+                    robot, NavControl.Request.CMD_PAUSE, '후보 확인 대기 일시 정지', hold=holds[robot],
+                )
+        if resuming:
+            self._run_holds()  # 그사이 도착한 재개 응답이 있으면 바로 정지를 보낸다.
         self.get_logger().info(
             f'[관제] 후보 수신({msg.candidate_id}, {robot_id}) -> 두 로봇 CMD_PAUSE 및 UI 팝업 발행'
         )

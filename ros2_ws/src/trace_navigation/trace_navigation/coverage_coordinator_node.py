@@ -100,6 +100,9 @@ _GRID_PARAMS = (
 # 위치 수신 간격이 벌어졌을 때 한 번에 누적할 최대 시간(s): 관측하지 않은 공백은 인정하지 않음
 _MAX_SEEN_DT_SEC = 0.5
 
+# 정지 요청이 거부됐거나 서비스가 없을 때 STOP을 다시 보내는 간격(s). 제어 주기 0.5 s의 두 배로 정했으며 실측값은 아니다.
+_STOP_RETRY_SEC = 1.0
+
 
 @dataclass
 class RobotTrackState:
@@ -121,6 +124,8 @@ class RobotTrackState:
     pending_inspect: Optional['SpotInspectTask'] = None  # 선점 완료 후 바로 실행할 긴급 확인 작업
     preempt_deadline_sec: float = 0.0                 # 선점 CMD_STOP 대기 마감 시각
     preempt_future: object = None                     # 비동기 NavControl 호출 Future
+    next_stop_sec: float = 0.0                        # STOP을 다시 보낼 단조 시각
+    stop_confirmed: bool = False                      # 이번 정지 요청의 성공 응답을 받았는지
     last_goal_sent_sec: float = 0.0                   # 최근 Goal 전송 시각
 
 
@@ -376,32 +381,74 @@ class CoverageCoordinatorNode(Node):
             track.state = 'PREEMPTING'
             track.preempt_deadline_sec = (  # 정지 확인 마감 시각
                 time.monotonic() + float(self._params['preempt_stop_timeout_sec']))
-            track.preempt_future = None
             if self._grid is not None:  # 방 안에 있을 수 있으므로 방 잠금은 유지
                 self._grid.release_robot(ns, keep_zone_lock=True)
-            client = self._control_clients[ns]
-            if client.service_is_ready():  # 서비스가 있을 때만 정지 요청
-                request = NavControl.Request()
-                request.command = NavControl.Request.CMD_STOP
-                request.reason = 'coverage preempt'
-                track.preempt_future = client.call_async(request)  # 콜백을 막지 않음
-                track.preempt_future.add_done_callback(
-                    lambda _, t=track: self._try_finish_preempt(t))
+            self._send_stop(track)
             if track.goal_handle is not None:  # 서비스가 없어도 Goal 취소는 시도
                 track.goal_handle.cancel_goal_async()
 
+    def _send_stop(self, track: RobotTrackState) -> None:
+        """`CMD_STOP`을 한 번 보내고 다음 재시도 시각을 정한다(`self._lock`을 잡고 호출).
+
+        주의: 이전 요청의 성공 여부는 버린다. 가장 최근에 보낸 STOP의 성공만 정지 근거로 쓴다.
+        """
+        ns = track.robot_ns
+        client = self._control_clients[ns]
+        if track.preempt_future is not None:  # 답이 없는 이전 요청을 정리
+            client.remove_pending_request(track.preempt_future)
+        track.preempt_future = None
+        track.stop_confirmed = False
+        now = time.monotonic()
+        track.next_stop_sec = now + _STOP_RETRY_SEC
+        if not client.service_is_ready():  # 서비스가 없는 것은 정지한 근거가 아님
+            self.get_logger().warning(f'{ns} 정지 서비스가 없어 새 경로를 보내지 않고 다시 시도합니다.')
+            return
+        request = NavControl.Request()
+        request.command = NavControl.Request.CMD_STOP
+        request.reason = 'coverage preempt'
+        track.next_stop_sec = now + float(self._params['preempt_stop_timeout_sec'])  # 무응답 제한 시간
+        track.preempt_future = client.call_async(request)  # 콜백을 막지 않음
+        track.preempt_future.add_done_callback(
+            lambda _, t=track: self._try_finish_preempt(t))
+
+    def _read_stop_reply(self, track: RobotTrackState) -> None:
+        """도착한 STOP 응답을 반영한다. 거부와 예외는 정지 미확인으로 남긴다(`self._lock`을 잡고 호출)."""
+        future = track.preempt_future
+        if future is None or not future.done():
+            return
+        track.preempt_future = None
+        try:
+            reply = future.result()
+            track.stop_confirmed = reply is not None and bool(reply.success)
+            issue = '응답 없음' if reply is None else reply.message
+        except Exception as exc:  # 통신 예외
+            issue = f'응답 예외: {exc}'
+        if not track.stop_confirmed:
+            track.next_stop_sec = time.monotonic() + _STOP_RETRY_SEC
+            self.get_logger().error(
+                f'{track.robot_ns} 정지를 확인하지 못해 새 경로를 보내지 않습니다: {issue}')
+
     def _try_finish_preempt(self, track: RobotTrackState) -> None:
-        """정지 응답과 Goal 종료를 모두 확인했거나 시간이 초과되면 다음 경로를 바로 보낸다."""
+        """STOP 성공과 이전 Goal 종료를 모두 확인한 뒤에만 다음 경로를 보낸다.
+
+        주의: 거부·무응답·예외·서비스 미준비는 시간이 지나도 정지로 보지 않고 STOP을 다시 보낸다.
+        """
         with self._lock:
             if track.state != 'PREEMPTING':
                 return  # 이미 처리된 선점
             ns = track.robot_ns
-            future = track.preempt_future
-            stopped = (future is None or future.done()) and not self._awaiting[ns]
-            if not stopped:
-                if time.monotonic() < track.preempt_deadline_sec:
-                    return  # 응답을 더 기다림
-                self.get_logger().warning(f'{ns} 정지 확인 시간이 초과됐습니다.')
+            self._read_stop_reply(track)
+            now = time.monotonic()
+            if not track.stop_confirmed:
+                if now >= track.next_stop_sec:  # 재시도 시각 또는 무응답 제한 시간
+                    self._send_stop(track)
+                return
+            if self._awaiting[ns]:
+                # 수락 여부를 모르는 Goal은 STOP 뒤에 출발할 수 있으므로 계속 기다린다.
+                if track.goal_handle is None or now < track.preempt_deadline_sec:
+                    return
+                # 수락을 안 뒤에 보낸 STOP이 성공했으면 경로는 끝났다. 결과 메시지만 유실된 것으로 본다.
+                self.get_logger().warning(f'{ns} 정지는 확인했지만 경로 결과가 오지 않았습니다.')
                 self._goal_seq[ns] += 1  # 늦게 오는 콜백 무시
                 self._awaiting[ns] = False
             self._reset_track(track)
@@ -420,6 +467,7 @@ class CoverageCoordinatorNode(Node):
         track.active_goals = []
         track.goal_handle = None
         track.preempt_future = None
+        track.stop_confirmed = False
 
     def _send_route(
         self,
@@ -484,7 +532,14 @@ class CoverageCoordinatorNode(Node):
     def _on_goal_response(self, track: RobotTrackState, seq: int, future) -> None:
         """Goal 수락 여부를 처리하고 결과 콜백을 연결한다."""
         with self._lock:
-            goal_handle = future.result()
+            try:
+                goal_handle = future.result()
+            except Exception as exc:  # 수락 여부를 모르므로 출발했다고 보고 정지를 확인
+                self.get_logger().error(f'{track.robot_ns} 경로 수락 응답 예외: {exc}')
+                if seq == self._goal_seq[track.robot_ns]:
+                    self._awaiting[track.robot_ns] = False  # 더 올 결과가 없음
+                    self._interrupt(track)
+                return
             if seq != self._goal_seq[track.robot_ns]:  # 이미 포기한 요청이면 취소
                 if goal_handle is not None and goal_handle.accepted:
                     goal_handle.cancel_goal_async()
@@ -497,6 +552,7 @@ class CoverageCoordinatorNode(Node):
             track.goal_handle = goal_handle
             if track.state == 'PREEMPTING':  # 수락 전에 선점된 경우
                 goal_handle.cancel_goal_async()
+                self._send_stop(track)  # 수락 전에 받은 STOP 성공은 이 경로의 정지 근거가 아님
             else:
                 track.state = 'RUNNING'
             goal_handle.get_result_async().add_done_callback(
@@ -513,7 +569,11 @@ class CoverageCoordinatorNode(Node):
             if track.state == 'PREEMPTING':  # 선점으로 끝난 주행은 실패로 보지 않음
                 self._try_finish_preempt(track)
                 return
-            status = future.result().result.status
+            try:
+                status = future.result().result.status
+            except Exception as exc:  # 결과를 모르면 주행 실패로 처리
+                self.get_logger().error(f'{ns} 경로 결과 예외: {exc}')
+                status = ExecuteRoute.Result.STATUS_FAILED
             task = self._inflight_task.pop(ns, None)  # 긴급 확인이었는지 확인
             now = time.monotonic()
             if status == ExecuteRoute.Result.STATUS_COMPLETED:
@@ -561,7 +621,10 @@ class CoverageCoordinatorNode(Node):
                     self._inspect_queue.appendleft(task)
             if self._grid is not None:  # 예약 시야 해제(방 잠금은 유지)
                 self._grid.release_robot(ns, keep_zone_lock=bool(track.locked_zone))
-            self._reset_track(track)
+            if status in (ExecuteRoute.Result.STATUS_FAILED, ExecuteRoute.Result.STATUS_BLOCKED):
+                self._request_preempt(track)  # 비정상 종료는 정지를 확인하기 전까지 새 경로를 보내지 않음
+            else:
+                self._reset_track(track)
 
     def _is_active(self, track: RobotTrackState) -> bool:
         """위치가 최신이고 수렴했으며 제외되지 않은 로봇인지 반환한다."""
@@ -679,16 +742,13 @@ class CoverageCoordinatorNode(Node):
         keep = spec is not None and not spec.allow_multi_robot  # 방 잠금 유지 여부
         if not keep:
             track.locked_zone = ''
-        self._grid.release_robot(ns, keep_zone_lock=keep)
-        if track.goal_handle is not None:
-            track.goal_handle.cancel_goal_async()  # 연결이 남아 있으면 취소
-        self._goal_seq[ns] += 1  # 늦게 오는 콜백 무시
-        self._awaiting[ns] = False
         for task in (track.pending_inspect, self._inflight_task.pop(ns, None)):
             if task is not None:
                 self._inspect_queue.appendleft(task)  # 다른 로봇에 인계
         track.pending_inspect = None
-        self._reset_track(track)
+        if track.state in ('SENDING', 'RUNNING'):  # 위치가 안 보여도 주행 중일 수 있으므로 정지부터 확인
+            self._request_preempt(track)
+        self._grid.release_robot(ns, keep_zone_lock=keep)
 
     def _on_publish_tick(self) -> None:
         """`/navigation/coverage_map`·`coverage_ratio`·`coverage_status`를 발행한다."""

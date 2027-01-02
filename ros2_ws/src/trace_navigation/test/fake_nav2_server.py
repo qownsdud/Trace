@@ -8,6 +8,9 @@
 - 늦은 목표 수락(`accept_delay_sec` > 응답 제한 시간 -> 늦은 수락 자동 취소 검증)
 - 취소 거부(`CancelResponse.REJECT`) 또는 취소 후 미종결(`hang_on_cancel`)
 - 취소 수락 뒤에도 `odom` 속도가 남아 있는 상황(`moving_after_cancel`)
+
+실제 로봇처럼 `odom`을 주기적으로 발행한다. 주행 중에는 0이 아닌 속도, 끝나면 0이다.
+`odom_enabled=False`로 바꾸면 발행을 멈춰 미수신과 끊김을 만든다.
 """
 import threading
 import time
@@ -41,6 +44,8 @@ class FakeNav2Server:
         self.exec_duration_sec: float = 0.2
         self.accept_delay_sec: float = 0.0
         self.moving_after_cancel: bool = False
+        self.odom_enabled: bool = True  # False면 주기 odom을 멈춤
+        self.speed: float = 0.0  # 주기 odom에 넣을 선속도(m/s, 합성값)
 
         # 관찰 기록(테스트 assertion용)
         self.nav_goal_count: int = 0
@@ -52,6 +57,8 @@ class FakeNav2Server:
         self._nav_mode: str = 'succeed'  # 현재 목표의 시나리오
 
         self._odom_pub = node.create_publisher(Odometry, odom_topic_name, 10)
+        # 20Hz는 통합 시험의 내장 Fake Nav2와 같은 주기다.
+        self._odom_timer = node.create_timer(0.05, self._publish_state, callback_group=self._cb_group)
         self._nav_server = ActionServer(
             node,
             NavigateToPose,
@@ -86,6 +93,11 @@ class FakeNav2Server:
             self.cancel_accepted_count = 0
             self.late_goal_canceled = False
 
+    def _publish_state(self) -> None:
+        """현재 가짜 속도를 주기적으로 발행한다."""
+        if self.odom_enabled:
+            self.publish_odom(self.speed)
+
     def publish_odom(self, vx: float = 0.0, wz: float = 0.0) -> None:
         """테스트용 `Odometry` 속도 메시지를 1회 발행한다."""
         msg = Odometry()
@@ -118,6 +130,15 @@ class FakeNav2Server:
         return CancelResponse.ACCEPT
 
     def _execute_nav(self, goal_handle) -> NavigateToPose.Result:
+        """주행하는 동안 가짜 속도를 올리고, 끝나면 내린다(취소 후 움직임 시나리오는 유지)."""
+        self.speed = 0.2
+        try:
+            return self._run_nav(goal_handle)
+        finally:
+            if not self.moving_after_cancel:
+                self.speed = 0.0
+
+    def _run_nav(self, goal_handle) -> NavigateToPose.Result:
         """`NavigateToPose` 시나리오 실행(피드백, 지연, 취소, 결과 코드 반환)."""
         mode = self._nav_mode
         feedback = NavigateToPose.Feedback()
@@ -130,7 +151,9 @@ class FakeNav2Server:
                 if mode == 'abort_on_cancel':
                     goal_handle.abort()  # 취소 처리 중 ABORTED
                 else:
-                    self.publish_odom(0.2 if self.moving_after_cancel else 0.0)
+                    self.speed = 0.2 if self.moving_after_cancel else 0.0
+                    if self.odom_enabled:
+                        self.publish_odom(self.speed)
                     time.sleep(0.1)  # odom이 먼저 도착하도록 대기
                     goal_handle.canceled()
                 return NavigateToPose.Result()

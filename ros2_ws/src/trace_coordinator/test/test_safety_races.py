@@ -1,0 +1,196 @@
+"""늦거나 순서가 바뀐 응답·상태가 안전 판단을 뒤집지 않는지 확인한다(가짜 Future와 시계)."""
+
+from types import SimpleNamespace
+
+import pytest
+
+from test_resume_retry import ctx, PAUSE, RESUME, STOP  # noqa: F401  같은 시험 도구를 쓴다.
+from trace_coordinator.coordinator_node import ROBOTS
+from trace_interfaces.msg import SystemHealth
+
+OK, WARN, CRITICAL = (
+    SystemHealth.SEVERITY_OK, SystemHealth.SEVERITY_WARN, SystemHealth.SEVERITY_CRITICAL)
+
+
+# 기능: 모니터를 쓰고 현재 시각이 100초인 탐색 중 관제를 만든다.
+@pytest.fixture
+def monitored(ctx):  # noqa: F811
+    node = ctx.node
+    node.use_health_monitor = True
+    node.health_timeout_sec = 6.0
+    node.seconds = 100.0
+    node.get_clock = lambda: SimpleNamespace(
+        now=lambda: SimpleNamespace(nanoseconds=int(node.seconds * 1e9)))
+    node._evaluate_faults_locked = lambda: None  # 이 시험은 모니터 판단만 본다.
+    return node
+
+
+# 기능: 발행 시각과 심각도를 정해 상태를 전달한다. 시각이 None이면 stamp를 비운다.
+def health(node, sec, severity, robot='robot1'):
+    msg = SystemHealth(robot_id=robot, severity=severity, error_code='ERR_TEST')
+    if sec is not None:
+        msg.header.stamp.sec = int(sec)
+        msg.header.stamp.nanosec = int(round((sec - int(sec)) * 1e9))
+    node._on_system_health(msg)
+
+
+# 기능: H2. 먼저 발행된 정상·경고가 늦게 와도 최신 중대 장애를 풀지 않고, 더 새로운 정상만 푼다.
+@pytest.mark.parametrize('old', [OK, WARN])
+def test_old_ok_does_not_clear_newer_critical(monitored, old):
+    health(monitored, 99.0, CRITICAL)
+    monitored.last_health_time = None
+    health(monitored, 98.5, old)
+    assert 'robot1' in monitored.health_faults
+    assert monitored.last_health_time is None  # 과거 메시지는 모니터 생존 근거도 아니다.
+    health(monitored, 99.5, OK)
+    assert 'robot1' not in monitored.health_faults
+
+
+# 기능: 늦게 온 과거 CRITICAL도 이미 확인한 최신 정상을 뒤집지 않는다.
+def test_old_critical_does_not_override_newer_ok(monitored):
+    health(monitored, 99.0, OK)
+    health(monitored, 98.0, CRITICAL)
+    assert 'robot1' not in monitored.health_faults
+
+
+# 기능: 같은 시각이면 도착 순서와 상관없이 CRITICAL을 따르고, 대상이 다르면 서로 영향을 주지 않는다.
+@pytest.mark.parametrize('order', [(OK, CRITICAL), (CRITICAL, OK)])
+def test_same_stamp_prefers_critical_per_robot(monitored, order):
+    for severity in order:
+        health(monitored, 99.0, severity)
+    health(monitored, 98.0, OK, robot='robot2')
+    assert list(monitored.health_faults) == ['robot1']
+
+
+# 기능: 시각이 없는 정상은 시각이 있는 장애를 풀지 못하고, 시각이 없는 장애는 받는다.
+def test_unstamped_message_cannot_clear_fault(monitored):
+    health(monitored, 99.0, CRITICAL)
+    health(monitored, None, OK)
+    assert 'robot1' in monitored.health_faults
+    health(monitored, 99.5, OK)
+    health(monitored, None, CRITICAL)
+    assert 'robot1' in monitored.health_faults
+
+
+# 기능: 시계가 뒤로 바뀌면 먼 미래 시각에 묶여 이후 상태를 영원히 무시하지 않는다.
+def test_clock_moved_back_restarts_order(monitored):
+    health(monitored, 99.0, CRITICAL)
+    monitored.seconds = 50.0
+    health(monitored, 50.0, OK)
+    assert 'robot1' not in monitored.health_faults
+
+
+# 기능: R-1. RESUME 응답 전에 다른 로봇의 새 후보가 오면 응답을 받은 뒤 PAUSE를 보낸다.
+def test_new_candidate_waits_for_inflight_resume(ctx):  # noqa: F811
+    ctx.detect(paused=True)
+    assert ctx.mission.confirm(False).processed
+    ctx.reply('robot1')  # robot1만 재개 완료. robot2의 RESUME은 응답 전이다.
+    ctx.node._call_set_perception_mode.reset_mock()
+    ctx.mission.detect('robot1')
+    assert ctx.commands('robot1') == [PAUSE, RESUME, PAUSE]
+    assert ctx.commands('robot2') == [PAUSE, RESUME]  # 두 명령을 동시에 띄우지 않는다.
+    ctx.reply('robot2')
+    assert ctx.commands('robot2') == [PAUSE, RESUME, PAUSE]
+    assert ctx.searching_robots() == []  # 새 후보 확인 중이므로 비전을 켜지 않는다.
+    for robot in ROBOTS:
+        ctx.reply(robot)
+        assert ctx.node.recovery.holds[robot].paused
+    assert ctx.mission.confirm(False).processed  # 이후 재개도 정상이다.
+    for robot in ROBOTS:
+        ctx.reply(robot)
+    assert ctx.node.state == 'SEARCHING'
+
+
+# 기능: R-1. 기다리던 RESUME이 거부되면 PAUSE로 재확인하고, 답이 없으면 원래 기한에 정지한다.
+@pytest.mark.parametrize('silent', [False, True])
+def test_inflight_resume_failure_after_new_candidate(ctx, silent):  # noqa: F811
+    ctx.detect(paused=True)
+    assert ctx.mission.confirm(False).processed
+    ctx.reply('robot1')
+    ctx.now += 10.0
+    ctx.mission.detect('robot1')
+    if silent:
+        ctx.reply('robot1')
+        ctx.now += 5.1  # RESUME을 보낸 지 15.1초다. 새 후보가 기한을 늘리지 않는다.
+        ctx.node._watchdog_tick()
+        ctx.assert_safe_stop()
+    else:
+        ctx.reply('robot2', False)
+        ctx.node._watchdog_tick()
+        assert ctx.commands('robot2')[-1] == PAUSE
+
+
+# 기능: R-1. RESUME을 기다리는 동안 거절하면 그 재개를 그대로 인정하고 PAUSE를 끼워 넣지 않는다.
+def test_reject_again_while_resume_inflight(ctx):  # noqa: F811
+    ctx.detect(paused=True)
+    assert ctx.mission.confirm(False).processed
+    ctx.reply('robot1')
+    ctx.mission.detect('robot1')
+    assert ctx.mission.confirm(False).processed
+    ctx.reply('robot1')  # PAUSE 성공
+    ctx.reply('robot1')  # RESUME 성공
+    ctx.reply('robot2')
+    assert ctx.commands('robot2') == [PAUSE, RESUME]
+    assert ctx.node.state == 'SEARCHING'
+
+
+# 기능: 기한 직전의 성공은 인정하고, 기한에 닿은 뒤의 성공은 STOP과 같은 규칙으로 시간 초과 처리한다.
+@pytest.mark.parametrize('command', [PAUSE, RESUME])
+@pytest.mark.parametrize('offset, accepted', [(-0.001, True), (0.0, False), (0.1, False)])
+def test_hold_reply_deadline_boundary(ctx, command, offset, accepted):  # noqa: F811
+    ctx.detect(paused=command == RESUME)
+    if command == RESUME:
+        assert ctx.mission.confirm(False).processed
+    ctx.reply('robot2')  # 한 대는 제때 답해, 늦은 한 대의 응답만 판정에 영향을 준다.
+    ctx.now = ctx.node.recovery.holds['robot1'].deadline + offset
+    ctx.reply('robot1')
+    if accepted:
+        assert STOP not in ctx.commands('robot1') + ctx.commands('robot2')
+        assert ctx.node.state == ('SEARCHING' if command == RESUME else 'WAITING_USER_CONFIRM')
+    else:
+        ctx.assert_safe_stop()
+
+
+# 기능: STOP 거부·무응답이면 정지 확인으로 표시하지 않고 재개도 받지 않는다.
+@pytest.mark.parametrize('silent', [False, True])
+def test_refused_or_silent_stop_never_moves(ctx, silent):  # noqa: F811
+    ctx.detect()
+    ctx.now += ctx.node.stop_response_timeout_sec + 0.1
+    ctx.node._watchdog_tick()  # PAUSE 무응답으로 안전 정지를 시작한다.
+    ctx.assert_safe_stop()
+    goals = len(ctx.mission.goals)
+    if silent:
+        ctx.now += ctx.node.stop_response_timeout_sec + 0.1
+        ctx.node._watchdog_tick()
+    else:
+        for robot in ROBOTS:
+            ctx.reply(robot, False)
+    assert not ctx.node.recovery.stop_confirmed
+    assert ctx.node.state == 'PAUSED_FAULT'
+    assert len(ctx.mission.goals) == goals
+    assert all(RESUME not in ctx.commands(robot) for robot in ROBOTS)
+
+
+# 기능: 경로를 끝낸 로봇이 끝나기 직전에 본 후보는 다른 로봇이 탐색하는 동안 받고, 남은 로봇만 재개한다.
+def test_finished_robot_late_detection_while_searching(ctx):  # noqa: F811
+    ctx.mission.finish(1)
+    assert ctx.node.state == 'SEARCHING'
+    ctx.mission.detect('robot2')
+    assert ctx.node.pending_candidate is not None
+    ctx.node._call_set_perception_mode.reset_mock()  # 출발 때의 비전 설정은 세지 않는다.
+    ctx.node._watchdog_tick()
+    ctx.reply('robot1')
+    assert ctx.mission.confirm(False).processed
+    ctx.reply('robot1')
+    assert ctx.node.state == 'SEARCHING'
+    assert ctx.searching_robots() == ['robot1']
+
+
+# 기능: 미션이 끝난 뒤 도착한 완료 로봇의 후보는 상태를 되돌리거나 명령을 보내지 않는다.
+def test_late_detection_after_search_end_is_ignored(ctx):  # noqa: F811
+    ctx.mission.finish(0)
+    ctx.mission.finish(1)
+    assert ctx.node.state == 'NOT_FOUND'
+    ctx.mission.detect('robot2')
+    assert ctx.node.state == 'NOT_FOUND' and ctx.node.pending_candidate is None
+    assert all(PAUSE not in ctx.commands(robot) for robot in ROBOTS)

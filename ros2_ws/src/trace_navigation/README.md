@@ -11,6 +11,13 @@
   - Action Client: `/robot{1,2}/navigate_to_pose` (`nav2_msgs/action/NavigateToPose`)
 - **센서 경계:** `/robot{1,2}/scan`(2D LiDAR `LaserScan`)은 `amcl`·`local_costmap`·`global_costmap`·`collision_monitor` 전용이며 RGB를 포함하지 않음(주행 노드 자체 미구독). RGB-D(`IF-03`)는 TB4 온보드 OAK-D가 발행하고 관제 PC `/trace_perception_node`가 직접 구독하며(PC A/B 중계 없음), 실제 토픽명은 `trace_params.yaml` 템플릿으로 주입함.
 - **주행·관찰·일시정지 규약:** `TASK_SEARCH`/`TASK_PATROL` 웨이포인트 도착 시 정지 관찰(`waypoint_dwell_sec`) 및 옵션 단계별 회전 스캔(`enable_waypoint_scan`, `scan_yaw_steps`, `scan_step_dwell_sec`, 회전·대기 중 `CMD_PAUSE` 즉시 중단)을 수행함. `TASK_GUIDE_PICKUP(3)`·`TASK_GUIDE_ESCORT(4)`·`TASK_RETURN_DOCK(5, dock_approach_poses 도크 복귀)`는 도착 즉시 대기·회전 없이 완료됨. `zone_id` 전수 웨이포인트·관찰 완료 시에만 `verified_zones`에 기록(중단 시 현재·잔여 구역 전부 `unverified_zones`). `CMD_PAUSE`는 하위 Nav2 Goal만 취소하고 상위 `ExecuteRoute`·`current_waypoint_index`를 유지하며, `CMD_RESUME`은 해당 인덱스부터 재개, `CMD_STOP`은 `STATUS_CANCELED`로 종료함.
+- **정지 확인 규칙:** `CMD_PAUSE`·`CMD_STOP`은 요청 뒤 새로 받은 `odom`의 속도가 0일 때만 성공으로 답합니다. 한 번도 받지 못했거나 `odom_fresh_sec`(기본 1.0초)보다 오래된 `odom`은 정지의 근거가 아닙니다. 정지를 확인하지 못한 경로는 `STATUS_FAILED`로 끝나고, `CMD_STOP`이 성공할 때까지 새 Goal을 거부합니다.
+- **관제 단절:** 경로 실행 중 `/mission/ui_state`가 `control_link_timeout_sec`(기본 3.0초) 넘게 끊기면 Nav2 목표를 취소하고 경로를 `STATUS_FAILED`로 끝냅니다. 신호가 돌아와도 스스로 다시 출발하지 않습니다. 아래 명령이 `success=True`로 답하면 새 Goal을 받습니다. 관제 없이 경로를 보내는 시험 도구에는 적용하지 않습니다.
+  ```bash
+  ros2 service call /robot1/nav_control trace_interfaces/srv/NavControl "{command: 2, reason: '관제 복구 확인'}"
+  ```
+- **종료:** `SIGINT`·`SIGTERM`을 받으면 새 Goal을 막고 정지를 확인한 뒤 끝납니다. 확인하지 못하면 7초 시도 후 오류를 남기고 종료 코드 `3`으로 끝나므로 로봇을 직접 확인해야 합니다.
+- **기본값의 근거:** 1.0초는 관제의 `guide_freshness_sec`, 3.0초는 관제의 `READY_FRESH_SEC`, 7초는 `ros2 launch`의 강제 종료(10초) 기준입니다. 실물과 무선망에서 잰 값이 아닙니다.
 - **담당자 자율 영역:** DDS 통신 격리(Discovery Server 등), SLAM/AMCL/Nav2 파라미터 튜닝, 코스트맵 복구 플러그인
 - **규약 문서:**
   - [03_high_level_design.md](../../../docs/03_high_level_design.md)
