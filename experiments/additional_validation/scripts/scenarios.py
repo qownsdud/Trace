@@ -132,13 +132,15 @@ def s03_resume(s, c):
     resumed = sorted(e['robot'] for e in ev if e['kind'] == 'nav_send' and e['command'] == RESUME)
     # 로봇이 받은 RESUME의 응답이다. 관제의 재시도도 포함한다.
     replies = [e for e in ev if e['kind'] == 'nav_done' and e['command'] == RESUME]
-    # 재개를 수락한 뒤 처음 끝난 탐색 경로의 상태다. 0(완료)이면 멈춰 있지 않고 남은 경로를 주행했다.
-    finished = {}
-    for reply in replies:
-        if reply['ok'] and reply['robot'] not in finished:
-            finished[reply['robot']] = next(
+    # 재개를 수락한 로봇에서 거절 뒤 처음 끝난 탐색 경로의 상태다. 0(완료)이면 남은 경로를 주행했다.
+    # nav_done(서비스 콜백)과 route_end(실행 스레드)의 기록 순서는 실제 순서와 다를 수 있어 비교하지 않는다.
+    # 대신 로봇이 멈춘 상태(PAUSED)에서 RESUME을 받았고, 그 수신 뒤에 경로가 끝났는지 확인한다.
+    finished, accepted = {}, {e['robot'] for e in replies if e['ok']}
+    for recv in (e for e in ev if e['kind'] == 'nav_recv' and e['command'] == RESUME):
+        if recv['state'] == 'PAUSED' and recv['robot'] in accepted and recv['robot'] not in finished:
+            finished[recv['robot']] = next(
                 (e['status'] for e in ev if e['kind'] == 'route_end' and e['task'] == SEARCH
-                 and e['robot'] == reply['robot'] and e['t'] >= reply['t']), None)
+                 and e['robot'] == recv['robot'] and e['t'] >= recv['t']), None)
     modes = [e for e in ev if e['kind'] == 'perc_mode' and e['mode'] == 3]
     c.add('S03-1', '미완료 로봇만 CMD_RESUME, 재개 수락 뒤 남은 경로 완료',
           rejected.processed and bool(pending) and resumed == pending

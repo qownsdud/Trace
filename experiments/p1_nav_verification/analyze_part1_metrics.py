@@ -48,7 +48,6 @@ CRITERIA_V02: Dict[str, Dict[str, float]] = {
     },
     "NAV-Q03": {
         "v2_total_cov_min_pct": 85.0,
-        "v2_rooms_cov_min_pct": 85.0,
         "v2_lobby_cov_min_pct": 80.0,
         "cov_gain_min_pp": 40.0,
         "v2_find_rate_min": 1.0,
@@ -393,6 +392,7 @@ def evaluate_nav_q03(csv_path: Path) -> dict:
     출력: overall_pass, v1, v2, improvement_pp, checks, rows 요약 딕셔너리.
     주의: version이 '1st'/'v1' 포함이면 1차, '2nd'/'v2' 포함이면 2차로 묶는다.
           발견율과 커버리지는 발견 회차만, 정지 응답은 선점 회차만, 안전 지표는 모두 집계한다.
+          커버리지는 전체와 로비만 판정한다. 방 평균은 문서에 기준이 없어 기록만 남긴다.
           1차 행이 없으면 개선폭을 판정하지 않고, sim과 real이 섞이면 개선폭 없이 실패한다.
     """
     limit = CRITERIA_V02["NAV-Q03"]  # Q03 합격 기준
@@ -446,8 +446,6 @@ def evaluate_nav_q03(csv_path: Path) -> dict:
     checks = [
         _check("v2_total_coverage_pct", v2["total_coverage_pct"],
                limit["v2_total_cov_min_pct"], at_least=True),
-        _check("v2_rooms_coverage_pct", v2["rooms_coverage_pct"],
-               limit["v2_rooms_cov_min_pct"], at_least=True),
         _check("v2_lobby_coverage_pct", v2["lobby_coverage_pct"],
                limit["v2_lobby_cov_min_pct"], at_least=True),
         _check("v2_find_rate", v2["find_rate"], limit["v2_find_rate_min"], at_least=True),
@@ -599,7 +597,7 @@ def plot_nav_q03(result: dict, out_path: Path) -> Path:
                  label=label)  # 버전별 커버리지
     left.set_xticks(index, ["Total", "Rooms", "Lobby"])  # 구역 이름
     left.axhline(limit["v2_total_cov_min_pct"], linestyle="--", color="red",
-                 label="Total/Rooms limit 85%")  # 전체·방 기준선
+                 label="Total limit 85%")  # 전체 기준선(방은 기준이 없는 참고값)
     left.axhline(limit["v2_lobby_cov_min_pct"], linestyle="--", color="orange",
                  label="Lobby limit 80%")  # 로비 기준선
     left.set_ylim(0, 110)  # 퍼센트 범위

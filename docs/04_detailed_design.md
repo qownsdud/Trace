@@ -195,7 +195,7 @@ Trace/
 ### Phase 3-A: `REJECT (60cm 블락 + 일반 분실물 기록) → SEARCHING`
 1. 이용객 `아니요` 클릭 → `POST /api/candidates/{id}/decision` → `/ui/confirm_candidate` (`ConfirmCandidate.srv`, `accept=false`).
 2. `/trace_coordinator_node`가 비전의 Depth 값과 주행의 Odom·AMCL 결합 위치(`RobotPose`)로 산출된 `pending_candidate.object_pose`를 **`MissionSession.rejected_points`에 추가(반경 60cm 재알림 차단)**하고, 동시에 **해당 물품의 좌표·구역·물품명·사진을 TRACE DB `found_items`(일반 분실물, `source=ROBOT`)에 기록 저장**한다 *(저장된 기록은 직원 화면 `유실물 현황`에 즉시 표시되며, 추후 다른 이용객이 동일 물품을 신고할 때 `FC-03` 로컬 DB 우선 조회 대상으로 활용된다)*.
-3. 최신 `rejected_points` 배열을 실어 `SetPerceptionMode(MODE_ACTIVE_SEARCH)`를 재호출하고, 양쪽 로봇에 `/robot{1,2}/nav_control`(`CMD_RESUME`)을 호출해 일시정지된 `ExecuteRoute`의 현재 웨이포인트 인덱스(`current_waypoint_index`)부터 이어서 탐색을 재개한다.
+3. 경로가 남은 로봇마다 `CMD_PAUSE` 성공 응답을 확인한 뒤 `/robot{1,2}/nav_control`(`CMD_RESUME`)을 호출해 일시정지된 `ExecuteRoute`의 현재 웨이포인트 인덱스(`current_waypoint_index`)부터 이어서 탐색을 재개한다. `CMD_RESUME` 성공 응답을 받은 로봇에만 최신 `rejected_points`를 실어 `SetPerceptionMode(MODE_ACTIVE_SEARCH)`를 재호출하고, 모든 로봇의 재개를 확인한 뒤 `SEARCHING`으로 전이한다. 확인 중에는 `WAITING_USER_CONFIRM`(`FC-06`, 후보 팝업 없음)을 유지한다.
 
 ### Phase 3-B: `ACCEPT → ROLE_SWITCHING → GUIDING_AND_GUARDING → ARRIVED_HANDOFF`
 1. 이용객 `맞아요` 클릭 → `/ui/confirm_candidate` (`ConfirmCandidate.srv`, `accept=true`). (`require_staff_approval=true` 실공항 확장 설정 시 직원 승인 게이트 통과 전까지 대기)
@@ -259,7 +259,7 @@ stateDiagram-v2
     ABORTED --> IDLE: 두 로봇 도크 복귀 완료(자동) / ControlMission(CMD_FINISH)
 ```
 
-- **동시 팝업 충돌 방지 정책:** 한 로봇이 후보를 발견해 `WAITING_USER_CONFIRM`에 진입하면 `/robot{1,2}/nav_control`(`CMD_PAUSE`)로 발견 로봇(`R_HOLD_CANDIDATE`)과 타 로봇(`R_STOPPED`)을 모두 정지·대기시켜 팝업 경합을 막는다. `ConfirmCandidate(accept=false)` 수신 시 양쪽 탐색을 재개한다.
+- **동시 팝업 충돌 방지 정책:** 한 로봇이 후보를 발견해 `WAITING_USER_CONFIRM`에 진입하면 `/robot{1,2}/nav_control`(`CMD_PAUSE`)로 발견 로봇(`R_HOLD_CANDIDATE`)과 타 로봇(`R_STOPPED`)을 모두 정지·대기시켜 팝업 경합을 막는다. `ConfirmCandidate(accept=false)` 수신 시 양쪽 탐색을 재개한다. `CMD_PAUSE`나 `CMD_RESUME`이 실패하면 정지를 한 번 다시 확인하고, 또 실패하거나 `stop_response_timeout_sec` 안에 응답이 없으면 양쪽에 `CMD_STOP`을 보내고 `PAUSED_FAULT`로 전이한다.
 - **실공항 확장 정책:** `require_staff_approval=true` 설정 시 `ConfirmCandidate(accept=true)` 이후 별도 직원 승인 게이트 통과 전까지 `ROLE_SWITCHING` 진입을 보류한다.
 
 ### 5-2. 미션 FSM 상태 전이표
@@ -270,7 +270,7 @@ stateDiagram-v2
 | `SEARCHING` | `DetectionEvent` | 양쪽 `NavControl(CMD_PAUSE)`, `SetPerceptionMode(MODE_IDLE)`, `MissionUiState(has_pending_candidate=true)` 발행 | `WAITING_USER_CONFIRM` | `UT-03`, `UT-04` |
 | `SEARCHING` | `selected_waypoints_done` (1단계 지정 장소 미발견) | `zones.yaml`의 미방문 잔여 전체 구역을 R1·R2에 비중복 분할해 **2단계 전체 탐색(`ExecuteRoute(TASK_SEARCH)`) 자동 전환** | `SEARCHING` *(전체 탐색)* | `UT-01`, `UT-04` |
 | `SEARCHING` | `all_full_zones_done` (2단계 전체 탐색 완료, 후보 없음) | 양쪽 `SetPerceptionMode(MODE_IDLE)`, `ERR_NOT_FOUND` 기록, UI에 **이용객 전화번호 입력 요청 → `report_contacts` 저장 후 종료** | `NOT_FOUND` | `UT-04` |
-| `WAITING_USER_CONFIRM` | `ConfirmCandidate(accept=false)` | Depth+RobotPose(Odom+AMCL) 기반 `object_pose`를 `rejected_points`(60cm 블락)에 추가 + **일반 분실물(`found_items`)로 DB 자동 저장**, 최신 목록 포함 `MODE_ACTIVE_SEARCH` 재호출 후 `NavControl(CMD_RESUME)` 재개 | `SEARCHING` | `UT-04` |
+| `WAITING_USER_CONFIRM` | `ConfirmCandidate(accept=false)` | Depth+RobotPose(Odom+AMCL) 기반 `object_pose`를 `rejected_points`(60cm 블락)에 추가 + **일반 분실물(`found_items`)로 DB 자동 저장**, `CMD_PAUSE` 성공 확인 후 `NavControl(CMD_RESUME)` 재개, 재개 확인 후 최신 목록 포함 `MODE_ACTIVE_SEARCH` 재호출 | `SEARCHING` *(모든 로봇의 재개 확인 후)* | `UT-04` |
 | `WAITING_USER_CONFIRM` | `ConfirmCandidate(accept=true)` (+ 승인 통과) | `RoleSwitcher.assign_roles()`, 발견 로봇 `MODE_GUARD`, 안내 로봇 `ExecuteRoute(TASK_GUIDE_PICKUP)` | `ROLE_SWITCHING` | `UT-05` |
 | `ROLE_SWITCHING` | `reached_user` & `ConfirmDeparture(confirmed=true)` | 안내 로봇 `ExecuteRoute(TASK_GUIDE_ESCORT)` 전송 | `GUIDING_AND_GUARDING` | `UT-05` |
 | `GUIDING_AND_GUARDING` | `guide_arrived_safe_pose` | 안내 완료 알림(직원 확인·인계 연계 문구 병기) | `ARRIVED_HANDOFF` | `UT-05` |

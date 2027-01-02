@@ -1,4 +1,4 @@
-"""일시 정지가 끝나기 전에 후보를 거절해도 탐색이 재개되는지 ROS 실행기 없이 확인한다."""
+"""후보 확인 중 정지와 거절 뒤 재개를 실제 응답으로 확인하는지 ROS 실행기 없이 시험한다."""
 
 from concurrent.futures import Future
 from types import SimpleNamespace
@@ -6,16 +6,19 @@ from types import SimpleNamespace
 import pytest
 
 from test_expanded_search import Mission
-from trace_coordinator.coordinator_node import ControlMission, NavControl, ROBOTS
+from trace_coordinator.coordinator_node import (
+    ControlMission, NavControl, ROBOTS, SetPerceptionMode,
+)
 
 PAUSE = NavControl.Request.CMD_PAUSE
 RESUME = NavControl.Request.CMD_RESUME
 STOP = NavControl.Request.CMD_STOP
+ACTIVE = SetPerceptionMode.Request.MODE_ACTIVE_SEARCH
 
 
 # 기능: 두 로봇이 탐색 중이고 주행 제어 응답을 시험이 직접 정하는 상황을 만든다.
 # 입력: monkeypatch. 출력: calls에 로봇별 (명령, 응답 Future)를 기록하는 객체.
-class RejectedMission:
+class HeldMission:
     def __init__(self, monkeypatch):
         self.now = 100.0  # 실제로 기다리지 않고 기한을 넘긴다.
         monkeypatch.setattr(
@@ -39,157 +42,290 @@ class RejectedMission:
     def commands(self, robot):
         return [command for command, _ in self.calls[robot]]
 
-    # 기능: 지정한 순번의 명령에 응답한다.
-    def reply(self, robot, index, success):
-        self.calls[robot][index][1].set_result(
+    # 기능: 로봇에 마지막으로 보낸 명령에 응답한다.
+    def reply(self, robot, success=True):
+        self.calls[robot][-1][1].set_result(
             SimpleNamespace(success=success, message='' if success else '거부'))
 
-    # 기능: 후보를 거절하고, 아직 정지 중인 두 로봇이 재개를 거부한 상황까지 진행한다.
-    def reject_while_pausing(self):
+    # 기능: 후보를 띄우고 비전 호출 기록을 비운다. paused면 두 로봇의 정지까지 확인한다.
+    def detect(self, paused=False):
         self.mission.detect()
-        assert self.mission.confirm(False).processed
+        self.node._call_set_perception_mode.reset_mock()
+        for robot in ROBOTS if paused else ():
+            self.reply(robot)
+
+    # 기능: 비전 탐색을 다시 켠 로봇 목록을 반환한다.
+    def searching_robots(self):
+        return [c.args[0] for c in self.node._call_set_perception_mode.call_args_list
+                if c.args[1] == ACTIVE]
+
+    # 기능: 아직 탐색 중으로 표시하거나 비전을 켜지 않았는지 확인한다.
+    def assert_not_searching(self):
+        assert self.node.state == 'WAITING_USER_CONFIRM'
+        assert self.node.fc_stage == 'FC-06'
+        assert self.searching_robots() == []
+
+    # 기능: 두 로봇에 STOP을 보내고 장애 정지로 바뀌었는지 확인한다.
+    def assert_safe_stop(self):
+        assert self.node.state == 'PAUSED_FAULT'
         for robot in ROBOTS:
-            assert self.commands(robot) == [PAUSE, RESUME]
-            self.reply(robot, 1, False)
+            assert self.commands(robot)[-1] == STOP
 
 
 @pytest.fixture
 def ctx(monkeypatch):
-    return RejectedMission(monkeypatch)
+    return HeldMission(monkeypatch)
 
 
-# 기능: PAUSE 응답 전에는 기다리고, 응답 뒤 재개가 성공할 때까지만 다시 보낸다.
-def test_refused_resume_is_retried_after_pause_reply(ctx):
-    ctx.reject_while_pausing()
+# 기능: 정지를 확인하기 전에 거절하면 재개를 보내지 않고, 모든 로봇이 재개한 뒤에만 탐색으로 표시한다.
+def test_reject_while_pausing_resumes_only_after_confirmed_pause(ctx):
+    ctx.detect()
+    response = ctx.mission.confirm(False)
+    assert response.processed and '재개했습니다' not in response.message
     ctx.node._watchdog_tick()
-    assert ctx.commands('robot1') == [PAUSE, RESUME]  # 아직 일시 정지를 마치지 않았다.
-    ctx.reply('robot1', 0, True)
-    ctx.node._watchdog_tick()
-    ctx.node._watchdog_tick()
-    assert ctx.commands('robot1') == [PAUSE, RESUME, RESUME]  # 응답 전에는 중복 전송하지 않는다.
-    assert ctx.commands('robot2') == [PAUSE, RESUME]  # 다른 로봇의 정지는 따로 기다린다.
-    ctx.reply('robot1', 2, False)
-    ctx.node._watchdog_tick()
-    ctx.reply('robot1', 3, True)
-    ctx.node._watchdog_tick()
-    assert ctx.commands('robot1') == [PAUSE, RESUME, RESUME, RESUME]
-    assert 'robot1' not in ctx.node.recovery.resume_retries
-    assert ctx.node.state == 'SEARCHING'
-
-
-# 기능: 첫 재개가 성공하면 추가로 보내지 않는다.
-def test_accepted_resume_is_not_retried(ctx):
-    ctx.mission.detect()
     for robot in ROBOTS:
-        ctx.reply(robot, 0, True)
-    assert ctx.mission.confirm(False).processed
-    for robot in ROBOTS:
-        ctx.reply(robot, 1, True)
+        assert ctx.commands(robot) == [PAUSE]
+    ctx.assert_not_searching()
+
+    ctx.reply('robot1')  # robot1만 정지를 마쳤다.
+    assert ctx.commands('robot1') == [PAUSE, RESUME]
+    assert ctx.commands('robot2') == [PAUSE]
+    ctx.assert_not_searching()  # RESUME을 보냈을 뿐 아직 응답을 받지 않았다.
+    ctx.reply('robot1')
+    assert ctx.searching_robots() == ['robot1']
+    assert ctx.node.state == 'WAITING_USER_CONFIRM'  # robot2는 아직 재개하지 않았다.
+
+    ctx.reply('robot2')
+    ctx.reply('robot2')
+    assert ctx.node.state == 'SEARCHING' and ctx.node.fc_stage == 'FC-04'
+    assert ctx.searching_robots() == ['robot1', 'robot2']
     ctx.node._watchdog_tick()
     for robot in ROBOTS:
         assert ctx.commands(robot) == [PAUSE, RESUME]
 
 
-# 기능: 중단한 미션은 늦은 PAUSE 응답 뒤에도 다시 출발시키지 않는다.
-def test_abort_cancels_retry(ctx):
-    ctx.reject_while_pausing()
-    assert ctx.node.control(ControlMission.Request.CMD_ABORT).success
+# 기능: 이미 정지를 확인했으면 거절 즉시 재개를 보내되 응답 전에는 탐색으로 표시하지 않는다.
+def test_reject_after_confirmed_pause(ctx):
+    ctx.detect(paused=True)
+    assert ctx.mission.confirm(False).processed
     for robot in ROBOTS:
-        ctx.reply(robot, 0, True)
+        assert ctx.commands(robot) == [PAUSE, RESUME]
+    ctx.assert_not_searching()
+    for robot in ROBOTS:
+        ctx.reply(robot)
+    assert ctx.node.state == 'SEARCHING'
+
+
+# 기능: 이용객 응답을 기다리는 동안 PAUSE가 거부되면 한 번 다시 보내고, 또 실패하면 두 로봇을 정지한다.
+@pytest.mark.parametrize('rejected', [False, True])
+def test_refused_pause_is_retried_once_then_stops(ctx, rejected):
+    ctx.detect()
+    ctx.reply('robot2')
+    if rejected:
+        assert ctx.mission.confirm(False).processed
+    ctx.reply('robot1', False)
+    assert ctx.commands('robot1') == [PAUSE]  # 다시 보내는 것은 감시 주기에서만 한다.
     ctx.node._watchdog_tick()
-    for robot in ROBOTS:
-        assert ctx.commands(robot) == [PAUSE, RESUME, STOP]
-
-
-# 기능: 새 후보를 확인하는 동안에는 이전 거절의 재개를 보내지 않는다.
-def test_new_candidate_cancels_retry(ctx):
-    ctx.reject_while_pausing()
-    ctx.mission.detect()
+    assert ctx.commands('robot1') == [PAUSE, PAUSE]
     assert ctx.node.state == 'WAITING_USER_CONFIRM'
+    ctx.reply('robot1', False)
+    ctx.node._watchdog_tick()
+    ctx.assert_safe_stop()
+    assert '정지 미확인' in ctx.node.status_message
+    # 거절한 후보는 재개 뒤 다시 띄우지 않고, 확인 중이던 후보는 유지한다.
+    assert ctx.node.recovery.prev_state == ('SEARCHING' if rejected else 'WAITING_USER_CONFIRM')
+    assert (ctx.node.pending_candidate is None) == rejected
+
+
+# 기능: 다시 보낸 PAUSE가 성공하면 후보 확인을 계속하고, 거절하면 정상 재개한다.
+def test_pause_retry_success_keeps_candidate(ctx):
+    ctx.detect()
+    ctx.reply('robot2')
+    ctx.reply('robot1', False)
+    ctx.node._watchdog_tick()
+    ctx.reply('robot1')
+    ctx.now += 100.0  # 정지를 확인한 뒤에는 이용객의 응답을 기한 없이 기다린다.
+    ctx.node._watchdog_tick()
+    assert ctx.node.state == 'WAITING_USER_CONFIRM' and ctx.node.pending_candidate is not None
+    assert ctx.mission.confirm(False).processed
     for robot in ROBOTS:
-        ctx.reply(robot, 0, True)
-    ctx.node._watchdog_tick()
-    for robot in ROBOTS:
-        assert ctx.commands(robot) == [PAUSE, RESUME, PAUSE]
-
-
-# 기능: 재시도 전에 경로가 끝난 로봇에는 재개를 보내지 않는다.
-def test_finished_route_cancels_retry(ctx):
-    ctx.reject_while_pausing()
-    ctx.mission.finish(0)  # robot1의 경로가 끝났다.
-    ctx.reply('robot1', 0, False)
-    ctx.node._watchdog_tick()
-    assert ctx.commands('robot1') == [PAUSE, RESUME]
-
-
-# 기능: PAUSE가 거부되면 정지가 확인될 때까지 PAUSE를 다시 보낸 뒤에만 재개한다.
-def test_failed_pause_is_confirmed_before_resume(ctx):
-    ctx.reject_while_pausing()
-    ctx.reply('robot1', 0, False)
-    ctx.node._watchdog_tick()
-    ctx.node._watchdog_tick()
-    assert ctx.commands('robot1') == [PAUSE, RESUME, PAUSE]  # 응답 전에는 중복 전송하지 않는다.
-    ctx.reply('robot1', 2, False)
-    ctx.node._watchdog_tick()
-    assert ctx.commands('robot1')[-1] == PAUSE  # 여전히 정지를 확인하지 못했다.
-    ctx.reply('robot1', 3, True)
-    ctx.node._watchdog_tick()
-    assert ctx.commands('robot1') == [PAUSE, RESUME, PAUSE, PAUSE, RESUME]
-    assert 'robot1' in ctx.node.recovery.resume_retries  # 재개 응답 전에는 감시를 유지한다.
-    ctx.reply('robot1', 4, True)
-    assert 'robot1' not in ctx.node.recovery.resume_retries
+        ctx.reply(robot)
+    assert ctx.commands('robot1') == [PAUSE, PAUSE, RESUME]
     assert ctx.node.state == 'SEARCHING'
 
 
-# 기능: PAUSE를 보내지 못한 로봇도 주행 중이라고 가정하지 않고 정지와 재개를 차례로 확인한다.
-def test_unsent_pause_is_confirmed_before_resume(ctx):
-    for robot in ROBOTS:
-        ctx.node.nav_ctrl_cli[robot].service_is_ready.return_value = False
-    ctx.mission.detect()
-    for robot in ROBOTS:
-        ctx.node.nav_ctrl_cli[robot].service_is_ready.return_value = True
-    assert ctx.mission.confirm(False).processed
-    for robot in ROBOTS:
-        ctx.reply(robot, 0, False)
+# 기능: PAUSE를 보내지 못해도 거부와 같이 다시 보내고, 또 보내지 못하면 정지 절차로 바꾼다.
+def test_unsent_pause_enters_fault_stop(ctx):
+    ctx.node.nav_ctrl_cli['robot1'].service_is_ready.return_value = False
+    ctx.detect()
+    ctx.reply('robot2')
     ctx.node._watchdog_tick()
-    for robot in ROBOTS:
-        assert ctx.commands(robot) == [RESUME, PAUSE]
-        ctx.reply(robot, 1, True)
+    assert ctx.node.state == 'WAITING_USER_CONFIRM'
     ctx.node._watchdog_tick()
-    for robot in ROBOTS:
-        assert ctx.commands(robot) == [RESUME, PAUSE, RESUME]
-        ctx.reply(robot, 2, True)
-    assert not ctx.node.recovery.resume_retries
-    assert ctx.node.state == 'SEARCHING'
+    assert ctx.node.state == 'PAUSED_FAULT'
+    assert ctx.commands('robot2')[-1] == STOP
+    assert ctx.commands('robot1') == []
 
 
-# 기능: 첫 RESUME을 보내지 못했거나 응답이 오지 않아도 기한이 지나면 안전 정지한다.
-@pytest.mark.parametrize('sent', [True, False])
-def test_unanswered_resume_stops_at_deadline(ctx, sent):
-    ctx.mission.detect()
-    for robot in ROBOTS:
-        ctx.reply(robot, 0, True)
-        ctx.node.nav_ctrl_cli[robot].service_is_ready.return_value = sent
-    assert ctx.mission.confirm(False).processed
+# 기능: PAUSE 또는 RESUME의 응답이 오지 않으면 기한에 두 로봇을 정지한다.
+@pytest.mark.parametrize('command', [PAUSE, RESUME])
+def test_unanswered_command_stops_at_deadline(ctx, command):
+    ctx.detect(paused=command == RESUME)
+    if command == RESUME:
+        assert ctx.mission.confirm(False).processed
     ctx.now += ctx.node.stop_response_timeout_sec - 0.1
     ctx.node._watchdog_tick()
-    assert ctx.node.state == 'SEARCHING'  # 기한 전에는 기다린다.
-    ctx.now += 0.1
+    assert ctx.node.state == 'WAITING_USER_CONFIRM'  # 기한 전에는 기다린다.
+    ctx.now += 0.2
     ctx.node._watchdog_tick()
-    assert ctx.node.state == 'PAUSED_FAULT'
+    ctx.assert_safe_stop()
+    assert '응답 시간 초과' in ctx.node.status_message
 
 
-# 기능: 기한 안에 재개를 확인하지 못하면 PAUSE의 성공·거부·무응답과 관계없이 두 로봇을 정지한다.
-@pytest.mark.parametrize('pause_ok', [True, False, None])
-def test_retry_deadline(ctx, pause_ok):
-    ctx.reject_while_pausing()
-    if pause_ok is not None:  # None은 PAUSE 응답이 오지 않는 경우다.
-        for robot in ROBOTS:
-            ctx.reply(robot, 0, pause_ok)
-    ctx.now += ctx.node.stop_response_timeout_sec
+# 기능: RESUME이 거부되면 로봇 상태를 모르므로 정지를 다시 확인한 뒤 재개한다.
+def test_refused_resume_reconfirms_pause(ctx):
+    ctx.detect(paused=True)
+    assert ctx.mission.confirm(False).processed
+    ctx.reply('robot2')
+    ctx.reply('robot1', False)
     ctx.node._watchdog_tick()
-    assert not ctx.node.recovery.resume_retries
-    assert ctx.node.state == 'PAUSED_FAULT'
-    assert '재개 미확인' in ctx.node.status_message
+    assert ctx.commands('robot1') == [PAUSE, RESUME, PAUSE]
+    assert ctx.node.state == 'WAITING_USER_CONFIRM'
+    ctx.reply('robot1')
+    ctx.reply('robot1')
+    assert ctx.commands('robot1') == [PAUSE, RESUME, PAUSE, RESUME]
+    assert ctx.node.state == 'SEARCHING'
+
+
+# 기능: 경로가 막 끝나 PAUSE가 거부된 로봇은 장애로 보지 않고 나머지 로봇만 재개한다.
+def test_finished_route_is_not_a_pause_failure(ctx):
+    ctx.detect()
+    ctx.reply('robot1', False)  # 경로가 끝난 로봇은 PAUSE를 거부한다.
+    ctx.mission.finish(0)  # 완료 결과가 뒤이어 도착했다.
+    ctx.node._watchdog_tick()
+    ctx.reply('robot2')
+    assert ctx.mission.confirm(False).processed
+    ctx.reply('robot2')
+    assert ctx.commands('robot1') == [PAUSE]
+    assert ctx.node.state == 'SEARCHING'
+    assert ctx.searching_robots() == ['robot2']
+
+
+# 기능: 재개를 확인하는 동안 남은 경로가 모두 끝나면 멈춰 있지 않고 탐색 완료를 처리한다.
+def test_routes_finished_while_resuming_complete_search(ctx):
+    ctx.detect()
+    assert ctx.mission.confirm(False).processed
+    ctx.mission.finish(0)
+    ctx.mission.finish(1)
+    ctx.node._watchdog_tick()
+    assert ctx.node.state == 'NOT_FOUND'
+
+
+# 기능: 중단한 미션은 늦은 PAUSE 응답 뒤에도 다시 출발시키지 않는다.
+def test_abort_cancels_resume(ctx):
+    ctx.detect()
+    assert ctx.mission.confirm(False).processed
+    assert ctx.node.control(ControlMission.Request.CMD_ABORT).success
     for robot in ROBOTS:
-        assert ctx.commands(robot)[-1] == STOP
+        ctx.calls[robot][0][1].set_result(SimpleNamespace(success=True, message=''))
+    ctx.node._watchdog_tick()
+    for robot in ROBOTS:
+        assert ctx.commands(robot) == [PAUSE, STOP]
+
+
+# 기능: 먼저 재개한 로봇의 새 후보는 받고, 아직 재개하지 않은 로봇의 늦은 후보는 받지 않는다.
+def test_new_candidate_while_other_robot_is_resuming(ctx):
+    ctx.detect()
+    assert ctx.mission.confirm(False).processed
+    ctx.reply('robot1')
+    ctx.reply('robot1')
+    ctx.mission.detect('robot2')
+    assert ctx.node.pending_candidate is None
+    ctx.mission.detect('robot1')
+    assert ctx.node.pending_candidate is not None
+    assert not ctx.node.recovery.resuming
+    ctx.calls['robot2'][0][1].set_result(SimpleNamespace(success=True, message=''))
+    for robot in ROBOTS:  # 이전 거절의 늦은 응답으로 재개하지 않는다.
+        assert ctx.commands(robot)[-1] == PAUSE
+
+
+# 기능: 마감 직전에 실패한 PAUSE·RESUME의 재확인 PAUSE는 새 응답 기한을 받아 즉시 시간 초과되지 않는다.
+@pytest.mark.parametrize('fail_command', [PAUSE, RESUME])
+def test_pause_retry_after_near_deadline_gets_fresh_deadline(ctx, fail_command):
+    ctx.detect(paused=fail_command == RESUME)
+    if fail_command == RESUME:
+        assert ctx.mission.confirm(False).processed
+    ctx.reply('robot2')
+    ctx.now += ctx.node.stop_response_timeout_sec - 0.1
+    ctx.reply('robot1', False)
+    ctx.now += 0.5  # 이전 요청의 마감 시각을 지난 감시 주기에서 PAUSE를 다시 보낸다.
+    ctx.node._watchdog_tick()
+    assert ctx.commands('robot1')[-1] == PAUSE
+    assert ctx.node.state == 'WAITING_USER_CONFIRM'
+    ctx.node._watchdog_tick()  # 새 기한 안에서는 즉시 시간 초과로 멈추지 않는다.
+    assert ctx.node.state == 'WAITING_USER_CONFIRM'
+    ctx.reply('robot1')
+    if fail_command == RESUME:
+        ctx.reply('robot1')
+        assert ctx.node.state == 'SEARCHING'
+    else:
+        assert ctx.node.state == 'WAITING_USER_CONFIRM'
+
+
+# 기능: RESUME 재시도까지 실패하면 무한 반복하지 않고 두 로봇을 안전 정지한다.
+def test_resume_second_failure_enters_safe_stop(ctx):
+    ctx.detect(paused=True)
+    assert ctx.mission.confirm(False).processed
+    ctx.reply('robot2')
+    ctx.reply('robot1', False)
+    ctx.node._watchdog_tick()  # PAUSE 재확인 전송
+    ctx.reply('robot1')  # PAUSE 성공 -> RESUME 재전송
+    ctx.reply('robot1', False)  # 두 번째 실패
+    ctx.node._watchdog_tick()
+    ctx.assert_safe_stop()
+    assert ctx.commands('robot1') == [PAUSE, RESUME, PAUSE, RESUME, STOP]
+    assert ctx.node.recovery.prev_state == 'SEARCHING'
+
+
+# 기능: 이미 경로가 끝난 로봇의 늦은 후보 탐지는 다른 로봇의 재개 확인 중에 수락하지 않는다.
+def test_finished_robot_late_detection_ignored_while_resuming(ctx):
+    ctx.mission.finish(1)  # robot2 경로 완료
+    ctx.detect()
+    assert ctx.mission.confirm(False).processed
+    ctx.mission.detect('robot2')
+    assert ctx.node.pending_candidate is None
+    assert ctx.node.recovery.resuming
+    ctx.reply('robot1')
+    ctx.reply('robot1')
+    assert ctx.node.state == 'SEARCHING'
+
+
+# 기능: 후보 확인·재개 중 미션을 중단하면 대기 중인 PAUSE/RESUME 요청을 정리하고 재개하지 않는다.
+def test_abort_clears_pending_hold_requests(ctx):
+    ctx.detect()
+    pending_r1 = ctx.calls['robot1'][0][1]
+    assert ctx.mission.confirm(False).processed
+    assert ctx.node.control(ControlMission.Request.CMD_ABORT).success
+    ctx.node.nav_ctrl_cli['robot1'].remove_pending_request.assert_called_with(pending_r1)
+    assert not ctx.node.recovery.holds and not ctx.node.recovery.resuming
+    for robot in ROBOTS:
+        ctx.calls[robot][0][1].set_result(SimpleNamespace(success=True, message=''))
+    ctx.node._watchdog_tick()
+    for robot in ROBOTS:
+        assert ctx.commands(robot) == [PAUSE, STOP]
+
+
+# 기능: 같은 재개 확인 흐름에서 _run_holds가 중복 호출되어도 RESUME이 중복 전송되지 않는다.
+def test_duplicate_run_holds_does_not_duplicate_resume(ctx):
+    ctx.detect(paused=True)
+    assert ctx.mission.confirm(False).processed
+    ctx.node._run_holds()
+    ctx.node._watchdog_tick()
+    for robot in ROBOTS:
+        assert ctx.commands(robot) == [PAUSE, RESUME]
+    ctx.reply('robot1')
+    ctx.node._run_holds()
+    assert ctx.searching_robots() == ['robot1']
+    ctx.reply('robot2')
+    assert ctx.node.state == 'SEARCHING'
+    assert ctx.searching_robots() == ['robot1', 'robot2']

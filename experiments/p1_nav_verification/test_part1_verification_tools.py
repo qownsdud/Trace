@@ -234,6 +234,21 @@ def test_q03_real_regression_without_first_version(tmp_path: Path) -> None:
     assert _failed(_evaluate(tmp_path, "NAV-Q03", sim)) == {"planned_trials_missing"}
 
 
+def test_q03_judges_only_documented_coverage(tmp_path: Path) -> None:
+    """방 커버리지는 낮아도 기록만 하고, 문서에 있는 전체·로비 기준은 그대로 판정한다."""
+    for key, value, failed in (  # 바꿀 커버리지, 값, 실패할 항목
+        ("rooms_coverage_pct", 84.0, set()),
+        ("total_coverage_pct", 84.0, {"v2_total_coverage_pct"}),
+        ("lobby_coverage_pct", 79.0, {"v2_lobby_coverage_pct"}),
+    ):
+        rows = _q03_real_rows()
+        for row in rows[:2]:  # 발견 2회
+            row.update(total_coverage_pct=90.0, lobby_coverage_pct=90.0)
+            row[key] = value
+        result = _evaluate(tmp_path, "NAV-Q03", rows)
+        assert _failed(result) == failed and result["v2"][key] == value
+
+
 def test_q03_rejects_gain_from_mixed_modes(tmp_path: Path) -> None:
     """1차는 sim, 2차는 real이면 개선폭을 계산하지 않고 실패한다."""
     rows = _q03_rows()

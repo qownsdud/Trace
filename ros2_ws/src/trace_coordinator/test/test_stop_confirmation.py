@@ -405,9 +405,16 @@ def test_submit_sends_both_search_goals_before_early_candidate():
         },
     }
     node.store.record_observation.return_value = ('observation', 'created')
+    # 정지 확인 뒤에만 재개를 보내므로, 이 시험에서는 CMD_PAUSE에 성공 응답을 제공한다.
+    def reply_pause(request):
+        future = Future()
+        if request.command == NavControl.Request.CMD_PAUSE:
+            future.set_result(SimpleNamespace(success=True, message=''))
+        return future
+
     for robot in ROBOTS:
         node.route_cli[robot].send_goal_async.return_value = Future()
-        node.nav_ctrl_cli[robot].call_async.side_effect = lambda request: Future()
+        node.nav_ctrl_cli[robot].call_async.side_effect = reply_pause
 
     # 잠금이 실제로 풀린 직후 후보를 처리하여 스레드나 대기 시간에 의존하지 않는다.
     lock = node._lock

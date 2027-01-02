@@ -71,4 +71,5 @@ CSV 템플릿 3종은 `templates/` 폴더에 있다(`nav_q01_goal_accuracy.csv`,
 - `node_retry_count` 한도는 `NAV-F06`에 따라 `main` 3회, `optimized` 2회다.
 - `item_zone`은 `zone_a`, `zone_b`, `zone_c`(방) 또는 `zone_lobby`(로비)다.
 - `stop_response_sec`는 `stop` 또는 `pause` 발행부터 속도 `0.02 m/s` 이하까지의 시간이며, 여러 번 쟀으면 가장 긴 값을 적는다.
+- `NAV-Q03`의 커버리지는 전체(`85%` 이상)와 로비(`80%` 이상) 평균만 판정한다. `rooms_coverage_pct`도 반드시 적지만, 값은 합격 기준이 없는 참고 기록이다.
 - `NAV-Q03`의 1차 방식 행은 선택 사항이다. 같은 `mode`의 1차 행이 있을 때만 개선폭(`40%p` 이상)을 판정한다. `sim`과 `real`을 한 CSV에 섞으면 `FAIL`이다.
