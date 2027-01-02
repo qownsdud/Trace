@@ -141,7 +141,12 @@
      - **재현 방법(미실행):** 격리된 Fake 환경에서 시험용 래퍼로 관제의 첫 `_call_nav_control(CMD_PAUSE)` **호출 직전**을 지연시킨다. 주행 노드의 응답을 늦추면 이미 전송된 뒤이므로 이 분기가 재현되지 않는다. 남은 탐색 경로가 있는 일반 탐색 후보를 팝업 발행 직후 거절하고 지연을 푼 뒤, 로봇별 `nav_control` 요청에 `CMD_PAUSE` 없이 `CMD_RESUME`만 있는지와 탐색이 계속되는지 확인한다.
    - **위험(`CMD_PAUSE`가 전송된 뒤 거절한 경우):** 미션은 `SEARCHING`에 머물고 로봇은 `PAUSED` 상태로 움직이지 않는다. 일반 탐색(`TASK_SEARCH`)에는 제한 시간도 없어 운영자가 수동 중단하기 전까지 미션이 영구 정지한다.
    - **권고 수정:** 관제에서 `CMD_PAUSE` 완료 확인 뒤에만 `CMD_RESUME`을 보내도록 PAUSE 진행·완료 상태를 추적하거나(PAUSE 중 거절 시 응답 완료 후 재개 전송), `CMD_RESUME` 실패 시 재시도 또는 `PAUSED_FAULT`/안전 정지로 전환한다.
-   - **검증 방법:** 주행 노드의 `CMD_PAUSE` 정지 확인 응답을 의도적으로 지연시킨 상태에서 `/ui/confirm_candidate`(`accept=false`)를 호출하고, 로봇이 `STATE_PAUSED`에 고착되지 않고 탐색 주행을 이어 가는지(또는 재시도·장애 전환되는지) 확인한다.
+   - **검증 방법(미실행):** 격리된 Fake 환경에서 `STATE_PAUSING`을 붙잡아 둔 채 거절한다. `CMD_PAUSE`의 **서비스 응답 전달만 늦추면 안 된다.** `_wait_while_paused`는 `STATE_PAUSED`로 바꾼 뒤(`447-449`) 서비스에 완료를 알리므로(`450`), 그때는 이미 `STATE_PAUSED`여서 `CMD_RESUME`이 성공할 수 있고 경합 수정 여부를 판별할 수 없다.
+     1. **지연 위치:** 시험용 `FakeRouteExecutor` 하위 클래스에서 `_wait_while_paused` 진입 직후, 원래 함수를 호출하기 **전**에 시험용 이벤트를 기다리게 한다. 이 지점은 `STATE_PAUSED` 전환 직전이며 잠금을 잡지 않아 `CMD_RESUME`도 처리된다. Fake 이동은 요청 즉시 멈추므로 이 대기가 정지 확인 지연을 대신한다.
+     2. **상태 확인:** 남은 탐색 경로가 있는 로봇이 `execute_route`를 실행 중(`STATE_RUNNING`)일 때 일반 탐색 후보를 발생시킨다. 대상 로봇이 `CMD_PAUSE`를 받고 위 지연 지점에 도달했으며 `get_state()`가 `STATE_PAUSING`인지 확인한다. 아니면 이 시험은 무효다.
+     3. **거절:** 지연을 유지한 채 `/ui/confirm_candidate`(`accept=false`)를 호출하고, `processed=true` 응답 뒤에도 `STATE_PAUSING`인지 확인한다.
+     4. **지연 해제:** 현재 코드에서는 `CMD_RESUME`이 `success=false`로 거절된 것을 확인한 뒤 푼다. 수정 후 코드는 정지 완료까지 `CMD_RESUME`을 보내지 않을 수 있으므로 3번 확인 뒤 푼다. `CMD_PAUSE` 접수부터 해제까지는 Fake의 대기 한도인 기본 7초(`RouteExecutor.__init__`의 `stop_wait_timeout_sec`, 실물은 12초)보다 짧아야 한다. 넘기면 `CMD_PAUSE` 실패라는 다른 조건이 된다.
+     5. **판정:** 현재 코드는 해제 뒤 미션이 `SEARCHING`인데 대상 로봇이 `STATE_PAUSED`에 남으면 결함이 재현된 것이다. 수정 후에는 `STATE_PAUSED` 전환 뒤 `CMD_RESUME`이 성공해 남은 웨이포인트 주행을 이어 가거나, 권고 수정에 따른 안전 정지·`PAUSED_FAULT` 전환이 일어나야 한다.
 2. **후보 확인 대기 중 `CMD_PAUSE` 미전송/실패 무대응 (`_on_detection` × `_call_nav_control`, `FAIL`)** — 서비스 미준비·전송 예외·실패 응답처럼 `report`에 오류가 전달되는 경우다. 1번의 의도된 전송 생략과 3번의 무응답은 포함하지 않는다.
    - **근거:** `trace_coordinator/coordinator_node.py` `_on_detection`(`2242-2247`), `_call_nav_control`(`1260-1313`, 특히 `report` `1296-1300`); `trace_navigation/route_executor.py` `handle_nav_control`(`198-201`).
    - **재현 조건:** 탐색 경로를 실행 중인 로봇의 `nav_control` 서비스가 내려갔거나 `CMD_PAUSE`에 `success=false`를 반환하는 상태에서 후보 이벤트를 발생시킨다.
