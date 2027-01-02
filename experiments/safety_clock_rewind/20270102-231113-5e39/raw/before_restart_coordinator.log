@@ -1,0 +1,32 @@
+F                                                                        [100%]
+=================================== FAILURES ===================================
+________ test_coordinator_restart_keeps_clock_block_without_fault_cache ________
+
+monitored = <test_stop_confirmation.CoordinatorHarness object at 0x737eddd4b440>
+tmp_path = PosixPath('/tmp/pytest-of-eunjeong/pytest-138/test_coordinator_restart_keeps0')
+
+    def test_coordinator_restart_keeps_clock_block_without_fault_cache(monitored, tmp_path):
+        """시계 구간이 불명인 상태로 재시작하면 기존 장애 메모리 없이도 재개·신고를 차단한다."""
+        from trace_storage.safety_clock import SafetyClock
+
+        path = tmp_path / 'health-clock.sqlite3'
+        monitored._health_clock = SafetyClock(path, steady_ns=lambda: int(monitored.seconds * 1e9))
+        health(monitored, 99.9, OK)
+        monitored.seconds = 99.90
+        health(monitored, None, CRITICAL)
+        monitored.seconds = 100.25
+        monitored._health_clock = SafetyClock(path, steady_ns=lambda: int(monitored.seconds * 1e9))
+        monitored._health_clear_after = {}  # 새 프로세스처럼 휘발성 장애 경계를 비운다.
+        monitored._health_stamps = {}
+        monitored.health_faults = {}
+        monitored.last_health_time = None
+        for _ in range(2):
+            health(monitored, 100.20, OK)
+>           assert monitored.last_health_time is None
+E           assert 100.0 is None
+E            +  where 100.0 = <test_stop_confirmation.CoordinatorHarness object at 0x737eddd4b440>.last_health_time
+
+test/test_safety_races.py:386: AssertionError
+=========================== short test summary info ============================
+FAILED test/test_safety_races.py::test_coordinator_restart_keeps_clock_block_without_fault_cache
+1 failed, 41 deselected in 0.60s

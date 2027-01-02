@@ -1,0 +1,31 @@
+Starting >>> trace_interfaces
+Starting >>> trace_storage
+Starting >>> trace_bringup
+Finished <<< trace_bringup [0.33s]
+Finished <<< trace_interfaces [0.55s]
+--- stderr: trace_storage
+warning: build_py: byte-compiling is disabled, skipping.
+
+warning: install_lib: byte-compiling is disabled, skipping.
+
+---
+Finished <<< trace_storage [1.47s]
+Starting >>> trace_coordinator
+Starting >>> trace_navigation
+--- stderr: trace_navigation
+warning: build_py: byte-compiling is disabled, skipping.
+
+warning: install_lib: byte-compiling is disabled, skipping.
+
+---
+Finished <<< trace_navigation [1.70s]
+--- stderr: trace_coordinator
+warning: build_py: byte-compiling is disabled, skipping.
+
+warning: install_lib: byte-compiling is disabled, skipping.
+
+---
+Finished <<< trace_coordinator [1.71s]
+
+Summary: 5 packages finished [3.37s]
+  3 packages had stderr output: trace_coordinator trace_navigation trace_storage

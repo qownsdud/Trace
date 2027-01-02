@@ -1,0 +1,78 @@
+{
+  "before_source_commit": "6359ae893349c7675c81d3c66b3b4c2799f81bfe",
+  "tested_source_commit": "f52a42b0b9cf7e26854365ce50c3ed7a6a31b968",
+  "tested_git_tree": "0801914f69c5c3e6ad680e61234f8aeb584b505e",
+  "environment": "single Linux PC, ROS 2 Jazzy, LOCALHOST, FAKE",
+  "before_target_failed": 5,
+  "after_exit_code": 0,
+  "packages_built": 5,
+  "clock_passed": 4,
+  "coordinator_passed": 110,
+  "navigation_stop_passed": 28,
+  "navigation_restart_passed": 2,
+  "after_total_passed": 144,
+  "full_regression": "not_run",
+  "real_hardware_nav2_clock_sync_and_wireless": "not_run",
+  "logs": [
+    {
+      "path": "raw/attempt1/build.log",
+      "bytes": 903
+    },
+    {
+      "path": "raw/attempt1/clock.log",
+      "bytes": 98
+    },
+    {
+      "path": "raw/attempt1/coordinator.log",
+      "bytes": 2455
+    },
+    {
+      "path": "raw/attempt1/navigation.log",
+      "bytes": 202
+    },
+    {
+      "path": "raw/attempt1/restart.log",
+      "bytes": 113
+    },
+    {
+      "path": "raw/before_coordinator.log",
+      "bytes": 1277
+    },
+    {
+      "path": "raw/before_navigation.log",
+      "bytes": 1497
+    },
+    {
+      "path": "raw/before_restart_coordinator.log",
+      "bytes": 1852
+    },
+    {
+      "path": "raw/before_restart_navigation.log",
+      "bytes": 3904
+    },
+    {
+      "path": "raw/build_attempt1.log",
+      "bytes": 903
+    },
+    {
+      "path": "raw/final/build.log",
+      "bytes": 903
+    },
+    {
+      "path": "raw/final/clock.log",
+      "bytes": 98
+    },
+    {
+      "path": "raw/final/coordinator.log",
+      "bytes": 180
+    },
+    {
+      "path": "raw/final/navigation.log",
+      "bytes": 100
+    },
+    {
+      "path": "raw/final/restart.log",
+      "bytes": 113
+    }
+  ]
+}

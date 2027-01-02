@@ -1,0 +1,30 @@
+F                                                                        [100%]
+=================================== FAILURES ===================================
+________________ test_pre_rewind_zero_cannot_confirm_later_stop ________________
+
+clocked = (<trace_navigation.nav_client_wrapper.NavClientWrapper object at 0x7e65b399c1a0>, namespace(now=100.35))
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7e65b399c110>
+
+    def test_pre_rewind_zero_cannot_confirm_later_stop(clocked, monkeypatch):
+        """이전 시계 구간의 속도 0 표본을 이후 STOP 확인 중에 전달한다."""
+        wrapper, clock = clocked
+        sample(wrapper, 99.99)
+        clock.now = 99.90
+        assert not wrapper.is_odom_stopped()  # 역행을 확인
+        clock.now = 100.10  # 이후 STOP이 정지 근거 수집을 시작한다.
+
+        def supply(condition, _timeout_sec):
+            """역행 전에 100.30초에 만들어져 늦게 도착한 중복 표본을 주입한다."""
+            clock.now = 100.35
+            sample(wrapper, 100.30)
+            sample(wrapper, 100.30)
+            return condition()
+
+        monkeypatch.setattr(wrapper, '_wait_until', supply)
+>       assert not wrapper.wait_stopped()[0]
+E       assert not True
+
+test/test_stop_clock.py:74: AssertionError
+=========================== short test summary info ============================
+FAILED test/test_stop_clock.py::test_pre_rewind_zero_cannot_confirm_later_stop
+1 failed, 3 deselected in 0.84s

@@ -1,0 +1,22 @@
+F                                                                        [100%]
+=================================== FAILURES ===================================
+_________________ test_pre_rewind_ok_never_clears_later_fault __________________
+
+monitored = <test_stop_confirmation.CoordinatorHarness object at 0x7eb61661eff0>
+
+    def test_pre_rewind_ok_never_clears_later_fault(monitored):
+        """이전 시계 구간에서 만든 OK를 역행 뒤 지연·중복 전달한다."""
+        health(monitored, 99.9, OK)  # 수신자가 마지막으로 확인한 ROS 시각은 100.0초
+        monitored.seconds = 99.90
+        health(monitored, None, CRITICAL)  # 100.20초에 발행된 OK는 아직 도착하지 않음
+        monitored.seconds = 100.25
+        for _ in range(2):
+            health(monitored, 100.20, OK)
+>           assert 'robot1' in monitored.health_faults
+E           AssertionError: assert 'robot1' in {}
+E            +  where {} = <test_stop_confirmation.CoordinatorHarness object at 0x7eb61661eff0>.health_faults
+
+test/test_safety_races.py:366: AssertionError
+=========================== short test summary info ============================
+FAILED test/test_safety_races.py::test_pre_rewind_ok_never_clears_later_fault
+1 failed, 40 deselected in 0.58s

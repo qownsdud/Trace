@@ -1,0 +1,56 @@
+FF                                                                       [100%]
+=================================== FAILURES ===================================
+________________ test_restarted_wrapper_rejects_pre_rewind_zero ________________
+
+env = (<trace_navigation.nav_client_wrapper.NavClientWrapper object at 0x79d44acff7a0>, <test.fake_nav2_server.FakeNav2Server object at 0x79d44acff650>, <rclpy.node.Node object at 0x79d4504a0c50>)
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x79d44ab7d400>
+tmp_path = PosixPath('/tmp/pytest-of-eunjeong/pytest-139/test_restarted_wrapper_rejects0')
+
+    def test_restarted_wrapper_rejects_pre_rewind_zero(env, monkeypatch, tmp_path):  # noqa: F811
+        """SQLite 파일을 같은 로봇의 새 호출기가 다시 열어 시각 차단을 이어받는다."""
+        _, _, node = env
+        clock = SimpleNamespace(now=100.0)
+        monkeypatch.setattr(node, 'get_clock', lambda: SimpleNamespace(
+            now=lambda: SimpleNamespace(nanoseconds=int(clock.now * 1e9))))
+        journal = str(tmp_path / 'goals.sqlite3')
+        first = NavClientWrapper(node, goal_journal_path=journal, odom_topic_name='clock_restart_first')
+        clock.now = 99.90
+        assert not first.is_odom_stopped()
+        first.close_goal_journal()
+        clock.now = 100.10
+        reopened = NavClientWrapper(node, goal_journal_path=journal, odom_topic_name='clock_restart_second')
+        clock.now = 100.50
+        sample(reopened, 100.30)
+        try:
+>           assert not reopened.is_odom_stopped()
+E           assert not True
+E            +  where True = <bound method NavClientWrapper.is_odom_stopped of <trace_navigation.nav_client_wrapper.NavClientWrapper object at 0x79d4500beba0>>()
+E            +    where <bound method NavClientWrapper.is_odom_stopped of <trace_navigation.nav_client_wrapper.NavClientWrapper object at 0x79d4500beba0>> = <trace_navigation.nav_client_wrapper.NavClientWrapper object at 0x79d4500beba0>.is_odom_stopped
+
+test/test_stop_clock.py:122: AssertionError
+_______________ test_ros_jump_callback_blocks_between_odom_reads _______________
+
+env = (<trace_navigation.nav_client_wrapper.NavClientWrapper object at 0x79d44a9d6810>, <test.fake_nav2_server.FakeNav2Server object at 0x79d44a9d5fa0>, <rclpy.node.Node object at 0x79d44ad27dd0>)
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x79d4530ff320>
+
+    def test_ros_jump_callback_blocks_between_odom_reads(env, monkeypatch):  # noqa: F811
+        """수신 콜백이 역행 구간을 직접 읽지 않아도 ROS 시각 변경 통지가 정지 근거를 막는다."""
+        _, _, node = env
+        clock = ROSClock()
+        clock._set_ros_time_is_active(True)
+        clock.set_ros_time_override(Time(seconds=100))
+        monkeypatch.setattr(node, 'get_clock', lambda: clock)
+        wrapper = NavClientWrapper(node, odom_topic_name='clock_jump_test')
+        clock.set_ros_time_override(Time(seconds=99))  # 중간 시각을 호출기가 읽지 않음
+        clock.set_ros_time_override(Time(seconds=100, nanoseconds=25_000_000))
+        sample(wrapper, 100.01)
+>       assert not wrapper.is_odom_stopped()
+E       assert not True
+E        +  where True = <bound method NavClientWrapper.is_odom_stopped of <trace_navigation.nav_client_wrapper.NavClientWrapper object at 0x79d44a9d71a0>>()
+E        +    where <bound method NavClientWrapper.is_odom_stopped of <trace_navigation.nav_client_wrapper.NavClientWrapper object at 0x79d44a9d71a0>> = <trace_navigation.nav_client_wrapper.NavClientWrapper object at 0x79d44a9d71a0>.is_odom_stopped
+
+test/test_stop_clock.py:139: AssertionError
+=========================== short test summary info ============================
+FAILED test/test_stop_clock.py::test_restarted_wrapper_rejects_pre_rewind_zero
+FAILED test/test_stop_clock.py::test_ros_jump_callback_blocks_between_odom_reads
+2 failed, 7 deselected in 1.11s

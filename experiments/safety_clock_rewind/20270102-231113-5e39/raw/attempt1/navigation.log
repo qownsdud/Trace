@@ -1,0 +1,3 @@
+............................                                             [100%]
+28 passed in 33.93s
+The following exception was never retrieved: cannot use Destroyable because destruction was requested
