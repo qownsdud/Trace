@@ -122,7 +122,35 @@
 
 ---
 
-## 5. (선택) 실기·공유기 안정성용 런타임 최적화 메모
+## 5. 주요 설계 결정 및 4단계 탐색(Dictionary vs Queue) 트레이드오프
+
+### 5-1. 기존 1차 통합 대비 주요 변경 요약
+
+| 영역 | 기존(1차 통합) | 변경 후(`feat/coordinator-final-direct-nav2`) |
+|---|---|---|
+| **AMR 주행 인터페이스** | 커스텀 `ExecuteRoute` · `NavControl` · `RobotPose` · `ValidatePath` | Direct-Nav2 전환 (`amcl_pose`+`odom` 분리, 탐색 `/coverage/command`, 안내·복귀 `/{ns}/navigate_to_pose` + `seq` 취소 가드 + `stop_coverage_then()`) |
+| **패키지 구조** | 기능별 다수 파일 분산 | **3파일 실행 구조** (`coordinator_node.py`, `nav_adapter.py`, `mission_helpers.py`) + **3파일 테스트 구조** |
+| **미션·순찰·DB** | 단일 정상 시나리오만 처리 | 다중 미션 대기열(`MissionQueue`), 정기 순찰(`PATROLLING`·`patrol_zones`), DB 우선 현장 재확인(`SPOT_VERIFY`), GUIDE 우선 순차 도크 복귀(`RETURNING_DOCK`) |
+| **사람 추적 안내** | 출발 확인 후 단순 직행 | `TRACE_사람추적_안내_시나리오.drawio`(PR #33) 기반 STEP 1~4 (PIN 인증 → 1명 등록 → 3초/3.5m PAUSE, 1초/2.0m RESUME, 30초 장기 이탈, 카메라 오류 분리, 도착·중단 시 추적 종료) |
+| **4단계 탐색 & 실패 복구** | `selected_zones` 단발 실행 | `SearchStageQueue` 기반 단계별 확대 탐색(`FC-05`, 완료/미완료 구역 구분) + 안내 주행 실패 재시도 후 `ABORTED` 전환 |
+
+### 5-2. 4단계 탐색에서 "밖은 Dictionary/리스트 겸용 → 안은 Queue" 구조를 쓴 이유
+
+관제 내부 실행은 `collections.deque` 기반 `SearchStageQueue`로 단순화하되, UI 입력 입구(`normalize_search_stages()`)는 Dictionary와 리스트를 모두 받아 Queue로 변환하도록 설계했습니다.
+
+- **단순 1차원 Queue(리스트)만 UI 입력으로 쓸 때의 단점 4가지:**
+  1. **단계 묶음(경계) 표현 불가:** 예컨대 1단계에서 두 로봇이 `["zone_a", "zone_b"]`를 동시에 훑고, 미발견 시 2단계 `["zone_c", "lobby"]`로 확대(`FC-05`)해야 할 때, 단순 1차원 리스트 `["zone_a", "zone_b", "zone_c", "lobby"]`만 받으면 어디까지가 1단계이고 어디부터가 2단계 확대인지 경계를 알 수 없음 *(2차원 리스트 또는 단계별 Dictionary로 해결)*.
+  2. **단계별 메타데이터 확장 한계:** 단순 Queue는 순서만 담을 수 있어 향후 단계명·가중치·로봇 지정 등 부가 정보를 붙이기 어려움.
+  3. **`pop` 이후 전체 진행 맥락 소실:** Queue는 앞에서 꺼내면 지나간 단계가 사라지므로, UI에 전체 진행률·완료 구역을 보여 주려면 보조 상태(`total_stages`, `current_stage`, `verified_zones`, `unverified_zones`)를 별도로 관리해야 함.
+  4. **중간 단계 수정·건너뛰기 불편:** Dictionary는 키(`"2"`, `"zone_b"`)로 즉시 수정 가능하지만 Queue는 순차 구조라 중간 삽입·재정렬이 번거로움.
+
+- **현재 구현(`mission_helpers.py` `normalize_search_stages` + `SearchStageQueue`)의 해결 방식:**
+  - **외부 입력:** UI가 단계 Dictionary(`{"1": ["zone_a"], "2": ["zone_b"]}`), 구역 우선순위 Dictionary(`{"zone_a": 1, "zone_b": 2}`), 또는 기존 `selected_zones` 리스트 중 어떤 형식으로 보내도 자동 정규화해 수용.
+  - **내부 실행:** 정규화된 단계 목록을 `deque` Queue에 적재해 `pop_next_stage()`로 1단계씩 깔끔하게 꺼내 실행하고, `snapshot()`으로 `current_stage / total_stages / verified_zones / unverified_zones`를 `/mission/queue_status`에 그대로 제공.
+
+---
+
+## 6. (선택) 실기·공유기 안정성용 런타임 최적화 메모
 
 기능 구현과는 별개로, 실기 통합 중 CPU/네트워크 부하가 보이면 아래 3가지를 적용할 수 있습니다.
 
@@ -132,7 +160,7 @@
 
 ---
 
-## 6. 빌드·가상 테스트·실기 점검 명령어
+## 7. 빌드·가상 테스트·실기 점검 명령어
 
 ```bash
 # 1) 관제 패키지 단독 빌드 + 격리 도메인(189) 가상 테스트 13건 실행
