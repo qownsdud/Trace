@@ -1,17 +1,17 @@
 # TRACE 저장소 구조 및 실행 흐름 리포트
 
-- 기준 브랜치·커밋: `feat/part1-direct-nav2-optimized` (`b9cc4bb`)
+- 기준 브랜치: `integration/direct-amr` (파트 1 최적화 + 관제 Direct-Nav2 통합 + 한 줄 한글 주석 보강 반영본)
 - 집계 범위: `.git`, `build`, `install`, `log`, `__pycache__`, `.pytest_cache` 제외
 - 작성 목적: 최적화 이후 시스템 설계도 재작성 전 파일 구조, 패키지 경계, 실행·통신 흐름 확정
 
 ## 1. 핵심 요약
 
-현재 `ros2_ws/src/`에는 9개 패키지, 총 237개 파일이 있다. 이 가운데 파트 1 런타임 코드는 4개 파일(`robot_nav_stack.launch.py`, `wait_initial_pose.py`, `coverage_grid.py`, `coverage_node.py`)뿐이다. 로봇 PC A와 B에는 커스텀 상주 파이썬 노드가 없다.
+현재 `ros2_ws/src/`에는 9개 패키지, 총 240개 파일이 있다. 이 가운데 파트 1 런타임 코드는 4개 파일(`robot_nav_stack.launch.py`, `wait_initial_pose.py`, `coverage_grid.py`, `coverage_node.py`)뿐이다. 로봇 PC A와 B에는 커스텀 상주 파이썬 노드가 없다.
 
-- `ros2_ws/src/` 내부 정적 JSON 설정 파일은 0개다. JSON은 `/coverage/command`, `/navigation/coverage_status` 런타임 토픽 페이로드와 `experiments/` 기록 파일에서만 쓰인다.
+- `ros2_ws/src/` 내부 정적 JSON 설정 파일은 0개다. JSON은 `/coverage/command`, `/navigation/coverage_status`, `/mission/queue_status`, `/ui/search_plan`, `/{ns}/perception/person_track_status` 런타임 토픽 페이로드와 `experiments/` 기록 파일에서만 쓰인다.
 - `trace_navigation`은 `trace_interfaces` 의존성을 제거했고, 표준 ROS 2와 Nav2 인터페이스에만 연결된다.
 - `trace_monitor`는 README와 `.gitkeep`만 있는 미구현 골격 상태다(코드 0줄).
-- `trace_coordinator`와 `trace_fakes`는 아직 `main` 기준 구형 계약에 머물러 있으며 Direct-Nav2 전환 대기 중이다. `trace_perception`은 로봇별 `/{ns}/tf` 직접 구독을 이미 반영했다.
+- `trace_coordinator`는 Direct-Nav2 3모듈 전환과 1·2대 실물 `hybrid` 검증을 마쳤다. `trace_perception`은 로봇별 `/{ns}/tf` 직접 구독을 이미 반영했고, `trace_fakes/fake_navigation_node.py`는 Direct-Nav2 전환 대기 중이다.
 
 ## 2. 전체 저장소 폴더 트리
 
@@ -20,21 +20,22 @@ Trace/
 ├── AGENTS.md                        # 저장소 작업·실험 보존·파트 1 개발 노트 지침
 ├── CLAUDE.md                        # 보조 작업 안내
 ├── README.md                        # 저장소 개요
-├── docs/                            # 총 28개 (설계 문서, 리포트, 개발 노트, 다이어그램 11개)
-├── experiments/                     # 총 1,079개 (기준·도구·실물 시험 원본 기록)
+├── docs/                            # 총 54개 (설계 문서, 검증 리포트, 개발 노트, 다이어그램 33개)
+├── experiments/                     # 총 1,112개 (기준·도구·실물 시험 원본 기록)
 │   ├── criteria/                    # 6개 (파트별 판정 기준)
 │   ├── tools/                       # 5개 (create_experiment.py, record_run.py, fix_pose.py 등)
-│   ├── p1_nav_verification/         # 29개 (2027-01-02 실물 검증 원본)
+│   ├── p1_nav_verification/         # 36개 (2027-01-02 파트 1 실물 검증 원본)
+│   ├── direct_nav2_integration/     # 26개 (2027-01-02 관제-AMR 1·2대 통합 검증 원본)
 │   └── rpp_tuning/ 외               # 과거 실험 디렉터리(rpp_tuning 678, virtual_find 92 등)
-├── runtime/                         # Git 제외 (로그·스냅샷 임시 보관)
-└── ros2_ws/src/                     # 9개 패키지, 총 237개 파일
+├── runtime/                         # Git 제외 (로그·스냅샷 임시 보관, 추적 플레이스홀더 2개)
+└── ros2_ws/src/                     # 9개 패키지, 총 240개 파일
     ├── trace_bringup/               # 14개 파일 · Python 1,280줄
     │   ├── CMakeLists.txt           # 18줄 · 패키지 설치 규칙
-    │   ├── package.xml              # 26줄 · 패키지 메타데이터
+    │   ├── package.xml              # 23줄 · 패키지 메타데이터
     │   ├── README.md                # 56줄 · 브링업 안내
     │   ├── config/
     │   │   ├── coverage_params.yaml # 46줄 · 동적 커버리지 탐색 파라미터 SSOT
-    │   │   ├── nav2.yaml            # 321줄 · 순정 Nav2(RPP·voxel_layer·NavfnPlanner) 설정
+    │   │   ├── nav2.yaml            # 323줄 · 순정 Nav2(RPP·voxel_layer·NavfnPlanner) 설정
     │   │   ├── nav2_topdown.rviz    # 209줄 · 2D 상단 RViz 화면(Costmap 표시 활성)
     │   │   ├── replan_2hz_smooth.xml# 80줄 · 2 Hz 경로 재계획·스무딩 BT XML
     │   │   ├── trace_params.yaml    # 41줄 · 중앙 노드 공통 파라미터 템플릿(TBD 포함)
@@ -44,7 +45,7 @@ Trace/
     │   │   └── robot_nav_stack.launch.py# 390줄 · 로봇 단일 컨테이너 합성 런치(인자 15종)
     │   ├── maps/
     │   │   ├── map.pgm              # 16 KB · 점유 격자 원본 지도(이진)
-    │   │   └── map.yaml             # 6줄 · 지도 메타정보(0.050 m/cell)
+    │   │   └── map.yaml             # 7줄 · 지도 메타정보(0.050 m/cell)
     │   └── scripts/
     │       └── wait_initial_pose.py # 605줄 · 언독·LiDAR 확인·스캔 정합·초기 자세 발행
     ├── trace_navigation/            # 11개 파일 · Python 2,937줄
@@ -61,11 +62,12 @@ Trace/
     │       ├── __init__.py          # 1줄
     │       ├── test_coverage_grid.py# 745줄 · 격자·방 배타·차단·폴백 단위 시험
     │       └── test_robot_nav_stack.py # 427줄 · 브링업·컨테이너·스캔 정합 시험
-    ├── trace_coordinator/           # 12개 파일 · Python 1,749줄 (Direct-Nav2 전환 대기)
+    ├── trace_coordinator/           # 15개 파일 · Python 3,344줄 (Direct-Nav2 전환·실물 검증 완료)
+    │   └── trace_coordinator/       # coordinator_node.py(1,198줄)·mission_helpers.py(702줄)·nav_adapter.py(394줄)
     ├── trace_fakes/                 # 13개 파일 · Python 1,275줄 (구형 import 정리 대기)
     ├── trace_interfaces/            # 20개 파일 · IDL 14종 (action 1, msg 6, srv 7)
     ├── trace_monitor/               # 3개 파일 · Python 0줄 (미구현 골격)
-    ├── trace_perception/            # 116개 파일 · Python 1,614줄 · YAML 1개 (/{ns}/tf 적용)
+    ├── trace_perception/            # 116개 파일 · Python 1,615줄 · YAML 1개 (/{ns}/tf 적용)
     ├── trace_storage/               # 9개 파일 · Python 330줄 (SQLite 저장소)
     └── trace_ui/                    # 39개 파일 · Python 3,134줄 · YAML 1개 (웹·게이트웨이)
 ```
@@ -82,8 +84,8 @@ Trace/
 | `trace_bringup` | 14 | 1,280 | 지도, 파라미터 SSOT, 로봇 단일 컨테이너 런치, 초기 자세 보정 | 실물 `robot1`·`robot2` 검증 완료 |
 | `trace_navigation` | 11 | 2,937 | 동적 바닥 커버리지 알고리즘 및 `coverage_search_node` | 표준 메시지 전용, 실물 협업 검증 완료 |
 | `trace_interfaces` | 20 | 0 | 커스텀 IDL 14종(`action` 1, `msg` 6, `srv` 7) | 타 파트 전환 후 4종 폐기 예정 |
-| `trace_perception` | 116 | 1,614 | 객체 탐지, 깊이 기반 3D 위치 추정 | `/{ns}/tf` 직접 구독 반영 완료 |
-| `trace_coordinator` | 12 | 1,749 | 중앙 관제 상태머신, 구역 로더 | Direct-Nav2 전환 대기 |
+| `trace_perception` | 116 | 1,615 | 객체 탐지, 깊이 기반 3D 위치 추정 | `/{ns}/tf` 직접 구독 반영 완료 |
+| `trace_coordinator` | 15 | 3,344 | 중앙 관제 상태머신, Direct-Nav2 어댑터, 대기열·탐색·추적 헬퍼 | Direct-Nav2 전환 및 1·2대 실물 검증 완료 |
 | `trace_fakes` | 13 | 1,275 | 로봇 없이 시험하는 가짜 주행·인지 노드 | 구형 `trace_navigation` import 제거 대기 |
 | `trace_monitor` | 3 | 0 | 시스템 헬스 모니터 예정 패키지 | 미구현 골격(`README.md`, `.gitkeep`만 존재) |
 | `trace_storage` | 9 | 330 | SQLite 영구 저장소 모듈 | 독립 모듈 유지 |
@@ -112,13 +114,13 @@ Trace/
 
 ## 5. 시스템 설계도 개편 시 반영할 경계 사항
 
-기존 시스템 설계도(`docs/diagrams/part1_system_architecture.pdf`)에는 폐기 예정 래퍼와 미구현 노드가 구현 완료처럼 섞여 있다. 새 설계도를 그릴 때 아래 네 가지 경계를 반드시 구분해야 한다.
+기존 시스템 설계도(`docs/diagrams/archive/part1_system_architecture.pdf`)에는 폐기 예정 래퍼와 미구현 노드가 구현 완료처럼 섞여 있다. 새 설계도를 그릴 때 아래 네 가지 경계를 반드시 구분해야 한다.
 
 | 경계 항목 | 현재 사실 | 설계도 반영 기준 |
 | :--- | :--- | :--- |
 | `trace_interfaces` 14종 | 파트 1은 미사용, 타 파트 전환 전이라 저장소에는 14종 모두 존치 | 폐기 예정 4종(`ExecuteRoute.action`, `NavControl.srv`, `RobotPose.msg`, `ValidatePath.srv`)과 유지 10종을 시각적으로 분리 |
 | `trace_monitor` | README와 `.gitkeep`만 있으며 실행 코드 0줄 | 구현 완료 모듈로 표기하지 않고 `미구현 골격` 점선으로 표시 |
-| `central_system.launch.py` | `coordinator_node`, `perception_node`, `health_monitor_node` 실행명이 담당자 확인 전 제안 상태 | 기본 전체 비활성 런치임을 명시하고, 제안 실행명은 별도 각주 처리 |
+| `central_system.launch.py` | `coordinator_node`·`perception_node`는 각 `setup.py`와 일치 확정. `health_monitor_node`(`trace_monitor`)만 미구현 골격이며 `coverage_search_node`는 별도 실행 | 기본 전체 비활성 런치임을 명시하고, 미구현·별도 실행 노드 분리 표기 |
 | 로봇 생존 감시(Heartbeat) | `robot1`·`robot2` 모두 도킹 중 RPLIDAR 모터가 정지해 `/{ns}/scan`이 0 Hz | 감시 기준 토픽을 `/{ns}/odom`(`BEST_EFFORT`)으로 표기하고 `/{ns}/scan` 사용 금지 명시 |
 
-이 문서는 저장소 실사와 기존 검증 기록을 바탕으로 작성했다. `docs/handoff_part3_coordinator_2nd_integration.md`의 미커밋 2줄 수정분과 `docs/diagrams/` 기존 비추적 파일은 변경하지 않았다.
+이 문서는 저장소 실사와 기존 검증 기록을 바탕으로 작성했으며, 2027-01-02 `integration/direct-amr` 기준 수치로 갱신했다.

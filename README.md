@@ -30,25 +30,25 @@
 
 | 파트 | 인원 | 쓰기 권한 패키지 / 디렉터리 | 담당 노드 / 모듈 |
 | --- | :---: | --- | --- |
-| **파트 1. 플랫폼·맵핑·주행** | 3명 | `trace_navigation/`, `trace_bringup/maps/`, `trace_bringup/config/zones.yaml`, `robots_bringup.launch.py` | `/robot{1,2}/trace_navigation_node` (`MOD-04`, PC A·PC B 분산) |
+| **파트 1. 플랫폼·맵핑·주행** | 3명 | `trace_navigation/`, `trace_bringup/maps/`, `trace_bringup/config/zones.yaml`, `trace_bringup/config/nav2.yaml`, `trace_bringup/config/coverage_params.yaml`, `robot_nav_stack.launch.py` | PC A·B: 순정 `localization_container` + `nav2_container` / 관제 PC: `/coverage_search_node` (`Direct-Nav2`) |
 | **파트 2. 비전·필터링·파인튜닝** | 3명 | `trace_perception/` | `/trace_perception_node` (`MOD-03`) |
 | **파트 3. 코디네이터·안전 감시·UI·통합** | 3명 | `trace_coordinator/`, `trace_monitor/`, `trace_ui/`, `trace_interfaces/`, `trace_fakes/`, `trace_storage/`, `central_system.launch.py`, `trace_params.yaml` | `/trace_coordinator_node` (`MOD-02`), `/trace_health_monitor_node` (`MOD-05`), `/trace_gateway_node`·`UserView`·`StaffView` (`MOD-01`) |
 
 `experiments/`는 모든 파트가 함께 쓰며, 각자 자기 실험 폴더만 수정합니다.
 
-> **실행 위치 구분:** 관제 PC(Central PC)는 중앙 4개 노드(`/trace_gateway_node`, `/trace_coordinator_node`, `/trace_perception_node`, `/trace_health_monitor_node`)와 `trace_bringup` 공용 브링업을 실행합니다. 파트 1 주행 노드(`/robot1/trace_navigation_node`, `/robot2/trace_navigation_node`)와 각 로봇 AMCL·Nav2 스택은 PC A(`/robot1`)와 PC B(`/robot2`)에 대칭 분산 배치합니다.
+> **실행 위치 구분:** 관제 PC(Central PC)는 중앙 노드(`/trace_gateway_node`, `/trace_coordinator_node`, `/coverage_search_node`, 선택 `/trace_health_monitor_node`)를 실행하며, 비전 노드(`/trace_perception_node`)는 관제 PC 또는 별도 GPU PC에서 실행합니다. PC A(`/robot1`)와 PC B(`/robot2`)에는 커스텀 상주 노드 없이 `robot_nav_stack.launch.py`로 순정 `localization_container`와 `nav2_container`만 대칭 분산 실행합니다(`robots_bringup.launch.py`·`trace_navigation_node`는 폐기됨).
 
 ---
 
 ## 핵심 SSOT (Single Source of Truth) 원칙
 
 1. **지도·구역:** `trace_bringup/maps/map.yaml` + `trace_bringup/config/zones.yaml` (좌표 하드코딩 금지, UI는 `GET /api/zones` 조회만)
-2. **파라미터:** `trace_bringup/config/trace_params.yaml` (관제 PC 및 PC A/B 런치 일괄 주입, 코드 상수 중복 금지)
-3. **미션·로봇 상태:** `/trace_coordinator_node` 단독 갱신 → `/mission/ui_state` (`MissionUiState.msg`, `TransientLocal`)
+2. **파라미터:** `trace_bringup/config/trace_params.yaml`, `coverage_params.yaml`, `nav2.yaml` (런치·노드 일괄 주입, 코드 상수 중복 금지)
+3. **미션·로봇 상태:** `/trace_coordinator_node` 단독 갱신 → `/mission/ui_state` (`MissionUiState.msg`, `TransientLocal`) 및 `/mission/queue_status` (`std_msgs/String` JSON)
 4. **거절 좌표(`rejected_points`):** `/trace_coordinator_node` 단독 보유 → `SetPerceptionMode.srv` 호출 시마다 전달
 5. **후보 이미지 / 승인 상태:** 비전 노드가 6중 검증 통과 후보의 가장 선명한 JPEG 1장을 `DetectionEvent.msg` (`CompressedImage`)로 전송; 승인 상태는 Coordinator 단독 전이
-6. **실시간 위치:** `TF(map -> base_link)`(AMCL 보정 + 실시간 Odom 결합) 기반 `/robot{1,2}/robot_pose` (`RobotPose.msg`, 10~20Hz)
-7. **건전성·비전 상태:** `/trace_health_monitor_node` → `/system/health_status` (`SystemHealth.msg`), 비전 생존 감시 `/robot{1,2}/perception/status` (`PerceptionStatus.msg`, 1Hz). Monitor는 선택 기능이며, 없을 때는 `/trace_coordinator_node`가 `RobotPose`와 `PerceptionStatus`를 직접 받아 판단
+6. **실시간 위치·생존 감지 (Direct-Nav2 분리):** 위치·정합은 순정 `/{ns}/amcl_pose` (`RELIABLE + TRANSIENT_LOCAL`)와 로봇별 `/{ns}/tf`·`/{ns}/tf_static`을 사용하고, 상시 생존 감지는 도킹 중에도 유지되는 `/{ns}/odom` (`BEST_EFFORT`)만 사용합니다(도킹 중 `/{ns}/scan`은 `0 Hz`, 구형 `RobotPose.msg`는 폐기 예정)
+7. **건전성·비전 상태:** `/trace_health_monitor_node` → `/system/health_status` (`SystemHealth.msg`), 비전 생존 감시 `/robot{1,2}/perception/status` (`PerceptionStatus.msg`, 1Hz). Monitor는 선택 기능이며, 없을 때는 `/trace_coordinator_node`가 `/{ns}/amcl_pose`·`/{ns}/odom`·`PerceptionStatus`를 직접 받아 판단
 
 ---
 
@@ -64,7 +64,7 @@ Trace/
 └── ros2_ws/src/
     ├── trace_interfaces/                # msg / srv / action 공통 계약 (14종)
     ├── trace_bringup/                   # maps, config(SSOT YAML), launch
-    ├── trace_navigation/                # Nav2·Costmap 래핑 액션 서버 (파트 1)
+    ├── trace_navigation/                # 동적 바닥 커버리지 탐색 노드 (Direct-Nav2, 파트 1)
     ├── trace_perception/                # YOLOE-26n/26s·6중 검증·가림 감시 (파트 2)
     ├── trace_coordinator/               # 미션/로봇 FSM 단일 SSOT (파트 3)
     ├── trace_monitor/                   # 건전성·타임아웃 감시 (파트 3)
@@ -75,19 +75,22 @@ Trace/
 
 ## 현재 상태
 
-2026-12-31 기준입니다.
+2027-01-02 (`integration/direct-amr` 브랜치) 기준입니다.
 
-- **main에 있는 것:** 주행 노드, 관제 노드 1차, 웹(이용객·직원·관리자 화면), 순찰 DB 라이브러리, 로봇·관제 launch, 가짜 주행·비전 노드, 시험 기준과 기록 도구
-- **아직 없는 것:** 비전 노드(`trace_perception`은 시험용 코드만 있음), Monitor(선택 기능)
-- **함께 돌려 본 것:** 실물 로봇 + 관제 + 웹 + **가짜 비전**. 신고를 넣으면 실물 로봇이 구역으로 움직이는 것까지 확인했습니다([기록](./experiments/system_hybrid_check/20261231-154822-4b09/README.md)). 후보 수락 뒤의 안내, 미발견, 길 막힘은 실물에서 확인하지 않았습니다.
-- **관제의 구현 범위:** [trace_coordinator README](./ros2_ws/src/trace_coordinator/README.md#구현-범위). 순찰, 과거 기록 조회, 미발견 처리, 길 막힘 복귀, 신호 끊김 정지는 아직 없습니다.
+- **구현·검증 완료:**
+  - **파트 1 (`trace_bringup`, `trace_navigation`):** `localization_container` + `nav2_container` 단일 컨테이너 브링업, `auto_undock`·LiDAR 스캔 정합 보정, 동적 탐색 노드(`coverage_search_node`) 및 실물 `NAV-Q01~Q03` 검증 완료([리포트](./docs/part1_real_test_report_20270102.md), 협업 탐색 중 순간 최소 이격 `0.513 m` 미달 및 미측정 항목 명시).
+  - **파트 2 (`trace_perception`):** 1차 비전 노드 및 로봇별 `/{ns}/tf` 직접 구독 구현 완료(실물 `YOLOE` 탐지·사람 추적 통합 검증 전).
+  - **파트 3 (`trace_coordinator`):** Direct-Nav2 3모듈 전환(대기열·4단계 탐색·사람 추적·정기 순찰·`SPOT_VERIFY` DB 재확인·순차 도크 복귀) 완료. 가짜 후보 주입 기반 실물 `hybrid` 통합 검증에서 **1대 `T1~T4` 4/4, 2대 `D1~D4` 4/4 통과**([종합 기록](./docs/direct_nav2_integration_report_20270102.md), 거절 후보 DB 잔존 등 후속 보완 이슈 5건 포함).
+- **남은 작업:** `trace_monitor`(선택 기능, 미구현 골격), `trace_fakes/fake_navigation_node.py`(Direct-Nav2 전환 대기), 실물 `YOLOE` 탐지·사람 추적·웹 UI 결합 검증, `trace_interfaces` 구형 4종 정리(전 파트 전환 완료 후).
+- **관제의 구현 범위:** [trace_coordinator README](./ros2_ws/src/trace_coordinator/README.md) 및 [통합 체크리스트](./ros2_ws/src/trace_coordinator/INTEGRATION_CHECKLIST.md).
 - **구현과 시험의 자세한 상태:** [요구사항·시험 추적표](./experiments/traceability.md)
 
 빌드와 실행 방법은 각 README에 있습니다.
 
-- [통합 실행 안내](./docs/05_integration_guide.md): 전체를 함께 켜는 순서
-- [trace_bringup](./ros2_ws/src/trace_bringup/README.md): 관제 PC launch
-- [trace_navigation](./ros2_ws/src/trace_navigation/README.md): 로봇 launch와 주행 노드
-- [trace_coordinator](./ros2_ws/src/trace_coordinator/README.md): 관제 노드와 구현 범위
+- [통합 실행 안내](./docs/05_integration_guide.md): Direct-Nav2 기준 전체 실행 순서
+- [trace_bringup](./ros2_ws/src/trace_bringup/README.md): 로봇 단일 컨테이너 브링업 launch
+- [trace_navigation](./ros2_ws/src/trace_navigation/README.md): 동적 바닥 커버리지 탐색 노드
+- [trace_coordinator](./ros2_ws/src/trace_coordinator/README.md): Direct-Nav2 관제 노드와 인터페이스
+- [trace_perception](./ros2_ws/src/trace_perception/README.md): 비전 노드와 설정
 - [trace_ui](./ros2_ws/src/trace_ui/README.md): 웹 화면과 Gateway
-- [trace_fakes](./ros2_ws/src/trace_fakes/README.md): 로봇 없이 시험하기
+- [trace_fakes](./ros2_ws/src/trace_fakes/README.md): 가짜 비전·주행 노드와 현재 호환 상태

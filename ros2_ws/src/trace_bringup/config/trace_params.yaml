@@ -29,6 +29,7 @@ trace_perception_node:
     reject_suppress_radius_m: 0.6     # TBD (PoC 측정 후 확정)
     occlusion_alert_sec: 5.0          # TBD (PoC 측정 후 확정)
 
+# 구형 주행 래퍼 전용(Direct-Nav2 전환 후 미사용; 동적 탐색 노드는 coverage_params.yaml 사용)
 trace_navigation_node:
   ros__parameters:
     nav_retry_limit: 3                # TBD (실장비 시험 후 확정)

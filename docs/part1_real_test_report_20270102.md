@@ -11,7 +11,7 @@
 | 초기 위치 설정 | 수동 RViz `2D Pose Estimate` | `auto_undock` → `scan` → 스캔 정합 보정 → `amcl_pose` 확인 | `score=0.94~0.97`, 각도 `16~17°` 자동 보정 |
 | RViz 기본 표시 | `Local`·`Global Costmap` 비활성 | 둘 다 기본 활성 (`Enabled`/`Value: true`) | 두 로봇 화면 정상 표시 |
 
-- 코드 검증: `pytest` **12/12 통과**, `colcon build` 성공(`2.35 s`), `scan_slop(mode="code")` **0건**.
+- 코드 검증: 브링업 단위 테스트 `pytest` **12/12 통과**(`trace_navigation` 패키지 전체 **24/24 통과**), `colcon build` 성공(`2.35 s`), `scan_slop(mode="code")` **0건**.
 - 비교 문서: [nav2_composition_report.md](nav2_composition_report.md), [localization_composition_report.md](localization_composition_report.md).
 
 ## 2. `NAV-Q01` 목표점 정확도 및 `NAV-Q02` 장애물 우회

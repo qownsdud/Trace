@@ -1,91 +1,77 @@
 # `trace_coordinator`
 
-- **담당 파트:** 파트 3
-- **대응 노드 / 모듈:** `/trace_coordinator_node` (`MOD-02`)
-- **패키지 / 실행 파일 / 노드 이름:** `trace_coordinator` / `coordinator_node` / `trace_coordinator_node`
-- **구현 상태:** 1차 구현(#27). 신고부터 안내 완료까지의 정상 흐름과 중단·종료가 있습니다. 설계 전체는 아니므로 아래 [구현 범위](#구현-범위)를 먼저 봅니다.
-- **역할:** 두 로봇(`robot1`, `robot2`) 협업 분실물 탐색·후보 확인(`PAUSE`/`RESUME`/`STOP`)·대칭 역할 전환(`GUARD`/`GUIDE`)·안내·즉시 정지(`ABORT`) 및 `trace_storage.PatrolStore` 관측/미해결 DB 관리
-- **ROS 2 인터페이스:**
-  - Subscribe: `/robot{1,2}/perception/detections` (`DetectionEvent`), `/robot{1,2}/perception/guard_alert` (`GuardAlert`), `/robot{1,2}/perception/status` (`PerceptionStatus`), `/system/health_status` (`SystemHealth`), `/robot{1,2}/robot_pose` (`RobotPose`)
-  - Publish: `/mission/ui_state` (`MissionUiState.msg`, `RELIABLE + TRANSIENT_LOCAL`)
-  - Service Server: `/ui/submit_request` (`SubmitLostItem`), `/ui/confirm_candidate` (`ConfirmCandidate`), `/ui/confirm_departure` (`ConfirmDeparture`), `/ui/control_mission` (`ControlMission`)
-  - Service Client: `/robot{1,2}/set_perception_mode` (`SetPerceptionMode`), `/robot{1,2}/nav_control` (`NavControl`)
-  - Action Client: `/robot{1,2}/execute_route` (`ExecuteRoute`)
-- **주요 파라미터:**
-  - `zones_file`: 구역·대기·도크 좌표 파일 경로(기본값: `trace_bringup/config/zones.yaml`)
-  - `patrol_db_path`: `PatrolStore` SQLite DB 경로(미지정 시 환경변수 `TRACE_PATROL_DB` 또는 `runtime/logs/trace-ui-verification/patrol.sqlite3`)
-  - `require_departure_confirm`: 이용객 출발 확인 대기 여부(기본값 `true`)
-  - `ui_state_publish_hz`: 관리자 화면 로봇 실시간 위치 갱신용 `/mission/ui_state` 발행 주기(기본값 `4.0` Hz)
-  - `require_ready_before_submit`: 두 로봇의 위치와 비전 신호가 모두 와야 신고를 받을지(기본값 `true`)
-  - `use_health_monitor`: 준비 판단에 `SystemHealth`도 볼지(기본값 `false`)
-  - `require_staff_approval`: 값만 읽고 아직 쓰지 않음
+| 항목 | 내용 |
+| :--- | :--- |
+| 담당 파트 | 파트 3 |
+| 대응 노드 / 모듈 | `/trace_coordinator_node` (`MOD-02`) |
+| 패키지 / 실행 파일 / 노드 | `trace_coordinator` / `coordinator_node` / `trace_coordinator_node` |
+| 구현 상태 | 2027-01-02 `integration/direct-amr` 기준 **Direct-Nav2 3모듈 전환 완료**. 가짜 후보 주입 기반 실물 `hybrid` 통합 검증에서 1대(`T1~T4`) 4/4, 2대(`D1~D4`) 4/4 통과([종합 기록](../../../docs/direct_nav2_integration_report_20270102.md)). 남은 보완 및 미검증 항목은 [INTEGRATION_CHECKLIST.md](./INTEGRATION_CHECKLIST.md)와 종합 기록에 정리돼 있습니다. |
 
-## 구현 범위
+패키지 파일 구조는 3개 실행 모듈로 나뉩니다.
 
-`coordinator_node.py`(2026-12-31, main `cf8f6c5`)를 읽고 정리했습니다. 시험 ID는 [관제 시험 기준](../../../experiments/criteria/03_coordinator.md)에 있습니다.
+- `trace_coordinator/coordinator_node.py` (1,198줄): 중앙 관제 SSOT 상태머신, UI 서비스 4종, 비전·추적·대기열·순찰·복귀 총괄
+- `trace_coordinator/nav_adapter.py` (394줄): Direct-Nav2 어댑터 (`amcl_pose`+`odom` 분리, `/coverage/command`, `navigate_to_pose`+`seq` 취소 가드)
+- `trace_coordinator/mission_helpers.py` (702줄): `zones.yaml` 로더, `ActiveMission`, `MissionQueue`, `SpotVerifyTarget`, `DockReturnSession`, `PersonTracker`, `SearchStageQueue`
 
-| 기능 | 시험 ID | 상태 | 지금의 동작 |
-|---|---|---|---|
-| 준비 완료 판단 | `COO-F11` | 구현됨 | 두 로봇의 `is_localized=true`와 `PerceptionStatus`가 3초 안에 모두 오면 `BOOT → IDLE`. 로그에 `FC-01 READY 달성` |
-| 신고 접수와 구역 배정 | `COO-F01` | 구현됨 | 신고 순서대로 로봇 1, 로봇 2, 로봇 1에 번갈아 배정. 로봇과 구역의 거리는 보지 않음 |
-| 탐색 명령 | `IT-06` | 구현됨 | 배정된 로봇에 `MODE_ACTIVE_SEARCH`와 `TASK_SEARCH` |
-| 후보 발견 | `COO-F03` | 구현됨 | 두 로봇 `CMD_PAUSE`, 화면에 사진, 순찰 DB에 관측 저장 |
-| 후보 거절 | `COO-F04` | 일부 | 거절 좌표를 비전에 다시 보내고 `CMD_RESUME`. `found_items`에는 저장하지 않음(관측 기록만 남음) |
-| 후보 수락 | `COO-Q01` | 구현됨 | 발견 로봇 `GUARD`, 다른 로봇 `GUIDE`. 안내 로봇이 대기 지점으로 이동 |
-| 출발 확인과 안내 | `COO-F05` | 구현됨 | 확인 뒤 발견 구역의 `safe_arrival_pose`로 이동, 도착하면 `mission_result=1` |
-| 현장 가림 알림 | `IT-04` | 구현됨 | `guard_missing`과 문구만 바꾸고 안내는 계속함 |
-| 중단, 종료 | `COO-F06` | 일부 | `CMD_ABORT`, `CMD_FINISH` 구현. `CMD_RESUME`은 항상 거부. 틀린 `mission_id`, `candidate_id`는 거부 |
-| 정기 순찰 | `COO-F02` | **없음** | 스케줄러와 `TASK_PATROL` 명령이 없음 |
-| 과거 기록 조회와 현장 확인 | `COO-F09` | **없음** | 신고를 받으면 바로 탐색 |
-| 못 찾았을 때 | `COO-F10` | **없음** | 탐색이 끝나도 `SEARCHING`에 머묾. 전체 구역 확대와 `RESULT_NOT_FOUND` 없음 |
-| 길 막힘, 주행 실패 | `COO-F07` | **없음** | `STATUS_BLOCKED`, `STATUS_FAILED`를 받아도 상태가 그대로임. 도크 앞 복귀 명령 없음 |
-| 신호 끊김 정지와 재개 | `COO-F08` | **없음** | 준비 완료 뒤에는 위치나 비전이 끊겨도 멈추지 않음 |
-| 끝난 뒤 복귀 | - | **없음** | 안내나 중단 뒤 로봇은 그 자리에 섬 |
-| 사용자 지정 좌표 보정 | `NAV-F05` | **없음** | `/navigation/validate_path`를 부르지 않음 |
-| 직원 승인 | `ADR-04` | **없음** | `require_staff_approval` 값만 읽음 |
+## ROS 2 인터페이스 (Direct-Nav2)
 
-실물로 시험할 때 알아 둘 것입니다.
+| 방향 | 토픽 · 서비스 · 액션 | 타입 · 비고 |
+| :--- | :--- | :--- |
+| Subscribe | `/{ns}/amcl_pose` | `geometry_msgs/PoseWithCovarianceStamped` (`RELIABLE + TRANSIENT_LOCAL`, 위치·공분산 캐시, 타임아웃 미사용) |
+| Subscribe | `/{ns}/odom` | `nav_msgs/Odometry` (`BEST_EFFORT`, 상시 생존 감지 및 정지 수렴 확인) |
+| Subscribe | `/navigation/coverage_status` | `std_msgs/String` JSON |
+| Subscribe | `/{ns}/perception/detections`, `guard_alert`, `status` | `DetectionEvent`, `GuardAlert`, `PerceptionStatus` |
+| Subscribe | `/{ns}/perception/person_track_status` | `std_msgs/String` JSON |
+| Subscribe | `/system/health_status` | `SystemHealth` (`TRANSIENT_LOCAL`) |
+| Subscribe | `/ui/search_plan`, `/ui/zone_order` | `std_msgs/String` JSON (4단계 탐색 계획) |
+| Publish | `/mission/ui_state`, `/mission/queue_status` | `MissionUiState`, `std_msgs/String` JSON (`RELIABLE + TRANSIENT_LOCAL`) |
+| Publish | `/coverage/command`, `/coverage/inspect_point` | `std_msgs/String` JSON (`start`/`pause`/`stop`/`resume`/`set_priority`/`reset`), `PointStamped` |
+| Service Server | `/ui/submit_request`, `/ui/confirm_candidate`, `/ui/confirm_departure`, `/ui/control_mission` | `SubmitLostItem`, `ConfirmCandidate`, `ConfirmDeparture`, `ControlMission` |
+| Service Client | `/{ns}/set_perception_mode` | `SetPerceptionMode` |
+| Action Client | `/{ns}/navigate_to_pose` | `nav2_msgs/action/NavigateToPose` |
 
-- **신고가 `accepted=true`여도 로봇이 움직인다는 뜻은 아닙니다.** 주행 서버가 없으면 `액션 서버 미준비` 경고만 남기고 신고는 접수됩니다.
-- 못 찾았거나 길이 막히면 `CMD_ABORT`와 `CMD_FINISH`를 차례로 보내야 다음 신고를 받습니다.
-- 위치나 통신이 끊겨도 스스로 멈추지 않으므로 로봇 옆에 즉시 멈출 사람이 있어야 합니다.
-- 비전에 보내는 `text_prompts`에 신고 문구가 그대로 들어갑니다. 영어로 바꾸지 않습니다.
+*(구형 `ExecuteRoute`, `NavControl`, `RobotPose`, `ValidatePath` 의존성은 코드에서 제거 완료했습니다.)*
 
-## 실물 로봇과 함께 켜기
+## 주요 파라미터
 
-[통합 실행 안내](../../../docs/05_integration_guide.md)를 따릅니다.
+- `zones_file`: 구역·대기·도크 좌표 파일 경로(기본값: `zones.yaml`, 미지정 시 `trace_bringup/config/zones.yaml` 탐색)
+- `patrol_db_path`: `PatrolStore` SQLite DB 경로(미지정 시 환경변수 `TRACE_PATROL_DB` 또는 `runtime/logs/trace-ui-verification/patrol.sqlite3`)
+- `require_departure_confirm`: 이용객 출발 확인 대기 여부(기본값 `true`)
+- `require_ready_before_submit`: 두 로봇의 위치·생존·비전 신호가 모두 와야 신고를 받을지(기본값 `true`)
+- `use_health_monitor`: 준비 판단에 `SystemHealth`를 포함할지(기본값 `false`)
+- `ui_state_publish_hz`: `/mission/ui_state` 발행 주기(기본값 `4.0` Hz)
+- `max_amcl_cov`: AMCL 정합 허용 상한(기본값 `0.5`)
+- `odom_timeout_sec`: `odom` 생존 감지 타임아웃(기본값 `3.0` s)
+- `stage_zone_complete_ratio`: 탐색 단계 완료 판정 비율(기본값 `0.85`; 실측 `zone_a` 최대 `83.3%` 기준 시연·통합 시 `0.80` 지정)
+- `patrol_interval_sec` / `spot_verify_enabled` / `enable_auto_dock_return` / `person_tracking_enabled`: 정기 순찰·DB 우선 재확인·순차 도크 복귀·사람 추적 활성화
 
-## 빌드 및 가짜 노드 통합 확인
+## 구현 범위 및 남은 보완 사항
 
-실물 로봇과 분리된 로컬 격리 설정을 먼저 적용합니다.
+대기열(`MissionQueue`), 4단계 확대 탐색(`SearchStageQueue`), 정기 순찰(`PATROLLING`), DB 기반 현장 재확인(`SPOT_VERIFY`), 후보 발견 시 `pause` → 거절 `resume` → 수락/중단 `stop`, 사람 추적 안내(STEP 1~4), `GUIDE` 우선 순차 도크 복귀를 구현했습니다.
+
+통합 검증에서 확인된 주요 보완·미검증 사항입니다.
+
+- 거절 후보가 `observations` 테이블에 `status='PRESENT'`로 잔존(1·2대 2회 재현)
+- `ARRIVED_HANDOFF` 시점에 `GUARD`/`GUIDE` 역할이 즉시 해제됨(`INTEGRATION_CHECKLIST.md` §3-①)
+- `ERR_CAMERA_LOST` 상태에서 타임스탬프 신선도만으로 `FC-01 READY`를 통과함
+- `SEARCHING` 단계 무응답 타임아웃 미구현, 대기열 미션별 `search_plan_dict` 스냅샷 분리 권장
+- 실물 `YOLOE` 탐지, 사람 추적(`person_tracking_enabled:=true`), 웹 UI 실기 결합은 미검증
+
+## 주의사항
+
+- `trace_fakes/fake_navigation_node.py`는 아직 구형 `ExecuteRoute` 기반입니다. 따라서 `central_system.launch.py`에서 **`use_coordinator:=true`와 `use_fake_navigation:=true`를 함께 켜지 마세요.**
+- 실물 로봇과 분리해 시험할 때는 반드시 격리 도메인을 사용하세요.
+
+## 빌드 및 자동 시험
 
 ```bash
-unset ROS_DISCOVERY_SERVER FASTRTPS_DEFAULT_PROFILES_FILE FASTDDS_DEFAULT_PROFILES_FILE
-export ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST
-export ROS_DOMAIN_ID=187
-
 source /opt/ros/jazzy/setup.bash
 cd ros2_ws
-colcon build --packages-select trace_interfaces trace_storage trace_navigation trace_bringup trace_fakes trace_coordinator
+colcon build --packages-select trace_interfaces trace_storage trace_bringup trace_navigation trace_fakes trace_coordinator
 source install/setup.bash
 
-ros2 launch trace_bringup central_system.launch.py \
-  use_coordinator:=true \
-  use_fake_navigation:=true \
-  use_fake_perception:=true \
-  scenario:=robot1_finds
+ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST ROS_DOMAIN_ID=189 pytest -v src/trace_coordinator/test
 ```
 
-## 자동 시험
-
-```bash
-source /opt/ros/jazzy/setup.bash
-source ros2_ws/install/setup.bash
-pytest ros2_ws/src/trace_coordinator/test -v
-```
-
-`test_fakes_integration.py`는 가짜 노드로 안내 완료, 거절 후 중단, 도착 후 물건 없음의 세 흐름을 확인합니다. 실행 결과 기록은 아직 저장소에 없습니다.
-
-- **규약 문서:**
-  - [03_high_level_design.md](../../../docs/03_high_level_design.md)
-  - [04_detailed_design.md](../../../docs/04_detailed_design.md)
+`test_fakes_integration.py`, `test_mission_helpers.py`, `test_nav_adapter.py` 총 13건으로 가상 통합 및 단위 동작을 확인합니다(가상 통과, 실물 `hybrid` 검증은 [종합 기록](../../../docs/direct_nav2_integration_report_20270102.md) 참고).
+실물 실행 순서는 [통합 실행 안내](../../../docs/05_integration_guide.md)를 따릅니다.

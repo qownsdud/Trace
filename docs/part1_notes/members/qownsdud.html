@@ -343,4 +343,29 @@
     <tr><td>NAV-Q03-COV</td><td>2대 협업 <code>coverage_search_node</code> 실물 실행</td><td>전체 <code>≥ 85%</code>, 로비 <code>≥ 80%</code>, <code>≤ 300s</code>, 최소 이격 <code>≥ 0.60m</code></td><td>전체 <code>97.1%</code>(<code>362/373</code>), 로비 <code>99.2%</code>, <code>A 83.3% / B 100.0% / C 93.9%</code>, <code>~165.2~170.1s</code>(37목표), 재도킹 성공. 순간 최소 이격 <code>0.513m</code>(<code>t=59.0s</code>)</td><td>실패</td></tr>
   </tbody></table></div>
   <p><b>변경 기록.</b> 2027-01-02 <code>feat/part1-direct-nav2-optimized</code> 브랜치에 단일 컨테이너 브링업·자동 언독·LiDAR 스캔 정합 보정·RViz 코스트맵 기본 표시·단위 테스트 12/12, 비교/종합 리포트(<code>docs/nav2_composition_report.md</code>, <code>docs/localization_composition_report.md</code>, <code>docs/part1_real_test_report_20270102.md</code>, <code>docs/diagrams/01~07*.png</code>), 실물 실험 기록 3종(<code>experiments/p1_nav_verification/20270102-*</code>)을 반영했습니다.</p>
+
+  <h3>Direct-Nav2 관제–AMR 실물 통합 검증(1대·2대) 및 파트 1 1줄 한글 주석 보강</h3>
+  <p>관제 Direct-Nav2 전환본(<code>trace_coordinator</code> 3모듈)과 파트 1 최적화본을 <code>integration/direct-amr</code> 브랜치로 통합하고, 가짜 후보 주입 기반 실물 <code>hybrid</code> 환경에서 1대(<code>T1~T4</code>)와 2대(<code>D1~D4</code>) 전 구간 연동을 확인했습니다. 아울러 파트 1 핵심 코드·설정·지도 파일 9종의 1줄 한글 주석과 저장소 문서·시스템 설계도 동기화를 마쳤습니다.</p>
+  <p><b>구현:</b> 완료 (<code>integration/direct-amr</code> 통합, 주석 보강 9파일, 통합 리포트·설계도·문서 동기화). <b>검증:</b> 격리 도메인 가상 테스트 37/37 통과(<code>trace_navigation</code> 24 + <code>trace_coordinator</code> 13), 실물 <code>hybrid</code> 1대 <code>T1~T4</code> 4/4·2대 <code>D1~D4</code> 4/4 통과(가짜 후보 주입 기준; 실물 <code>YOLOE</code> 탐지·사람 추적·웹 UI 실기 결합은 시험 전)</p>
+  <p><b>왜 필요했나.</b> 파트 1의 순정 Nav2 단일 컨테이너 브링업·동적 탐색 노드와 파트 3의 Direct-Nav2 관제 노드가 실제로 함께 동작하는지 확인해야 했고, 학습과 인계를 위해 <code>nav2.yaml</code>·<code>zones.yaml</code>·<code>nav2_topdown.rviz</code> 등 설정 파일의 한 줄 주석과 저장소 README·설계도의 구형 문구도 실제 코드에 맞춰야 했습니다.</p>
+  <p><b>처리 흐름.</b> <code>localization_container</code> + <code>nav2_container</code> 기동 → <code>coverage_search_node</code>(<code>auto_start:=false</code>) 기동 → <code>trace_coordinator_node</code>(<code>stage_zone_complete_ratio:=0.80</code>) 준비 확인(<code>FC-01 READY 달성</code>) → 신고 접수·분할 탐색 → 후보 주입 시 <code>pause</code> 정지 → 거절 시 <code>resume</code> 재개 → 수락 시 <code>stop</code> 후 <code>GUARD</code>/<code>GUIDE</code> 역할 전환·픽업·안내 → <code>CMD_FINISH</code> 후 <code>GUIDE</code> 우선 순차 도크 앞 복귀.</p>
+  <div class="scroll"><table><thead><tr><th>결정 항목</th><th>비교한 방법</th><th>선택과 이유</th></tr></thead><tbody>
+    <tr><td>후보 발견 시 탐색 제어</td><td>즉시 <code>stop</code> vs <code>pause</code> 후 수락 시 <code>stop</code></td><td><code>pause</code> 후 수락 시 <code>stop</code>. 거절 시 중단 지점부터 <code>resume</code> 재개가 매끄럽고 실제 <code>coordinator_node.py</code> 동작과 일치</td></tr>
+    <tr><td><code>zone_a</code> 완료 기준 비율</td><td>기본 <code>0.85</code> vs <code>0.80</code></td><td><code>0.80</code> 지정. 실측 <code>zone_a</code> 최대 커버리지가 <code>83.3%</code>라서 기본값 <code>0.85</code>로는 다음 단계 전환이 막힘</td></tr>
+    <tr><td>생존 감지(Heartbeat) 토픽</td><td><code>amcl_pose</code>·<code>scan</code> vs <code>odom</code></td><td><code>odom</code> 단독 사용. 도킹 중 <code>scan</code>은 <code>0 Hz</code>, 정지 중 <code>amcl_pose</code>는 미발행</td></tr>
+  </tbody></table></div>
+  <p><b>핵심 코드.</b></p>
+  <ul>
+    <li><code>nav_adapter.py</code> — <code>DirectNav2Adapter</code>. <code>amcl_pose</code>(위치·공분산)와 <code>odom</code>(생존·정지)을 분리 구독하고 <code>/coverage/command</code>·<code>/{ns}/navigate_to_pose</code>(<code>seq</code> 지연 취소 가드 포함)를 연결합니다.</li>
+    <li><code>mission_helpers.py</code> — <code>resolve_zones_file()</code>, <code>MissionQueue</code>, <code>SearchStageQueue</code>, <code>DockReturnSession</code>, <code>PersonTracker</code>. 구 <code>zone_loader.py</code>를 흡수한 헬퍼 모듈입니다.</li>
+    <li>주석 보강 9파일 — <code>nav2.yaml</code>, <code>nav2_topdown.rviz</code>(오래된 <code>기본 비활성</code> 주석 정정 포함), <code>zones.yaml</code>, <code>map.yaml</code>, <code>trace_bringup/package.xml</code>, <code>robot_nav_stack.launch.py</code>, <code>wait_initial_pose.py</code>, <code>coverage_grid.py</code>, <code>coverage_node.py</code>. 파싱 결과(<code>yaml.safe_load</code>, XML, <code>ast.dump</code>) 동일성 확인 완료.</li>
+  </ul>
+  <p><b>막혔던 문제 및 확인된 이슈.</b> (1) 거절된 후보(<code>cand-t1-001</code>, <code>cand-d2-001</code>)가 <code>observations</code> 테이블에 <code>status='PRESENT'</code>로 남는 버그가 1·2대 연속 재현됐습니다. (2) <code>ARRIVED_HANDOFF</code> 시점에 <code>GUARD</code>/<code>GUIDE</code> 역할이 즉시 해제됩니다. (3) <code>robot1</code> 실제 비전 노드가 <code>ERR_CAMERA_LOST</code> 상태였지만 신선도 검사만 통과해 <code>FC-01 READY</code>가 열렸습니다. (4) D3 안내 주행 중 순간 최소 이격이 <code>0.5739m</code>로 기준(<code>0.60m</code>)보다 <code>0.0261m</code> 가까웠습니다.</p>
+  <div class="scroll"><table><thead><tr><th>번호</th><th>시험 조건</th><th>기대 결과</th><th>실제 결과</th><th>판정</th></tr></thead><tbody>
+    <tr><td>IT-FAKE-ALL</td><td>격리 도메인(<code>189</code>) <code>trace_navigation</code> + <code>trace_coordinator</code></td><td>37/37 통과</td><td>37/37 통과(합성 검증)</td><td>통과</td></tr>
+    <tr><td>SYS-INT-01 (T1~T4)</td><td><code>robot2</code> 실물 + 가짜 비전 + 후보 주입(<code>20270102-165606-10eb</code>)</td><td>4/4 통과, 정지 <code>≤ 3.0s</code>, 오차 <code>≤ 0.25m</code></td><td>4/4 통과(<code>pause 0.554s</code>, <code>ABORT 0.507s</code>, 오차 <code>0.1558~0.1979m</code>, TF/AMCL 기준)</td><td>통과</td></tr>
+    <tr><td>SYS-INT-02 (D1~D4)</td><td><code>robot1</code>·<code>robot2</code> 실물 + <code>robot1</code> 실제 비전 + 후보 주입(<code>20270102-170402-975c</code>)</td><td>4/4 통과, 탐색 이격 <code>≥ 0.60m</code></td><td>4/4 통과(<code>pause 0.676/0.547s</code>, <code>ABORT 0.478/0.544s</code>, 탐색 최소 이격 <code>0.9166m</code>, 안내 순간 <code>0.5739m</code>, 순차 복귀 2종 확인)</td><td>통과</td></tr>
+    <tr><td>실물 비전·UI 결합</td><td>실제 <code>YOLOE</code> 탐지, 사람 추적, 웹 UI 실기 연동</td><td>실물 전 구간 자동 완주</td><td>-</td><td>시험 전</td></tr>
+  </tbody></table></div>
+  <p><b>변경 기록.</b> 2027-01-02 <code>integration/direct-amr</code>에 관제-AMR 통합 검증 종합 리포트(<code>docs/direct_nav2_integration_report_20270102.md</code>), 파트 1 한 줄 주석 보강, 루트/패키지 README·체크리스트·운영 가이드·시스템 설계도 동기화를 반영했습니다.</p>
 </section>

@@ -1,8 +1,8 @@
 # TRACE 관제 노드(`trace_coordinator`) 통합 체크리스트
 
 > 최종 업데이트: 2027-01-02  
-> 기준 브랜치: `feat/coordinator-final-direct-nav2` (`origin/main` 기반, AMR Direct-Nav2 전환 + 최종 기능 요청서 1~8번 반영)  
-> 현재 검증 상태: **단위·가상 통합 테스트 13/13 통과 (`가상 통과, 실물 전`)**
+> 기준 브랜치: `integration/direct-amr` (기반: `feat/coordinator-final-direct-nav2`, AMR Direct-Nav2 전환 + 최종 기능 요청서 1~8번 반영)  
+> 현재 검증 상태: **단위·가상 통합 테스트 13/13 통과 (`가상 통과`) + 가짜 후보 주입 `hybrid` 실물 1대(`T1~T4`)·2대(`D1~D4`) 4/4 통과** ([종합 기록](../../../docs/direct_nav2_integration_report_20270102.md), 실물 `YOLOE` 탐지·사람 추적·웹 UI 결합은 미검증)
 
 ---
 
@@ -165,7 +165,7 @@
 ```bash
 # 1) 관제 패키지 단독 빌드 + 격리 도메인(189) 가상 테스트 13건 실행
 source /opt/ros/jazzy/setup.bash
-cd /home/lee/Trace/ros2_ws
+cd <저장소 경로>/ros2_ws
 colcon build --packages-select trace_coordinator
 source install/setup.bash
 ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST ROS_DOMAIN_ID=189 pytest -v src/trace_coordinator/test

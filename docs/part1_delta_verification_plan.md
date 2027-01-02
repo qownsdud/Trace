@@ -49,8 +49,8 @@
 | :--- | :--- | :--- |
 | 통합 담당 | `record_run.py` 구독 토픽을 `robot_pose`에서 `/{ns}/amcl_pose`·`/{ns}/odom`·`/navigation/coverage_status`로 전환 | `01_navigation.md` 실물 결과 반영, `wait_desk` 실측 좌표 확정 |
 | 파트 2 (비전) | `README.md`의 `/{ns}/robot_pose` 표기 정리, 기존 `/{ns}/tf`·`/{ns}/tf_static` 직접 구독 유지 (`tf_age >= -2.0 s` 가드 필수) | 정지 관찰 창(`1.5 s`, `0.70~1.60 m`, FOV `60°`) 내 5장 중 3장 확인 조건 정합 |
-| 파트 3 (관제·모니터) | `ExecuteRoute`·`NavControl`·`RobotPose`·`ValidatePath` 폐기, `/{ns}/navigate_to_pose` + `/coverage/command` + `/navigation/coverage_status` 전환, 위치(`/{ns}/amcl_pose`)와 생존 감지(`/{ns}/odom`) 분리 | `STATUS_BLOCKED`/`STATUS_FAILED` 수신 시 자동 도크 복귀와 `IDLE` 복귀 연동 확인 |
-| 파트 3 (웹/UI) | `robot_pose`·`execute_route` 제거, `/{ns}/amcl_pose` + `/{ns}/odom` + `/navigation/coverage_status`(및 선택 `/navigation/coverage_map`) 연동 | 미발견·차단·도크 복귀 후 자동 `IDLE` 복귀 화면(`UIG-F07`, `UIG-F09`) 확인 |
+| 파트 3 (관제·모니터) | **관제 1차 전환·실물 `hybrid` 검증 완료(`integration/direct-amr`):** `ExecuteRoute`·`NavControl`·`RobotPose`·`ValidatePath` 제거, `/{ns}/navigate_to_pose` + `/coverage/command` + `/navigation/coverage_status` 연동, 위치(`/{ns}/amcl_pose`)·생존(`/{ns}/odom`) 분리 | `STATUS_BLOCKED`/`STATUS_FAILED` 수신 시 자동 도크 복귀와 `IDLE` 복귀 연동, 모니터 구현 시 `odom` 기준 반영 |
+| 파트 3 (웹/UI) | `ROSBridge`는 이미 `/mission/ui_state`·`/ui/*`만 사용 중; 확장 시 `/mission/queue_status`·`/ui/search_plan` 합의 및 선택 `/navigation/coverage_map` 오버레이 | 미발견·차단·도크 복귀 후 자동 `IDLE` 복귀 화면(`UIG-F07`, `UIG-F09`) 확인 |
 
 *상세 코드 스니펫 및 Heartbeat 주의사항: `part1_optimization_migration_guide.html` 및 저장소 `docs/handoff_part*.md`*
 

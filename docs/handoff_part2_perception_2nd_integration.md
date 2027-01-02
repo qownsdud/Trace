@@ -94,3 +94,14 @@ def get_robot_pose(now_sec: float, tf_stale_sec: float = 5.0, max_cov: float = 0
 - [ ] 정지 관찰 `1.5 s`(3 fps ≈ 5프레임) 안에 후보 확정(`N=5, K=3`)이 동작하는지 검증
 - [ ] (선택) 저신뢰 후보 재확인 시 `/coverage/inspect_point` 발행 테스트
 - [ ] 안내 중 사람 추종 인지(강사님 피드백 우선 과제)는 Part 2 담당으로 기존 계획대로 진행
+
+---
+
+## 5. 2027-01-02 추가 확인: Draft PR #35 (`feat/part2-item-model`, `43c35be`) 전환 위치
+
+`main`의 `trace_perception` 본체는 이미 `/{ns}/tf`를 쓰고 있어 수정할 파이썬 코드가 없으나, 2027-01-02에 올라온 Draft PR #35(`origin/feat/part2-item-model`, `43c35be`)에서 `OtherRobots`가 `/{robot}/robot_pose`를 새로 구독하는 코드가 확인됐다.
+
+- 수정 대상: `ros2_ws/src/trace_perception/trace_perception/item/perception_node.py`(`L24`, `L141`) 및 `item/patrol_filter.py`(`L243-276`, `OtherRobots.update`) — 수정 규모 약 15줄.
+- 전환 방식: `RobotPose` 구독을 `/{robot}/amcl_pose`(`PoseWithCovarianceStamped`, `RELIABLE + TRANSIENT_LOCAL`) 및 로봇별 `/{robot}/tf` 활용으로 교체한다.
+- 정지 상태 신선도 주의: 순정 `amcl_pose`는 이동량 임계값(`0.25 m` / `0.2 rad`) 초과 시에만 발행되므로, 정지한 상대 로봇을 거를 때 `robot_pose_max_age_sec`(`0.5 s`) 검사로 누락되지 않도록 `/{robot}/tf`(`map→base_link`) 최신 변환 또는 `odom` 연동 신선도 검사를 함께 둔다.
+- 전환 배경: 커스텀 `robot_pose` 래퍼 폐기 및 표준 `amcl_pose`·`tf`·`odom` 직접 활용은 강사님 피드백을 반영한 구조다. 전체 대조 표는 [part1_optimization_migration_guide.md](./part1_optimization_migration_guide.md) 부록 A 참고.

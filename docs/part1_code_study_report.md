@@ -28,13 +28,13 @@
 
 | 단계 | 코드 위치 | 입력 → 처리·출력 | 설계 의도 |
 | :---: | :--- | :--- | :--- |
-| 1 | [robot_nav_stack.launch.py:L255-L299](../ros2_ws/src/trace_bringup/launch/robot_nav_stack.launch.py#L255-L299) | 런치 인자 15종 문자열 → `_parse_bool`, `_parse_non_negative_float`, `_validate_files` 검증 | `bool('false')`가 `True`로 평가되는 실수와 반쪽 기동을 프로세스 시작 전에 차단한다 |
+| 1 | [robot_nav_stack.launch.py:L255-L292](../ros2_ws/src/trace_bringup/launch/robot_nav_stack.launch.py#L255-L292) | 런치 인자 15종 문자열 → `_parse_bool`, `_parse_non_negative_float`, `_validate_files` 검증 | `bool('false')`가 `True`로 평가되는 실수와 반쪽 기동을 프로세스 시작 전에 차단한다 |
 | 2 | [robot_nav_stack.launch.py:L293-L304](../ros2_ws/src/trace_bringup/launch/robot_nav_stack.launch.py#L293-L304) | `TRACE_ROOT` 미지정 시 `_detect_repo_root()`로 상위 `ros2_ws/` 탐색 후 `replan_2hz_smooth.xml` 존재 확인 | `nav2.yaml` 안의 `$(env TRACE_ROOT ...)` 치환 실패를 막는다 |
 | 3 | [robot_nav_stack.launch.py:L128-L169](../ros2_ws/src/trace_bringup/launch/robot_nav_stack.launch.py#L128-L169) | `turtlebot4_navigation/config/localization.yaml` + `map.yaml` → `localization_container` 선기동 | `map_server`와 `amcl`을 별도 프로세스로 띄울 때 생기는 디스커버리 타임아웃을 단일 컨테이너 합성으로 없앤다 |
-| 4 | [robot_nav_stack.launch.py:L307-L347](../ros2_ws/src/trace_bringup/launch/robot_nav_stack.launch.py#L307-L347) | `TimerAction(3.0 s)`로 `rviz2`와 `wait_initial_pose.py` 동시 기동, `OnProcessExit` 등록 | 프로세스가 시작되기 전에 종료 감시 핸들러를 걸어 빠른 종료 이벤트를 놓치지 않는다 |
-| 5 | [wait_initial_pose.py:L492-L509](../ros2_ws/src/trace_bringup/scripts/wait_initial_pose.py#L492-L509) | `_read_dock_status()`(최대 5 s) → 도크 상태면 `_undock()`(45 s) → `_ensure_scan()` | 도킹 중에는 RPLIDAR가 정지하므로 언독 완료 뒤에야 `scan`을 확인한다. `scan`이 없으면 `start_motor`를 1회만 호출한다 |
-| 6 | [wait_initial_pose.py:L528-L539](../ros2_ws/src/trace_bringup/scripts/wait_initial_pose.py#L528-L539) | `count_subscribers('/robot1/initialpose') >= 2` 대기 | `InitialPoseWaiter` 자신이 1개를 차지하므로 2 이상이어야 AMCL 구독자가 붙은 상태다 |
-| 7 | [wait_initial_pose.py:L541-L561](../ros2_ws/src/trace_bringup/scripts/wait_initial_pose.py#L541-L561) | `dock_poses` 또는 `post_undock_poses` 로드 → `get_subscription_count() >= 2` 확인 후 `_correct_pose_with_scan()` | 발행자 측에서도 AMCL 발견을 기다려 첫 메시지 유실을 줄인다. 직접 지정 좌표(`initial_x/y/yaw`)일 때는 보정을 건너뛴다 |
+| 4 | [robot_nav_stack.launch.py:L308-L347](../ros2_ws/src/trace_bringup/launch/robot_nav_stack.launch.py#L308-L347) | `TimerAction(3.0 s)`로 `rviz2`와 `wait_initial_pose.py` 동시 기동, `OnProcessExit` 등록 | 프로세스가 시작되기 전에 종료 감시 핸들러를 걸어 빠른 종료 이벤트를 놓치지 않는다 |
+| 5 | [wait_initial_pose.py:L491-L511](../ros2_ws/src/trace_bringup/scripts/wait_initial_pose.py#L491-L511) | `_read_dock_status()`(최대 5 s) → 도크 상태면 `_undock()`(45 s) → `_ensure_scan()` | 도킹 중에는 RPLIDAR가 정지하므로 언독 완료 뒤에야 `scan`을 확인한다. `scan`이 없으면 `start_motor`를 1회만 호출한다 |
+| 6 | [wait_initial_pose.py:L530-L540](../ros2_ws/src/trace_bringup/scripts/wait_initial_pose.py#L530-L540) | `count_subscribers('/robot1/initialpose') >= 2` 대기 | `InitialPoseWaiter` 자신이 1개를 차지하므로 2 이상이어야 AMCL 구독자가 붙은 상태다 |
+| 7 | [wait_initial_pose.py:L542-L565](../ros2_ws/src/trace_bringup/scripts/wait_initial_pose.py#L542-L565) | `dock_poses` 또는 `post_undock_poses` 로드 → `get_subscription_count() >= 2` 확인 후 `_correct_pose_with_scan()` | 발행자 측에서도 AMCL 발견을 기다려 첫 메시지 유실을 줄인다. 직접 지정 좌표(`initial_x/y/yaw`)일 때는 보정을 건너뛴다 |
 | 8 | [wait_initial_pose.py:L131-L180](../ros2_ws/src/trace_bringup/scripts/wait_initial_pose.py#L131-L180) | `map.pgm` 점수 격자 + `scan` 1프레임 + `base_link→rplidar_link` TF → 2단계 격자 탐색 | 거친 탐색(`±0.15 m`, `±35°`) 뒤 정밀 탐색(`±0.04 m`, `±6°`)을 NumPy 벡터 연산으로 수행해 실측 각도 오차 `16~17°`를 자동 보정한다 |
 | 9 | [wait_initial_pose.py:L378-L402](../ros2_ws/src/trace_bringup/scripts/wait_initial_pose.py#L378-L402) | `stamp=0`인 `initialpose`를 `1.0 s` 간격으로 `amcl_pose(VOLATILE)` 수신까지 최대 `15 s` 재발행 → `2.5 s` 안정화 → `return 0` | `VOLATILE` 단발 유실을 막고, `map→odom` TF가 안정된 뒤에만 종료 코드 `0`을 돌려준다 |
 | 10 | [robot_nav_stack.launch.py:L172-L211](../ros2_ws/src/trace_bringup/launch/robot_nav_stack.launch.py#L172-L211) | `event.returncode == 0` 확인 → `RewrittenYaml(root_key='/robot1')` 주입 후 `nav2_container` 기동 | 컨테이너 자체에 `root_key`를 넘기지 않으면 내부 `local_costmap`이 `voxel_layer` 대신 기본 `obstacle_layer`로 후퇴한다 |
@@ -42,7 +42,7 @@
 ### 함께 읽히는 설정 파일 포인트
 - `load_occupancy_score_map()`([L77-L128](../ros2_ws/src/trace_bringup/scripts/wait_initial_pose.py#L77-L128))는 P5 이진 PGM을 직접 파싱하고 `row`를 뒤집어(`height - 1 - floor(...)`) 점유 셀에 `1.0`, 1셀 이웃에 `0.6`, 2셀 이웃에 `0.25` 점수를 입힌다. 매칭 점수가 `SCAN_MATCH_MIN_SCORE = 0.55`([L36](../ros2_ws/src/trace_bringup/scripts/wait_initial_pose.py#L36))보다 낮으면 보정을 버리고 `zones.yaml` 원본을 그대로 쓴다.
 - `_read_scan_and_laser_tf()`([L294-L342](../ros2_ws/src/trace_bringup/scripts/wait_initial_pose.py#L294-L342))는 `TransformListener`의 기본 토픽이 `/tf`, `/tf_static`으로 고정돼 있어 `/<ns>/tf`로 리맵한 보조 노드 `wait_initial_pose_tf`를 임시로 만들어 `SingleThreadedExecutor`에 함께 돌린다.
-- `nav2_topdown.rviz`([L104-L145](../ros2_ws/src/trace_bringup/config/nav2_topdown.rviz#L104-L145))는 `Local Costmap`과 `Global Costmap` 모두 `Enabled: true`와 `Value: true`가 켜져 있어 브링업 직후 화면에 바로 표시된다.
+- `nav2_topdown.rviz`([L104-L146](../ros2_ws/src/trace_bringup/config/nav2_topdown.rviz#L104-L146))는 `Local Costmap`과 `Global Costmap` 모두 `Enabled: true`와 `Value: true`가 켜져 있어 브링업 직후 화면에 바로 표시된다.
 
 ---
 
@@ -75,20 +75,20 @@
 
 | 상황 | 처리 위치 | 동작 | 왜 필요한가 |
 | :--- | :--- | :--- | :--- |
-| `stop` / `pause` 수신 | [coverage_node.py:L443-L450](../ros2_ws/src/trace_navigation/trace_navigation/coverage_node.py#L443-L450) | `_paused = True` 먼저 설정 → 작업 중 로봇 `_cancel_robot()`. `pause`만 `_requeue_inspect()` 호출 | 재개 시 긴급 요청을 잃지 않으려 `pause`만 대기열 앞에 되돌린다. `stop`은 진행 중 긴급 확인을 폐기한다 |
-| 지연된 Goal 수락·결과 | [coverage_node.py:L557-L561](../ros2_ws/src/trace_navigation/trace_navigation/coverage_node.py#L557-L561), [L580-L582](../ros2_ws/src/trace_navigation/trace_navigation/coverage_node.py#L580-L582) | `seq != track.seq`이면 무시하고, 뒤늦게 수락된 핸들에는 즉시 `cancel_goal_async()` 호출 | 취소 직후 늦게 도착한 수락 응답 때문에 로봇이 혼자 출발하는 사고를 막는다 |
+| `stop` / `pause` 수신 | [coverage_node.py:L447-L453](../ros2_ws/src/trace_navigation/trace_navigation/coverage_node.py#L447-L453) | `_paused = True` 먼저 설정 → 작업 중 로봇 `_cancel_robot()`. `pause`만 `_requeue_inspect()` 호출 | 재개 시 긴급 요청을 잃지 않으려 `pause`만 대기열 앞에 되돌린다. `stop`은 진행 중 긴급 확인을 폐기한다 |
+| 지연된 Goal 수락·결과 | [coverage_node.py:L558-L561](../ros2_ws/src/trace_navigation/trace_navigation/coverage_node.py#L558-L561), [L581-L582](../ros2_ws/src/trace_navigation/trace_navigation/coverage_node.py#L581-L582) | `seq != track.seq`이면 무시하고, 뒤늦게 수락된 핸들에는 즉시 `cancel_goal_async()` 호출 | 취소 직후 늦게 도착한 수락 응답 때문에 로봇이 혼자 출발하는 사고를 막는다 |
 | `SENDING` 무응답 (`>10 s`) | [coverage_node.py:L663-L668](../ros2_ws/src/trace_navigation/trace_navigation/coverage_node.py#L663-L668) | `track.seq += 1`, `retry_after = now + 2.0`, `_requeue_inspect()`, `_reset_track()` | 수락 응답 자체가 유실되어 로봇이 `SENDING`에 영구 고착되는 문제를 푼다 |
 | Nav2 `STATUS_ABORTED` | [coverage_node.py:L593-L602](../ros2_ws/src/trace_navigation/trace_navigation/coverage_node.py#L593-L602), [coverage_grid.py:L670-L689](../ros2_ws/src/trace_navigation/trace_navigation/coverage_grid.py#L670-L689) | 긴급 확인은 실패 집계 후 종료. 일반 탐색은 목표 반경 `0.60 m`를 `20 s × 2^(retries-1)` 동안 차단(2회 초과 시 영구 제외) | 막힌 지점을 같은 로봇이나 다른 로봇이 곧바로 다시 찍고 실패하는 루프를 끊는다 |
 | 장기 미정합 (`>5.0 s`) | [coverage_node.py:L644-L651](../ros2_ws/src/trace_navigation/trace_navigation/coverage_node.py#L644-L651) | 작업 중 두절 시 `_requeue_inspect()` 후 `_cancel_robot(keep_zone_lock=True)` | 정합을 잃은 채 멈춰 있는 방에 다른 로봇이 진입해 충돌하는 상황을 피한다 |
 | AMCL 미래 타임스탬프 | [coverage_node.py:L46](../ros2_ws/src/trace_navigation/trace_navigation/coverage_node.py#L46), [L634](../ros2_ws/src/trace_navigation/trace_navigation/coverage_node.py#L634) | `MIN_TF_AGE_SEC = -2.0` 하한 허용(`-2.0 <= age <= tf_stale_sec`) | 실물 AMCL이 `map→odom` TF를 약 `+1.0 s` 미래 시각으로 발행하므로 `0 <= age`로 막으면 정상 로봇이 미정합 처리된다 |
 | 긴급 확인 선점 | [coverage_node.py:L399-L420](../ros2_ws/src/trace_navigation/trace_navigation/coverage_node.py#L399-L420) | 유휴 로봇이 없으면 일반 탐색 중인 최근접 로봇을 취소해 다음 틱에 `compute_vantage_pose()` 배정 | `0.70~1.50 m` 거리에서 직선 가림 없는 안전 시점을 찾아 비전 재확인을 우선 수행한다 |
-| BT 전역 복구 | [replan_2hz_smooth.xml:L57-L76](../ros2_ws/src/trace_bringup/config/replan_2hz_smooth.xml#L57-L76) | `RoundRobin`으로 코스트맵 초기화 → `Spin(1.57 rad)` → `Wait(5.0 s)` → `BackUp(0.30 m)` 순환 | `GoalUpdated`가 들어오면 `ReactiveFallback`이 복구 동작을 즉시 끊고 새 목표를 실행한다 |
+| BT 전역 복구 | [replan_2hz_smooth.xml:L59-L76](../ros2_ws/src/trace_bringup/config/replan_2hz_smooth.xml#L59-L76) | `RoundRobin`으로 코스트맵 초기화 → `Spin(1.57 rad)` → `Wait(5.0 s)` → `BackUp(0.30 m)` 순환 | `GoalUpdated`가 들어오면 `ReactiveFallback`이 복구 동작을 즉시 끊고 새 목표를 실행한다 |
 
 ---
 
 ## 5. 코드를 읽으며 확인된 특이점과 불변조건
 
-1. **주석과 실제 설정의 불일치:** [nav2_topdown.rviz:L104](../ros2_ws/src/trace_bringup/config/nav2_topdown.rviz#L104), [L131](../ros2_ws/src/trace_bringup/config/nav2_topdown.rviz#L131) 기존 주석에는 `"기본 비활성"`이라고 적혀 있었으나 실제 값은 `Enabled: true`, `Value: true`다. *(2027-01-02 주석 보강 커밋 `1e6126f`에서 정정 완료.)*
+1. **주석과 실제 설정의 불일치:** [nav2_topdown.rviz:L104](../ros2_ws/src/trace_bringup/config/nav2_topdown.rviz#L104), [L132](../ros2_ws/src/trace_bringup/config/nav2_topdown.rviz#L132) 기존 주석에는 `"기본 비활성"`이라고 적혀 있었으나 실제 값은 `Enabled: true`, `Value: true`다. *(2027-01-02 주석 보강 커밋 `1e6126f`에서 정정 완료.)*
 2. **의도된 무잠금 콜백:** `_on_odom()`([coverage_node.py:L390-L397](../ros2_ws/src/trace_navigation/trace_navigation/coverage_node.py#L390-L397))은 `_lock` 없이 `track.vx`, `track.wz`를 덮어쓴다. 두 값이 잠깐 다른 메시지 쌍이 될 수는 있지만 블러 필터 판정 용도라 락 경합을 피하는 선택이다.
 3. **`update_costmap()`이 분모를 바꾸지 않는 이유:** [coverage_grid.py:L528-L558](../ros2_ws/src/trace_navigation/trace_navigation/coverage_grid.py#L528-L558)은 동적 장애물이 생겨도 `coverable_cells`를 다시 계산하지 않는다. 임시 장애물로 커버리지율 분모가 줄어 완료율이 인위적으로 뛰는 현상을 막는다.
 4. **방문 기록 자동 재개방:** 동적 장애물이 치워지면(`unblocked`) 그 셀을 시야에 두던 `_visited_viewpoints` 항목을 지워([coverage_grid.py:L551-L556](../ros2_ws/src/trace_navigation/trace_navigation/coverage_grid.py#L551-L556)) 가려졌던 구역을 다시 볼 수 있게 한다.
@@ -100,9 +100,9 @@
 
 답을 바로 보기 전에 먼저 머릿속으로 예측해 본 뒤 펼쳐 확인하세요.
 
-1. `robot_nav_stack.launch.py`의 `_build_nav2_include()`([L182-L188](../ros2_ws/src/trace_bringup/launch/robot_nav_stack.launch.py#L182-L188))에서 `nav2_container` 노드의 `parameters=[configured_params]`를 지우고 `IncludeLaunchDescription`의 `params_file`만 남기면 어떤 일이 생길까?
-2. `wait_initial_pose.py`([L531](../ros2_ws/src/trace_bringup/scripts/wait_initial_pose.py#L531))에서 `count_subscribers(node.topic_name) < 2`를 `< 1`로 바꾸면 어떤 문제가 생길까?
-3. `coverage_node.py`의 `_on_goal_response()`([L557-L561](../ros2_ws/src/trace_navigation/trace_navigation/coverage_node.py#L557-L561))에서 `if seq != track.seq:` 분기 안의 `goal_handle.cancel_goal_async()` 한 줄을 지우면 어떤 시나리오에서 사고가 날까?
+1. `robot_nav_stack.launch.py`의 `_build_nav2_include()`([L182-L200](../ros2_ws/src/trace_bringup/launch/robot_nav_stack.launch.py#L182-L200))에서 `nav2_container` 노드의 `parameters=[configured_params]`를 지우고 `IncludeLaunchDescription`의 `params_file`만 남기면 어떤 일이 생길까?
+2. `wait_initial_pose.py`([L534](../ros2_ws/src/trace_bringup/scripts/wait_initial_pose.py#L534))에서 `count_subscribers(node.topic_name) < 2`를 `< 1`로 바꾸면 어떤 문제가 생길까?
+3. `coverage_node.py`의 `_on_goal_response()`([L558-L561](../ros2_ws/src/trace_navigation/trace_navigation/coverage_node.py#L558-L561))에서 `if seq != track.seq:` 분기 안의 `goal_handle.cancel_goal_async()` 한 줄을 지우면 어떤 시나리오에서 사고가 날까?
 4. `coverage_grid.py`([L19](../ros2_ws/src/trace_navigation/trace_navigation/coverage_grid.py#L19))의 `COSTMAP_LETHAL_MIN = 100`을 `99`(팽창 최대 비용 포함)로 낮추면 좁은 문턱에서 어떤 변화가 생길까?
 5. `coverage_node.py`([L645-L648](../ros2_ws/src/trace_navigation/trace_navigation/coverage_node.py#L645-L648))에서 두절 시 `_cancel_robot(track, keep_zone_lock=True)`의 `keep_zone_lock`을 `False`로 바꾸면 어떤 위험이 생길까?
 

@@ -19,24 +19,24 @@ from launch.substitutions import LaunchConfiguration  # 옵션 값을 가져온�
 from launch_ros.actions import Node  # ROS 노드를 켠다.
 
 # 옵션마다 켤 노드를 모은 표다. 패키지나 실행 파일 이름이 바뀌면 여기만 고친다.
-# 노드 이름은 설계 문서 기준이고, 실행 파일 이름은 담당자 확인 전의 제안이다.
+# 노드 이름은 설계 문서 기준이며, coordinator_node·perception_node는 각 패키지 setup.py와 일치 확정됐다.
 CENTRAL_NODES = {
     # 관제: 미션 진행과 두 로봇의 역할을 관리한다.
     'use_coordinator': {
         'package': 'trace_coordinator',  # 패키지 이름
-        'executable': 'coordinator_node',  # 실행 파일 이름(제안)
+        'executable': 'coordinator_node',  # trace_coordinator/setup.py 확정 진입점
         'name': 'trace_coordinator_node',  # 노드 이름
     },
     # 비전: 물품을 찾는다. 별도 PC에서 켤 수 있다.
     'use_perception': {
         'package': 'trace_perception',  # 패키지 이름
-        'executable': 'perception_node',  # 실행 파일 이름(제안)
+        'executable': 'perception_node',  # trace_perception/setup.py 확정 진입점
         'name': 'trace_perception_node',  # 노드 이름
     },
     # Monitor: 통신과 센서 상태를 감시하는 선택 기능이다.
     'use_health_monitor': {
         'package': 'trace_monitor',  # 패키지 이름
-        'executable': 'health_monitor_node',  # 실행 파일 이름(제안)
+        'executable': 'health_monitor_node',  # trace_monitor 미구현 골격(제안 이름)
         'name': 'trace_health_monitor_node',  # 노드 이름
     },
 }

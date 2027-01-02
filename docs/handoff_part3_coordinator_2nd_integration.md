@@ -4,6 +4,7 @@
 # Part 1 → Part 3 연동 변경 전달서 (2차 통합 · Direct-Nav2 전환)
 
 - **작성 기준:** 2026-12-31, Part 1(`trace_navigation`, `trace_bringup`) Direct-Nav2 극한 최적화 반영본
+- **2027-01-02 반영 상태 (`integration/direct-amr`):** `trace_coordinator` 3모듈 전환 및 1대(`T1~T4`)·2대(`D1~D4`) 실물 `hybrid` 검증 완료([종합 기록](./direct_nav2_integration_report_20270102.md)). `trace_fakes/fake_navigation_node.py` 전환과 `trace_interfaces` 구형 4종 정리는 대기 중입니다.
 - **핵심 변경 한 줄 요약:** 커스텀 주행 래퍼·위치 브리지(`trace_navigation_node`, `ExecuteRoute`, `NavControl`, `RobotPose`, `ValidatePath`)를 **전면 폐기**하고, **순정 Nav2·AMCL 표준 인터페이스** + **단일 동적 탐색 노드(`coverage_search_node`)** 구조로 전환했습니다.
 
 ---
@@ -123,9 +124,10 @@ def lookup_pose(now_sec: float, tf_stale_sec: float = 5.0, max_cov: float = 0.5)
 1. 신고 접수 → `/coverage/command`에 `{"cmd": "start", "priority_zones": selected_zones, "reset": true}` 발행.
 2. `/navigation/coverage_status` 구독:
    - `status["completed"] == True`이면 **전 구역 탐색 완료(미발견)**로 전환.
-3. 후보 발견(`DetectionEvent`) 즉시:
-   - `/coverage/command`에 `{"cmd": "stop"}` 발행해 두 로봇 탐색 목표 즉시 취소.
-   - 후보 거절 시 `{"cmd": "resume"}` 발행해 중단 지점부터 재탐색.
+3. 후보 발견(`DetectionEvent`) 시:
+   - `/coverage/command`에 `{"cmd": "pause"}` 발행해 두 로봇을 일시 정지(`WAITING_USER_CONFIRM`)합니다.
+   - 후보 거절 시 `{"cmd": "resume"}` 발행해 중단 지점부터 재탐색합니다.
+   - 후보 수락 또는 미션 중단(`CMD_ABORT`) 시 `{"cmd": "stop"}`(`stop_coverage_then()`) 발행 후 안내·복귀 목표로 전환합니다.
 
 ### 3-3. 안내(`GUIDE_PICKUP`, `GUIDE_ESCORT`) 및 도크 복귀(`RETURN_DOCK`) — `NavigateToPose` 직접 호출
 - 목표 좌표는 기존과 동일하게 `ros2_ws/src/trace_bringup/config/zones.yaml`을 읽습니다:
@@ -138,12 +140,12 @@ def lookup_pose(now_sec: float, tf_stale_sec: float = 5.0, max_cov: float = 0.5)
 
 ---
 
-## 4. `trace_ui` 수정 지침
+## 4. `trace_ui` 실제 구조 및 확장 지침
 
-- `/robot{1,2}/robot_pose` 구독 제거 → 위 3-1과 동일하게 `/{ns}/amcl_pose`(`RELIABLE + TRANSIENT_LOCAL`) + 로봇별 `/{ns}/tf` 구독으로 교체.
-- 현재 구역(`zone_id`)은 이미 UI에 있는 다각형 판정 함수 `trace_ui/backend/route.py:zone_at()`만 사용합니다.
-- `/robot{1,2}/execute_route/_action/feedback`·`status` 구독 제거 → `/navigation/coverage_status` JSON 또는 `/robot{1,2}/navigate_to_pose/_action/feedback` 구독으로 교체.
-- `/navigation/coverage_map`을 UI 지도에 오버레이하면 탐색 진행 상황을 실시간 표시할 수 있습니다.
+- `trace_ui/backend/ros_bridge.py`(`ROSBridge`)는 로봇 토픽(`/robot{1,2}/robot_pose`, `/robot{1,2}/execute_route`)을 직접 구독하지 않고 이미 `/mission/ui_state`, `/system/health_status` 구독과 `/ui/*` 서비스 4종 호출만 사용합니다.
+- 따라서 기존 미션 접수·후보 확인·제어 흐름은 관제의 `MissionUiState` 변환을 통해 그대로 동작합니다.
+- 2차 통합 확장 시에는 대기열·단계별 진행 표시용 `/mission/queue_status` 구독 및 `/ui/search_plan`(또는 `/ui/zone_order`) 발행 합의, 선택 사항인 `/navigation/coverage_map` 지도 오버레이를 반영합니다.
+- `trace_storage`(DB)와 `trace_interfaces` IDL 14종은 변경 0건(무영향)입니다.
 
 ---
 
@@ -164,3 +166,13 @@ def lookup_pose(now_sec: float, tf_stale_sec: float = 5.0, max_cov: float = 0.5)
 - [ ] `trace_ui`: `amcl_pose`/`tf` 전환 + `zone_at()` 단일 사용 + `/navigation/coverage_status` 표시
 - [ ] `trace_fakes`: 순정 `NavigateToPose` + `amcl_pose` + `tf` 모의 노드로 교체 및 테스트 통과
 - [ ] `ros2_ws` 전체 클린 빌드 + `hybrid` 실물 2대 연동 E2E 재검증
+
+---
+
+## 부록. 미병합 브랜치(`origin/integration/local-trace-with-ui`, `51b46eb`) 전환 위치 (2027-01-02 실사)
+
+커스텀 `robot_pose` 폐기와 표준 `amcl_pose`·`tf`·`odom` 직결 전환은 강사님 피드백을 반영한 방향입니다. `main`에는 아직 없는 `trace_monitor`와 확장 `trace_ui`가 `origin/integration/local-trace-with-ui`(`51b46eb`)에 들어 있으므로 해당 브랜치 기준 전환 위치를 정리합니다.
+
+- `trace_monitor` (약 25줄): `ros2_ws/src/trace_monitor/trace_monitor/health_evaluator.py`는 메시지 비의존이라 수정하지 않습니다. `health_monitor_node.py`(`L31`, `L149-155`, `L183-196`)의 `/{robot_id}/robot_pose` 단일 구독만 `/{robot_id}/amcl_pose`(`RELIABLE + TRANSIENT_LOCAL`, 정합·공분산 캐시)와 `/{robot_id}/odom`(`BEST_EFFORT`, 상시 생존 시각 갱신) 2개 구독으로 분리해 `_evaluator.update_robot_pose(...)`에 전달합니다.
+- `trace_ui` (약 20줄): `ros2_ws/src/trace_ui/backend/contract.py`(`L24`, `L29-30`)와 `ros_bridge.py`(`L20-21`, `L55-61`, `L143-147`)에서 `pose` 토픽을 `/{ns}/amcl_pose`(`PoseWithCovarianceStamped`)로 바꾸고 `pose_value()`에서 `cov = max(covariance[0], covariance[7])`, `is_localized = (0.0 <= cov <= 0.5)`, `zone_id`는 기존 `config/zone_areas.yaml`의 `zone_at(x, y)`로 계산합니다. 읽기 전용 `nav_feedback`·`nav_status`는 `/{ns}/navigate_to_pose/_action/status` 및 `/navigation/coverage_status`로 대체할 수 있습니다(미전환 시에도 `trace_interfaces`에 `ExecuteRoute.action`이 존치되어 import 오류 없음).
+- `tools/integration/integration_harness.py`: `robot_pose`·`execute_route`·`nav_control` 기반 시나리오는 전환 일정에 맞춰 갱신합니다. 전체 `main` vs 미병합 브랜치 대조 표는 [part1_optimization_migration_guide.md](./part1_optimization_migration_guide.md) 부록 A 참고.

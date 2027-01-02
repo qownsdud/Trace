@@ -1,12 +1,12 @@
 # 파트 1(AMR) 최적화 전후 변경사항 및 타 파트 전환 가이드
 
-최적화본(`feat/part1-direct-nav2-optimized`, 최신 커밋 `b9cc4bb`)은 현재 `main`(PR #30 `trace_perception` · PR #33 포함) 기준으로 재정렬된 Direct-Nav2 전환 브랜치다. 커스텀 주행 래퍼와 위치 브리지를 제거하고 순정 Nav2·AMCL 표준 인터페이스와 단일 탐색 노드(`coverage_search_node`)로 단순화했다. 2027-01-02에는 로봇 PC 브링업(`robot_nav_stack.launch.py`)을 단일 컨테이너(`use_composition=True`)로 개선하고 `robot1`·`robot2` 실물 검증을 마쳤다.
+최적화본(`feat/part1-direct-nav2-optimized`, `e5ce252`)은 현재 `main`(PR #30 `trace_perception` · PR #33 포함) 기준으로 재정렬된 Direct-Nav2 전환 브랜치다. 커스텀 주행 래퍼와 위치 브리지를 제거하고 순정 Nav2·AMCL 표준 인터페이스와 단일 탐색 노드(`coverage_search_node`)로 단순화했다. 2027-01-02에는 로봇 PC 브링업(`robot_nav_stack.launch.py`)을 단일 컨테이너(`use_composition=True`)로 개선하고, `trace_coordinator` Direct-Nav2 통합본(`integration/direct-amr`)까지 1·2대 실물 `hybrid` 검증을 마쳤다.
 
-> **타 파트 영향 없음 확인:** 2027-01-02에 적용한 `localization_container` + `nav2_container`(`use_composition=True`), `auto_undock`, LiDAR 스캔 정합 보정은 **로봇 PC 내부 프로세스 구성과 기동 절차 개선**일 뿐이다. 타 파트가 연동하는 ROS 2 토픽·액션·서비스·파라미터 이름은 이전 안내와 100% 동일하다.
+> **타 파트 영향 없음 확인:** 2027-01-02에 적용한 `localization_container` + `nav2_container`(`use_composition=True`), `auto_undock`, LiDAR 스캔 정합 보정은 **로봇 PC 내부 프로세스 구성과 기동 절차 개선**일 뿐이다. 타 파트가 연동하는 ROS 2 토픽·액션·서비스·파라미터 이름은 이전 안내와 100% 동일하다. 커스텀 `/{ns}/robot_pose` 래퍼를 폐기하고 표준 `/{ns}/amcl_pose`·`/{ns}/tf`·`/{ns}/odom`을 직접 받아 변환해 쓰는 방향은 강사님 피드백을 반영한 구조다.
 
 ## 1. 최적화 전후 변경 요약
 
-`trace_navigation` 실행 코드는 `10모듈 / 5,562 코드줄`에서 `2모듈 / 1,512 코드줄`(`−72.8%`)로 줄었다. 제어·통신 래퍼 계층은 `4,732줄`에서 `684줄`(`−85.5%`)로 축소됐고, 로봇 PC(`/robot1`, `/robot2`)에 상주하던 커스텀 파이썬 노드는 0개가 됐다. 로봇 PC 스택 프로세스도 Localization 3개 + Nav2 11개(총 14개)에서 공식 컨테이너 2개(`localization_container`, `nav2_container`)로 묶어 원격 Discovery 서비스 응답 타임아웃을 제거했다.
+`trace_navigation` 실행 코드는 `10모듈 / 5,562 코드줄`에서 `2모듈 / 1,512 코드줄`(`−72.8%`, 주석·공백 제외; 한 줄 한글 주석 보강 후 전체 파일 줄 수는 `coverage_grid.py` `932줄` + `coverage_node.py` `795줄`)로 줄었다. 제어·통신 래퍼 계층은 `4,732줄`에서 `684줄`(`−85.5%`)로 축소됐고, 로봇 PC(`/robot1`, `/robot2`)에 상주하던 커스텀 파이썬 노드는 0개가 됐다. 로봇 PC 스택 프로세스도 Localization 3개 + Nav2 11개(총 14개)에서 공식 컨테이너 2개(`localization_container`, `nav2_container`)로 묶어 원격 Discovery 서비스 응답 타임아웃을 제거했다.
 
 ![최적화 전후 ROS 2 통신 구조 비교: 커스텀 래퍼 제거 및 Direct-Nav2 전환](diagrams/migration_01_before_after_architecture.png)
 *출처: TRACE 저장소 `origin/main` vs `feat/part1-direct-nav2-optimized`(`b9cc4bb`) diff 비교*
@@ -24,7 +24,7 @@
 
 ### 변경 없는 항목
 
-`nav2.yaml`, `map.pgm`, `map.yaml`과 `coverage_params.yaml`의 탐색 물리 파라미터는 `main`과 바이트 단위로 동일하다. `zones.yaml`도 타 파트가 읽는 기존 좌표 섹션(`zones`, `user_wait_zones`, `dock_approach_poses`)은 수정하지 않았으며, 자동 브링업 전용 `dock_poses`·`post_undock_poses` 섹션만 하단에 추가했다. `trace_perception`을 포함한 타 파트 패키지는 건드리지 않았다.
+`nav2.yaml`, `map.pgm`, `map.yaml`과 `coverage_params.yaml`의 탐색 물리 파라미터는 `main`과 바이트 단위로 동일하다. `zones.yaml`도 타 파트가 읽는 기존 좌표 섹션(`zones`, `user_wait_zones`, `dock_approach_poses`)은 수정하지 않았으며, 자동 브링업 전용 `dock_poses`·`post_undock_poses` 섹션만 하단에 추가했다. `trace_interfaces` IDL 14종과 `trace_storage`(DB)는 변경 0건(무영향)이며, `trace_perception`을 포함한 타 파트 패키지는 건드리지 않았다.
 
 ## 2. 전 파트 공통 전환: 위치(`amcl_pose`)와 생존 감지(`odom`) 분리
 
@@ -99,14 +99,16 @@ node.create_subscription(Odometry, f'/{ns}/odom', on_odom, odom_qos)
 
 선택 연동으로 저신뢰 후보 좌표를 `/coverage/inspect_point`(`geometry_msgs/PointStamped`, `frame_id: 'map'`)에 발행하면 `coverage_search_node`가 가까운 로봇을 안전 관측 거리(`0.70~1.50 m`)로 선점 이동시킨다.
 
+미병합 최신 브랜치(Draft PR #35, `feat/part2-item-model`) 기준 구체 전환 위치는 하단 부록 A 참고.
+
 ### 3.2 파트 3 (관제 · `trace_coordinator`)
 
-탐색은 관제 PC의 `coverage_search_node` 1개로 제어하고, 안내(`GUIDE_PICKUP`, `GUIDE_ESCORT`)와 도크 복귀(`RETURN_DOCK`)는 로봇별 `/{ns}/navigate_to_pose`를 직접 호출한다.
+`integration/direct-amr` 기준으로 `trace_coordinator`는 기존 `zone_loader.py`를 삭제하고 **`coordinator_node.py` + `nav_adapter.py`(`DirectNav2Adapter`) + `mission_helpers.py` 3파일 구조**로 Direct-Nav2 전환을 마쳤다. 탐색은 관제 PC의 `coverage_search_node` 1개로 제어하고, 안내(`GUIDE_PICKUP`, `GUIDE_ESCORT`)와 도크 복귀(`RETURN_DOCK`)는 로봇별 `/{ns}/navigate_to_pose`를 직접 호출한다.
 
 ![Direct-Nav2 전환 후 미션 단계별 ROS 2 호출 흐름](diagrams/migration_02_mission_sequence_direct_nav2.png)
 *출처: `feat/part1-direct-nav2-optimized` 브랜치 `coverage_node.py` 및 관제 연동 규약*
 
-`ExecuteRoute`, `NavControl`, `RobotPose`, `ValidatePath` import와 호출·구독 코드를 제거한다. 위치·정합(`/{ns}/amcl_pose`)과 생존 타임아웃(`/{ns}/odom`)은 2절 스니펫대로 분리 구독한다. 탐색 제어는 관제 PC에서 `coverage_search_node`를 띄우고 `/coverage/command` JSON과 `/navigation/coverage_status`(1 Hz, `completed == true` 시 미발견 종료)로 연동한다.
+`ExecuteRoute`, `NavControl`, `RobotPose`, `ValidatePath` import와 호출·구독 코드는 제거 완료했다. 위치·정합(`/{ns}/amcl_pose`)과 생존 타임아웃(`/{ns}/odom`)은 2절 스니펫대로 분리 구독한다. 탐색 제어는 관제 PC에서 `coverage_search_node`를 띄우고 `/coverage/command` JSON과 `/navigation/coverage_status`(1 Hz, `completed == true` 시 미발견 종료)로 연동하며, **후보 발견(`DetectionEvent`) 시 `pause` 발행(`WAITING_USER_CONFIRM`) → 거절 시 `resume` → 수락 또는 중단(`CMD_ABORT`) 시 `stop`(`stop_coverage_then()`)** 흐름으로 동작한다. 추가 연동 인터페이스는 `/mission/queue_status`(JSON 발행), `/ui/search_plan`·`/ui/zone_order`(4단계 탐색 JSON 구독), `/{ns}/perception/person_track_status`(JSON 구독)다.
 
 ```bash
 ros2 run trace_navigation coverage_search_node --ros-args \
@@ -127,9 +129,11 @@ ros2 run trace_navigation coverage_search_node --ros-args \
 
 ### 3.3 파트 3 (웹/UI · `trace_ui`) 및 상태 감시 (`trace_monitor`)
 
-`trace_ui`는 `/robot{1,2}/robot_pose`와 `/robot{1,2}/execute_route/_action/{feedback,status}` 구독을 제거하고, 2절의 `/{ns}/amcl_pose`(위치) + `/{ns}/odom`(연결 상태) 구독과 `/navigation/coverage_status` JSON(또는 `/{ns}/navigate_to_pose/_action/feedback`)으로 교체한다. 구역 판정은 기존 `trace_ui/backend/route.py:zone_at()`를 유지하고, 탐색 진행률 표시가 필요하면 `/navigation/coverage_map`(`nav_msgs/OccupancyGrid`, `RELIABLE + TRANSIENT_LOCAL`)을 겹쳐 쓴다.
+`trace_ui/backend/ros_bridge.py`(`ROSBridge`)는 로봇 토픽을 직접 구독하지 않고 이미 `/mission/ui_state`, `/system/health_status` 구독과 `/ui/*` 서비스 4종 호출만 사용한다. 따라서 기존 미션 접수·후보 확인·제어 흐름은 관제의 `MissionUiState` 변환을 통해 그대로 동작하며, 2차 통합 확장 시에는 대기열·단계별 진행 표시용 `/mission/queue_status` 구독과 `/ui/search_plan`(또는 `/ui/zone_order`) 발행 합의, 선택 사항인 `/navigation/coverage_map`(`nav_msgs/OccupancyGrid`, `RELIABLE + TRANSIENT_LOCAL`) 오버레이를 반영한다.
 
 `trace_monitor`(`MOD-05`)는 `/system/health_status`의 로봇 연결·장애 판정을 `robot_pose` 대신 `/{ns}/odom` 수신 타임아웃으로 구현한다(정지·도킹 중 오판 방지).
+
+미병합 최신 브랜치(`integration/local-trace-with-ui`) 기준 `trace_monitor`·`trace_ui` 구체 전환 위치는 하단 부록 A 참고.
 
 ### 3.4 통합 담당 (`record_run.py` · `trace_fakes` · `trace_interfaces`)
 
@@ -143,10 +147,36 @@ ros2 run trace_navigation coverage_search_node --ros-args \
 
 | 파트 | 상태 및 병합 전 필수 확인 |
 | :--- | :--- |
-| 파트 1 (AMR) | **완료 (`b9cc4bb`):** 단일 컨테이너 브링업(`robot1`·`robot2`), `NAV-Q01` 6/6(평균 `0.162 m`), `NAV-Q03` 정지 `0.501 s` · 동시 주행 이격 `1.192 m` · 2대 협업 커버리지 `97.1%` 실물 확보 (상세: `part1_real_test_report_20270102.html`, 순간 이격 `0.513 m` 미달 및 미측정 항목 명시) |
-| 파트 2 (비전) | `README.md` `robot_pose` 표기 정리, 기존 `/{ns}/tf` 유지(또는 `amcl_pose` 캐시), 정지 `1.5 s` 내 `N=5, K=3` 확인 |
-| 파트 3 (관제·모니터) | `amcl_pose`(위치) + `odom`(Heartbeat 타임아웃, `scan` 미사용) 분리, `coverage_search_node` JSON 연동, `navigate_to_pose` 직결 + `seq` 취소 가드 |
-| 파트 3 (웹/UI) | `robot_pose`/`execute_route` 제거, `amcl_pose` + `odom` 생존 상태 + `zone_at()` + `/navigation/coverage_status` 연동 |
+| 파트 1 (AMR) | **완료 (`e5ce252`):** 단일 컨테이너 브링업(`robot1`·`robot2`), `NAV-Q01` 6/6(평균 `0.162 m`), `NAV-Q03` 정지 `0.501 s` · 동시 주행 이격 `1.192 m` · 2대 협업 커버리지 `97.1%` 실물 확보 (상세: `part1_real_test_report_20270102.md`, 순간 이격 `0.513 m` 미달 및 미측정 항목 명시) |
+| `trace_interfaces` · `trace_storage`(DB) | 변경 0건(무영향, `trace_storage` `14 passed`). `trace_interfaces` 구형 4종은 전 파트 전환 후 정리 |
+| 파트 2 (비전) | `README.md` `robot_pose` 표기 정리, 기존 `/{ns}/tf` 유지(또는 `amcl_pose` 캐시), 정지 `1.5 s` 내 `N=5, K=3` 확인 (PR #35 전환 위치는 부록 A) |
+| 파트 3 (관제·모니터) | **1차 전환·검증 완료 (`integration/direct-amr`):** `amcl_pose` + `odom` 분리, `coverage_search_node` 연동(`pause`/`resume`/`stop`), `navigate_to_pose` 직결 + `seq` 취소 가드 (상세: `direct_nav2_integration_report_20270102.md`) |
+| 파트 3 (웹/UI) | `main` `ROSBridge`는 이미 `/mission/ui_state`·`/ui/*` 기반 동작 완료; `/mission/queue_status`·`/ui/search_plan` 확장 합의 및 선택 `/navigation/coverage_map` 오버레이 (`local-trace-with-ui` 전환 위치는 부록 A) |
 | 통합·fakes | `record_run.py` 토픽 전환, `fake_navigation_node.py` `trace_navigation` 의존 제거 및 `odom` 상시 발행 |
 
 `main` 병합은 각 파트의 전환 일정과 Heartbeat(`/{ns}/odom`) 반영이 확인된 뒤 진행한다. 일정이 촉박하면 현재 `main`(2차 탐색 적용본) 인터페이스 기준으로 통합을 진행하며, `nav2.yaml`·`map.pgm`·`map.yaml`과 기존 `zones.yaml` 주행 좌표가 동일해 2027-01-02 `NAV-Q01`·`Q02`·`Q03` 실측 데이터는 그대로 활용한다.
+
+## 부록 A. `main` 대비 미병합 작업 브랜치별 실사 및 전환 위치 (2027-01-02 기준)
+
+본문(1~4절)은 공식 `main`(`5ca72b9`) 기준 전환 지침이다. 2027-01-02 시점에 `main`에는 아직 병합되지 않은 작업 브랜치 2곳(`origin/feat/part2-item-model` Draft PR #35, `origin/integration/local-trace-with-ui`)에서 `robot_pose` 구독부가 새로 확인되어 아래에 전환 위치를 정리한다.
+
+### A.1 `main` vs 미병합 브랜치 대조 표
+
+| 패키지 / 대상 | `main` (`5ca72b9`) 상태 | 미병합 브랜치 상태 | 예상 수정 규모 |
+| :--- | :--- | :--- | :--- |
+| `trace_interfaces` | IDL 14종 유지 | `integration/direct-amr` 대비 변경 0건 | 0줄 (전환 후 4종 정리) |
+| `trace_storage` (DB) | 독립 SQLite 모듈 | 변경 0건 (`14 passed`) | 0줄 |
+| `trace_coordinator` (관제) | 구형 `ExecuteRoute` | `origin/integration/direct-amr`(`dd7e3fb`)에 전환·실물 1·2대 검증 완료 (`13 passed`, 통합 측 구형 관제본과 기준 합의 필요) | 완료 |
+| `trace_perception` (비전) | `/{ns}/tf` 직접 사용 (`robot_pose` 미사용) | Draft PR #35(`origin/feat/part2-item-model`, `43c35be`)의 `OtherRobots`가 `/{robot}/robot_pose` 신규 구독 | ~15줄 |
+| `trace_monitor` | 미구현 골격 (코드 0줄) | `origin/integration/local-trace-with-ui`(`51b46eb`)에 구현됨 (`health_monitor_node.py`가 `/{r}/robot_pose` 구독, `health_evaluator.py`는 메시지 비의존) | ~25줄 |
+| `trace_ui` | `/mission/ui_state`·`/ui/*`만 사용 | `origin/integration/local-trace-with-ui`(`51b46eb`)의 `ros_bridge.py`가 `/{ns}/robot_pose`·`execute_route` 읽기 전용 구독 추가 | ~20줄 |
+| `trace_fakes` | `fake_navigation_node.py`가 삭제된 `trace_navigation` 모듈 import | 클린 빌드 시 `ModuleNotFoundError` | 파트 1·공통에서 정리 |
+| `tools/integration` | `main`에 없음 | `origin/integration/local-trace-with-ui`의 `integration_harness.py`가 `robot_pose`·`execute_route`·`nav_control` 기준 | 시나리오 갱신 대상 |
+
+### A.2 미병합 브랜치 3곳 전환 포인트
+
+공통 구독 스니펫과 QoS(`TRANSIENT_LOCAL` / `BEST_EFFORT`)는 본문 2절을 그대로 사용한다.
+
+1. 비전 Draft PR #35 (`origin/feat/part2-item-model`, `43c35be`): `ros2_ws/src/trace_perception/trace_perception/item/perception_node.py`(`L24`, `L141`)와 `item/patrol_filter.py`(`L243-276`, `OtherRobots.update`)의 `RobotPose` 구독을 `/{robot}/amcl_pose`(`PoseWithCovarianceStamped`, `RELIABLE + TRANSIENT_LOCAL`) 및 로봇별 `/{robot}/tf` 활용으로 교체한다. 순정 `amcl_pose`는 이동량 임계값(`0.25 m` / `0.2 rad`) 초과 시에만 발행되므로, 정지한 상대 로봇을 거를 때 `robot_pose_max_age_sec`(`0.5 s`) 검사로 누락되지 않도록 `/{robot}/tf`(`map→base_link`) 최신 변환이나 `odom` 연동 신선도 검사를 함께 둔다.
+2. 모니터 (`origin/integration/local-trace-with-ui`, `51b46eb`): `ros2_ws/src/trace_monitor/trace_monitor/health_evaluator.py`는 메시지 타입 비의존이라 수정하지 않는다. `health_monitor_node.py`(`L31`, `L149-155`, `L183-196`)의 `/{robot_id}/robot_pose` 단일 구독만 `/{robot_id}/amcl_pose`(`RELIABLE + TRANSIENT_LOCAL`, 정합·공분산 캐시)와 `/{robot_id}/odom`(`BEST_EFFORT`, 상시 생존 시각 갱신) 2개 구독으로 나눠 `_evaluator.update_robot_pose(...)`에 전달한다.
+3. 웹/UI (`origin/integration/local-trace-with-ui`, `51b46eb`): `ros2_ws/src/trace_ui/backend/contract.py`(`L24`, `L29-30`)와 `ros_bridge.py`(`L20-21`, `L55-61`, `L143-147`)에서 `pose` 토픽을 `/{ns}/amcl_pose`(`PoseWithCovarianceStamped`)로 교체한다. `pose_value()`에서는 `cov = max(covariance[0], covariance[7])`, `is_localized = (0.0 <= cov <= 0.5)`로 계산하고 `zone_id`는 기존 `config/zone_areas.yaml`의 `zone_at(x, y)`로 산출한다. 읽기 전용 `nav_feedback`·`nav_status`는 `/{ns}/navigate_to_pose/_action/status` 및 `/navigation/coverage_status`로 대체할 수 있다(미전환 시에도 `trace_interfaces`에 `ExecuteRoute.action`이 남아 있어 import 오류는 없다).

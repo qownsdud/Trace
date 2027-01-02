@@ -14,9 +14,9 @@ Direct-Nav2 전환 이후 관제(`trace_coordinator_node`), 동적 탐색(`cover
 | 담당 파트 / 실행자 | `integration` / `qownsdud` | `integration` / `qownsdud` |
 | 유형 / 환경 | `IT` / `hybrid` (`robot2` 실물 + `fake_perception_node` + 후보 주입) | `IT` / `hybrid` (`robot1`·`robot2` 실물 + `robot1` 실제 비전 + `robot2` 가짜 비전 + 후보 주입) |
 | 실행 당시 Git 커밋 | `test/direct-nav2-integration` (`e5ce5d2`) | `test/direct-nav2-integration` (`e5ce5d2`) |
-| 병합 기반 | `feat/part1-direct-nav2-optimized`(`e5ce5d2`) + `origin/feat/coordinator-final-direct-nav2`(`2d9d7e9`) | 동일 (`qownsdud.html` 문서 충돌 1건 `--ours` 정리, 코드 충돌 0건) |
+| 병합 기반 | `feat/part1-direct-nav2-optimized`(`e5ce252`) + `origin/feat/coordinator-final-direct-nav2`(`2d9d7e9`) | 동일 (`qownsdud.html` 문서 충돌 1건 `--ours` 정리, 코드 충돌 0건) |
 
-*(실행 당시 로컬 임시 브랜치였던 `test/direct-nav2-integration`은 이후 원격 `origin/integration/direct-amr`로 통합됐다.)*
+*(실행 당시 로컬 임시 브랜치였던 `test/direct-nav2-integration`(`e5ce5d2`)은 문서·주석 보강 후 원격 `origin/integration/direct-amr`로 통합됐다.)*
 
 ## 2. 실행 조건 비교
 

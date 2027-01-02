@@ -1,186 +1,138 @@
 # TRACE 통합 실행 안내
 
-실물 로봇 2대, 관제, 웹을 함께 켜는 방법입니다. 비전 노드는 아직 없어 **가짜 비전**을 씁니다. 실물과 가짜를 섞었으므로 실행 환경은 `hybrid`입니다.
+2027-01-02 `integration/direct-amr` 브랜치 기준 Direct-Nav2 통합 실행 절차입니다. 로봇 PC A(`/robot1`)와 PC B(`/robot2`)는 커스텀 주행 노드 없이 순정 `localization_container` + `nav2_container`만 기동하고, 관제 PC에서 `coverage_search_node`·비전(실제 또는 가짜)·`trace_coordinator_node`를 실행합니다.
 
-2026-12-31에 관제 PC 한 대에서 SSH로 실행한 순서를 정리했습니다. IP, 도메인 번호 같은 현장 값은 `<...>`로 적었습니다. 공개 저장소이므로 실제 값은 커밋하지 않습니다.
+IP, 도메인 번호, 저장소 절대 경로 같은 현장 값은 `<...>`로 적었습니다. 공개 저장소이므로 실제 값은 커밋하지 않습니다.
 
 ## 1. 지금까지 확인한 것
 
 | 단계 | 상태 | 근거와 남은 일 |
 |---|---|---|
-| 관제 → 실물 로봇 이동 | **예비 확인** | 관제에 신고해 로봇 1이 구역 C까지 이동 |
-| 웹 신고 → 관제 → 실물 로봇 이동 | **예비 확인** | 웹에서 신고해 로봇이 움직임. 횟수와 시간은 기록하지 않음 |
-| 후보 표시 → `맞아요` → 안내 → 도착 → 종료 | 확인 기록 없음 | 관제와 웹에는 구현됨. 실물에서 끝까지 확인해야 함 |
-| 후보 거절 뒤 탐색 재개 | 확인 기록 없음 | 관제에는 구현됨 |
-| 못 찾음, 길 막힘, 신호 끊김 | **관제에 구현되지 않음** | [구현 범위](../ros2_ws/src/trace_coordinator/README.md#구현-범위) |
-| 실제 카메라로 물품 찾기 | 비전 노드 없음 | 파트 2 작업 뒤 확인 |
-
-자세한 조건과 실패한 실행은 [실험 기록](../experiments/system_hybrid_check/20261231-154822-4b09/README.md)에 있습니다. 정식 합격 판정이 아닙니다.
+| 파트 1 브링업 단일 컨테이너·`auto_undock`·스캔 정합 | **실물 확인** | `robot1`·`robot2` 타임아웃 0건, 정합 `score=0.94~0.97` ([리포트](./part1_real_test_report_20270102.md)) |
+| 파트 1 주행·2대 협업 커버리지(`NAV-Q01~Q03`) | **실물 확인** | `NAV-Q01` 6/6 평균 `0.162 m`, `NAV-Q03` 정지 `0.501 s`·동시 이격 `1.192 m`·커버리지 `97.1%`(협업 순간 이격 `0.513 m` 미달, 줄자·완전 봉쇄 미측정) |
+| 관제–AMR Direct-Nav2 통합 1대(`T1~T4`) | **실물 `hybrid` 통과** | `robot2` 실물 + 가짜 비전 + 후보 주입 4/4 통과 ([종합 기록](./direct_nav2_integration_report_20270102.md)) |
+| 관제–AMR Direct-Nav2 통합 2대(`D1~D4`) | **실물 `hybrid` 통과** | `robot1`·`robot2` 실물 + `robot1` 실제 비전(`ERR_CAMERA_LOST`) + `robot2` 가짜 비전 + 후보 주입 4/4 통과 (거절 후보 DB 잔존 등 후속 보완 이슈 5건) |
+| 실제 카메라 `YOLOE` 탐지·사람 추적·웹 UI 실기 결합 | 미검증 | `trace_perception` 실물 카메라 및 `trace_ui` 결합 후 확인 |
 
 ## 2. 안전
 
-- 로봇 옆에 즉시 멈출 사람을 둡니다. **관제는 위치나 통신이 끊겨도 스스로 멈추지 않습니다.**
-- 실물 로봇이 켜져 있을 때 `use_fake_navigation:=true`를 쓰지 않습니다. 가짜 위치와 실제 위치가 섞입니다.
-- 같은 로봇의 AMCL, Nav2, 주행 노드는 한 PC에서만 켭니다. 관제 PC에서 켰다면 로봇 PC에서는 끕니다.
-- 멈추는 명령(9절)을 실행할 터미널을 미리 열어 둡니다.
+- 로봇 옆에 즉시 멈출 사람을 둡니다.
+- 실물 로봇이 켜져 있을 때 `use_fake_navigation:=true`를 쓰지 않습니다.
+- `trace_fakes/fake_navigation_node.py`는 아직 구형 `ExecuteRoute` 기반이므로 `use_coordinator:=true`와 `use_fake_navigation:=true`를 함께 켜지 않습니다.
+- 같은 로봇의 AMCL·Nav2는 한 PC에서만 켭니다.
+- 멈추는 명령(8절)을 실행할 터미널을 미리 열어 둡니다.
 
-## 3. 준비
+## 3. 세 PC 공통 준비
 
 ### 빌드
 
 ```bash
-cd <저장소>/ros2_ws
 source /opt/ros/jazzy/setup.bash
-colcon build --packages-select trace_interfaces trace_storage trace_navigation trace_bringup trace_fakes trace_coordinator
+cd <저장소>/ros2_ws
+
+# 로봇 PC (PC A / PC B)
+colcon build --packages-select trace_bringup trace_navigation
+
+# 관제 PC
+colcon build --packages-select trace_interfaces trace_storage trace_bringup trace_navigation trace_fakes trace_coordinator
 ```
 
-`Finished`가 6개 나오면 됩니다. **반드시 `ros2_ws`에서 실행합니다.** 홈 폴더에서 실행하면 다른 저장소의 같은 패키지까지 찾아 중복 오류가 납니다.
+**반드시 `ros2_ws`에서 실행합니다.**
 
-### 모든 터미널에서 불러올 설정
+### 매 터미널 환경 설정
 
-저장소 밖에 `trace_env.sh`로 저장하고, 터미널을 열 때마다 `source trace_env.sh`를 실행합니다.
+세 PC의 `ROS_DOMAIN_ID`와 `ROS_DISCOVERY_SERVER`를 동일하게 맞추고, 터미널을 열 때마다 불러옵니다. 환경 변수를 바꿨다면 `ros2 daemon stop`을 한 번 실행합니다.
 
 ```bash
 source /opt/ros/jazzy/setup.bash
 source <저장소>/ros2_ws/install/setup.bash
-unset ROS_AUTOMATIC_DISCOVERY_RANGE ROS_LOCALHOST_ONLY FASTRTPS_DEFAULT_PROFILES_FILE
-export ROS_DOMAIN_ID=<현장 도메인 번호>
-export ROS_DISCOVERY_SERVER="<현장 Discovery Server 주소>"
 export ROS_SUPER_CLIENT=True
 export TRACE_PATROL_DB=<저장소 절대 경로>/runtime/logs/patrol.sqlite3
 mkdir -p "$(dirname "$TRACE_PATROL_DB")"
 ```
 
-- `ROS_SUPER_CLIENT=True`가 없으면 `ros2 topic list` 같은 명령이 다른 노드를 다 보지 못합니다.
-- `TRACE_PATROL_DB`는 관제와 웹이 같은 파일을 봐야 합니다. 기본값은 켠 폴더에 따라 달라지므로 절대 경로로 정합니다.
-- 설정을 바꿨다면 `ros2 daemon stop`을 한 번 실행합니다.
+- `TRACE_PATROL_DB`는 관제와 웹이 반드시 같은 파일을 가리키도록 절대 경로로 고정합니다.
 
-### 로봇
+## 4. PC A(`/robot1`) · PC B(`/robot2`) 브링업 및 확인
 
-TRACE에는 도킹을 풀거나 도킹하는 명령이 아직 없습니다. 도킹 중에는 라이다가 꺼져 있을 수 있으므로, **로봇을 손으로 도크 앞에 빼 놓고** 시작합니다.
+도크 위에서 시작할 때는 `auto_undock:=true auto_initial_pose:=true`로 자동 언독·LiDAR 스캔 확인·스캔 정합 보정·`amcl_pose` 수신 확인까지 한 번에 수행합니다. 화면 없는 SSH 환경이면 끝에 `include_rviz:=false`를 붙입니다.
 
 ```bash
-ros2 topic echo /robot1/scan --once --field header   # 두 로봇 모두 나와야 합니다
-ros2 topic echo /robot2/scan --once --field header
+# PC A
+ros2 launch trace_bringup robot_nav_stack.launch.py \
+  robot_ns:=robot1 auto_undock:=true auto_initial_pose:=true
+
+# PC B
+ros2 launch trace_bringup robot_nav_stack.launch.py \
+  robot_ns:=robot2 auto_undock:=true auto_initial_pose:=true
 ```
 
-## 4. 터미널 구성
-
-| 터미널 | 켜는 것 | 절 |
-|---|---|---|
-| 1 | 로봇 1 위치 추정과 Nav2 | 5 |
-| 2 | 로봇 2 위치 추정과 Nav2 | 5 |
-| 3 | 주행 노드 2대 | 7 |
-| 4 | 가짜 비전 2대 | 7 |
-| 5 | 관제 | 7 |
-| 6 | 웹 | 8 |
-| 7 | 확인, 명령, 비상 정지 | 6, 9 |
-
-## 5. 위치 추정과 Nav2 켜기
-
-화면이 있으면 [trace_bringup README](../ros2_ws/src/trace_bringup/README.md)대로 RViz에서 초기 위치를 찍습니다. SSH처럼 화면이 없으면 아래처럼 켭니다.
+`Managed nodes are active`가 출력되면 새 터미널에서 각 로봇 준비 상태를 확인합니다.
 
 ```bash
-# 터미널 1
-ros2 launch trace_bringup robot_nav_stack.launch.py robot_ns:=robot1 include_rviz:=false \
-  wait_for_initial_pose:=false nav2_fixed_delay_sec:=60.0
-
-# 터미널 2
-ros2 launch trace_bringup robot_nav_stack.launch.py robot_ns:=robot2 include_rviz:=false \
-  wait_for_initial_pose:=false nav2_fixed_delay_sec:=60.0
+# Action servers: 1 확인 (2 이상이면 중복 기동)
+ros2 action info /robot1/navigate_to_pose
+# covariance[0], covariance[7] 모두 0.5 이하 확인
+ros2 topic echo /robot1/amcl_pose --once
+# 도킹 중에도 상시 수신 확인 (scan은 도킹 중 0 Hz라 사용하지 않음)
+ros2 topic hz /robot1/odom
 ```
 
-이 설정은 60초 뒤 Nav2를 켭니다. 그 사이에 6절에서 초기 위치를 넣습니다. `Managed nodes are active`가 나오면 켜진 것입니다.
+자동 정합이 어긋났거나 도크 밖에서 수동 지정할 때는 `python3 experiments/tools/fix_pose.py robot1 --apply`를 보조 수단으로 쓸 수 있습니다.
 
-## 6. 초기 위치 맞추기
+## 5. 관제 PC 노드 실행
 
-초기 위치가 틀리면 로봇이 벽 안에 있는 것으로 계산되어 길을 만들지 못합니다. `fix_pose.py`가 라이다를 지도에 맞춰 위치를 찾아 줍니다. 로봇을 움직이지는 않습니다.
+PC A와 PC B 준비 확인이 끝난 뒤 아래 순서로 별도 터미널에서 실행합니다.
 
 ```bash
-# 터미널 7, 저장소 루트에서
-sudo apt install -y python3-numpy python3-scipy python3-yaml   # 없을 때만
-python3 experiments/tools/fix_pose.py robot1            # 확인만
-python3 experiments/tools/fix_pose.py robot1 --apply    # AMCL에 적용
-python3 experiments/tools/fix_pose.py robot2 --apply
+# 터미널 1: 동적 탐색 노드 (관제 명령으로 제어하므로 auto_start:=false 유지)
+cd <저장소>
+ros2 run trace_navigation coverage_search_node --ros-args \
+  --params-file ros2_ws/src/trace_bringup/config/coverage_params.yaml \
+  -p auto_start:=false \
+  -p "robot_namespaces:=[\"robot1\", \"robot2\"]"
+
+# 터미널 2: 비전 노드 (실제 비전 PC 사용 시 생략)
+# 실제 비전: ros2 launch trace_perception perception.launch.py robots:=robot1,robot2
+# 가짜 비전:
+ros2 launch trace_bringup central_system.launch.py \
+  use_fake_perception:=true scenario:=robot1_finds
+
+# 터미널 3: 관제 노드 (zone_a 실측 최대 83.3%에 맞춰 0.80 지정)
+cd <저장소>
+export TRACE_DIR=$(pwd)
+export TRACE_PATROL_DB="$TRACE_DIR/runtime/logs/patrol.sqlite3"
+mkdir -p "$(dirname "$TRACE_PATROL_DB")"
+
+ros2 run trace_coordinator coordinator_node --ros-args \
+  --params-file "$TRACE_DIR/ros2_ws/src/trace_bringup/config/trace_params.yaml" \
+  -p zones_file:="$TRACE_DIR/ros2_ws/src/trace_bringup/config/zones.yaml" \
+  -p require_ready_before_submit:=true \
+  -p stage_zone_complete_ratio:=0.80
+# 가짜 비전을 쓰거나 사람 추적을 끌 때는 -p person_tracking_enabled:=false 추가
 ```
 
-- `벽과 겹침`이 75% 이상이고 다른 자리보다 10%p 넘게 높아야 적용합니다(임시 기준). 아니면 적용하지 않고 끝납니다.
-- 이 지도에는 비슷한 모양의 자리가 있습니다. **나온 좌표가 로봇이 실제로 선 자리와 맞는지 눈으로 확인합니다.**
-- 적용을 거부했지만 나온 좌표가 실제 자리와 맞으면 직접 보냅니다. `z`는 `sin(yaw/2)`, `w`는 `cos(yaw/2)`입니다.
+터미널 3에 `[관제] FC-01 READY 달성`이 출력되면 터미널 4에서 상태를 확인합니다.
 
 ```bash
-ros2 topic pub -r 2 -t 10 -w 1 /robot2/initialpose geometry_msgs/msg/PoseWithCovarianceStamped \
-  "{header: {frame_id: map}, pose: {pose: {position: {x: <x>, y: <y>}, orientation: {z: <z>, w: <w>}}}}"
+ros2 topic echo /navigation/coverage_status --once   # grid_ready: true, paused: true
+ros2 topic echo /mission/queue_status --once         # "state": "IDLE"
 ```
 
-적용한 뒤 다시 확인만 실행해 `지금 로봇이 아는 위치`의 겹침이 높은지 봅니다. 2026-12-31에는 로봇 1이 98%, 로봇 2가 95%일 때 진행했습니다. 그다음 잘못된 위치로 쌓인 장애물 기록을 지웁니다.
+## 6. 웹 UI 켜기 (선택)
+
+관제와 같은 `TRACE_PATROL_DB`를 지정해 실행합니다.
 
 ```bash
-for r in robot1 robot2; do
-  for c in global local; do
-    ros2 service call /$r/${c}_costmap/clear_entirely_${c}_costmap nav2_msgs/srv/ClearEntireCostmap {}
-  done
-done
-```
-
-## 7. 주행 노드, 가짜 비전, 관제 켜기
-
-```bash
-# 터미널 3
-ros2 launch trace_bringup robots_bringup.launch.py mode:=dual
-
-# 터미널 4 (로봇 1이 구역 A에서 물품을 찾은 것으로 흉내 냄)
-ros2 launch trace_bringup central_system.launch.py use_fake_perception:=true scenario:=robot1_finds
-```
-
-터미널 7에서 두 로봇의 주행 준비를 확인합니다. `Action servers: 1`이어야 합니다. `0`이면 주행 노드가 없고, `2` 이상이면 다른 PC에서도 켜진 것입니다.
-
-```bash
-ros2 action info /robot1/execute_route
-ros2 action info /robot2/execute_route
-```
-
-가짜 비전은 로봇의 실제 위치를 보지 않고 **시간으로만** 후보를 보냅니다. 기본값은 탐색을 시작하고 5초 뒤입니다. 실물은 그 안에 구역에 도착하지 못하므로 신고하기 전에 늘립니다.
-
-```bash
-ros2 param set /robot1/fake_perception_node detect_after_sec 60.0
-```
-
-마지막으로 관제를 켭니다.
-
-```bash
-# 터미널 5
-ros2 launch trace_bringup central_system.launch.py use_coordinator:=true
-```
-
-`FC-01 READY 달성`이 나와야 신고를 받습니다. 두 로봇의 위치(`is_localized=true`)와 비전 상태가 모두 와야 나옵니다.
-
-## 8. 웹 켜기
-
-```bash
-# 터미널 6. ROS 설정을 불러온 터미널에서 실행합니다.
 cd <저장소>/ros2_ws/src/trace_ui
 python3 -m pip install -r backend/requirements.txt    # 처음 한 번
-ROS_MODE=real python3 -m uvicorn backend.main:app --host 127.0.0.1 --port 3106
+TRACE_PATROL_DB="<저장소 절대 경로>/runtime/logs/patrol.sqlite3" \
+  ROS_MODE=real python3 -m uvicorn backend.main:app --host 127.0.0.1 --port 3106
 ```
 
-`ROS_MODE=real`을 빼면 가상 관제로 켜져 실물 로봇이 움직이지 않습니다. SSH로 접속했다면 **내 PC**에서 포트를 연결한 뒤 `http://127.0.0.1:3106`을 엽니다.
+`ROS_MODE=real`을 빼면 가상 관제로 켜져 실물 로봇이 움직이지 않습니다. 직원과 관리자 계정은 [trace_ui README](../ros2_ws/src/trace_ui/README.md#직원관리자-계정)를 봅니다.
 
-```bash
-ssh -L 3106:127.0.0.1:3106 <사용자>@<관제 PC>
-```
-
-직원과 관리자 계정은 [trace_ui README](../ros2_ws/src/trace_ui/README.md#직원관리자-계정)를 봅니다.
-
-### 신고해서 움직이기
-
-1. 이용객 화면에서 물건을 적고 **구역 A를 첫 번째로** 고릅니다. 관제가 첫 번째 구역을 로봇 1에 주고, `robot1_finds`는 로봇 1이 구역 A에 있을 때만 후보를 보냅니다.
-2. 웹은 고르지 않은 구역도 뒤에 붙여 보내므로 **두 로봇이 함께 움직입니다.**
-3. 후보가 나오면 두 로봇이 멈추고 화면에 사진이 나옵니다. `맞아요`를 누르면 로봇 2가 대기 지점으로 갑니다.
-4. `출발 확인`을 누르면 로봇 2가 구역 A의 안전 도착 지점까지 갑니다.
-5. 도착 뒤 `물건을 찾았어요`를 누르면 끝납니다.
-
-3~5번은 구현돼 있지만 실물에서 확인한 기록이 없습니다. 로봇 한 대만 움직여 보려면 웹 대신 구역 하나로 신고합니다.
+## 7. 수동 신고 예시
 
 ```bash
 ros2 service call /ui/submit_request trace_interfaces/srv/SubmitLostItem \
@@ -188,53 +140,37 @@ ros2 service call /ui/submit_request trace_interfaces/srv/SubmitLostItem \
     user_wait_pose: {header: {frame_id: map}, pose: {position: {x: -0.660, y: -0.583}, orientation: {w: 1.0}}}}"
 ```
 
-## 9. 멈추기, 끝내기, 돌아오기
-
-**바로 멈추기:** 가던 경로도 취소됩니다.
+## 8. 비상정지 및 도크 앞 복귀
 
 ```bash
-for r in robot1 robot2; do
-  ros2 service call /$r/nav_control trace_interfaces/srv/NavControl "{command: 2, reason: 'manual stop'}" &
-done; wait
-```
+# 탐색 즉시 중단 (전 로봇 navigate_to_pose 취소)
+ros2 topic pub --once /coverage/command std_msgs/msg/String "{data: '{\"cmd\": \"stop\"}'}"
 
-**미션 끝내기:** 못 찾았거나 길이 막히면 관제가 `SEARCHING`에 머뭅니다. 중단과 종료를 차례로 보내야 다음 신고를 받습니다. 웹의 관리자 화면에서도 할 수 있습니다.
-
-```bash
+# 활성 미션 중단(1) 및 종료·순차 도크 앞 복귀(2)
 ros2 topic echo /mission/ui_state --once --field mission_id
-ros2 service call /ui/control_mission trace_interfaces/srv/ControlMission "{mission_id: '<미션 ID>', command: 1, reason: 'test end'}"
-ros2 service call /ui/control_mission trace_interfaces/srv/ControlMission "{mission_id: '<미션 ID>', command: 2, reason: 'test end'}"
+ros2 service call /ui/control_mission trace_interfaces/srv/ControlMission \
+  "{mission_id: '<미션 ID>', command: 1, reason: 'emergency stop'}"
+ros2 service call /ui/control_mission trace_interfaces/srv/ControlMission \
+  "{mission_id: '<미션 ID>', command: 2, reason: 'test finish'}"
 ```
 
-**도크 앞으로 돌아오기:** 관제가 자동으로 보내지 않으므로 미션을 끝낸 뒤 직접 보냅니다. 부딪히지 않도록 **한 대씩** 보내고, 도킹은 손으로 합니다. 좌표는 [zones.yaml](../ros2_ws/src/trace_bringup/config/zones.yaml)의 `dock_approach_poses`입니다.
+미션을 종료(`command: 2`)하면 관제가 `GUIDE` 우선으로 두 로봇을 `dock_approach_poses`까지 순차 복귀시킵니다. 수동으로 따로 복귀시켜야 하면 `/{ns}/navigate_to_pose`로 [zones.yaml](../ros2_ws/src/trace_bringup/config/zones.yaml)의 `dock_approach_poses` 좌표를 보냅니다.
 
-```bash
-ros2 action send_goal /robot1/execute_route trace_interfaces/action/ExecuteRoute \
-  "{mission_id: '', task_type: 5, zone_ids: ['dock_approach'], waypoints: [{header: {frame_id: map}, pose: {position: {x: -0.714, y: -0.026}, orientation: {w: 1.0}}}]}"
-ros2 action send_goal /robot2/execute_route trace_interfaces/action/ExecuteRoute \
-  "{mission_id: '', task_type: 5, zone_ids: ['dock_approach'], waypoints: [{header: {frame_id: map}, pose: {position: {x: -0.605, y: -1.140}, orientation: {w: 1.0}}}]}"
-```
+**안전 종료 순서:** 로봇 완전 정지 확인 → 관제 PC(`UI → 관제 → 비전 → 탐색` 순 `Ctrl+C`) → PC A·PC B(`Ctrl+C`).
 
-**모두 끄기:** 로봇이 멈춘 것을 보고 터미널 6 → 1 순서로 `Ctrl+C`를 누릅니다.
-
-## 10. 문제 해결
+## 9. 문제 해결
 
 | 증상 | 원인 | 할 일 |
 |---|---|---|
 | `colcon` 중복 패키지 오류 | `ros2_ws`가 아닌 폴더에서 빌드 | `<저장소>/ros2_ws`에서 다시 실행 |
-| 가상환경을 끈 뒤 `colcon: command not found` | 셸이 예전 경로를 기억 | `hash -r` 또는 새 터미널 |
-| 초기 위치를 보내도 `[1/3]`에서 안 넘어감 | 확정하지 못함. `ROS_SUPER_CLIENT`를 끈 상태에서 발생 | `ROS_SUPER_CLIENT=True`로 다시 켜거나 5절의 `wait_for_initial_pose:=false` 사용 |
-| `ros2 topic pub --once`로 보낸 초기 위치가 반영 안 됨 | 연결되기 전에 한 번만 보냄 | 6절처럼 여러 번 보냄 |
-| `Failed to create plan` 반복 | 초기 위치가 틀림 | 6절로 위치를 맞추고 costmap을 지움 |
-| `FC-01 READY 달성`이 안 나옴 | 위치나 비전 신호가 빠짐 | `ros2 topic echo /robot1/robot_pose --once --field is_localized`, `ros2 topic hz /robot1/perception/status`를 두 로봇에서 확인 |
-| 신고는 접수됐는데 안 움직임 | 주행 서버가 없어도 관제는 접수함 | 터미널 5의 `액션 서버 미준비` 경고와 7절의 서버 수 확인 |
-| 로봇이 도착하기 전에 멈춤 | 가짜 비전이 시간으로 후보를 보냄 | `detect_after_sec`를 늘림 |
-| 끝까지 돌아도 후보가 안 나옴 | 구역 순서가 시나리오와 다름 | 구역 A를 첫 번째로 고름 |
-| `진행 중인 미션` 때문에 신고 거부 | 앞 미션이 끝나지 않음 | 9절의 중단과 종료 |
-| `No module named uvicorn` | 웹 패키지가 없음 | 8절의 `pip install` |
+| `Managed nodes are active`가 안 뜸 | 이전 프로세스 잔존 또는 Discovery 불일치 | 환경 변수 확인 후 `ros2 daemon stop`, 중복 프로세스 종료 |
+| `FC-01 READY 달성`이 안 나옴 | `amcl_pose`·`odom`·비전 상태 중 하나가 빠짐 | `ros2 topic echo /robot1/amcl_pose --once`, `ros2 topic hz /robot1/odom`, `ros2 topic hz /robot1/perception/status` 확인 |
+| `Failed to create plan` 반복 | 초기 위치 오차 | `fix_pose.py` 또는 RViz `2D Pose Estimate`로 재보정 후 costmap 초기화 |
+| `진행 중인 미션` 때문에 신고 거부 | 앞 미션 미종료 | 8절의 중단(`command: 1`)·종료(`command: 2`) 실행 |
+| 웹과 관제의 DB 기록이 다름 | `TRACE_PATROL_DB` 불일치 | 6절처럼 관제와 같은 절대 경로 지정 |
 | 웹은 되는데 로봇이 안 움직임 | 가상 관제로 켜짐 | `ROS_MODE=real` 확인 |
 
-## 11. 시험 기록 남기기
+## 10. 시험 기록 남기기
 
 통합 시험은 신고하기 **전에** 녹화를 시작합니다. 사용법은 [실험 기록 안내](../experiments/README.md#통합-시험-녹화하기)에 있습니다.
 
